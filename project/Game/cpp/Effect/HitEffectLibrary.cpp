@@ -3,6 +3,7 @@
  * @brief 演出レシピの読み込みと、レシピどおりに演出を出す処理を実装するファイル
  */
 #include "HitEffectLibrary.h"
+#include "FeelTier.h"
 #include "EngineContext.h"
 #include "ActionFeelTuning.h"
 #include "CameraShaker.h"
@@ -147,6 +148,7 @@ constexpr JsonField<SceneParticleDef> kSceneParticleFields[] = {
 };
 
 constexpr JsonField<ImpactDef> kImpactFields[] = {
+    { nullptr, "feel", &ImpactDef::feel },
     { nullptr, "hitStopFrames", &ImpactDef::hitStopFrames },
     { nullptr, "shakeAmount", &ImpactDef::shakeAmount },
     { nullptr, "shakeSeconds", &ImpactDef::shakeSeconds },
@@ -389,17 +391,24 @@ HitEffectPlayer::HitEffectPlayer(ParticleManager* particles, CameraShaker* shake
 /** @brief ヒットストップとカメラ揺れ（style.scale は揺れの強さに掛ける） */
 void HitEffectPlayer::Impact(const std::string& name, const EffectStyle& style) const {
     const ImpactDef& def = HitEffectLibrary::GetInstance()->Impact(name);
-    if (def.hitStopFrames > 0) {
-        engine::Services().time->RequestHitStop(def.hitStopFrames);
+    // 手応えの段が書いてあれば止めはその段の値。揺れはレシピに書いた値を優先し、無ければ段の値（演出でわざと大きく揺らす物を残すため）
+    FeelTier tier = FeelTier::kTick;
+    const bool tiered = feelTier::Parse(def.feel, tier);
+    const bool ownShake = def.shakeAmount > 0.0f;
+    const int hitStopFrames = tiered ? feelTier::Get(tier).hitStop : def.hitStopFrames;
+    const float shakeAmount = (tiered && !ownShake) ? feelTier::Get(tier).shake : def.shakeAmount;
+    const float shakeSeconds = (tiered && !ownShake) ? feelTier::Get(tier).shakeSeconds : def.shakeSeconds;
+    if (hitStopFrames > 0) {
+        engine::Services().time->RequestHitStop(hitStopFrames);
     }
-    if (shaker_ && def.shakeAmount > 0.0f) {
-        shaker_->Request(def.shakeAmount * style.scale, def.shakeSeconds);
+    if (shaker_ && shakeAmount > 0.0f) {
+        shaker_->Request(shakeAmount * style.scale, shakeSeconds);
     }
     // パッドの振動: 値が書いてなければ画面の揺れの強さと長さから決める
     const ActionFeelTuning& feel = ActionFeel();
-    const float low = def.rumbleLow >= 0.0f ? def.rumbleLow : def.shakeAmount * feel.rumblePerShake;
+    const float low = def.rumbleLow >= 0.0f ? def.rumbleLow : shakeAmount * feel.rumblePerShake;
     const float high = def.rumbleHigh >= 0.0f ? def.rumbleHigh : low * feel.rumbleHighRatio;
-    const float seconds = def.rumbleSeconds >= 0.0f ? def.rumbleSeconds : (std::max)(def.shakeSeconds, feel.rumbleMinSeconds);
+    const float seconds = def.rumbleSeconds >= 0.0f ? def.rumbleSeconds : (std::max)(shakeSeconds, feel.rumbleMinSeconds);
     const float strength = style.scale * feel.rumbleScale;
     if ((low > 0.0f || high > 0.0f) && strength > 0.0f) {
         GamepadRumble::GetInstance()->Request((std::min)(low * strength, 1.0f), (std::min)(high * strength, 1.0f), seconds);

@@ -5,6 +5,7 @@
 #include "FontRenderer.h"
 #include "GuidePanel.h"
 #include "UILayout.h"
+#include "UiTheme.h"
 #include "WinApp.h"
 #include <algorithm>
 #include <cmath>
@@ -38,9 +39,9 @@ constexpr Vector2 kLinePosition = { kCenterX, kScreenHeight - 114.0f };
 constexpr float kNameScale = 1.3f;
 constexpr float kRevealScale = 2.8f;
 constexpr float kLineScale = 1.4f;
-constexpr Vector4 kBarBackground = { 0.035f, 0.025f, 0.055f, 0.9f };
+// 体力の色は UiTheme の危険の色を基に、ふだんは明るく、怒った後は濃い赤にする（下地はほかのゲージと同じ）
 constexpr Vector4 kDelayedColor = { 1.0f, 1.0f, 1.0f, 0.85f };
-constexpr Vector4 kHealthColor = { 0.8f, 0.73f, 1.0f, 1.0f };
+constexpr float kCalmLighten = 0.35f; // ふだんの体力の色へ白を混ぜる割合
 constexpr Vector4 kRageColor = { 0.95f, 0.12f, 0.2f, 1.0f };
 constexpr Vector4 kMarkColor = { 1.0f, 0.65f, 0.7f, 1.0f };
 constexpr Vector4 kBlack = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -112,9 +113,9 @@ void FinalBossHud::Update(const State& state, float deltaTime) {
     const Vector2 left = { bar.x - width * 0.5f, bar.y };
     const float visible = state_.visibleBar ? 1.0f : 0.0f;
     SetPanel(kBackground, { left.x - border, left.y - border }, { width + border + border, height + border + border },
-        Fade(layout.Color("bar.background", kBarBackground), visible));
+        Fade(layout.Color("bar.background", Theme().gaugeBack), visible));
     SetPanel(kDelayed, left, { width * delayedHp_, height }, Fade(layout.Color("bar.delayedColor", kDelayedColor), visible));
-    const Vector4 calm = layout.Color("bar.color", kHealthColor);
+    const Vector4 calm = layout.Color("bar.color", uiDraw::Mix(Theme().danger, kWhiteColor, kCalmLighten));
     const Vector4 rage = layout.Color("bar.rageColor", kRageColor);
     SetPanel(kHealth, left, { width * hp, height }, Fade(state_.rage ? rage : calm, visible));
     const float markWidth = (std::max)(layout.Float("mark.width", kMarkWidth), 0.0f);
@@ -148,7 +149,7 @@ void FinalBossHud::QueueText(const std::string& key, const std::wstring& text, c
     }
     const float alignment = Unit(layout.Float(key + ".anchor", anchor));
     const Vector2 size = FontRenderer::MeasureStringW(text, textScale);
-    font_->DrawStringW(text, pos.x - size.x * alignment, pos.y, textScale, color);
+    uiDraw::ShadowText(*font_, text, pos.x - size.x * alignment, pos.y, textScale, color);
 }
 
 /** @brief 背景を描画し、表示する日本語文字を予約する。 */

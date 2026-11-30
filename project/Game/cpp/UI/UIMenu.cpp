@@ -5,15 +5,13 @@
 #include "UIMenu.h"
 #include "StringUtility.h"
 #include "UILayout.h"
+#include "UiTheme.h"
 using namespace engine::graphics;
 
 namespace engine::game {
 namespace {
-constexpr Vector4 kSelectedColor = { 0.2f, 0.8f, 0.2f, 0.9f };
-constexpr Vector4 kIdleColor = { 0.4f, 0.4f, 0.4f, 0.7f };
-constexpr Vector4 kDisabledColor = { 0.25f, 0.25f, 0.25f, 0.5f };
-constexpr Vector4 kTextColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-constexpr Vector4 kTextDisabledColor = { 0.5f, 0.5f, 0.5f, 0.8f };
+// 色の既定は UiTheme（ふだん=板、選んでいる項目=選んでいる板と金の線、選べない項目=控えめ）
+constexpr float kSelectedStripeWidth = 4.0f; // 選んでいる項目の左端に出す金の線の太さ
 constexpr float kLabelTopRatio = 0.3f; // 項目の高さに対する文字の上端位置
 constexpr float kLabelPaddingX = 24.0f;
 constexpr float kHalf = 0.5f;
@@ -56,11 +54,12 @@ void UIMenu::ApplyBoundLayout() {
     UILayout& layout = UILayout::Get(layoutName_);
     const Vector2 position = layout.Pos(group_ + ".pos", defaultPosition_);
     const Vector2 itemSize = layout.Vec2(group_ + ".item_size", defaultItemSize_);
-    selectedColor_ = layout.Color(group_ + ".selected_color", kSelectedColor);
-    idleColor_ = layout.Color(group_ + ".idle_color", kIdleColor);
-    disabledColor_ = layout.Color(group_ + ".disabled_color", kDisabledColor);
-    textColor_ = layout.Color(group_ + ".text_color", kTextColor);
-    textDisabledColor_ = layout.Color(group_ + ".text_disabled_color", kTextDisabledColor);
+    const UiTheme& theme = Theme();
+    selectedColor_ = layout.Color(group_ + ".selected_color", theme.panelSelected);
+    idleColor_ = layout.Color(group_ + ".idle_color", theme.panel);
+    disabledColor_ = layout.Color(group_ + ".disabled_color", theme.panelDisabled);
+    textColor_ = layout.Color(group_ + ".text_color", theme.text);
+    textDisabledColor_ = layout.Color(group_ + ".text_disabled_color", theme.textDim);
     labelScale_ = layout.Float(group_ + ".label_scale", defaultStyle_.labelScale);
     centerLabels_ = layout.Float(group_ + ".label_center", defaultStyle_.centerLabels ? 1.0f : 0.0f) >= kHalf;
     labelPaddingX_ = layout.Float(group_ + ".label_padding_x", kLabelPaddingX);
@@ -159,11 +158,14 @@ void UIMenu::Draw() {
         const float labelX = centerLabels_
             ? x_ + (itemWidth_ - MeasureTextWidth(labels_[i], labelScale_)) * kHalf
             : x_ + labelPaddingX_;
-        fontRenderer_->DrawStringW(labels_[i], labelX, labelY, labelScale_, textColor);
+        uiDraw::ShadowText(*fontRenderer_, labels_[i], labelX, labelY, labelScale_, textColor);
 
+        // 選んでいる項目は左端に金の線を引き、左右のカーソル記号も金にする（画面の見出しや強調と同じ色）
         if (static_cast<int>(i) == GetSelectedIndex()) {
-            fontRenderer_->DrawStringW(L">", x_ - labelPaddingX_, labelY, labelScale_, selectedColor_);
-            fontRenderer_->DrawStringW(L"<", x_ + itemWidth_ + kCursorGap, labelY, labelScale_, selectedColor_);
+            const Vector4& accent = Theme().accent;
+            fontRenderer_->DrawPanel(x_, y_ + itemHeight_ * static_cast<float>(i), kSelectedStripeWidth, itemHeight_, accent);
+            uiDraw::ShadowText(*fontRenderer_, L">", x_ - labelPaddingX_, labelY, labelScale_, accent);
+            uiDraw::ShadowText(*fontRenderer_, L"<", x_ + itemWidth_ + kCursorGap, labelY, labelScale_, accent);
         }
     }
 }

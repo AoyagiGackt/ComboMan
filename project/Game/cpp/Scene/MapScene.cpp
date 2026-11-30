@@ -19,6 +19,7 @@
 #include "SkinnedObject3d.h"
 #include "SrvManager.h"
 #include "UILayout.h"
+#include "UiTheme.h"
 #include "WeaponManager.h"
 #include "WinApp.h"
 #include <algorithm>
@@ -118,8 +119,7 @@ static bool sTutorialSnapshotSaved = false; // 上の写しを取ったか（取
 // 画面下の操作説明
 static constexpr Vector2 kHelpTextPosition = { 20.0f, 610.0f };
 static constexpr Vector2 kBackHintPosition = { 20.0f, 570.0f };
-static constexpr float kHelpTextScale = 1.1f;
-static constexpr Vector4 kHelpTextColor = { 0.88f, 0.90f, 1.0f, 1.0f };
+static constexpr float kHelpTextScale = 1.1f; // 色は UiTheme のふつうの文字
 
 /** @brief マスの種類と、選択中かから表示色を決める（クリア済みの色は StageLiberation::ClearedColor） */
 static Vector4 NodeColor(RunData::NodeType t, bool selected) {
@@ -167,9 +167,6 @@ void MapScene::InitializeUiSprites() {
     bgSprite_->SetPosition({ 0.0f, 0.0f });
     bgSprite_->SetSize({ gameConstants::kScreenWidth, gameConstants::kScreenHeight });
     bgSprite_->SetColor(kBackgroundColor);
-
-    nodeSprite_ = std::make_unique<Sprite>();
-    nodeSprite_->Initialize(spriteCommon_.get(), "Resources/white.png");
 
     fontRenderer_.Initialize(spriteCommon_.get());
     liberation_.Initialize(spriteCommon_.get());
@@ -603,10 +600,8 @@ void MapScene::Draw() {
     const float helpScale = layout.Float("help.scale", kHelpTextScale);
     const float backScale = layout.Float("back_hint.scale", kHelpTextScale);
     const Vector2 backPosition = layout.Pos("back_hint.pos", kBackHintPosition);
-    DrawHintPanel(helpText, helpPosition, helpScale);
-    DrawHintPanel(backText, backPosition, backScale);
-    fontRenderer_.DrawStringW(helpText, helpPosition.x, helpPosition.y, helpScale, layout.Color("help.color", kHelpTextColor));
-    fontRenderer_.DrawStringW(backText, backPosition.x, backPosition.y, backScale, layout.Color("back_hint.color", kHelpTextColor));
+    DrawHintPanel(helpText, helpPosition, helpScale, layout.Color("help.color", Theme().text));
+    DrawHintPanel(backText, backPosition, backScale, layout.Color("back_hint.color", Theme().textDim));
 
     // ステージに置いた文章UIを足し、溜めた文字をまとめて描く
     GetStageEditor().DrawUIText(fontRenderer_);

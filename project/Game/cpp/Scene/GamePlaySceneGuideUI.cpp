@@ -32,6 +32,7 @@
 #include "StringUtility.h"
 #include "TextureManager.h"
 #include "UILayout.h"
+#include "UiTheme.h"
 #include "MeleeCombo.h"
 #include "WeaponFinisherTuning.h"
 #include "WeaponManager.h"
@@ -48,11 +49,7 @@ namespace {
 // 武器の疲労警告はデバッグボタンの下に配置する
 constexpr Vector2 kFatigueWarningPosition = { gameConstants::kScreenCenterX, 40.0f }; // 画面の上の中央
 constexpr float kFatigueWarningBossBarY = 90.0f; // ボスの体力バー（上の中央、高さ 24〜75）が出ている間は、そのすぐ下に出す
-constexpr float kFatigueTitleScale = 1.6f;
-constexpr float kFatigueDetailScale = 1.2f;
-constexpr float kFatigueDetailOffsetY = 34.0f;
-constexpr Vector4 kFatigueMildColor = { 1.0f, 0.85f, 0.25f, 1.0f }; // 効きが落ち始めた
-constexpr Vector4 kFatigueSevereColor = { 1.0f, 0.3f, 0.2f, 1.0f }; // ほとんど効かない
+constexpr float kFatigueDetailOffsetY = 30.0f; // 見出しの上端から2行目の上端まで（色と大きさは UiTheme: 弱い警告=注意、強い警告=危険）
 constexpr float kFatigueSevereThreshold = 0.5f; // 落ち幅がこの割合を超えたら強い警告に切り替える
 constexpr float kFatigueBlinkSpeed = 10.0f;
 constexpr float kFatigueBlinkMinAlpha = 0.45f;
@@ -60,12 +57,18 @@ constexpr float kPercent = 100.0f;
 
 // 右上の短い操作の一覧（よく使う操作だけ。全部はポーズの操作説明で見せる）。位置は一覧の右端と上端（ランクとヒット数の下）
 constexpr Vector2 kShortControlsAnchor = { 1256.0f, 252.0f }; // ヒット数が一番大きくなった時の 最高 N 連続 の行（y=235 付近）より下
-constexpr float kShortControlsScale = 0.95f;
+constexpr float kShortControlsScale = 0.95f; // 行が多いので、いちばん小さい段階よりさらに少し小さくする
 constexpr float kShortControlsLineGap = 4.0f; // 行と行の間
-constexpr Vector4 kShortControlsKeyColor = { 1.0f, 0.85f, 0.3f, 1.0f }; // ボタン名（明るい床の上でも読めるよう黄色）
-constexpr Vector4 kShortControlsTextColor = { 0.95f, 0.95f, 0.95f, 1.0f }; // 操作の名前
-constexpr Vector4 kShortControlsPanelColor = { 0.0f, 0.0f, 0.0f, 0.55f }; // 文字の後ろに敷く板
-constexpr float kShortControlsPadding = 8.0f; // 板の文字のまわりの余白
+constexpr float kShortControlsShowSeconds = 25.0f; // ステージに入ってからこの秒数だけ出す（負の値ならずっと出す。全部の操作はポーズの操作説明で見られる）
+constexpr float kShortControlsFadeSeconds = 1.0f; // 出す時間が過ぎてから消え切るまでの秒数
+constexpr float kTwoSides = 2.0f; // 板の両側に余白を足す倍数
+
+// 案内の後ろに自分か敵が来た時に薄くする（案内で戦っている相手が見えなくならないように）
+constexpr float kOccludedAlpha = 0.25f; // 後ろにいる間の濃さ
+constexpr float kOcclusionFadeSpeed = 6.0f; // 1秒あたりに濃さを変える量
+constexpr float kActorWorldTop = 2.5f; // 足元から頭の上までの高さ（ワールド）
+constexpr float kActorWorldBottom = 0.5f; // 足元より下に見る分（ワールド）
+constexpr float kActorScreenHalfWidth = 40.0f; // 体の幅の半分（画面 px）
 
 /** @brief 右上の短い操作の一覧の1行（ボタンと操作の名前） */
 struct ShortControl {
@@ -84,8 +87,7 @@ constexpr ShortControl kShortControls[] = {
 };
 
 // 奪える武器のうち、案内を出さない方に付ける小さな印と、武器の位置から上へ出す高さ
-constexpr float kWeaponStealMarkScale = 1.0f;
-constexpr Vector4 kWeaponStealMarkColor = { 0.55f, 0.9f, 1.0f, 0.7f };
+constexpr float kWeaponStealMarkAlpha = 0.7f; // 印は案内より薄くする
 constexpr float kWeaponStealPromptHeight = 2.0f; // 武器の位置から上へ出す高さ（ロックオンの印 y+1.6 と重ならない）
 
 // 届く距離の外の武器を指す矢印の位置・揺れ方・色
@@ -95,15 +97,11 @@ constexpr float kPickupGuideBob = 8.0f; // 上下に揺れる幅
 constexpr float kPickupGuideSpeed = 4.0f; // 上下に揺れる速さ
 constexpr float kPickupGuideBlinkSpeed = 6.0f; // 明滅の速さ
 constexpr float kPickupGuideArrowScale = 2.0f; // 矢印の大きさ
-constexpr float kPickupGuideTextScale = 1.0f; // 案内の文字の大きさ
 constexpr float kPickupGuideTextGap = 4.0f; // 矢印と案内の文字の間
 constexpr float kPickupGuideMinAlpha = 0.6f; // 明滅で一番薄くなる時の濃さ
-constexpr Vector4 kPickupGuideColor = { 1.0f, 0.85f, 0.2f, 1.0f }; // 矢印と文字の色
 
 // 画面に敵が1体もいない時に、画面外の一番近い敵の方向を画面端の矢印で指す
-constexpr Vector4 kEnemyGuideColor = { 1.0f, 0.35f, 0.3f, 1.0f }; // 矢印と文字の色
 constexpr float kEnemyGuideArrowScale = 2.2f; // 矢印の大きさ
-constexpr float kEnemyGuideTextScale = 1.0f; // 案内の文字の大きさ
 constexpr float kEnemyGuideBlinkSpeed = 5.0f; // 明滅の速さ
 constexpr float kEnemyGuidePush = 10.0f; // 指す向きへ揺らす幅
 constexpr float kEnemyGuidePushSpeed = 6.0f; // 指す向きへ揺らす速さ
@@ -124,10 +122,8 @@ std::wstring ClampToScreenEdge(Vector2& screen, Vector2& direction) {
     return std::abs(direction.x) > std::abs(direction.y)
         ? (direction.x < 0.0f ? L"◀" : L"▶") : (direction.y < 0.0f ? L"▲" : L"▼");
 }
-// 収集物の個数表示
-constexpr Vector2 kPickupCounterPosition = { 24.0f, 540.0f };
-constexpr float kPickupCounterScale = 1.35f;
-constexpr Vector4 kPickupCounterColor = { 0.3f, 0.9f, 1.0f, 1.0f };
+// 収集物の個数表示（左上の体力バーの下。足場や敵と重ならないよう、自分の状態の区画にまとめる）
+constexpr Vector2 kPickupCounterPosition = { 20.0f, 92.0f };
 } // namespace
 
 /** @brief プレイヤーの進行位置に対応する操作目標を描画する */
@@ -142,10 +138,13 @@ void GamePlayScene::DrawStageGuide() {
     const std::wstring coreCount = L"エネルギーコア  "
         + std::to_wstring(collectedPickups) + L" / "
         + std::to_wstring(totalPickups);
+    // 集める物は案内の色、全部集めたら体力と同じ成功の色にする
+    const UiTheme& theme = Theme();
     UILayout& layout = UILayout::Get(kLayoutName);
     const Vector2 counterPosition = layout.Pos("pickup_counter.pos", kPickupCounterPosition);
-    fontRenderer_.DrawStringW(coreCount, counterPosition.x, counterPosition.y,
-        layout.Float("pickup_counter.scale", kPickupCounterScale), layout.Color("pickup_counter.color", kPickupCounterColor));
+    const Vector4 color = collectedPickups >= totalPickups ? theme.good : layout.Color("pickup_counter.color", theme.info);
+    uiDraw::Label(fontRenderer_, coreCount, counterPosition.x, counterPosition.y,
+        layout.Float("pickup_counter.scale", theme.scaleBody), color);
 }
 /** @brief 今奪える武器を全部集める（ボスと道中の敵で、奪える距離が違う） */
 std::vector<GamePlayScene::StealTarget> GamePlayScene::CollectStealTargets() const {
@@ -189,13 +188,54 @@ bool GamePlayScene::ShowsStageGuideText() const {
     return !runData->IsRunActive() || runData->IsTutorialActive() || runData->GetPlayFloor() == 0;
 }
 
+/** @brief 画面の矩形に自分か生きている敵が重なっているか */
+bool GamePlayScene::IsActorUnderScreenRect(const Vector2& topLeft, const Vector2& size) const {
+    const Vector3& cam = camera_->GetTranslate();
+    // 足元の少し下から頭の上までを縦の範囲、体の幅を横の範囲にして、矩形と重なるかを見る
+    const auto overlaps = [&](const Vector3& position) {
+        Vector2 top {};
+        Vector2 bottom {};
+        sceneShared::WorldToScreen(position.x, position.y + kActorWorldTop, cam.x, cam.y, top.x, top.y);
+        sceneShared::WorldToScreen(position.x, position.y - kActorWorldBottom, cam.x, cam.y, bottom.x, bottom.y);
+        return top.x + kActorScreenHalfWidth > topLeft.x && top.x - kActorScreenHalfWidth < topLeft.x + size.x
+            && bottom.y > topLeft.y && top.y < topLeft.y + size.y;
+    };
+    if (player_ != nullptr && overlaps(player_->GetPosition())) {
+        return true;
+    }
+    if (enemy_ != nullptr && !enemy_->IsDefeated() && enemy_->IsVisible() && overlaps(enemy_->GetPosition())) {
+        return true;
+    }
+    return std::any_of(weaponEnemies_.begin(), weaponEnemies_.end(), [&](const WeaponEnemyEntry& entry) {
+        return entry.enemy != nullptr && !entry.enemy->IsDefeated() && entry.enemy->IsVisible() && overlaps(entry.enemy->GetPosition());
+    });
+}
+
+/** @brief 案内の濃さを、後ろに自分か敵がいる間は薄く、いなくなったら元へ少しずつ戻す */
+float GamePlayScene::UpdateHudOcclusionFade(float& alpha, const Vector2& topLeft, const Vector2& size) const {
+    // 闘技場は専用のカメラで横スクロールの写し方と合わないので、薄くしない
+    const float target = (!finalBoss_.UsesArenaCamera() && IsActorUnderScreenRect(topLeft, size)) ? kOccludedAlpha : 1.0f;
+    const float step = kOcclusionFadeSpeed * gameConstants::kFrameDeltaTime;
+    alpha = alpha < target ? (std::min)(alpha + step, target) : (std::max)(alpha - step, target);
+    return alpha;
+}
+
 /** @brief 右上のランクの下に、よく使う操作だけの短い一覧を出す（ボタン名は最後に使った機器の表記） */
 void GamePlayScene::DrawShortControls() {
     UILayout& layout = UILayout::Get(kLayoutName);
     const float scale = layout.Float("short_controls.scale", kShortControlsScale);
     const Vector2 anchor = layout.Pos("short_controls.pos", kShortControlsAnchor);
-    const Vector4 keyColor = layout.Color("short_controls.key_color", kShortControlsKeyColor);
-    const Vector4 textColor = layout.Color("short_controls.text_color", kShortControlsTextColor);
+    const UiTheme& theme = Theme();
+    const Vector4 keyColor = layout.Color("short_controls.key_color", theme.accent);
+    const Vector4 textColor = layout.Color("short_controls.text_color", theme.text);
+    // 右上はランクの区画なので、操作の一覧はステージに入ってしばらくの間だけ出し、その後は薄くして消す
+    const float showSeconds = layout.Float("short_controls.show_seconds", kShortControlsShowSeconds);
+    const float timeAlpha = showSeconds < 0.0f
+        ? 1.0f
+        : std::clamp((showSeconds + kShortControlsFadeSeconds - floorElapsedSeconds_) / kShortControlsFadeSeconds, 0.0f, 1.0f);
+    if (timeAlpha <= 0.0f) {
+        return;
+    }
     // ボタン名の列の幅をそろえ、操作の名前を同じ位置から始める
     std::vector<std::wstring> keys;
     float keyWidth = 0.0f;
@@ -208,15 +248,17 @@ void GamePlayScene::DrawShortControls() {
     const float lineHeight = FontRenderer::kCharH * scale + kShortControlsLineGap;
     const float width = keyWidth + labelWidth;
     const float height = lineHeight * static_cast<float>(keys.size()) - kShortControlsLineGap;
-    // 右端と上端を合わせ、後ろに暗い板を敷いてから1行ずつ積む
+    // 右端と上端を合わせ、ほかの案内と同じ板を敷いてから1行ずつ積む
     const float left = anchor.x - width;
     const float top = anchor.y;
-    fontRenderer_.DrawPanel(left - kShortControlsPadding, top - kShortControlsPadding, width + kShortControlsPadding * 2.0f,
-        height + kShortControlsPadding * 2.0f, layout.Color("short_controls.panel_color", kShortControlsPanelColor));
+    const Vector2 plateTopLeft = { left - theme.padding, top - theme.padding };
+    const Vector2 plateSize = { width + theme.padding * kTwoSides, height + theme.padding * kTwoSides };
+    const float alpha = UpdateHudOcclusionFade(shortControlsAlpha_, plateTopLeft, plateSize) * timeAlpha;
+    uiDraw::Plate(fontRenderer_, plateTopLeft.x, plateTopLeft.y, plateSize.x, plateSize.y, alpha);
     for (size_t i = 0; i < keys.size(); ++i) {
         const float y = top + lineHeight * static_cast<float>(i);
-        fontRenderer_.DrawStringW(keys[i], left, y, scale, keyColor);
-        fontRenderer_.DrawStringW(kShortControls[i].label, left + keyWidth, y, scale, textColor);
+        uiDraw::ShadowText(fontRenderer_, keys[i], left, y, scale, uiDraw::Faded(keyColor, alpha));
+        uiDraw::ShadowText(fontRenderer_, kShortControls[i].label, left + keyWidth, y, scale, uiDraw::Faded(textColor, alpha));
     }
 }
 
@@ -241,19 +283,19 @@ void GamePlayScene::DrawWeaponPickupGuide(const Vector3& position) {
         arrow = ClampToScreenEdge(screen, direction);
     }
     // 矢印と、その上の短い案内を明滅させて目を引く
-    Vector4 color = layout.Color("pickup_guide.color", kPickupGuideColor);
+    Vector4 color = layout.Color("pickup_guide.color", Theme().accent);
     const float wave = (1.0f + std::sin(floorElapsedSeconds_ * kPickupGuideBlinkSpeed)) * kCenterFactor;
     color.w *= kPickupGuideMinAlpha + (1.0f - kPickupGuideMinAlpha) * wave;
     const float arrowScale = layout.Float("pickup_guide.arrow_scale", kPickupGuideArrowScale);
-    const float textScale = layout.Float("pickup_guide.text_scale", kPickupGuideTextScale);
+    const float textScale = layout.Float("pickup_guide.text_scale", Theme().scaleSmall);
     const std::wstring label = L"武器を取れ";
     const Vector2 arrowSize = FontRenderer::MeasureStringW(arrow, arrowScale);
     const Vector2 labelSize = FontRenderer::MeasureStringW(label, textScale);
     const float labelX = std::clamp(screen.x - labelSize.x * kCenterFactor, 0.0f,
         (std::max)(0.0f, gameConstants::kScreenWidth - labelSize.x));
     const float labelY = (std::max)(0.0f, screen.y - arrowSize.y * kCenterFactor - kPickupGuideTextGap - labelSize.y);
-    fontRenderer_.DrawStringW(label, labelX, labelY, textScale, color);
-    fontRenderer_.DrawStringW(arrow, screen.x - arrowSize.x * kCenterFactor, screen.y - arrowSize.y * kCenterFactor, arrowScale, color);
+    uiDraw::Label(fontRenderer_, label, labelX, labelY, textScale, color);
+    uiDraw::ShadowText(fontRenderer_, arrow, screen.x - arrowSize.x * kCenterFactor, screen.y - arrowSize.y * kCenterFactor, arrowScale, color);
 }
 
 /** @brief 画面に敵が1体もいない時に、画面外の一番近い敵の方向を画面端の矢印で指す（閉まった扉の向こうの敵は指さない） */
@@ -310,30 +352,40 @@ void GamePlayScene::DrawOffscreenEnemyGuide() {
     const float push = std::sin(floorElapsedSeconds_ * kEnemyGuidePushSpeed) * kEnemyGuidePush;
     screen = { screen.x + direction.x / length * push, screen.y + direction.y / length * push };
     UILayout& layout = UILayout::Get(kLayoutName);
-    Vector4 color = layout.Color("enemy_guide.color", kEnemyGuideColor);
+    Vector4 color = layout.Color("enemy_guide.color", Theme().danger);
     const float wave = (1.0f + std::sin(floorElapsedSeconds_ * kEnemyGuideBlinkSpeed)) * kCenterFactor;
     color.w *= kPickupGuideMinAlpha + (1.0f - kPickupGuideMinAlpha) * wave;
     const float arrowScale = layout.Float("enemy_guide.arrow_scale", kEnemyGuideArrowScale);
-    const float textScale = layout.Float("enemy_guide.text_scale", kEnemyGuideTextScale);
+    const float textScale = layout.Float("enemy_guide.text_scale", Theme().scaleSmall);
     const std::wstring label = L"敵";
     const Vector2 arrowSize = FontRenderer::MeasureStringW(arrow, arrowScale);
     const Vector2 labelSize = FontRenderer::MeasureStringW(label, textScale);
-    fontRenderer_.DrawStringW(arrow, screen.x - arrowSize.x * kCenterFactor, screen.y - arrowSize.y * kCenterFactor, arrowScale, color);
+    uiDraw::ShadowText(fontRenderer_, arrow, screen.x - arrowSize.x * kCenterFactor, screen.y - arrowSize.y * kCenterFactor, arrowScale, color);
     // 文字は矢印より画面の内側（中心の方）に置く
     const Vector2 inward = { -direction.x / length, -direction.y / length };
     const float gap = (arrowSize.x + labelSize.x) * kCenterFactor + kPickupGuideTextGap;
-    fontRenderer_.DrawStringW(label, screen.x + inward.x * gap - labelSize.x * kCenterFactor,
+    uiDraw::ShadowText(fontRenderer_, label, screen.x + inward.x * gap - labelSize.x * kCenterFactor,
         screen.y + inward.y * gap - labelSize.y * kCenterFactor, textScale, color);
 }
 
 /** @brief 奪える武器に印を出し、届く距離の一番近い1つだけに回収の操作を出す */
 void GamePlayScene::DrawWeaponStealPrompts(float promptScale, const Vector4& promptColor) {
     UILayout& layout = UILayout::Get(kLayoutName);
-    const float markScale = layout.Float("steal_mark.scale", kWeaponStealMarkScale);
-    const Vector4 markColor = layout.Color("steal_mark.color", kWeaponStealMarkColor);
+    const float markScale = layout.Float("steal_mark.scale", Theme().scaleSmall);
+    const Vector4 markColor = layout.Color("steal_mark.color", uiDraw::Faded(Theme().info, kWeaponStealMarkAlpha));
     // 押せば奪えるもの（距離の中）のうち、一番近いものを選ぶ
     const std::vector<StealTarget> targets = CollectStealTargets();
     const size_t nearest = FindNearestStealTarget(targets);
+    // 届く距離の外のものは、一番近い1つだけを矢印で指す（画面端で矢印と文字が重ならないように）
+    size_t nearestFar = targets.size();
+    float nearestFarDistance = FLT_MAX;
+    for (size_t i = 0; i < targets.size(); ++i) {
+        const float distanceSq = DistanceSquaredXY(player_->GetPosition(), targets[i].position);
+        if (distanceSq > targets[i].range * targets[i].range && distanceSq < nearestFarDistance) {
+            nearestFarDistance = distanceSq;
+            nearestFar = i;
+        }
+    }
     // 選んだものには操作を、ほかは小さな印だけを、武器の上へ中央そろえで出す
     const Vector3& cam = camera_->GetTranslate();
     const std::wstring prompt = input_->ExpandPrompts(L"[{Steal}] 武器を回収");
@@ -344,27 +396,31 @@ void GamePlayScene::DrawWeaponStealPrompts(float promptScale, const Vector4& pro
             DrawArenaWeaponStealPrompt(targets[i].position, i == nearest, promptScale, promptColor);
             continue;
         }
-        // 届く距離の外の武器には、拾いに行く先が分かるように大きな矢印を出す
+        // 届く距離の外の武器には、拾いに行く先が分かるように大きな矢印を出す（一番近い1つだけ）
         if (DistanceSquaredXY(player_->GetPosition(), targets[i].position) > targets[i].range * targets[i].range) {
-            DrawWeaponPickupGuide(targets[i].position);
+            if (i == nearestFar) {
+                DrawWeaponPickupGuide(targets[i].position);
+            }
             continue;
         }
         float sx = 0.0f;
         float sy = 0.0f;
         sceneShared::WorldToScreen(targets[i].position.x, targets[i].position.y + kWeaponStealPromptHeight, cam.x, cam.y, sx, sy);
-        const bool selected = i == nearest;
-        const std::wstring& text = selected ? prompt : mark;
-        const float scale = selected ? promptScale : markScale;
-        fontRenderer_.DrawStringW(text, sx - FontRenderer::MeasureStringW(text, scale).x * kCenterFactor, sy, scale,
-            selected ? promptColor : markColor);
+        // 選んだものの操作は板に載せ、ほかの印は影だけ付ける
+        if (i == nearest) {
+            uiDraw::Label(fontRenderer_, prompt, sx, sy, promptScale, promptColor, uiDraw::Align::kCenter);
+        } else {
+            uiDraw::ShadowText(fontRenderer_, mark, sx - FontRenderer::MeasureStringW(mark, markScale).x * kCenterFactor, sy,
+                markScale, markColor);
+        }
     }
 }
 /** @brief 同じ武器で当て続けて効きが落ちている時に、持ち替えを促す警告を出す */
 void GamePlayScene::DrawWeaponFatigueWarning() {
     UILayout& layout = UILayout::Get(kLayoutName);
     const float fatigueDetailOffsetY = layout.Float("fatigue.detail_offset_y", kFatigueDetailOffsetY);
-    const Vector4 fatigueMildColor = layout.Color("fatigue.mild_color", kFatigueMildColor);
-    const Vector4 fatigueSevereColor = layout.Color("fatigue.severe_color", kFatigueSevereColor);
+    const Vector4 fatigueMildColor = layout.Color("fatigue.mild_color", Theme().warning);
+    const Vector4 fatigueSevereColor = layout.Color("fatigue.severe_color", Theme().danger);
     // 今の武器の疲労で威力が落ちていなければ出さない
     const float mult = weaponFatigue_.DamageMult(weaponFatigue_.LastIndex());
     if (mult >= 1.0f) {
@@ -413,17 +469,32 @@ void GamePlayScene::DrawWeaponFatigueWarning() {
     const std::wstring title = severe ? L"同じ武器ではもう効かない!" : L"同じ武器で効きが落ちてきた";
     const int percent = static_cast<int>(std::round(mult * kPercent));
     const std::wstring detail = L"威力 " + std::to_wstring(percent) + L"%    " + suggestion;
-    const float titleScale = layout.Float("fatigue.title_scale", kFatigueTitleScale);
-    const float detailScale = layout.Float("fatigue.detail_scale", kFatigueDetailScale);
-    fontRenderer_.DrawStringW(title, pos.x - FontRenderer::MeasureStringW(title, titleScale).x * kCenterFactor,
-        pos.y, titleScale, color);
-    fontRenderer_.DrawStringW(detail, pos.x - FontRenderer::MeasureStringW(detail, detailScale).x * kCenterFactor,
-        pos.y + fatigueDetailOffsetY, detailScale, color);
+    const float titleScale = layout.Float("fatigue.title_scale", Theme().scaleHeading);
+    const float detailScale = layout.Float("fatigue.detail_scale", Theme().scaleBody);
+    const Vector2 titleSize = FontRenderer::MeasureStringW(title, titleScale);
+    const Vector2 detailSize = FontRenderer::MeasureStringW(detail, detailScale);
+    // 2行を囲む板を敷く（板は点滅させず、文字だけ点滅させる）
+    const UiTheme& theme = Theme();
+    const float plateWidth = (std::max)(titleSize.x, detailSize.x) + theme.padding * kTwoSides;
+    const float plateHeight = fatigueDetailOffsetY + detailSize.y + theme.padding * kTwoSides;
+    uiDraw::Plate(fontRenderer_, pos.x - plateWidth * kCenterFactor, pos.y - theme.padding, plateWidth, plateHeight);
+    uiDraw::ShadowText(fontRenderer_, title, pos.x - titleSize.x * kCenterFactor, pos.y, titleScale, color);
+    uiDraw::ShadowText(fontRenderer_, detail, pos.x - detailSize.x * kCenterFactor, pos.y + fatigueDetailOffsetY, detailScale, color);
 }
 /** @brief 左上にステージ名の見出しを描画する（武器は左下の武器スロットHUDに出すので一覧は出さない） */
 void GamePlayScene::DrawWeaponListPanel() {
     UILayout& layout = UILayout::Get(kLayoutName);
     const Vector2 weaponHudAnchor = layout.Pos("weapon_list.pos", kDefaultHudWeaponAnchor);
-    sceneShared::DrawHudHeader(fontRenderer_, L"メインステージ", weaponHudAnchor);
+    // 今いる場所の名前（ラスボス戦・チュートリアル・何面目。ランの外のエディタのテストプレイはテストと出す）
+    const RunData* runData = RunData::GetInstance();
+    std::wstring header = L"テストプレイ";
+    if (finalBoss_.IsActive()) {
+        header = L"最終決戦";
+    } else if (runData->IsTutorialActive()) {
+        header = L"チュートリアル";
+    } else if (runData->IsRunActive()) {
+        header = L"ステージ " + std::to_wstring(runData->GetPlayFloor() + 1);
+    }
+    sceneShared::DrawHudHeader(fontRenderer_, header.c_str(), weaponHudAnchor);
 }
 } // namespace engine::game

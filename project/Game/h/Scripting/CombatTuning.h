@@ -3,6 +3,7 @@
  * @brief 本編のスタイルゲージ・覚醒ゲージ・ヒット判定範囲の調整値をResources/Config/combat_tuning.jsonから読む設定
  */
 #pragma once
+#include <string>
 namespace engine::game {
 
 /** @brief 崩れる床の予告・消失・復帰の時間設定 */
@@ -70,7 +71,7 @@ struct CombatTuningData {
     float rampageJuggleStyleGain = 0.02f;
     float justDodgeStyleGain = 0.12f; ///< 敵の攻撃を回避の無敵で紙一重にかわした時のスタイル加点
     float justDodgeGaugeGain = 0.12f; ///< ジャスト回避で溜まる覚醒ゲージ量
-    int justDodgeHitStopFrames = 5; ///< ジャスト回避の瞬間に世界を止めるフレーム数
+    std::string justDodgeFeel = "strong"; ///< ジャスト回避の瞬間に世界を止める手応えの段（feel_tiers.json）
     float dodgeSpamPenalty = 0.04f; ///< 連打回避1回ごとに減るスタイル量（2回目以降）
     float justDodgeBonusSeconds = 1.5f; ///< ジャスト回避直後に攻撃力が上がる強化窓の長さ
     float justDodgeDamageMult = 1.3f; ///< 強化窓中のダメージ倍率
@@ -130,8 +131,7 @@ struct CombatTuningData {
     float gunHitstunSeconds = 0.12f; ///< 銃は怯ませるだけで攻撃は潰さない
 
     // ヒットストップとカメラ揺れ（近接の段）
-    int defaultHitStopFrames = 3;
-    int finisherMinHitStopFrames = 10;
+    std::string defaultFeel = "medium"; ///< 段の定義が無い近接ヒットの手応えの段（feel_tiers.json）
     float midStepShakePerFrame = 0.014f; ///< 途中の段の揺れ（ヒットストップ1フレームあたり）
     float finisherShakePerFrame = 0.032f; ///< 締めの段の揺れ（ヒットストップ1フレームあたり）
     float hitShakeDurationBase = 0.06f;

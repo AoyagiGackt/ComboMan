@@ -92,6 +92,17 @@ public: // メンバ関数
      */
     bool TriggerKey(BYTE keyNumber);
 
+    /**
+     * @brief 本物のキーボードでキーが押された瞬間か（SetPhysicalInputEnabled(false) の間も読める）
+     * @note 自動テストの速さを変えるなど、ゲームの入力を切っていても人が操作したい道具のためのもの。ゲームの操作には使わない
+     */
+    bool TriggerPhysicalKey(BYTE keyNumber) const {
+        return physicalKey_[keyNumber] && !physicalKeyPre_[keyNumber];
+    }
+
+    /** @brief ゲームのウィンドウ（無ければ nullptr） */
+    HWND GetWindowHandle() const;
+
     /** @brief 毎フレームの更新（コントローラー用） */
     void UpdateGamepad();
 
@@ -287,6 +298,10 @@ private:
 
     /** @brief 1フレーム前のキー状態（kKeyCount 個のキー分） */
     BYTE keyPre_[kKeyCount] = { };
+    /** @brief 本物のキーボードの最新の状態（本物の入力を切っていても残す。TriggerPhysicalKey 用） */
+    BYTE physicalKey_[kKeyCount] = { };
+    /** @brief 本物のキーボードの1フレーム前の状態 */
+    BYTE physicalKeyPre_[kKeyCount] = { };
 
     /** @brief ウィンドウ管理のポインタ */
     WinApp* winApp_ = nullptr;

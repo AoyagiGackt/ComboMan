@@ -1,0 +1,12 @@
+{
+  "_comment": "当たった時の手応えの段（軽い順）。技・当たりの演出のレシピ・とどめの拍は止めのフレーム数を直接書かず、feel にこの段の名前を書く。hitStop=当たった瞬間に止めるフレーム数、shake=画面の揺れの強さ、shakeSeconds=揺れの長さ（秒）。近接の段の揺れは止めのフレーム数から決まる（combat_tuning.json の midStepShakePerFrame / finisherShakePerFrame）ので、shake はレシピととどめで使う。tick=かすり（固有技の細かい連撃） light=小（短剣の普通の段・拳銃） medium=中（剣・鎌・槍の普通の段） strong=強（斧の普通の段・空中の締め） heavy=重（ハンマー・大剣の普通の段・打ち上げ） finisher=締め（コンボと固有技の締め） climax=決め（重い武器の締め・とどめの最後・ボス撃破）",
+  "tiers": {
+    "tick": { "hitStop": 1, "shake": 0.05, "shakeSeconds": 0.06 },
+    "light": { "hitStop": 2, "shake": 0.1, "shakeSeconds": 0.08 },
+    "medium": { "hitStop": 4, "shake": 0.16, "shakeSeconds": 0.12 },
+    "strong": { "hitStop": 6, "shake": 0.22, "shakeSeconds": 0.15 },
+    "heavy": { "hitStop": 9, "shake": 0.3, "shakeSeconds": 0.2 },
+    "finisher": { "hitStop": 12, "shake": 0.4, "shakeSeconds": 0.24 },
+    "climax": { "hitStop": 16, "shake": 0.55, "shakeSeconds": 0.35 }
+  }
+}

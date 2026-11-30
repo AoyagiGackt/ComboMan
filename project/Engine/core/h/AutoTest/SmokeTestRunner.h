@@ -202,6 +202,13 @@ private:
     void Finish();
     /** @brief 再生の時、見せたいフレームに近づいたらふつうの速さにし、見せ終えたら終える（終えたら true） */
     bool UpdateReplay();
+    /**
+     * @brief PageUp / PageDown（テンキーの + / - でも可）で速回しの速さを上げ下げする
+     * @note 速さは 等速 → x1 → x2 → x4 → x8 → x16 の順。本物の入力を切っていても効く。再生で見せている間は等速のまま
+     */
+    void UpdateSpeedKeys();
+    /** @brief 今の速さをウィンドウの題名に書き足す（題名の元の文は初めて呼んだ時に覚える） */
+    void ShowSpeedInTitle();
     /** @brief 手順の表の monkeyMoves を読む */
     void LoadMonkeyMoves(const nlohmann::json& moves);
     /** @brief monkey で次の技を選ぶ（step の moveNames に絞る） */
@@ -219,7 +226,8 @@ private:
     uint64_t replayTargetFrame_ = 0; ///< 再生で見せたいフレーム
     uint64_t replayLeadFrames_ = 0; ///< 見せたいフレームのどれだけ手前からふつうの速さにするか
     uint64_t replayAfterFrames_ = 0; ///< 見せたいフレームの後、どれだけ見せてから終えるか
-    bool realtimeRequested_ = false; ///< 起動時から通常の速さで遊ぶか
+    bool realtimeRequested_ = false; ///< ふつうの速さで進めるか（--realtime で起動した時か、速さを一番下まで下げた時）
+    std::wstring baseWindowTitle_; ///< 速さを書き足す前のウィンドウの題名
     bool replayRealtime_ = false; ///< 再生で、ふつうの速さに切り替えたか
     bool replayReachedTarget_ = false; ///< 再生で、見せたいフレームまで来たか
     std::vector<MonkeyMove> monkeyMoves_; ///< でたらめ操作の技の表
@@ -243,7 +251,7 @@ private:
     uint32_t stageSwitchCount_ = 0; ///< 手順で入ったステージが落ち着いた時の画面の切り替え回数
     bool inStage_ = false; ///< 手順で入ったステージがまだ続いているとみなせるか
     bool pendingStageEntry_ = false; ///< 手順で切り替えを頼み、ステージが落ち着くのを待っているか
-    int updatesPerDraw_ = 1; ///< 1回描くごとにゲームを何回進めるか（手順の表の speed）
+    int updatesPerDraw_ = 1; ///< 1回描くごとにゲームを何回進めるか（手順の表の speed。走っている間に PageUp / PageDown で変えられる）
     std::chrono::steady_clock::time_point lastUpdateTime_; ///< 前のフレームの実時間（固まりかけを見張る）
     bool hasLastUpdateTime_ = false;
     bool running_ = false;

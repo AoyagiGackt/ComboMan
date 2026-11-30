@@ -4,6 +4,7 @@
  * @note BattleTestScene の戦闘判定だけを BattleTestScene.cpp から分けて置いている（クラスは BattleTestScene のまま）
  */
 #include "BattleTestScene.h"
+#include "FeelTier.h"
 #include "EngineContext.h"
 #include "SceneVisualTuning.h"
 #include "HitEffectLibrary.h"
@@ -35,13 +36,13 @@
 using namespace engine::graphics;
 
 // 固有技（スペースキー）のダミー用ヒット定義。ApplyMeleeHitToDummy が参照するのは
-// id/damageMult/knockX/knockY/launcher/hitStop のみなので、コンボ制御用フィールドは0で埋める
+// id/damageMult/knockX/knockY/launcher/hitFeel のみなので、コンボ制御用フィールドは0で埋める
 namespace engine::game {
-static constexpr MeleeAttackDef kGreatswordSlamSkill = { "gs_slam", 1.6f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.40f, 0.30f, true, 10, 0.0f, false, { }, { }, { }, { } };
-static constexpr MeleeAttackDef kAxeChargeSkill = { "axe_charge", 1.1f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.35f, 0.08f, false, 6, 0.0f, false, { }, { }, { }, { } };
+static constexpr MeleeAttackDef kGreatswordSlamSkill = { "gs_slam", 1.6f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.40f, 0.30f, true, FeelTier::kHeavy, 0.0f, false, { }, { }, { }, { } };
+static constexpr MeleeAttackDef kAxeChargeSkill = { "axe_charge", 1.1f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.35f, 0.08f, false, FeelTier::kStrong, 0.0f, false, { }, { }, { }, { } };
 
 // グレートソード 投げ回転斬りの渦。knockXは0にして吸い込みと喧嘩させず、代わりに小さく打ち上げて多段ヒット感を出す
-static constexpr MeleeAttackDef kGreatswordSpinSkill = { "gsw_spin", 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.05f, false, 2, 0.0f, false, { }, { }, { }, { } };
+static constexpr MeleeAttackDef kGreatswordSpinSkill = { "gsw_spin", 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.05f, false, FeelTier::kLight, 0.0f, false, { }, { }, { }, { } };
 
 // 近接攻撃・固有技の判定ボックス関連
 static constexpr float kStageHalfDepth = 0.5f; ///< 2.5Dステージの奥行き半分
@@ -168,7 +169,7 @@ bool BattleTestScene::UpdateWeaponSkillHits() {
             }
         }
         if (skill.screenImpact) {
-            engine::Services().time->RequestHitStop(HitEffectLibrary::GetInstance()->SceneParticles().hitStopLaunch);
+            engine::Services().time->RequestHitStop(feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopLaunch));
             ScreenFlash::GetInstance()->Request(SceneVisualTuning::BattleCombat().slamFlashColor, SceneVisualTuning::BattleCombat().slamFlashDuration);
         }
     }
@@ -279,7 +280,7 @@ bool BattleTestScene::UpdateGunShotHit() {
             d.knockVelX += player_->GetLastDirX() * shot->knockX * atkMult;
             d.knockVelY += shot->knockY * atkMult;
             SpawnHitEffect(DummyHitEffectPosition(d));
-            tm->RequestHitStop(shot->launcher ? HitEffectLibrary::GetInstance()->SceneParticles().hitStopLaunch : shot->hitStop);
+            tm->RequestHitStop(shot->launcher ? feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopLaunch) : feelTier::HitStopFrames(shot->hitFeel));
             styleMeter_.RegisterHit(shot->id, gun.damage * shot->damageMult * atkMult);
         }
     }
@@ -334,7 +335,7 @@ bool BattleTestScene::UpdateRampageHit() {
             d.knockVelX += player_->GetLastDirX() * kb * attack.attackMult;
             d.knockVelY += (isFinisher ? BattleTestTune().rampageRushKnockYFinisher : BattleTestTune().rampageRushKnockYNormal) * attack.attackMult * attack.weapon.knockbackMult;
             SpawnHitEffect(DummyHitEffectPosition(d));
-            tm->RequestHitStop(isFinisher ? BattleTestTune().rampageRushHitStopFinisher : BattleTestTune().rampageRushHitStopNormal);
+            tm->RequestHitStop(isFinisher ? feelTier::HitStopFrames(BattleTestTune().rampageRushFeelFinisher) : feelTier::HitStopFrames(BattleTestTune().rampageRushFeelNormal));
             styleMeter_.RegisterHit("rampage", isFinisher ? BattleTestTune().rampageRushStyleFinisher : BattleTestTune().rampageRushStyleNormal);
         }
     }
@@ -385,7 +386,7 @@ bool BattleTestScene::UpdateBulletHits() {
                     d.knockVelY += bvel.y / bspd * BattleTestTune().bulletKnockY * weapon.knockbackMult;
                 }
                 SpawnHitEffect(DummyHitEffectPosition(d));
-                tm->RequestHitStop(BattleTestTune().bulletHitStopFrames);
+                tm->RequestHitStop(feelTier::HitStopFrames(BattleTestTune().bulletFeel));
                 styleMeter_.RegisterHit("spin_bullet", BattleTestTune().bulletStyleScore);
                 player_->ChargeAwakenGauge(BattleTestTune().bulletAwakenGain);
                 bulletPool_.Kill(bi);
@@ -447,13 +448,13 @@ void BattleTestScene::ApplyMeleeHitToDummy(Dummy& d, const MeleeAttackDef* atk, 
         player_->GetLastDirX(), camera_.get());
 
     if (extraHit) {
-        tm->RequestHitStop(HitEffectLibrary::GetInstance()->SceneParticles().hitStopAwakenExtra);
+        tm->RequestHitStop(feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopAwakenExtra));
     } else if (atk->launcher) {
         // 打ち上げ: 長めのヒットストップ + 画面フラッシュで浮かせた手応えを出す
-        tm->RequestHitStop(HitEffectLibrary::GetInstance()->SceneParticles().hitStopLaunch);
+        tm->RequestHitStop(feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopLaunch));
         ScreenFlash::GetInstance()->Request(SceneVisualTuning::BattleCombat().launcherFlashColor, SceneVisualTuning::BattleCombat().launcherFlashDuration);
     } else {
-        tm->RequestHitStop(atk->hitStop);
+        tm->RequestHitStop(feelTier::HitStopFrames(atk->hitFeel));
     }
 
     // スタイル加点はおおよそ与ダメージに比例（同じ技の連発は StyleMeter 側で減衰する）
@@ -553,8 +554,8 @@ void BattleTestScene::UpdatePlacedKnights() {
                 if (Collision::CheckCollision(meleeRange, knight->GetAABB())) {
                     knight->TakeDamage(1, dirX, atk->knockY);
                     spawnKnightHitEffect(*knight);
-                    const int hitStop = player_->JustComboExtraHit() ? HitEffectLibrary::GetInstance()->SceneParticles().hitStopAwakenExtra
-                        : (atk->launcher ? HitEffectLibrary::GetInstance()->SceneParticles().hitStopLaunch : atk->hitStop);
+                    const int hitStop = player_->JustComboExtraHit() ? feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopAwakenExtra)
+                        : (atk->launcher ? feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopLaunch) : feelTier::HitStopFrames(atk->hitFeel));
                     tm->RequestHitStop(hitStop);
                     styleMeter_.RegisterHit(atk->id, weapon.damage * atk->damageMult * BattleTestTune().meleeStyleScoreScale);
                     player_->ChargeAwakenGauge(BattleTestTune().meleeAwakenGain);
@@ -569,7 +570,7 @@ void BattleTestScene::UpdatePlacedKnights() {
                 if (gunShotPicker_.IsTarget(knight)) {
                     knight->TakeDamage(1, player_->GetLastDirX(), shot->knockY);
                     spawnKnightHitEffect(*knight);
-                    tm->RequestHitStop(shot->launcher ? HitEffectLibrary::GetInstance()->SceneParticles().hitStopLaunch : shot->hitStop);
+                    tm->RequestHitStop(shot->launcher ? feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopLaunch) : feelTier::HitStopFrames(shot->hitFeel));
                     styleMeter_.RegisterHit(shot->id, gun.damage * shot->damageMult);
                     player_->ChargeAwakenGauge(BattleTestTune().gunAwakenGain);
                 }
@@ -585,7 +586,7 @@ void BattleTestScene::UpdatePlacedKnights() {
                 float knockY = (isFinisher ? BattleTestTune().rampageRushKnockYFinisher : BattleTestTune().rampageRushKnockYNormal) * weapon.knockbackMult;
                 knight->TakeDamage(1, player_->GetLastDirX(), knockY);
                 spawnKnightHitEffect(*knight);
-                tm->RequestHitStop(isFinisher ? BattleTestTune().rampageRushHitStopFinisher : BattleTestTune().rampageRushHitStopNormal);
+                tm->RequestHitStop(isFinisher ? feelTier::HitStopFrames(BattleTestTune().rampageRushFeelFinisher) : feelTier::HitStopFrames(BattleTestTune().rampageRushFeelNormal));
                 styleMeter_.RegisterHit("rampage", isFinisher ? BattleTestTune().rampageRushStyleFinisher : BattleTestTune().rampageRushStyleNormal);
             }
         }

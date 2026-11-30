@@ -7,6 +7,7 @@
 #include "Input.h"
 #include "PlayerTuning.h"
 #include "UILayout.h"
+#include "UiTheme.h"
 #include <algorithm>
 #include <cmath>
 namespace engine::game {
@@ -15,13 +16,8 @@ namespace {
 constexpr const char* kLayoutName = "hud";
 constexpr Vector2 kGaugePosition = { 500.0f, 700.0f };
 constexpr Vector2 kGaugeSize = { 280.0f, 14.0f };
-constexpr Vector4 kGaugeBackgroundColor = { 0.05f, 0.05f, 0.15f, 0.75f };
-constexpr Vector4 kGaugeChargingColor = { 0.1f, 0.45f, 0.95f, 0.85f };
-constexpr Vector4 kGaugeReadyColor = { 0.25f, 0.7f, 1.0f, 0.95f }; // 覚醒できる量まで溜まった時の色
-constexpr Vector4 kGaugeFullColor = { 1.0f, 0.78f, 0.2f, 1.0f }; // 満タン（フィニッシャーも使える）の時の色
-constexpr float kAwakenedRedScale = 0.05f; // 覚醒中の色（明滅に合わせて赤・緑成分を揺らす）
-constexpr float kAwakenedGreenScale = 0.6f;
-constexpr float kAwakenedAlpha = 0.95f;
+// ゲージの色は UiTheme から取る（溜めている途中=案内の色を暗く、覚醒できる=案内の色、満タン=金、覚醒中=案内の色の明滅）
+constexpr float kChargingDim = 0.55f; // 溜めている途中は案内の色をこの明るさにする
 
 // 覚醒中と満タンの時の明滅
 constexpr float kPulseBase = 0.7f;
@@ -31,15 +27,10 @@ constexpr float kPulseSpeed = 8.0f;
 // 覚醒できる量を示す印（ゲージの上下に少しはみ出す縦線）
 constexpr float kMarkerWidth = 3.0f;
 constexpr float kMarkerOverhang = 4.0f;
-constexpr Vector4 kMarkerColor = { 1.0f, 1.0f, 1.0f, 0.9f };
 
 // ゲージ上の文字（ゲージ左上からの位置）
 constexpr float kLabelOffsetY = -24.0f;
-constexpr float kLabelScale = 1.2f;
 constexpr float kPromptGap = 18.0f; // 見出しと操作の案内、案内どうしの間隔
-constexpr Vector4 kTitleColor = { 0.6f, 0.8f, 1.0f, 0.9f };
-constexpr Vector4 kPromptReadyColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-constexpr Vector4 kPromptLockedColor = { 0.45f, 0.5f, 0.6f, 1.0f };
 constexpr const wchar_t* kTitleText = L"覚醒ゲージ";
 constexpr const wchar_t* kAwakenPrompt = L"[{Awaken}] 覚醒";
 constexpr const wchar_t* kFinisherPrompt = L"[{Finisher}] フィニッシャー";
@@ -58,12 +49,11 @@ Vector4 Pulsed(const Vector4& color, float pulse) {
 void AwakenGaugeHud::Initialize(const HudServices& services) {
     background_ = std::make_unique<engine::graphics::Sprite>();
     background_->Initialize(&services.sprites, "Resources/white.png");
-    background_->SetColor(kGaugeBackgroundColor);
     foreground_ = std::make_unique<engine::graphics::Sprite>();
     foreground_->Initialize(&services.sprites, "Resources/white.png");
     marker_ = std::make_unique<engine::graphics::Sprite>();
     marker_->Initialize(&services.sprites, "Resources/white.png");
-    marker_->SetColor(kMarkerColor);
+    marker_->SetColor(Theme().text);
 }
 /** @brief 覚醒ゲージの量と表示、R/F の使える・使えないを更新する */
 void AwakenGaugeHud::Update(const HudFrame& frame) {
@@ -83,49 +73,44 @@ void AwakenGaugeHud::Update(const HudFrame& frame) {
     UILayout& layout = UILayout::Get(kLayoutName);
     position_ = layout.Pos("awaken_gauge.pos", kGaugePosition);
     const Vector2 size = layout.Vec2("awaken_gauge.size", kGaugeSize);
-    background_->SetPosition(position_);
-    background_->SetSize(size);
-    background_->SetColor(layout.Color("awaken_gauge.background_color", kGaugeBackgroundColor));
-    background_->Update();
 
     // 溜まり具合で色を変える（覚醒中 → 満タン → 覚醒できる → 溜めている途中）
-    Vector4 fillColor = layout.Color("awaken_gauge.charging_color", kGaugeChargingColor);
+    const UiTheme& theme = Theme();
+    const Vector4 readyColor = layout.Color("awaken_gauge.ready_color", theme.info);
+    Vector4 fillColor = layout.Color("awaken_gauge.charging_color", Pulsed(theme.info, kChargingDim));
     if (awakened_) {
-        fillColor = { kAwakenedRedScale * pulse_, kAwakenedGreenScale * pulse_, 1.0f, kAwakenedAlpha };
+        fillColor = Pulsed(readyColor, pulse_);
     } else if (finisherReady_) {
-        fillColor = Pulsed(layout.Color("awaken_gauge.full_color", kGaugeFullColor), pulse_);
+        fillColor = Pulsed(layout.Color("awaken_gauge.full_color", theme.accent), pulse_);
     } else if (awakenReady_) {
-        fillColor = layout.Color("awaken_gauge.ready_color", kGaugeReadyColor);
+        fillColor = readyColor;
     }
-    foreground_->SetPosition(position_);
-    foreground_->SetSize({ size.x * gauge_, size.y });
-    foreground_->SetColor(fillColor);
-    foreground_->Update();
+    // 縁と空の部分は体力バーと同じ体裁
+    uiDraw::LayoutGauge(*background_, *foreground_, position_, size, gauge_, fillColor);
 
     marker_->SetPosition({ position_.x + size.x * threshold_ - kMarkerWidth * kHalf, position_.y - kMarkerOverhang });
     marker_->SetSize({ kMarkerWidth, size.y + kMarkerOverhang * kBothSides });
-    marker_->SetColor(layout.Color("awaken_gauge.marker_color", kMarkerColor));
+    marker_->SetColor(layout.Color("awaken_gauge.marker_color", theme.text));
     marker_->Update();
 }
 /** @brief 見出しと、覚醒中の表示または R/F の案内（使える時だけ明るく）を描画予約する */
 void AwakenGaugeHud::QueueText(FontRenderer& font) const {
-    // 暗い影を先に重ねて明るい床から文字の輪郭を分離する。
-    constexpr Vector4 kTextShadowColor = { 0.02f, 0.02f, 0.04f, 1.0f };
-    constexpr float kTextShadowOffset = 2.0f;
+    // 見出しは控えめ、使える操作はふつうの文字（フィニッシャーは金）、使えない操作は控えめな色にする
+    const UiTheme& theme = Theme();
+    const float scale = theme.scaleBody;
     const auto drawShadowed = [&](const std::wstring& text, float x, float y, const Vector4& color) {
-        font.DrawStringW(text, x + kTextShadowOffset, y + kTextShadowOffset, kLabelScale, kTextShadowColor);
-        font.DrawStringW(text, x, y, kLabelScale, color);
+        uiDraw::ShadowText(font, text, x, y, scale, color);
     };
     const float labelY = position_.y + kLabelOffsetY;
-    drawShadowed(kTitleText, position_.x, labelY, kTitleColor);
-    float x = position_.x + FontRenderer::MeasureStringW(kTitleText, kLabelScale).x + kPromptGap;
+    drawShadowed(kTitleText, position_.x, labelY, theme.textDim);
+    float x = position_.x + FontRenderer::MeasureStringW(kTitleText, scale).x + kPromptGap;
     if (awakened_) {
-        drawShadowed(kAwakenedText, x, labelY, { pulse_, pulse_, kFull, kFull });
+        drawShadowed(kAwakenedText, x, labelY, Pulsed(theme.info, pulse_));
         return;
     }
-    drawShadowed(awakenPrompt_, x, labelY, awakenReady_ ? kPromptReadyColor : kPromptLockedColor);
-    x += FontRenderer::MeasureStringW(awakenPrompt_, kLabelScale).x + kPromptGap;
-    const Vector4 finisherColor = finisherReady_ ? Pulsed(kGaugeFullColor, pulse_) : kPromptLockedColor;
+    drawShadowed(awakenPrompt_, x, labelY, awakenReady_ ? theme.text : uiDraw::Faded(theme.textDim, kChargingDim));
+    x += FontRenderer::MeasureStringW(awakenPrompt_, scale).x + kPromptGap;
+    const Vector4 finisherColor = finisherReady_ ? Pulsed(theme.accent, pulse_) : uiDraw::Faded(theme.textDim, kChargingDim);
     drawShadowed(finisherPrompt_, x, labelY, finisherColor);
 }
 /** @brief 覚醒ゲージと覚醒できる量の印を描画する */

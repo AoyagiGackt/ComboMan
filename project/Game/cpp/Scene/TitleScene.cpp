@@ -17,6 +17,7 @@
 #include "StageEditor.h"
 #include "TitleDemoTuning.h"
 #include "UILayout.h"
+#include "UiTheme.h"
 #include "SkinnedObject3d.h"
 #include "SrvManager.h"
 #include "WeaponManager.h"
@@ -47,8 +48,7 @@ constexpr int kOptionsRowCommandList = 2;
 constexpr int kOptionsRowBack = 3;
 constexpr float kVolumeTextOffsetX = 260.0f; // メニュー左端から音量表示までの距離
 constexpr float kVolumeTextTopRatio = 0.3f; // UIMenuのラベルと同じ高さに揃える
-constexpr float kVolumeTextScale = 1.5f;
-constexpr Vector4 kVolumeTextColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+constexpr float kVolumeTextScale = 1.5f; // 色は UiTheme の案内の色（ポーズの設定の値と同じ）
 
 /** @brief 設定メニューの行を表示順に作る */
 std::vector<UIButton> OptionsMenuItems() {
@@ -273,12 +273,13 @@ void TitleScene::DrawVolumeValue(int row, float volume) {
     const float offsetX = layout.Float("options.volume_offset_x", kVolumeTextOffsetX);
     const float topRatio = layout.Float("options.volume_top_ratio", kVolumeTextTopRatio);
     const float scale = layout.Float("options.volume_scale", kVolumeTextScale);
-    const Vector4 color = layout.Color("options.volume_color", kVolumeTextColor);
+    const Vector4 color = layout.Color("options.volume_color", Theme().info);
 
     const Vector2 menuPosition = optionsMenu_.GetPosition();
     const float itemHeight = optionsMenu_.GetItemSize().y;
     const float y = menuPosition.y + itemHeight * (static_cast<float>(row) + topRatio);
-    fontRenderer_.DrawString(sceneShared::VolumeLabel(volume), menuPosition.x + offsetX, y, scale, color);
+    const std::string label = sceneShared::VolumeLabel(volume);
+    uiDraw::ShadowText(fontRenderer_, std::wstring(label.begin(), label.end()), menuPosition.x + offsetX, y, scale, color);
 }
 
 /** @brief 背景デモのシャドウパス描画 */

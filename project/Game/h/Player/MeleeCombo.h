@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "ComboTable.h"
+#include "FeelTier.h"
 #include "Vector3.h"
 namespace engine::game {
 
@@ -24,7 +25,7 @@ struct MeleeAttackDef {
     float knockX; ///< 水平ノックバック初速
     float knockY; ///< 垂直ノックバック初速（launcher 技はここが大きい）
     bool launcher; ///< 打ち上げ技か（ヒット時に敵を浮かせ、追撃ジャンプ猶予が付く）
-    int hitStop; ///< ヒットストップのフレーム数
+    FeelTier hitFeel; ///< 当たった時の手応えの段（止めのフレーム数は feel_tiers.json）
     float animSpeed; ///< プレイヤー攻撃アニメの再生速度倍率
     bool slashAnim; ///< true=斬撃アニメ / false=パンチアニメ
     Vector3 swingFrom; ///< 振りの向きの目安の振りかぶり側（ラジアン。刃の向きは combo_motion.json の手の骨で付けるので、刃先の記録が無い時の斬撃線の向きの推定にだけ使う）

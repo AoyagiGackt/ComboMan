@@ -1,41 +1,209 @@
 {
-  "sky": "Resources/SkyDome/sky_meadow.png",
   "_comment": "タイトル背景デモの舞台。F2のステージエディタで配置を編集できる",
+  "checkpoints": [],
+  "enemySpawn": [
+    28,
+    0.4000000059604645,
+    0
+  ],
+  "flagGraphs": [],
+  "graphPath": "",
   "objects": [
     {
+      "activationDelay": 0,
+      "activationFlag": "",
+      "activeWhenFlag": true,
+      "axis": "x",
+      "breakableColor": [
+        1,
+        0.9200000166893005,
+        0.8799999952316284,
+        1
+      ],
+      "breakableEnemyDamage": 3,
+      "breakableHp": 2,
+      "breakablePlayerDamage": 4,
+      "breakableRadius": 3,
+      "cameraBlendSeconds": 0.5,
+      "cameraHoldSeconds": 2,
+      "conditionSeconds": 0,
+      "conditionType": "manual",
+      "count": 67,
+      "enabled": true,
+      "enemyDamageScale": 1,
+      "enemyGroup": "",
+      "enemyHpScale": 1,
+      "enemyModel": "",
+      "enemySpeedScale": 1,
+      "enemyType": "",
+      "gimmickMotion": "none",
+      "isStageBoss": false,
+      "kind": "prop",
+      "lighting": false,
+      "meshCollider": false,
+      "model": "Resources/block/terrain/terrain_ground.obj",
+      "motionAmount": 3,
+      "motionAxis": [
+        1,
+        0,
+        0
+      ],
+      "motionEase": "linear",
+      "motionMode": "loop",
+      "motionRotation": [
+        0,
+        0,
+        0
+      ],
+      "motionSpeed": 1,
       "name": "floor_top",
-      "type": "row",
-      "kind": "prop",
-      "axis": "x",
-      "count": 67,
-      "step": 1,
-      "model": "Resources/block/terrain/terrain_ground.obj",
-      "texture": "Resources/block/terrain/terrain_palette_meadow.png",
+      "parent": "",
+      "patrolRoute": "",
+      "patrolSpeed": 1.5,
+      "pickupColor": [
+        0.30000001192092896,
+        0.8999999761581421,
+        1,
+        1
+      ],
+      "pickupGaugeAmount": 0.20000000298023224,
+      "pickupRadius": 1,
       "position": [
         -11,
-        -0.6,
+        -0.6000000238418579,
         0
       ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "routeOrder": 0,
       "scale": [
         1,
         1,
         1
       ],
-      "lighting": false,
-      "solid": false
+      "solid": false,
+      "spawnType": "basic",
+      "step": 1,
+      "text": "",
+      "textBold": false,
+      "textColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textScale": 1.5,
+      "textShadow": true,
+      "textSpace": "screen",
+      "texture": "Resources/block/terrain/terrain_palette_meadow.png",
+      "type": "row",
+      "weaponType": ""
     },
     {
+      "activationDelay": 0,
+      "activationFlag": "",
+      "activeWhenFlag": true,
+      "axis": "x",
+      "breakableColor": [
+        1,
+        0.9200000166893005,
+        0.8799999952316284,
+        1
+      ],
+      "breakableEnemyDamage": 3,
+      "breakableHp": 2,
+      "breakablePlayerDamage": 4,
+      "breakableRadius": 3,
+      "cameraBlendSeconds": 0.5,
+      "cameraHoldSeconds": 2,
+      "conditionSeconds": 0,
+      "conditionType": "manual",
+      "count": 67,
+      "enabled": true,
+      "enemyDamageScale": 1,
+      "enemyGroup": "",
+      "enemyHpScale": 1,
+      "enemyModel": "",
+      "enemySpeedScale": 1,
+      "enemyType": "",
+      "gimmickMotion": "none",
+      "isStageBoss": false,
+      "kind": "prop",
+      "lighting": false,
+      "meshCollider": false,
+      "model": "Resources/block/terrain/terrain_wall.obj",
+      "motionAmount": 3,
+      "motionAxis": [
+        1,
+        0,
+        0
+      ],
+      "motionEase": "linear",
+      "motionMode": "loop",
+      "motionRotation": [
+        0,
+        0,
+        0
+      ],
+      "motionSpeed": 1,
       "name": "floor_bottom",
-      "type": "row",
-      "kind": "prop",
-      "axis": "x",
-      "count": 67,
-      "step": 1,
-      "model": "Resources/block/terrain/terrain_ground.obj",
-      "texture": "Resources/block/terrain/terrain_palette_meadow.png",
+      "parent": "",
+      "patrolRoute": "",
+      "patrolSpeed": 1.5,
+      "pickupColor": [
+        0.30000001192092896,
+        0.8999999761581421,
+        1,
+        1
+      ],
+      "pickupGaugeAmount": 0.20000000298023224,
+      "pickupRadius": 1,
       "position": [
         -11,
-        -1.6,
+        -1.600000023841858,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "routeOrder": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "solid": false,
+      "spawnType": "basic",
+      "step": 1,
+      "text": "",
+      "textBold": false,
+      "textColor": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "textScale": 1.5,
+      "textShadow": true,
+      "textSpace": "screen",
+      "texture": "Resources/block/terrain/terrain_palette_meadow.png",
+      "type": "row",
+      "weaponType": ""
+    },
+    {
+      "name": "bg_ground",
+      "type": "static",
+      "kind": "background",
+      "model": "Resources/block/backdrop/backdrop_meadow_ground.obj",
+      "texture": "Resources/block/backdrop/backdrop_palette_meadow.png",
+      "position": [
+        0,
+        0,
         0
       ],
       "scale": [
@@ -47,80 +215,125 @@
       "solid": false
     },
     {
-      "name": "city_1",
+      "name": "bg_near",
       "type": "static",
-      "kind": "prop",
-      "model": "Resources/DowntownCityMegaKit[Standard]/Exports/glTF (Godot)/Building_Small_1.gltf",
-      "texture": "Resources/DowntownCityMegaKit[Standard]/Textures/T_RedBrick_BaseColor.png",
+      "kind": "background",
+      "model": "Resources/block/backdrop/backdrop_meadow_near.obj",
+      "texture": "Resources/block/backdrop/backdrop_palette_meadow.png",
       "position": [
-        6,
-        -0.6,
-        6
+        0,
+        0,
+        0
       ],
       "scale": [
-        0.42,
-        0.42,
-        0.42
+        1,
+        1,
+        1
       ],
-      "lighting": true,
+      "lighting": false,
       "solid": false
     },
     {
-      "name": "city_2",
+      "name": "bg_mid",
       "type": "static",
-      "kind": "prop",
-      "model": "Resources/DowntownCityMegaKit[Standard]/Exports/glTF (Godot)/Building_Small_1.gltf",
-      "texture": "Resources/DowntownCityMegaKit[Standard]/Textures/T_RedBrick_BaseColor.png",
+      "kind": "background",
+      "model": "Resources/block/backdrop/backdrop_meadow_mid.obj",
+      "texture": "Resources/block/backdrop/backdrop_palette_meadow.png",
       "position": [
-        18,
-        -0.6,
-        6
+        0,
+        0,
+        0
       ],
       "scale": [
-        0.42,
-        0.42,
-        0.42
+        1,
+        1,
+        1
       ],
-      "lighting": true,
+      "lighting": false,
       "solid": false
     },
     {
-      "name": "city_3",
+      "name": "bg_far",
       "type": "static",
-      "kind": "prop",
-      "model": "Resources/DowntownCityMegaKit[Standard]/Exports/glTF (Godot)/Building_Small_1.gltf",
-      "texture": "Resources/DowntownCityMegaKit[Standard]/Textures/T_RedBrick_BaseColor.png",
+      "kind": "background",
+      "model": "Resources/block/backdrop/backdrop_meadow_far.obj",
+      "texture": "Resources/block/backdrop/backdrop_palette_meadow.png",
       "position": [
-        30,
-        -0.6,
-        6
+        0,
+        0,
+        0
       ],
       "scale": [
-        0.42,
-        0.42,
-        0.42
+        1,
+        1,
+        1
       ],
-      "lighting": true,
+      "lighting": false,
       "solid": false
     },
     {
-      "name": "city_4",
+      "name": "bg_pillar_1",
       "type": "static",
       "kind": "prop",
-      "model": "Resources/DowntownCityMegaKit[Standard]/Exports/glTF (Godot)/Building_Small_1.gltf",
-      "texture": "Resources/DowntownCityMegaKit[Standard]/Textures/T_RedBrick_BaseColor.png",
+      "model": "Resources/block/terrain/terrain_pillar.obj",
+      "texture": "Resources/block/terrain/terrain_palette_meadow.png",
       "position": [
-        42,
-        -0.6,
-        6
+        13.5,
+        2.1,
+        1.2
       ],
       "scale": [
-        0.42,
-        0.42,
-        0.42
+        1.1,
+        4.4,
+        1.1
       ],
-      "lighting": true,
+      "lighting": false,
+      "solid": false
+    },
+    {
+      "name": "bg_pillar_2",
+      "type": "static",
+      "kind": "prop",
+      "model": "Resources/block/terrain/terrain_pillar_broken.obj",
+      "texture": "Resources/block/terrain/terrain_palette_meadow.png",
+      "position": [
+        25,
+        1.25,
+        1.2
+      ],
+      "scale": [
+        1.1,
+        2.7,
+        1.1
+      ],
+      "lighting": false,
+      "solid": false
+    },
+    {
+      "name": "bg_pillar_3",
+      "type": "static",
+      "kind": "prop",
+      "model": "Resources/block/terrain/terrain_pillar.obj",
+      "texture": "Resources/block/terrain/terrain_palette_meadow.png",
+      "position": [
+        33.5,
+        1.9,
+        1.2
+      ],
+      "scale": [
+        1.1,
+        4,
+        1.1
+      ],
+      "lighting": false,
       "solid": false
     }
-  ]
+  ],
+  "playerSpawn": [
+    8,
+    0.4000000059604645,
+    0
+  ],
+  "sky": "Resources/SkyDome/sky_meadow.png",
+  "triggers": []
 }

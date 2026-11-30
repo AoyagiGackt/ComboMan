@@ -134,6 +134,12 @@ public:
     void Update(const Player& player, const Vector4& weaponColor, engine::graphics::Camera* camera, bool gameAdvanced);
 
     /**
+     * @brief 刃を積まずに、残っている軌跡と締めの演出だけを消えるまで進める（戦闘の更新を止めている間に呼ぶ）
+     * @param camera 軌跡の描画とブラー中心の投影に使うカメラ
+     */
+    void FadeOut(engine::graphics::Camera* camera);
+
+    /**
      * @brief 近接攻撃が当たった時に呼ぶ
      * @param attack      当たった段（nullptrなら向きは向いている方向の水平になる）
      * @param finisher    締めの段か（締め演出を発動する）

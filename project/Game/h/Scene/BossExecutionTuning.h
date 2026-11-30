@@ -53,6 +53,7 @@ struct ExecutionBeat {
     Vector3 slashOffset {}; ///< 斬撃線の中心のずれ（ボスの体の真ん中から）
     bool screenSlash = false; ///< 画面を横切る細い線も引くか
     float screenSlashLength = 6.0f; ///< 画面を横切る線の半分の長さ
+    std::string feel; ///< 手応えの段（feel_tiers.json）。書けば止めはこの段の値。揺れは下に書いてあればその値、無ければ段の値
     int hitStop = 0; ///< ヒットストップのフレーム数
     float shake = 0.0f; ///< 画面の揺れの強さ
     float shakeSeconds = 0.0f; ///< 画面の揺れの長さ

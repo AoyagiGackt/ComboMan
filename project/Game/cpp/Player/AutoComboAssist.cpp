@@ -245,10 +245,11 @@ bool AutoComboAssist::ConsumeSkillRequest() {
     return true;
 }
 
-/** @brief 1フレーム進める（取り出されなかった追撃ジャンプ・固有技の予約を期限切れにする） */
-void AutoComboAssist::Update(float dt) {
+/** @brief 1フレーム進める（取り出されなかった追撃ジャンプ・固有技の予約を期限切れにし、攻撃ボタンを押し続けている長さを数える） */
+void AutoComboAssist::Update(float dt, bool attackHeld) {
     jumpRequestTimer_ = (std::max)(jumpRequestTimer_ - dt, 0.0f);
     skillRequestTimer_ = (std::max)(skillRequestTimer_ - dt, 0.0f);
+    attackHoldSeconds_ = attackHeld ? attackHoldSeconds_ + dt : 0.0f;
 }
 
 } // namespace engine::game

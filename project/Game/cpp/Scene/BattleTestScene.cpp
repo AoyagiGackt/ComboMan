@@ -32,6 +32,7 @@
 #include "StageEditor.h"
 #include "TimeManager.h"
 #include "UILayout.h"
+#include "UiTheme.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -229,14 +230,12 @@ void BattleTestScene::UpdateHpBars() {
     const float barUp = layout.Float("enemy_hp_bar.raise", SceneVisualTuning::Battle().barUp);
     const float barH = layout.Float("enemy_hp_bar.height", SceneVisualTuning::Battle().barH);
     const float barW = layout.Float("enemy_hp_bar.width", SceneVisualTuning::Battle().barW);
-    const Vector4 hpBarBackgroundColor = layout.Color("enemy_hp_bar.background_color", SceneVisualTuning::Battle().hpBarBackgroundColor);
-    const float hpBarGreenScale = layout.Float("enemy_hp_bar.green_scale", SceneVisualTuning::Battle().hpBarGreenScale);
-    const float hpBarGreenBase = layout.Float("enemy_hp_bar.green_base", SceneVisualTuning::Battle().hpBarGreenBase);
     const float hpBarAlpha = layout.Float("enemy_hp_bar.alpha", SceneVisualTuning::Battle().hpBarAlpha);
     const Vector3& cam = camera_->GetTranslate();
 
-    const sceneShared::HpBarStyle style { { barW, barH }, barUp, hpBarGreenScale, hpBarGreenBase,
-        hpBarAlpha, &hpBarBackgroundColor };
+    // 的も敵なので、本編の敵と同じ危険の色で見せる
+    const sceneShared::HpBarStyle style { { barW, barH }, barUp,
+        uiDraw::Faded(layout.Color("enemy_hp_bar.color", Theme().danger), hpBarAlpha) };
     for (auto& dummy : dummies_) {
         sceneShared::UpdateWorldHpBar(dummy.hpBarBg.get(), dummy.hpBarFg.get(), dummy.pos, cam, dummy.hpDisplay, style);
     }

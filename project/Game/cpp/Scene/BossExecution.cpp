@@ -3,6 +3,7 @@
  * @brief ボスへのとどめの演出（BossExecution）の拍の進め方と、拍ごとの演出
  */
 #include "BossExecution.h"
+#include "FeelTier.h"
 #include "EngineContext.h"
 #include "TestCoverage.h"
 
@@ -378,15 +379,22 @@ void BossExecution::FireEffects(const ExecutionBeat& beat) {
             gameSounds::Play(entry.cue);
         }
     }
+    // 手応えの段が書いてあれば止めはその段の値。揺れは拍に書いた値を優先し、無ければ段の値（演出でわざと大きく揺らす拍を残すため）
+    FeelTier tier = FeelTier::kTick;
+    const bool tiered = feelTier::Parse(beat.feel, tier);
+    const bool ownShake = beat.shake > 0.0f;
+    const int hitStop = tiered ? feelTier::Get(tier).hitStop : beat.hitStop;
+    const float shake = (tiered && !ownShake) ? feelTier::Get(tier).shake : beat.shake;
+    const float shakeSeconds = (tiered && !ownShake) ? feelTier::Get(tier).shakeSeconds : beat.shakeSeconds;
     auto* time = engine::Services().time;
-    if (beat.hitStop > 0) {
-        time->RequestHitStop(beat.hitStop);
+    if (hitStop > 0) {
+        time->RequestHitStop(hitStop);
     }
     if (beat.slowSeconds > 0.0f) {
         time->RequestSlowMotion(beat.slowSeconds, beat.slowScale);
     }
-    if (beat.shake > 0.0f && services_.shaker != nullptr) {
-        services_.shaker->Request(beat.shake, beat.shakeSeconds);
+    if (shake > 0.0f && services_.shaker != nullptr) {
+        services_.shaker->Request(shake, shakeSeconds);
     }
 }
 

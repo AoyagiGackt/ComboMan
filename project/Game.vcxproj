@@ -291,6 +291,8 @@
     <ClCompile Include="Game\cpp\Scene\BaseScene.cpp" />
     <ClCompile Include="Game\cpp\Scene\SceneShared.cpp" />
     <ClCompile Include="Game\cpp\UI\ScoreManager.cpp" />
+    <ClCompile Include="Game\cpp\Effect\FeelTier.cpp" />
+    <ClCompile Include="Game\cpp\UI\UiTheme.cpp" />
     <ClCompile Include="Game\cpp\UI\GuidePanel.cpp" />
     <ClCompile Include="Game\cpp\UI\StyleMeter.cpp" />
     <ClCompile Include="Game\cpp\UI\ScreenBanner.cpp" />
@@ -880,6 +882,8 @@
     <ClInclude Include="Game\h\Scene\SceneManager.h" />
     <ClInclude Include="Game\h\Scene\SceneShared.h" />
     <ClInclude Include="Game\h\UI\ScoreManager.h" />
+    <ClInclude Include="Game\h\Effect\FeelTier.h" />
+    <ClInclude Include="Game\h\UI\UiTheme.h" />
     <ClInclude Include="Game\h\UI\GuidePanel.h" />
     <ClInclude Include="Game\h\UI\StyleMeter.h" />
     <ClInclude Include="Game\h\UI\ScreenBanner.h" />
@@ -953,6 +957,8 @@
     <None Include="Resources\Config\graphics_tuning.json" />
     <None Include="Resources\Config\stage_intro.json" />
     <None Include="Resources\Config\clear_finish.json" />
+    <None Include="Resources\Config\feel_tiers.json" />
+    <None Include="Resources\Config\ui_theme.json" />
     <None Include="Resources\Config\controls_guide.json" />
     <None Include="Resources\Config\final_boss.json" />
     <None Include="Resources\Config\final_boss_stage.json" />

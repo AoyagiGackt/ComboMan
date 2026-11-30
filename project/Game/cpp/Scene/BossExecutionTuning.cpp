@@ -63,6 +63,7 @@ constexpr JsonField<ExecutionBeat> kBeatFields[] = {
     { nullptr, "slashOffset", &ExecutionBeat::slashOffset },
     { nullptr, "screenSlash", &ExecutionBeat::screenSlash },
     { nullptr, "screenSlashLength", &ExecutionBeat::screenSlashLength },
+    { nullptr, "feel", &ExecutionBeat::feel },
     { nullptr, "hitStop", &ExecutionBeat::hitStop },
     { nullptr, "shake", &ExecutionBeat::shake },
     { nullptr, "shakeSeconds", &ExecutionBeat::shakeSeconds },

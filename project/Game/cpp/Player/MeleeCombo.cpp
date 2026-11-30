@@ -46,160 +46,160 @@ constexpr float kRecoverBeginRatio = 0.8f;
 
 // ── Sword（刀）  居合: 一閃→返し刃→片手突き→円月（体ごと一回転して深く踏み込む） ──────────
 constexpr MeleeAttackDef kSwordGround[] = {
-    { "swd1", 1.0f, 0.38f, 0.14f, 0.18f, 0.55f, 1.0f, 0.16f, 0.05f, false, 4, 1.6f, true, { 0, 0, 100 * kDeg }, { 0, 0, -80 * kDeg }, { 0, 0, 22 * kDeg }, { 0, 0, -18 * kDeg } },
-    { "swd2", 1.0f, 0.34f, 0.12f, 0.17f, 0.48f, 1.05f, 0.14f, 0.04f, false, 4, 1.8f, true, { 50 * kDeg, 0, -90 * kDeg }, { -70 * kDeg, 0, 70 * kDeg }, { 0, 0, -20 * kDeg }, { -8 * kDeg, 0, 18 * kDeg } },
-    { "swd3", 1.25f, 0.40f, 0.14f, 0.22f, 1.10f, 1.18f, 0.28f, 0.05f, false, 5, 1.8f, true, { -70 * kDeg, 0, 0 }, { 70 * kDeg, 0, 0 }, { -14 * kDeg, 0, 0 }, { 20 * kDeg, 0, 0 } },
-    { "swd4", 1.8f, 0.62f, 0.22f, 0.40f, 1.30f, 1.25f, 0.45f, 0.12f, false, 9, 1.4f, true, { 0, 0, 170 * kDeg }, { 0, 0, -170 * kDeg }, { 0, 0, 30 * kDeg }, { 0, 0, -30 * kDeg }, 1.0f },
+    { "swd1", 1.0f, 0.38f, 0.14f, 0.18f, 0.55f, 1.0f, 0.16f, 0.05f, false, FeelTier::kMedium, 1.6f, true, { 0, 0, 100 * kDeg }, { 0, 0, -80 * kDeg }, { 0, 0, 22 * kDeg }, { 0, 0, -18 * kDeg } },
+    { "swd2", 1.0f, 0.34f, 0.12f, 0.17f, 0.48f, 1.05f, 0.14f, 0.04f, false, FeelTier::kMedium, 1.8f, true, { 50 * kDeg, 0, -90 * kDeg }, { -70 * kDeg, 0, 70 * kDeg }, { 0, 0, -20 * kDeg }, { -8 * kDeg, 0, 18 * kDeg } },
+    { "swd3", 1.25f, 0.40f, 0.14f, 0.22f, 1.10f, 1.18f, 0.28f, 0.05f, false, FeelTier::kStrong, 1.8f, true, { -70 * kDeg, 0, 0 }, { 70 * kDeg, 0, 0 }, { -14 * kDeg, 0, 0 }, { 20 * kDeg, 0, 0 } },
+    { "swd4", 1.8f, 0.62f, 0.22f, 0.40f, 1.30f, 1.25f, 0.45f, 0.12f, false, FeelTier::kHeavy, 1.4f, true, { 0, 0, 170 * kDeg }, { 0, 0, -170 * kDeg }, { 0, 0, 30 * kDeg }, { 0, 0, -30 * kDeg }, 1.0f },
 };
 constexpr MeleeAttackDef kSwordAir[] = {
-    { "swd_a1", 1.0f, 0.34f, 0.12f, 0.20f, 0.0f, 1.0f, 0.08f, 0.10f, false, 4, 1.7f, true, { 0, 0, 90 * kDeg }, { 0, 0, -90 * kDeg }, { 0, 0, 20 * kDeg }, { 0, 0, -20 * kDeg }, 1.0f },
-    { "swd_a2", 1.3f, 0.44f, 0.15f, 0.30f, 0.0f, 1.0f, 0.20f, 0.12f, false, 6, 1.6f, true, { 70 * kDeg, 0, 0 }, { -120 * kDeg, 0, 0 }, { 16 * kDeg, 0, 0 }, { -22 * kDeg, 0, 0 } },
+    { "swd_a1", 1.0f, 0.34f, 0.12f, 0.20f, 0.0f, 1.0f, 0.08f, 0.10f, false, FeelTier::kMedium, 1.7f, true, { 0, 0, 90 * kDeg }, { 0, 0, -90 * kDeg }, { 0, 0, 20 * kDeg }, { 0, 0, -20 * kDeg }, 1.0f },
+    { "swd_a2", 1.3f, 0.44f, 0.15f, 0.30f, 0.0f, 1.0f, 0.20f, 0.12f, false, FeelTier::kStrong, 1.6f, true, { 70 * kDeg, 0, 0 }, { -120 * kDeg, 0, 0 }, { 16 * kDeg, 0, 0 }, { -22 * kDeg, 0, 0 } },
 };
-constexpr MeleeAttackDef kSwordLauncher = { "swd_lau", 1.3f, 0.50f, 0.16f, 0.34f, 0.45f, 1.1f, 0.05f, 0.34f, true, 8, 1.5f, true, { 70 * kDeg, 0, 0 }, { -130 * kDeg, 0, 0 }, { -22 * kDeg, 0, 0 }, { 28 * kDeg, 0, 0 } };
+constexpr MeleeAttackDef kSwordLauncher = { "swd_lau", 1.3f, 0.50f, 0.16f, 0.34f, 0.45f, 1.1f, 0.05f, 0.34f, true, FeelTier::kHeavy, 1.5f, true, { 70 * kDeg, 0, 0 }, { -130 * kDeg, 0, 0 }, { -22 * kDeg, 0, 0 }, { 28 * kDeg, 0, 0 } };
 
 // ── Dagger（短剣）  逆手の高速5段: 左右に刻む→潜って突く→突き下ろす→回りながら駆け抜ける ──
 constexpr MeleeAttackDef kDaggerGround[] = {
-    { "dag1", 1.0f, 0.22f, 0.07f, 0.09f, 0.45f, 1.0f, 0.08f, 0.03f, false, 2, 2.2f, true, { 0, 0, 70 * kDeg }, { 0, 0, -60 * kDeg }, { 0, 0, 15 * kDeg }, { 0, 0, -12 * kDeg } },
-    { "dag2", 0.9f, 0.19f, 0.055f, 0.08f, 0.42f, 1.0f, 0.06f, 0.02f, false, 2, 2.5f, true, { 0, 0, -70 * kDeg }, { 0, 0, 60 * kDeg }, { 0, 0, -15 * kDeg }, { 0, 0, 12 * kDeg } },
-    { "dag3", 0.9f, 0.19f, 0.055f, 0.08f, 0.46f, 1.05f, 0.06f, 0.02f, false, 2, 2.5f, true, { -40 * kDeg, 0, 0 }, { 50 * kDeg, 0, 0 }, { 10 * kDeg, 0, 0 }, { 24 * kDeg, 0, 0 } },
-    { "dag4", 1.0f, 0.20f, 0.06f, 0.09f, 0.50f, 1.08f, 0.08f, 0.03f, false, 2, 2.4f, true, { -90 * kDeg, 0, 0 }, { 60 * kDeg, 0, 0 }, { -10 * kDeg, 0, 0 }, { 26 * kDeg, 0, 0 } },
-    { "dag5", 1.8f, 0.34f, 0.09f, 0.21f, 1.65f, 1.25f, 0.34f, 0.10f, false, 6, 2.1f, true, { 0, 0, -140 * kDeg }, { 0, 0, 140 * kDeg }, { 18 * kDeg, 0, 0 }, { -8 * kDeg, 0, 0 }, 1.0f },
+    { "dag1", 1.0f, 0.22f, 0.07f, 0.09f, 0.45f, 1.0f, 0.08f, 0.03f, false, FeelTier::kLight, 2.2f, true, { 0, 0, 70 * kDeg }, { 0, 0, -60 * kDeg }, { 0, 0, 15 * kDeg }, { 0, 0, -12 * kDeg } },
+    { "dag2", 0.9f, 0.19f, 0.055f, 0.08f, 0.42f, 1.0f, 0.06f, 0.02f, false, FeelTier::kLight, 2.5f, true, { 0, 0, -70 * kDeg }, { 0, 0, 60 * kDeg }, { 0, 0, -15 * kDeg }, { 0, 0, 12 * kDeg } },
+    { "dag3", 0.9f, 0.19f, 0.055f, 0.08f, 0.46f, 1.05f, 0.06f, 0.02f, false, FeelTier::kLight, 2.5f, true, { -40 * kDeg, 0, 0 }, { 50 * kDeg, 0, 0 }, { 10 * kDeg, 0, 0 }, { 24 * kDeg, 0, 0 } },
+    { "dag4", 1.0f, 0.20f, 0.06f, 0.09f, 0.50f, 1.08f, 0.08f, 0.03f, false, FeelTier::kLight, 2.4f, true, { -90 * kDeg, 0, 0 }, { 60 * kDeg, 0, 0 }, { -10 * kDeg, 0, 0 }, { 26 * kDeg, 0, 0 } },
+    { "dag5", 1.8f, 0.34f, 0.09f, 0.21f, 1.65f, 1.25f, 0.34f, 0.10f, false, FeelTier::kStrong, 2.1f, true, { 0, 0, -140 * kDeg }, { 0, 0, 140 * kDeg }, { 18 * kDeg, 0, 0 }, { -8 * kDeg, 0, 0 }, 1.0f },
 };
 constexpr MeleeAttackDef kDaggerAir[] = {
-    { "dag_a1", 1.0f, 0.20f, 0.06f, 0.11f, 0.0f, 1.0f, 0.05f, 0.10f, false, 2, 2.3f, true, { 0, 0, 70 * kDeg }, { 0, 0, -60 * kDeg }, { 0, 0, 14 * kDeg }, { 0, 0, -11 * kDeg }, 1.0f },
-    { "dag_a2", 1.0f, 0.20f, 0.06f, 0.11f, 0.0f, 1.0f, 0.05f, 0.10f, false, 2, 2.3f, true, { 0, 0, -70 * kDeg }, { 0, 0, 60 * kDeg }, { 0, 0, -14 * kDeg }, { 0, 0, 11 * kDeg }, -1.0f },
+    { "dag_a1", 1.0f, 0.20f, 0.06f, 0.11f, 0.0f, 1.0f, 0.05f, 0.10f, false, FeelTier::kLight, 2.3f, true, { 0, 0, 70 * kDeg }, { 0, 0, -60 * kDeg }, { 0, 0, 14 * kDeg }, { 0, 0, -11 * kDeg }, 1.0f },
+    { "dag_a2", 1.0f, 0.20f, 0.06f, 0.11f, 0.0f, 1.0f, 0.05f, 0.10f, false, FeelTier::kLight, 2.3f, true, { 0, 0, -70 * kDeg }, { 0, 0, 60 * kDeg }, { 0, 0, -14 * kDeg }, { 0, 0, 11 * kDeg }, -1.0f },
     // 急降下の突き刺し  knockY が負 → 真下へ突き落とす
-    { "dag_a3", 1.4f, 0.30f, 0.09f, 0.20f, 0.0f, 1.0f, 0.10f, -0.22f, false, 4, 2.1f, true, { -90 * kDeg, 0, 0 }, { 70 * kDeg, 0, 0 }, { 10 * kDeg, 0, 0 }, { 30 * kDeg, 0, 0 } },
+    { "dag_a3", 1.4f, 0.30f, 0.09f, 0.20f, 0.0f, 1.0f, 0.10f, -0.22f, false, FeelTier::kMedium, 2.1f, true, { -90 * kDeg, 0, 0 }, { 70 * kDeg, 0, 0 }, { 10 * kDeg, 0, 0 }, { 30 * kDeg, 0, 0 } },
 };
-constexpr MeleeAttackDef kDaggerLauncher = { "dag_lau", 1.1f, 0.36f, 0.11f, 0.24f, 0.40f, 1.0f, 0.03f, 0.27f, true, 6, 2.0f, true, { 70 * kDeg, 0, 0 }, { -110 * kDeg, 0, 0 }, { -18 * kDeg, 0, 0 }, { 22 * kDeg, 0, 0 } };
+constexpr MeleeAttackDef kDaggerLauncher = { "dag_lau", 1.1f, 0.36f, 0.11f, 0.24f, 0.40f, 1.0f, 0.03f, 0.27f, true, FeelTier::kHeavy, 2.0f, true, { 70 * kDeg, 0, 0 }, { -110 * kDeg, 0, 0 }, { -18 * kDeg, 0, 0 }, { 22 * kDeg, 0, 0 } };
 
 // ── Hammer（ハンマー）  溜めの2段: 頭上から縦に叩きつける→体ごと一回転して振り抜く。空中は叩き落とし ──
 constexpr MeleeAttackDef kHammerGround[] = {
-    { "ham1", 1.0f, 0.70f, 0.32f, 0.40f, 0.50f, 1.0f, 0.30f, 0.10f, false, 9, 1.0f, false, { -150 * kDeg, 0, 0 }, { 70 * kDeg, 0, 0 }, { -30 * kDeg, 0, 0 }, { 35 * kDeg, 0, 0 } },
-    { "ham2", 1.65f, 0.86f, 0.36f, 0.58f, 0.68f, 1.25f, 0.65f, 0.30f, false, 14, 0.95f, false, { 0, 0, 150 * kDeg }, { 0, 0, -150 * kDeg }, { -10 * kDeg, 0, 24 * kDeg }, { 18 * kDeg, 0, -28 * kDeg }, 1.0f },
+    { "ham1", 1.0f, 0.70f, 0.32f, 0.40f, 0.50f, 1.0f, 0.30f, 0.10f, false, FeelTier::kHeavy, 1.0f, false, { -150 * kDeg, 0, 0 }, { 70 * kDeg, 0, 0 }, { -30 * kDeg, 0, 0 }, { 35 * kDeg, 0, 0 } },
+    { "ham2", 1.65f, 0.86f, 0.36f, 0.58f, 0.68f, 1.25f, 0.65f, 0.30f, false, FeelTier::kClimax, 0.95f, false, { 0, 0, 150 * kDeg }, { 0, 0, -150 * kDeg }, { -10 * kDeg, 0, 24 * kDeg }, { 18 * kDeg, 0, -28 * kDeg }, 1.0f },
 };
 constexpr MeleeAttackDef kHammerAir[] = {
     // 隕石落とし  knockY が負 → 浮いた敵を地面へ叩きつける
-    { "ham_a1", 1.3f, 0.55f, 0.22f, 0.40f, 0.0f, 1.0f, 0.12f, -0.30f, false, 9, 1.1f, false, { -170 * kDeg, 0, 0 }, { 90 * kDeg, 0, 0 }, { -15 * kDeg, 0, 0 }, { 30 * kDeg, 0, 0 } },
+    { "ham_a1", 1.3f, 0.55f, 0.22f, 0.40f, 0.0f, 1.0f, 0.12f, -0.30f, false, FeelTier::kHeavy, 1.1f, false, { -170 * kDeg, 0, 0 }, { 90 * kDeg, 0, 0 }, { -15 * kDeg, 0, 0 }, { 30 * kDeg, 0, 0 } },
 };
-constexpr MeleeAttackDef kHammerLauncher = { "ham_lau", 1.2f, 0.75f, 0.34f, 0.55f, 0.45f, 1.0f, 0.08f, 0.40f, true, 10, 1.0f, false, { 90 * kDeg, 0, 0 }, { -140 * kDeg, 0, 0 }, { -25 * kDeg, 0, 0 }, { 30 * kDeg, 0, 0 } };
+constexpr MeleeAttackDef kHammerLauncher = { "ham_lau", 1.2f, 0.75f, 0.34f, 0.55f, 0.45f, 1.0f, 0.08f, 0.40f, true, FeelTier::kHeavy, 1.0f, false, { 90 * kDeg, 0, 0 }, { -140 * kDeg, 0, 0 }, { -25 * kDeg, 0, 0 }, { 30 * kDeg, 0, 0 } };
 
 // ── Spear（槍）  リーチの4段: 突き→上段突き→一回転の薙ぎ払い→飛び込んで貫く ──────────────
 constexpr MeleeAttackDef kSpearGround[] = {
-    { "spr1", 1.0f, 0.32f, 0.11f, 0.15f, 0.70f, 1.15f, 0.14f, 0.02f, false, 3, 1.9f, true, { -80 * kDeg, 0, 0 }, { 75 * kDeg, 0, 0 }, { -12 * kDeg, 0, 0 }, { 20 * kDeg, 0, 0 } },
-    { "spr2", 1.0f, 0.30f, 0.10f, 0.15f, 0.78f, 1.25f, 0.16f, 0.02f, false, 3, 2.0f, true, { -95 * kDeg, 0, 0 }, { 60 * kDeg, 0, 0 }, { -16 * kDeg, 0, 0 }, { 14 * kDeg, 0, 0 } },
-    { "spr3", 1.2f, 0.44f, 0.16f, 0.28f, 0.30f, 1.55f, 0.30f, 0.08f, false, 5, 1.6f, true, { 0, 0, 160 * kDeg }, { 0, 0, -150 * kDeg }, { 0, 0, 26 * kDeg }, { 0, 0, -24 * kDeg }, 1.0f },
-    { "spr4", 1.9f, 0.52f, 0.20f, 0.36f, 1.80f, 1.65f, 0.55f, 0.08f, false, 9, 1.5f, true, { -110 * kDeg, 0, 0 }, { 85 * kDeg, 0, 0 }, { -26 * kDeg, 0, 0 }, { 32 * kDeg, 0, 0 } },
+    { "spr1", 1.0f, 0.32f, 0.11f, 0.15f, 0.70f, 1.15f, 0.14f, 0.02f, false, FeelTier::kMedium, 1.9f, true, { -80 * kDeg, 0, 0 }, { 75 * kDeg, 0, 0 }, { -12 * kDeg, 0, 0 }, { 20 * kDeg, 0, 0 } },
+    { "spr2", 1.0f, 0.30f, 0.10f, 0.15f, 0.78f, 1.25f, 0.16f, 0.02f, false, FeelTier::kMedium, 2.0f, true, { -95 * kDeg, 0, 0 }, { 60 * kDeg, 0, 0 }, { -16 * kDeg, 0, 0 }, { 14 * kDeg, 0, 0 } },
+    { "spr3", 1.2f, 0.44f, 0.16f, 0.28f, 0.30f, 1.55f, 0.30f, 0.08f, false, FeelTier::kStrong, 1.6f, true, { 0, 0, 160 * kDeg }, { 0, 0, -150 * kDeg }, { 0, 0, 26 * kDeg }, { 0, 0, -24 * kDeg }, 1.0f },
+    { "spr4", 1.9f, 0.52f, 0.20f, 0.36f, 1.80f, 1.65f, 0.55f, 0.08f, false, FeelTier::kHeavy, 1.5f, true, { -110 * kDeg, 0, 0 }, { 85 * kDeg, 0, 0 }, { -26 * kDeg, 0, 0 }, { 32 * kDeg, 0, 0 } },
 };
 constexpr MeleeAttackDef kSpearAir[] = {
-    { "spr_a1", 1.0f, 0.30f, 0.10f, 0.19f, 0.0f, 1.15f, 0.08f, 0.10f, false, 3, 1.9f, true, { 0, 0, 140 * kDeg }, { 0, 0, -140 * kDeg }, { 0, 0, 18 * kDeg }, { 0, 0, -18 * kDeg } },
+    { "spr_a1", 1.0f, 0.30f, 0.10f, 0.19f, 0.0f, 1.15f, 0.08f, 0.10f, false, FeelTier::kMedium, 1.9f, true, { 0, 0, 140 * kDeg }, { 0, 0, -140 * kDeg }, { 0, 0, 18 * kDeg }, { 0, 0, -18 * kDeg } },
     // 降り突き  knockY が負 → 斜め下へ突き落とす
-    { "spr_a2", 1.3f, 0.40f, 0.13f, 0.28f, 0.0f, 1.25f, 0.18f, -0.25f, false, 5, 1.7f, true, { -40 * kDeg, 0, 0 }, { 110 * kDeg, 0, 0 }, { 10 * kDeg, 0, 0 }, { 34 * kDeg, 0, 0 } },
+    { "spr_a2", 1.3f, 0.40f, 0.13f, 0.28f, 0.0f, 1.25f, 0.18f, -0.25f, false, FeelTier::kStrong, 1.7f, true, { -40 * kDeg, 0, 0 }, { 110 * kDeg, 0, 0 }, { 10 * kDeg, 0, 0 }, { 34 * kDeg, 0, 0 } },
 };
-constexpr MeleeAttackDef kSpearLauncher = { "spr_lau", 1.2f, 0.48f, 0.15f, 0.32f, 0.55f, 1.15f, 0.04f, 0.30f, true, 7, 1.6f, true, { 60 * kDeg, 0, 0 }, { -110 * kDeg, 0, 0 }, { -20 * kDeg, 0, 0 }, { 28 * kDeg, 0, 0 } };
+constexpr MeleeAttackDef kSpearLauncher = { "spr_lau", 1.2f, 0.48f, 0.15f, 0.32f, 0.55f, 1.15f, 0.04f, 0.30f, true, FeelTier::kHeavy, 1.6f, true, { 60 * kDeg, 0, 0 }, { -110 * kDeg, 0, 0 }, { -20 * kDeg, 0, 0 }, { 28 * kDeg, 0, 0 } };
 
 // ── Greatsword（大剣）  縦の超重量3段: 担いで振り下ろす→引きずって斬り上げる→背中から叩き割る ──
 constexpr MeleeAttackDef kGreatswordGround[] = {
-    { "gsw1", 1.0f, 0.65f, 0.30f, 0.38f, 0.60f, 1.10f, 0.35f, 0.08f, false, 9, 1.0f, true, { -160 * kDeg, 0, 0 }, { 70 * kDeg, 0, 0 }, { -26 * kDeg, 0, 0 }, { 34 * kDeg, 0, 0 } },
-    { "gsw2", 1.15f, 0.62f, 0.28f, 0.42f, 0.50f, 1.15f, 0.20f, 0.26f, false, 10, 1.0f, true, { 70 * kDeg, 0, -60 * kDeg }, { -130 * kDeg, 0, 80 * kDeg }, { 14 * kDeg, 0, -20 * kDeg }, { -24 * kDeg, 0, 22 * kDeg } },
-    { "gsw3", 2.2f, 0.95f, 0.46f, 0.70f, 0.90f, 1.30f, 0.62f, 0.18f, false, 16, 0.9f, true, { -175 * kDeg, 0, 0 }, { 95 * kDeg, 0, 0 }, { -34 * kDeg, 0, 0 }, { 42 * kDeg, 0, 0 } },
+    { "gsw1", 1.0f, 0.65f, 0.30f, 0.38f, 0.60f, 1.10f, 0.35f, 0.08f, false, FeelTier::kHeavy, 1.0f, true, { -160 * kDeg, 0, 0 }, { 70 * kDeg, 0, 0 }, { -26 * kDeg, 0, 0 }, { 34 * kDeg, 0, 0 } },
+    { "gsw2", 1.15f, 0.62f, 0.28f, 0.42f, 0.50f, 1.15f, 0.20f, 0.26f, false, FeelTier::kHeavy, 1.0f, true, { 70 * kDeg, 0, -60 * kDeg }, { -130 * kDeg, 0, 80 * kDeg }, { 14 * kDeg, 0, -20 * kDeg }, { -24 * kDeg, 0, 22 * kDeg } },
+    { "gsw3", 2.2f, 0.95f, 0.46f, 0.70f, 0.90f, 1.30f, 0.62f, 0.18f, false, FeelTier::kClimax, 0.9f, true, { -175 * kDeg, 0, 0 }, { 95 * kDeg, 0, 0 }, { -34 * kDeg, 0, 0 }, { 42 * kDeg, 0, 0 } },
 };
 constexpr MeleeAttackDef kGreatswordAir[] = {
     // 落下斬り  自分ごと振り下ろす一撃
-    { "gsw_a1", 1.6f, 0.60f, 0.24f, 0.44f, 0.0f, 1.15f, 0.25f, -0.20f, false, 10, 1.0f, true, { -160 * kDeg, 0, 0 }, { 90 * kDeg, 0, 0 }, { -15 * kDeg, 0, 0 }, { 28 * kDeg, 0, 0 } },
+    { "gsw_a1", 1.6f, 0.60f, 0.24f, 0.44f, 0.0f, 1.15f, 0.25f, -0.20f, false, FeelTier::kHeavy, 1.0f, true, { -160 * kDeg, 0, 0 }, { 90 * kDeg, 0, 0 }, { -15 * kDeg, 0, 0 }, { 28 * kDeg, 0, 0 } },
 };
-constexpr MeleeAttackDef kGreatswordLauncher = { "gsw_lau", 1.4f, 0.70f, 0.32f, 0.52f, 0.50f, 1.15f, 0.10f, 0.36f, true, 12, 0.95f, true, { 80 * kDeg, 0, 0 }, { -140 * kDeg, 0, 0 }, { -24 * kDeg, 0, 0 }, { 30 * kDeg, 0, 0 } };
+constexpr MeleeAttackDef kGreatswordLauncher = { "gsw_lau", 1.4f, 0.70f, 0.32f, 0.52f, 0.50f, 1.15f, 0.10f, 0.36f, true, FeelTier::kHeavy, 0.95f, true, { 80 * kDeg, 0, 0 }, { -140 * kDeg, 0, 0 }, { -24 * kDeg, 0, 0 }, { 30 * kDeg, 0, 0 } };
 
 // ── Scythe（鎌）  刈る段は敵を手前へ引き寄せ、締めは二回転して周りをまとめて刈り払う ──────
 // knockX が負の段は、当てた敵をプレイヤーの方へ引き寄せる
 constexpr MeleeAttackDef kScytheGround[] = {
-    { "scy1", 1.0f, 0.45f, 0.16f, 0.21f, 0.50f, 1.35f, -0.10f, 0.06f, false, 4, 1.5f, true, { -40 * kDeg, 0, 130 * kDeg }, { 50 * kDeg, 0, -110 * kDeg }, { 0, 0, 26 * kDeg }, { 10 * kDeg, 0, -22 * kDeg } },
-    { "scy2", 1.0f, 0.45f, 0.15f, 0.22f, 0.40f, 1.35f, -0.10f, 0.06f, false, 4, 1.5f, true, { 40 * kDeg, 0, -130 * kDeg }, { -30 * kDeg, 0, 110 * kDeg }, { 0, 0, -26 * kDeg }, { -6 * kDeg, 0, 22 * kDeg } },
-    { "scy3", 1.7f, 0.78f, 0.30f, 0.54f, 0.40f, 1.60f, 0.40f, 0.14f, false, 10, 1.3f, true, { 0, 0, 175 * kDeg }, { 0, 0, -175 * kDeg }, { 0, 0, 30 * kDeg }, { 0, 0, -30 * kDeg }, 2.0f },
+    { "scy1", 1.0f, 0.45f, 0.16f, 0.21f, 0.50f, 1.35f, -0.10f, 0.06f, false, FeelTier::kMedium, 1.5f, true, { -40 * kDeg, 0, 130 * kDeg }, { 50 * kDeg, 0, -110 * kDeg }, { 0, 0, 26 * kDeg }, { 10 * kDeg, 0, -22 * kDeg } },
+    { "scy2", 1.0f, 0.45f, 0.15f, 0.22f, 0.40f, 1.35f, -0.10f, 0.06f, false, FeelTier::kMedium, 1.5f, true, { 40 * kDeg, 0, -130 * kDeg }, { -30 * kDeg, 0, 110 * kDeg }, { 0, 0, -26 * kDeg }, { -6 * kDeg, 0, 22 * kDeg } },
+    { "scy3", 1.7f, 0.78f, 0.30f, 0.54f, 0.40f, 1.60f, 0.40f, 0.14f, false, FeelTier::kHeavy, 1.3f, true, { 0, 0, 175 * kDeg }, { 0, 0, -175 * kDeg }, { 0, 0, 30 * kDeg }, { 0, 0, -30 * kDeg }, 2.0f },
 };
 constexpr MeleeAttackDef kScytheAir[] = {
-    { "scy_a1", 1.0f, 0.38f, 0.13f, 0.22f, 0.0f, 1.35f, -0.06f, 0.11f, false, 4, 1.6f, true, { 0, 0, 120 * kDeg }, { 0, 0, -100 * kDeg }, { 0, 0, 24 * kDeg }, { 0, 0, -20 * kDeg }, 1.0f },
+    { "scy_a1", 1.0f, 0.38f, 0.13f, 0.22f, 0.0f, 1.35f, -0.06f, 0.11f, false, FeelTier::kMedium, 1.6f, true, { 0, 0, 120 * kDeg }, { 0, 0, -100 * kDeg }, { 0, 0, 24 * kDeg }, { 0, 0, -20 * kDeg }, 1.0f },
     // 車輪  宙で縦に一回転させる
-    { "scy_a2", 1.0f, 0.38f, 0.13f, 0.22f, 0.0f, 1.35f, 0.08f, 0.11f, false, 4, 1.6f, true, { 160 * kDeg, 0, 0 }, { -160 * kDeg, 0, 0 }, { -10 * kDeg, 0, 0 }, { 14 * kDeg, 0, 0 } },
+    { "scy_a2", 1.0f, 0.38f, 0.13f, 0.22f, 0.0f, 1.35f, 0.08f, 0.11f, false, FeelTier::kMedium, 1.6f, true, { 160 * kDeg, 0, 0 }, { -160 * kDeg, 0, 0 }, { -10 * kDeg, 0, 0 }, { 14 * kDeg, 0, 0 } },
     // 落下刈り  knockY が負 → 頭上から真下へ刈り落とす
-    { "scy_a3", 1.5f, 0.55f, 0.18f, 0.38f, 0.0f, 1.45f, 0.16f, -0.20f, false, 7, 1.4f, true, { -150 * kDeg, 0, 0 }, { 100 * kDeg, 0, 0 }, { -14 * kDeg, 0, 0 }, { 30 * kDeg, 0, 0 } },
+    { "scy_a3", 1.5f, 0.55f, 0.18f, 0.38f, 0.0f, 1.45f, 0.16f, -0.20f, false, FeelTier::kStrong, 1.4f, true, { -150 * kDeg, 0, 0 }, { 100 * kDeg, 0, 0 }, { -14 * kDeg, 0, 0 }, { 30 * kDeg, 0, 0 } },
 };
-constexpr MeleeAttackDef kScytheLauncher = { "scy_lau", 1.1f, 0.42f, 0.13f, 0.28f, 0.50f, 1.30f, 0.02f, 0.42f, true, 9, 1.6f, true, { 170 * kDeg, 0, 0 }, { -170 * kDeg, 0, 0 }, { -22 * kDeg, 0, 0 }, { 28 * kDeg, 0, 0 } };
+constexpr MeleeAttackDef kScytheLauncher = { "scy_lau", 1.1f, 0.42f, 0.13f, 0.28f, 0.50f, 1.30f, 0.02f, 0.42f, true, FeelTier::kHeavy, 1.6f, true, { 170 * kDeg, 0, 0 }, { -170 * kDeg, 0, 0 }, { -22 * kDeg, 0, 0 }, { 28 * kDeg, 0, 0 } };
 
 // ── Axe（斧）  荒々しい3段: 右上・左上から斜めに叩き割る→二回転の大車輪で前へ進みながら薙ぎ倒す ──
 constexpr MeleeAttackDef kAxeGround[] = {
-    { "axe1", 1.0f, 0.50f, 0.20f, 0.26f, 0.80f, 1.0f, 0.25f, 0.06f, false, 7, 1.3f, true, { -120 * kDeg, 0, 60 * kDeg }, { 60 * kDeg, 0, -40 * kDeg }, { -18 * kDeg, 0, 14 * kDeg }, { 26 * kDeg, 0, -10 * kDeg } },
-    { "axe2", 1.1f, 0.50f, 0.18f, 0.30f, 0.60f, 1.0f, 0.25f, 0.06f, false, 7, 1.3f, true, { -120 * kDeg, 0, -60 * kDeg }, { 60 * kDeg, 0, 40 * kDeg }, { -18 * kDeg, 0, -14 * kDeg }, { 26 * kDeg, 0, 10 * kDeg } },
-    { "axe3", 1.8f, 0.95f, 0.36f, 0.66f, 1.20f, 1.25f, 0.50f, 0.14f, false, 10, 1.1f, true, { 0, 0, -180 * kDeg }, { 0, 0, 180 * kDeg }, { 10 * kDeg, 0, -20 * kDeg }, { 10 * kDeg, 0, 20 * kDeg }, -2.0f },
+    { "axe1", 1.0f, 0.50f, 0.20f, 0.26f, 0.80f, 1.0f, 0.25f, 0.06f, false, FeelTier::kStrong, 1.3f, true, { -120 * kDeg, 0, 60 * kDeg }, { 60 * kDeg, 0, -40 * kDeg }, { -18 * kDeg, 0, 14 * kDeg }, { 26 * kDeg, 0, -10 * kDeg } },
+    { "axe2", 1.1f, 0.50f, 0.18f, 0.30f, 0.60f, 1.0f, 0.25f, 0.06f, false, FeelTier::kStrong, 1.3f, true, { -120 * kDeg, 0, -60 * kDeg }, { 60 * kDeg, 0, 40 * kDeg }, { -18 * kDeg, 0, -14 * kDeg }, { 26 * kDeg, 0, 10 * kDeg } },
+    { "axe3", 1.8f, 0.95f, 0.36f, 0.66f, 1.20f, 1.25f, 0.50f, 0.14f, false, FeelTier::kHeavy, 1.1f, true, { 0, 0, -180 * kDeg }, { 0, 0, 180 * kDeg }, { 10 * kDeg, 0, -20 * kDeg }, { 10 * kDeg, 0, 20 * kDeg }, -2.0f },
 };
 constexpr MeleeAttackDef kAxeAir[] = {
     // 兜割り  宙で背まで反ってから真下へ
-    { "axe_a1", 1.1f, 0.42f, 0.15f, 0.28f, 0.0f, 1.0f, 0.12f, 0.10f, false, 5, 1.4f, true, { -160 * kDeg, 0, 0 }, { 80 * kDeg, 0, 0 }, { -16 * kDeg, 0, 0 }, { 26 * kDeg, 0, 0 } },
+    { "axe_a1", 1.1f, 0.42f, 0.15f, 0.28f, 0.0f, 1.0f, 0.12f, 0.10f, false, FeelTier::kStrong, 1.4f, true, { -160 * kDeg, 0, 0 }, { 80 * kDeg, 0, 0 }, { -16 * kDeg, 0, 0 }, { 26 * kDeg, 0, 0 } },
     // 二段割り  knockY が負 → 本命の一撃で叩き落とす
-    { "axe_a2", 1.5f, 0.55f, 0.20f, 0.40f, 0.0f, 1.1f, 0.25f, -0.16f, false, 8, 1.2f, true, { -140 * kDeg, 0, 0 }, { 100 * kDeg, 0, 0 }, { -16 * kDeg, 0, 0 }, { 28 * kDeg, 0, 0 } },
+    { "axe_a2", 1.5f, 0.55f, 0.20f, 0.40f, 0.0f, 1.1f, 0.25f, -0.16f, false, FeelTier::kHeavy, 1.2f, true, { -140 * kDeg, 0, 0 }, { 100 * kDeg, 0, 0 }, { -16 * kDeg, 0, 0 }, { 28 * kDeg, 0, 0 } },
 };
-constexpr MeleeAttackDef kAxeLauncher = { "axe_lau", 1.2f, 0.55f, 0.20f, 0.38f, 0.55f, 1.0f, 0.06f, 0.32f, true, 8, 1.2f, true, { 80 * kDeg, 0, 0 }, { -140 * kDeg, 0, 0 }, { -20 * kDeg, 0, 0 }, { 26 * kDeg, 0, 0 } };
+constexpr MeleeAttackDef kAxeLauncher = { "axe_lau", 1.2f, 0.55f, 0.20f, 0.38f, 0.55f, 1.0f, 0.06f, 0.32f, true, FeelTier::kHeavy, 1.2f, true, { 80 * kDeg, 0, 0 }, { -140 * kDeg, 0, 0 }, { -20 * kDeg, 0, 0 }, { 26 * kDeg, 0, 0 } };
 
 // ── 剣舞（刀の固有技）  回転を織り交ぜた十連撃を自動で出し切り、溜めた一太刀で締める ──
 // 末尾2項目は bodyTurns（体のその場回転数）と finisher（締め扱い）。cancelTime は使わないので duration と同じにする
 constexpr MeleeAttackDef kBladeDance[] = {
     // 回転斬り
-    { "dnc1", 0.7f, 0.24f, 0.09f, 0.24f, 0.35f, 1.1f, 0.10f, 0.02f, false, 2, 2.2f, true, { 0, 0, 120 * kDeg }, { 0, 0, -100 * kDeg }, { 0, 0, 20 * kDeg }, { 0, 0, -18 * kDeg }, 1.0f, false },
+    { "dnc1", 0.7f, 0.24f, 0.09f, 0.24f, 0.35f, 1.1f, 0.10f, 0.02f, false, FeelTier::kLight, 2.2f, true, { 0, 0, 120 * kDeg }, { 0, 0, -100 * kDeg }, { 0, 0, 20 * kDeg }, { 0, 0, -18 * kDeg }, 1.0f, false },
     // 返し斬り
-    { "dnc2", 0.7f, 0.20f, 0.07f, 0.20f, 0.20f, 1.1f, 0.10f, 0.02f, false, 2, 2.4f, true, { 0, 0, -110 * kDeg }, { 0, 0, 100 * kDeg }, { 0, 0, -20 * kDeg }, { 0, 0, 18 * kDeg }, 0.0f, false },
+    { "dnc2", 0.7f, 0.20f, 0.07f, 0.20f, 0.20f, 1.1f, 0.10f, 0.02f, false, FeelTier::kLight, 2.4f, true, { 0, 0, -110 * kDeg }, { 0, 0, 100 * kDeg }, { 0, 0, -20 * kDeg }, { 0, 0, 18 * kDeg }, 0.0f, false },
     // 二回転斬り
-    { "dnc3", 0.8f, 0.30f, 0.12f, 0.30f, 0.30f, 1.15f, 0.12f, 0.02f, false, 3, 2.0f, true, { 0, 0, 150 * kDeg }, { 0, 0, -150 * kDeg }, { 0, 0, 26 * kDeg }, { 0, 0, -26 * kDeg }, 2.0f, false },
+    { "dnc3", 0.8f, 0.30f, 0.12f, 0.30f, 0.30f, 1.15f, 0.12f, 0.02f, false, FeelTier::kMedium, 2.0f, true, { 0, 0, 150 * kDeg }, { 0, 0, -150 * kDeg }, { 0, 0, 26 * kDeg }, { 0, 0, -26 * kDeg }, 2.0f, false },
     // 踏み込み突き
-    { "dnc4", 0.8f, 0.20f, 0.08f, 0.20f, 0.60f, 1.2f, 0.12f, 0.02f, false, 2, 2.4f, true, { -70 * kDeg, 0, 0 }, { 70 * kDeg, 0, 0 }, { -14 * kDeg, 0, 0 }, { 22 * kDeg, 0, 0 }, 0.0f, false },
+    { "dnc4", 0.8f, 0.20f, 0.08f, 0.20f, 0.60f, 1.2f, 0.12f, 0.02f, false, FeelTier::kLight, 2.4f, true, { -70 * kDeg, 0, 0 }, { 70 * kDeg, 0, 0 }, { -14 * kDeg, 0, 0 }, { 22 * kDeg, 0, 0 }, 0.0f, false },
     // 斬り上げ
-    { "dnc5", 0.8f, 0.24f, 0.09f, 0.24f, 0.10f, 1.1f, 0.08f, 0.04f, false, 3, 2.2f, true, { 80 * kDeg, 0, 0 }, { -110 * kDeg, 0, 0 }, { -20 * kDeg, 0, 0 }, { 26 * kDeg, 0, 0 }, 0.0f, false },
+    { "dnc5", 0.8f, 0.24f, 0.09f, 0.24f, 0.10f, 1.1f, 0.08f, 0.04f, false, FeelTier::kMedium, 2.2f, true, { 80 * kDeg, 0, 0 }, { -110 * kDeg, 0, 0 }, { -20 * kDeg, 0, 0 }, { 26 * kDeg, 0, 0 }, 0.0f, false },
     // 逆回転斬り
-    { "dnc6", 0.7f, 0.24f, 0.09f, 0.24f, 0.25f, 1.1f, 0.10f, 0.02f, false, 2, 2.2f, true, { 0, 0, -120 * kDeg }, { 0, 0, 100 * kDeg }, { 0, 0, -20 * kDeg }, { 0, 0, 18 * kDeg }, -1.0f, false },
+    { "dnc6", 0.7f, 0.24f, 0.09f, 0.24f, 0.25f, 1.1f, 0.10f, 0.02f, false, FeelTier::kLight, 2.2f, true, { 0, 0, -120 * kDeg }, { 0, 0, 100 * kDeg }, { 0, 0, -20 * kDeg }, { 0, 0, 18 * kDeg }, -1.0f, false },
     // 二段斬り（一の太刀）
-    { "dnc7", 0.6f, 0.16f, 0.06f, 0.16f, 0.10f, 1.1f, 0.08f, 0.02f, false, 2, 2.6f, true, { 0, 0, 90 * kDeg }, { 0, 0, -80 * kDeg }, { 0, 0, 16 * kDeg }, { 0, 0, -14 * kDeg }, 0.0f, false },
+    { "dnc7", 0.6f, 0.16f, 0.06f, 0.16f, 0.10f, 1.1f, 0.08f, 0.02f, false, FeelTier::kLight, 2.6f, true, { 0, 0, 90 * kDeg }, { 0, 0, -80 * kDeg }, { 0, 0, 16 * kDeg }, { 0, 0, -14 * kDeg }, 0.0f, false },
     // 二段斬り（二の太刀）
-    { "dnc8", 0.6f, 0.16f, 0.06f, 0.16f, 0.10f, 1.1f, 0.08f, 0.02f, false, 2, 2.6f, true, { 0, 0, -90 * kDeg }, { 0, 0, 80 * kDeg }, { 0, 0, -16 * kDeg }, { 0, 0, 14 * kDeg }, 0.0f, false },
+    { "dnc8", 0.6f, 0.16f, 0.06f, 0.16f, 0.10f, 1.1f, 0.08f, 0.02f, false, FeelTier::kLight, 2.6f, true, { 0, 0, -90 * kDeg }, { 0, 0, 80 * kDeg }, { 0, 0, -16 * kDeg }, { 0, 0, 14 * kDeg }, 0.0f, false },
     // 大回転斬り
-    { "dnc9", 0.9f, 0.34f, 0.14f, 0.34f, 0.35f, 1.2f, 0.12f, 0.02f, false, 4, 1.9f, true, { 0, 0, 170 * kDeg }, { 0, 0, -170 * kDeg }, { 0, 0, 32 * kDeg }, { 0, 0, -32 * kDeg }, 2.0f, false },
+    { "dnc9", 0.9f, 0.34f, 0.14f, 0.34f, 0.35f, 1.2f, 0.12f, 0.02f, false, FeelTier::kMedium, 1.9f, true, { 0, 0, 170 * kDeg }, { 0, 0, -170 * kDeg }, { 0, 0, 32 * kDeg }, { 0, 0, -32 * kDeg }, 2.0f, false },
     // 溜めて一太刀で斬り払う締め
-    { "dnc_fin", 2.2f, 0.62f, 0.30f, 0.62f, 0.80f, 1.4f, 0.50f, 0.12f, false, 14, 1.3f, true, { 0, 0, 175 * kDeg }, { 0, 0, -175 * kDeg }, { -16 * kDeg, 0, 30 * kDeg }, { 20 * kDeg, 0, -34 * kDeg }, 1.0f, true },
+    { "dnc_fin", 2.2f, 0.62f, 0.30f, 0.62f, 0.80f, 1.4f, 0.50f, 0.12f, false, FeelTier::kClimax, 1.3f, true, { 0, 0, 175 * kDeg }, { 0, 0, -175 * kDeg }, { -16 * kDeg, 0, 30 * kDeg }, { 20 * kDeg, 0, -34 * kDeg }, 1.0f, true },
 };
 
 // ── 百裂突き（槍の固有技）  目にも止まらぬ連続突きから薙ぎ払いで回り、渾身の一突きで締める ──
 constexpr MeleeAttackDef kSpearRush[] = {
-    { "rsh1", 0.4f, 0.12f, 0.05f, 0.12f, 0.20f, 1.15f, 0.06f, 0.01f, false, 1, 2.8f, true, { -80 * kDeg, 0, 0 }, { 75 * kDeg, 0, 0 }, { -10 * kDeg, 0, 0 }, { 16 * kDeg, 0, 0 }, 0.0f, false },
-    { "rsh2", 0.4f, 0.12f, 0.05f, 0.12f, 0.05f, 1.15f, 0.06f, 0.01f, false, 1, 2.8f, true, { -70 * kDeg, 0, 10 * kDeg }, { 80 * kDeg, 0, -10 * kDeg }, { -10 * kDeg, 0, 0 }, { 16 * kDeg, 0, 0 }, 0.0f, false },
-    { "rsh3", 0.4f, 0.12f, 0.05f, 0.12f, 0.05f, 1.15f, 0.06f, 0.01f, false, 1, 2.8f, true, { -85 * kDeg, 0, -10 * kDeg }, { 70 * kDeg, 0, 10 * kDeg }, { -10 * kDeg, 0, 0 }, { 16 * kDeg, 0, 0 }, 0.0f, false },
-    { "rsh4", 0.4f, 0.12f, 0.05f, 0.12f, 0.15f, 1.15f, 0.06f, 0.01f, false, 1, 2.8f, true, { -80 * kDeg, 0, 0 }, { 75 * kDeg, 0, 0 }, { -10 * kDeg, 0, 0 }, { 16 * kDeg, 0, 0 }, 0.0f, false },
-    { "rsh5", 0.4f, 0.12f, 0.05f, 0.12f, 0.05f, 1.15f, 0.06f, 0.01f, false, 1, 2.8f, true, { -70 * kDeg, 0, 10 * kDeg }, { 80 * kDeg, 0, -10 * kDeg }, { -10 * kDeg, 0, 0 }, { 16 * kDeg, 0, 0 }, 0.0f, false },
-    { "rsh6", 0.4f, 0.12f, 0.05f, 0.12f, 0.05f, 1.15f, 0.06f, 0.01f, false, 1, 2.8f, true, { -85 * kDeg, 0, -10 * kDeg }, { 70 * kDeg, 0, 10 * kDeg }, { -10 * kDeg, 0, 0 }, { 16 * kDeg, 0, 0 }, 0.0f, false },
-    { "rsh7", 0.4f, 0.12f, 0.05f, 0.12f, 0.15f, 1.15f, 0.06f, 0.01f, false, 1, 2.8f, true, { -80 * kDeg, 0, 0 }, { 75 * kDeg, 0, 0 }, { -10 * kDeg, 0, 0 }, { 16 * kDeg, 0, 0 }, 0.0f, false },
+    { "rsh1", 0.4f, 0.12f, 0.05f, 0.12f, 0.20f, 1.15f, 0.06f, 0.01f, false, FeelTier::kTick, 2.8f, true, { -80 * kDeg, 0, 0 }, { 75 * kDeg, 0, 0 }, { -10 * kDeg, 0, 0 }, { 16 * kDeg, 0, 0 }, 0.0f, false },
+    { "rsh2", 0.4f, 0.12f, 0.05f, 0.12f, 0.05f, 1.15f, 0.06f, 0.01f, false, FeelTier::kTick, 2.8f, true, { -70 * kDeg, 0, 10 * kDeg }, { 80 * kDeg, 0, -10 * kDeg }, { -10 * kDeg, 0, 0 }, { 16 * kDeg, 0, 0 }, 0.0f, false },
+    { "rsh3", 0.4f, 0.12f, 0.05f, 0.12f, 0.05f, 1.15f, 0.06f, 0.01f, false, FeelTier::kTick, 2.8f, true, { -85 * kDeg, 0, -10 * kDeg }, { 70 * kDeg, 0, 10 * kDeg }, { -10 * kDeg, 0, 0 }, { 16 * kDeg, 0, 0 }, 0.0f, false },
+    { "rsh4", 0.4f, 0.12f, 0.05f, 0.12f, 0.15f, 1.15f, 0.06f, 0.01f, false, FeelTier::kTick, 2.8f, true, { -80 * kDeg, 0, 0 }, { 75 * kDeg, 0, 0 }, { -10 * kDeg, 0, 0 }, { 16 * kDeg, 0, 0 }, 0.0f, false },
+    { "rsh5", 0.4f, 0.12f, 0.05f, 0.12f, 0.05f, 1.15f, 0.06f, 0.01f, false, FeelTier::kTick, 2.8f, true, { -70 * kDeg, 0, 10 * kDeg }, { 80 * kDeg, 0, -10 * kDeg }, { -10 * kDeg, 0, 0 }, { 16 * kDeg, 0, 0 }, 0.0f, false },
+    { "rsh6", 0.4f, 0.12f, 0.05f, 0.12f, 0.05f, 1.15f, 0.06f, 0.01f, false, FeelTier::kTick, 2.8f, true, { -85 * kDeg, 0, -10 * kDeg }, { 70 * kDeg, 0, 10 * kDeg }, { -10 * kDeg, 0, 0 }, { 16 * kDeg, 0, 0 }, 0.0f, false },
+    { "rsh7", 0.4f, 0.12f, 0.05f, 0.12f, 0.15f, 1.15f, 0.06f, 0.01f, false, FeelTier::kTick, 2.8f, true, { -80 * kDeg, 0, 0 }, { 75 * kDeg, 0, 0 }, { -10 * kDeg, 0, 0 }, { 16 * kDeg, 0, 0 }, 0.0f, false },
     // 薙ぎ払いながら一回転
-    { "rsh8", 0.8f, 0.32f, 0.13f, 0.32f, 0.20f, 1.25f, 0.12f, 0.02f, false, 3, 2.0f, true, { 0, 0, 160 * kDeg }, { 0, 0, -150 * kDeg }, { 0, 0, 26 * kDeg }, { 0, 0, -24 * kDeg }, 1.0f, false },
+    { "rsh8", 0.8f, 0.32f, 0.13f, 0.32f, 0.20f, 1.25f, 0.12f, 0.02f, false, FeelTier::kMedium, 2.0f, true, { 0, 0, 160 * kDeg }, { 0, 0, -150 * kDeg }, { 0, 0, 26 * kDeg }, { 0, 0, -24 * kDeg }, 1.0f, false },
     // 溜めて渾身の一突き
-    { "rsh_fin", 2.0f, 0.55f, 0.26f, 0.55f, 1.20f, 1.4f, 0.50f, 0.10f, false, 12, 1.4f, true, { -100 * kDeg, 0, 0 }, { 85 * kDeg, 0, 0 }, { -24 * kDeg, 0, 0 }, { 30 * kDeg, 0, 0 }, 0.0f, true },
+    { "rsh_fin", 2.0f, 0.55f, 0.26f, 0.55f, 1.20f, 1.4f, 0.50f, 0.10f, false, FeelTier::kFinisher, 1.4f, true, { -100 * kDeg, 0, 0 }, { 85 * kDeg, 0, 0 }, { -24 * kDeg, 0, 0 }, { 30 * kDeg, 0, 0 }, 0.0f, true },
 };
 
 // ── 乱れ斬り（短剣の固有技）  回転を挟んだ高速の斬撃を重ね、回りながら斬り上げて締める ──
 constexpr MeleeAttackDef kDaggerFlurry[] = {
-    { "flr1", 0.5f, 0.15f, 0.05f, 0.15f, 0.30f, 1.0f, 0.06f, 0.01f, false, 1, 2.6f, true, { 0, 0, 80 * kDeg }, { 0, 0, -70 * kDeg }, { 0, 0, 15 * kDeg }, { 0, 0, -12 * kDeg }, 0.0f, false },
-    { "flr2", 0.5f, 0.18f, 0.07f, 0.18f, 0.10f, 1.0f, 0.06f, 0.01f, false, 1, 2.6f, true, { 0, 0, -80 * kDeg }, { 0, 0, 70 * kDeg }, { 0, 0, -15 * kDeg }, { 0, 0, 12 * kDeg }, 1.0f, false },
-    { "flr3", 0.5f, 0.15f, 0.05f, 0.15f, 0.10f, 1.0f, 0.06f, 0.01f, false, 1, 2.6f, true, { -60 * kDeg, 0, 0 }, { 60 * kDeg, 0, 0 }, { -10 * kDeg, 0, 0 }, { 15 * kDeg, 0, 0 }, 0.0f, false },
-    { "flr4", 0.5f, 0.18f, 0.07f, 0.18f, 0.20f, 1.0f, 0.06f, 0.01f, false, 1, 2.6f, true, { 0, 0, 90 * kDeg }, { 0, 0, -80 * kDeg }, { 0, 0, 16 * kDeg }, { 0, 0, -14 * kDeg }, -1.0f, false },
-    { "flr5", 0.5f, 0.15f, 0.05f, 0.15f, 0.10f, 1.0f, 0.06f, 0.01f, false, 1, 2.6f, true, { 0, 0, -70 * kDeg }, { 0, 0, 60 * kDeg }, { 0, 0, -15 * kDeg }, { 0, 0, 12 * kDeg }, 0.0f, false },
-    { "flr6", 0.5f, 0.15f, 0.05f, 0.15f, 0.10f, 1.0f, 0.06f, 0.01f, false, 1, 2.6f, true, { 0, 0, 70 * kDeg }, { 0, 0, -60 * kDeg }, { 0, 0, 15 * kDeg }, { 0, 0, -12 * kDeg }, 0.0f, false },
-    { "flr7", 0.6f, 0.22f, 0.09f, 0.22f, 0.20f, 1.05f, 0.08f, 0.02f, false, 2, 2.3f, true, { 0, 0, -120 * kDeg }, { 0, 0, 120 * kDeg }, { 0, 0, -20 * kDeg }, { 0, 0, 20 * kDeg }, 2.0f, false },
+    { "flr1", 0.5f, 0.15f, 0.05f, 0.15f, 0.30f, 1.0f, 0.06f, 0.01f, false, FeelTier::kTick, 2.6f, true, { 0, 0, 80 * kDeg }, { 0, 0, -70 * kDeg }, { 0, 0, 15 * kDeg }, { 0, 0, -12 * kDeg }, 0.0f, false },
+    { "flr2", 0.5f, 0.18f, 0.07f, 0.18f, 0.10f, 1.0f, 0.06f, 0.01f, false, FeelTier::kTick, 2.6f, true, { 0, 0, -80 * kDeg }, { 0, 0, 70 * kDeg }, { 0, 0, -15 * kDeg }, { 0, 0, 12 * kDeg }, 1.0f, false },
+    { "flr3", 0.5f, 0.15f, 0.05f, 0.15f, 0.10f, 1.0f, 0.06f, 0.01f, false, FeelTier::kTick, 2.6f, true, { -60 * kDeg, 0, 0 }, { 60 * kDeg, 0, 0 }, { -10 * kDeg, 0, 0 }, { 15 * kDeg, 0, 0 }, 0.0f, false },
+    { "flr4", 0.5f, 0.18f, 0.07f, 0.18f, 0.20f, 1.0f, 0.06f, 0.01f, false, FeelTier::kTick, 2.6f, true, { 0, 0, 90 * kDeg }, { 0, 0, -80 * kDeg }, { 0, 0, 16 * kDeg }, { 0, 0, -14 * kDeg }, -1.0f, false },
+    { "flr5", 0.5f, 0.15f, 0.05f, 0.15f, 0.10f, 1.0f, 0.06f, 0.01f, false, FeelTier::kTick, 2.6f, true, { 0, 0, -70 * kDeg }, { 0, 0, 60 * kDeg }, { 0, 0, -15 * kDeg }, { 0, 0, 12 * kDeg }, 0.0f, false },
+    { "flr6", 0.5f, 0.15f, 0.05f, 0.15f, 0.10f, 1.0f, 0.06f, 0.01f, false, FeelTier::kTick, 2.6f, true, { 0, 0, 70 * kDeg }, { 0, 0, -60 * kDeg }, { 0, 0, 15 * kDeg }, { 0, 0, -12 * kDeg }, 0.0f, false },
+    { "flr7", 0.6f, 0.22f, 0.09f, 0.22f, 0.20f, 1.05f, 0.08f, 0.02f, false, FeelTier::kLight, 2.3f, true, { 0, 0, -120 * kDeg }, { 0, 0, 120 * kDeg }, { 0, 0, -20 * kDeg }, { 0, 0, 20 * kDeg }, 2.0f, false },
     // 回りながら斬り上げる
-    { "flr_fin", 1.8f, 0.48f, 0.20f, 0.48f, 0.40f, 1.2f, 0.40f, 0.12f, false, 12, 1.6f, true, { 80 * kDeg, 0, 0 }, { -120 * kDeg, 0, 0 }, { -20 * kDeg, 0, 0 }, { 28 * kDeg, 0, 0 }, 1.0f, true },
+    { "flr_fin", 1.8f, 0.48f, 0.20f, 0.48f, 0.40f, 1.2f, 0.40f, 0.12f, false, FeelTier::kFinisher, 1.6f, true, { 80 * kDeg, 0, 0 }, { -120 * kDeg, 0, 0 }, { -20 * kDeg, 0, 0 }, { 28 * kDeg, 0, 0 }, 1.0f, true },
 };
 
 // ── 大車輪（ハンマーの固有技）  体ごと回る重い振り回しを重ね、地面へ叩きつけて衝撃波で締める ──
 constexpr MeleeAttackDef kHammerWheel[] = {
-    { "whl1", 0.8f, 0.42f, 0.18f, 0.42f, 0.25f, 1.1f, 0.15f, 0.03f, false, 4, 1.4f, false, { 0, 0, -150 * kDeg }, { 0, 0, 120 * kDeg }, { 0, 0, -24 * kDeg }, { 0, 0, 24 * kDeg }, 1.0f, false },
-    { "whl2", 0.8f, 0.38f, 0.16f, 0.38f, 0.25f, 1.1f, 0.15f, 0.03f, false, 4, 1.5f, false, { 0, 0, -150 * kDeg }, { 0, 0, 120 * kDeg }, { 0, 0, -24 * kDeg }, { 0, 0, 24 * kDeg }, 1.0f, false },
-    { "whl3", 1.0f, 0.50f, 0.22f, 0.50f, 0.30f, 1.15f, 0.18f, 0.04f, false, 6, 1.4f, false, { 0, 0, -170 * kDeg }, { 0, 0, 150 * kDeg }, { 0, 0, -30 * kDeg }, { 0, 0, 30 * kDeg }, 2.0f, false },
+    { "whl1", 0.8f, 0.42f, 0.18f, 0.42f, 0.25f, 1.1f, 0.15f, 0.03f, false, FeelTier::kMedium, 1.4f, false, { 0, 0, -150 * kDeg }, { 0, 0, 120 * kDeg }, { 0, 0, -24 * kDeg }, { 0, 0, 24 * kDeg }, 1.0f, false },
+    { "whl2", 0.8f, 0.38f, 0.16f, 0.38f, 0.25f, 1.1f, 0.15f, 0.03f, false, FeelTier::kMedium, 1.5f, false, { 0, 0, -150 * kDeg }, { 0, 0, 120 * kDeg }, { 0, 0, -24 * kDeg }, { 0, 0, 24 * kDeg }, 1.0f, false },
+    { "whl3", 1.0f, 0.50f, 0.22f, 0.50f, 0.30f, 1.15f, 0.18f, 0.04f, false, FeelTier::kStrong, 1.4f, false, { 0, 0, -170 * kDeg }, { 0, 0, 150 * kDeg }, { 0, 0, -30 * kDeg }, { 0, 0, 30 * kDeg }, 2.0f, false },
     // 振りかぶって地面へ叩きつける
-    { "whl_fin", 2.4f, 0.80f, 0.38f, 0.80f, 0.50f, 1.3f, 0.50f, 0.14f, false, 14, 1.0f, false, { 0, 0, -160 * kDeg }, { 0, 0, 130 * kDeg }, { -32 * kDeg, 0, 0 }, { 42 * kDeg, 0, 0 }, 0.0f, true },
+    { "whl_fin", 2.4f, 0.80f, 0.38f, 0.80f, 0.50f, 1.3f, 0.50f, 0.14f, false, FeelTier::kClimax, 1.0f, false, { 0, 0, -160 * kDeg }, { 0, 0, 130 * kDeg }, { -32 * kDeg, 0, 0 }, { 42 * kDeg, 0, 0 }, 0.0f, true },
 };
 
 /** @brief コンボ定義の表を作り、内部の参照が自分の配列を指すようにする */
@@ -265,7 +265,6 @@ constexpr JsonField<MeleeAttackDef> kAttackOverrideFields[] = {
     { nullptr, "rangeMult", &MeleeAttackDef::rangeMult },
     { nullptr, "knockX", &MeleeAttackDef::knockX },
     { nullptr, "knockY", &MeleeAttackDef::knockY },
-    { nullptr, "hitStop", &MeleeAttackDef::hitStop },
     { nullptr, "animSpeed", &MeleeAttackDef::animSpeed },
 };
 
@@ -278,8 +277,12 @@ void ApplyAttackOverride(MeleeAttackDef& attack, const nlohmann::json& data) {
     attack.hitTime = std::clamp(attack.hitTime, 0.0f, attack.duration);
     attack.cancelTime = std::clamp(attack.cancelTime, attack.hitTime, attack.duration);
     attack.rangeMult = (std::max)(attack.rangeMult, 0.0f);
-    attack.hitStop = (std::max)(attack.hitStop, 0);
     attack.animSpeed = (std::max)(attack.animSpeed, kMinAnimSpeed);
+    // 手応えは止めのフレーム数ではなく段の名前（feel_tiers.json の段）で上書きする
+    const auto feel = data.find("feel");
+    if (feel != data.end() && feel->is_string()) {
+        feelTier::Parse(feel->get<std::string>(), attack.hitFeel);
+    }
 }
 
 /** @brief 実行時に使う近接のコンボの表を返す（JSONの上書きを当てられるよう書き換え可能） */

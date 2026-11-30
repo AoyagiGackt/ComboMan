@@ -413,6 +413,7 @@ int wmain(int argc, wchar_t* argv[]) {
         Print(kChangedStartFormat, runCount, realtime ? "ふだんの速さ" : "速回し");
     }
     Print("ゲーム: %s\n作業フォルダ: %s\n", ToUtf8(gameExe).c_str(), ToUtf8(projectDirectory).c_str());
+    Print("走っている間は、ゲームの窓で PageUp / PageDown（テンキーの + / -）を押すと速さを上げ下げできます（今の速さは窓の題名に出ます）\n");
 
     // 全回に同じ記録を使い、開始後に書かれた次の記録を最後に反映する
     const fs::file_time_type startTime = fs::file_time_type::clock::now();

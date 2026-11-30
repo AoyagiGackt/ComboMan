@@ -1,16 +1,16 @@
 /**
  * @file MapSceneUI.cpp
- * @brief MapScene のうち、画面の文字（入口の番号と案内・操作説明の下敷き・選んだマスの説明）を描く部分
- * @note 分割ファイル。クラスは MapScene のまま、画面表示の定義だけをここに置く
+ * @brief MapScene のうち、画面の文字（入口の番号と案内・操作説明・選んだマスの説明）を描く部分
+ * @note 分割ファイル。クラスは MapScene のまま、画面表示の定義だけをここに置く。
+ *       色・板・影は UiTheme にそろえる（入口の名前=ふつうの文字、選んでいる入口=金、決定の案内=水色）
  */
 #include "MapScene.h"
 #include "MapNodeInfo.h"
-#include "TextBufferCapacity.h"
 #include "GameConstants.h"
+#include "GameRules.h"
 #include "UILayout.h"
+#include "UiTheme.h"
 #include <algorithm>
-#include <cstdio>
-#include <cwchar>
 #include <string>
 using namespace engine::graphics;
 
@@ -18,91 +18,61 @@ namespace engine::game {
 using namespace mapNodeInfo;
 namespace {
 // 既定の配置（F2のエディタで動かした値は Resources/Config/UI/map.json に保存される）
-constexpr float kHintPanelPadding = 8.0f;
-constexpr Vector4 kHintPanelColor = { 0.0f, 0.0f, 0.05f, 0.65f };
-constexpr float kLabelOffsetX = 42.0f;
-constexpr float kLabelY = 185.0f;
+constexpr float kLabelY = 185.0f; // 入口の名前の上端
 constexpr float kLabelScale = 1.55f;
-constexpr Vector2 kLabelShadowOffset = { 2.0f, 3.0f };
-constexpr Vector4 kLabelShadowColor = { 0.02f, 0.02f, 0.04f, 0.95f };
-constexpr Vector4 kLabelNearColor = { 1.0f, 1.0f, 0.2f, 1.0f };
-constexpr Vector4 kLabelColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-constexpr float kEnterHintOffsetX = 43.0f;
-constexpr float kEnterHintY = 225.0f;
-constexpr float kEnterHintScale = 1.35f;
-constexpr Vector4 kEnterHintShadowColor = { 0.02f, 0.02f, 0.03f, 0.95f };
-constexpr Vector4 kEnterHintColor = { 1.0f, 0.92f, 0.22f, 1.0f };
+constexpr float kEnterHintY = 228.0f; // 決定の案内の上端（名前の下）
 constexpr Vector2 kInfoPanelPosition = { 875.0f, 350.0f };
 constexpr Vector2 kInfoPanelSize = { 365.0f, 118.0f };
-constexpr Vector4 kInfoPanelColor = { 0.015f, 0.02f, 0.04f, 0.84f };
 constexpr Vector2 kInfoTitleOffset = { 25.0f, 20.0f }; // 説明パネル左上からの位置
-constexpr float kInfoTitleScale = 1.8f;
-constexpr Vector4 kInfoTitleColor = { 1.0f, 0.85f, 0.2f, 1.0f };
 constexpr Vector2 kInfoDescOffset = { 25.0f, 60.0f };
 constexpr float kInfoDescLineHeight = 25.0f;
 constexpr float kInfoDescScale = 1.15f;
-constexpr Vector4 kInfoDescColor = { 1.0f, 1.0f, 1.0f, 1.0f };
 constexpr size_t kInfoDescMinWrapIndex = 10; // これより手前の全角スペースでは折り返さない
-constexpr float kTutorialLabelOffsetX = 60.0f; // チュートリアルの入口の名前を中央へ寄せる量
 constexpr float kTutorialLabelScale = 1.25f; // チュートリアルの入口の名前の大きさ
+constexpr float kInfoPanelRightMargin = 16.0f; // 説明パネルの右端と画面の右端の間
+constexpr size_t kSeparatorLength = 1; // 折り返しに使う全角スペースの文字数
+constexpr float kHalf = 0.5f; // 文字を入口の中央にそろえる時に幅へ掛ける割合
 } // namespace
 
-/** @brief 操作説明の後ろに暗い板を敷く（明るい背景でも読めるように） */
-void MapScene::DrawHintPanel(const std::wstring& text, const Vector2& position, float scale) {
-    UILayout& layout = UILayout::Get(kLayoutName);
-    const float hintPanelPadding = layout.Float("hint_panel.padding", kHintPanelPadding);
-    const Vector4 hintPanelColor = layout.Color("hint_panel.color", kHintPanelColor);
-    const Vector2 size = FontRenderer::MeasureStringW(text, scale);
-    fontRenderer_.DrawPanel(position.x - hintPanelPadding, position.y - hintPanelPadding,
-        size.x + hintPanelPadding * 2.0f, size.y + hintPanelPadding * 2.0f, hintPanelColor);
+/** @brief 操作説明を、ほかの案内と同じ板と影付きの文字で出す */
+void MapScene::DrawHintPanel(const std::wstring& text, const Vector2& position, float scale, const Vector4& color) {
+    uiDraw::Label(fontRenderer_, text, position.x, position.y, scale, color);
 }
 
-/** @brief Draw()の下請け 各ステージ入口ポータルの上に番号ラベルとENTER案内を描画する */
-void MapScene::DrawStagePortalLabels(int floor) {
-    // 表示位置・大きさ・色は UI レイアウトから読む
+/** @brief 入口の上に名前を、選んでいれば決定の案内も、入口の中央にそろえて出す */
+void MapScene::DrawPortalLabel(const std::wstring& label, float screenX, float scale, bool selected) {
+    const UiTheme& theme = Theme();
     UILayout& layout = UILayout::Get(kLayoutName);
-    // 影の付け方と、決定ボタン案内の位置
-    const float labelOffsetX = layout.Float("portal_label.offset_x", kLabelOffsetX);
-    const Vector2 labelShadowOffset = layout.Vec2("portal_label.shadow_offset", kLabelShadowOffset);
-    const Vector4 labelShadowColor = layout.Color("portal_label.shadow_color", kLabelShadowColor);
-    const float enterHintOffsetX = layout.Float("enter_hint.offset_x", kEnterHintOffsetX);
-    const Vector4 enterHintShadowColor = layout.Color("enter_hint.shadow_color", kEnterHintShadowColor);
-    // 入口の数と各入口のワールドX座標、画面へ直すためのカメラ位置
+    const float labelY = layout.Float("portal_label.y", kLabelY);
+    const Vector4 labelColor = layout.Color("portal_label.color", theme.text);
+    const Vector4 labelNearColor = layout.Color("portal_label.near_color", theme.accent);
+    const float labelWidth = FontRenderer::MeasureStringW(label, scale).x;
+    uiDraw::ShadowText(fontRenderer_, label, screenX - labelWidth * kHalf, labelY, scale, selected ? labelNearColor : labelColor);
+    if (!selected) {
+        return;
+    }
+    // 決定の案内は板に載せ、押すボタンの名前を最後に使った機器の表記で出す
+    const std::wstring enterHint = input_->IsUsingGamepad() ? L"[A] 入る" : L"[Enter] 入る";
+    uiDraw::Label(fontRenderer_, enterHint, screenX, layout.Float("enter_hint.y", kEnterHintY),
+        layout.Float("enter_hint.scale", theme.scaleBody), layout.Color("enter_hint.color", theme.info), uiDraw::Align::kCenter);
+}
+
+/** @brief Draw()の下請け 各ステージ入口ポータルの上に番号ラベルと決定の案内を描画する */
+void MapScene::DrawStagePortalLabels(int floor) {
+    UILayout& layout = UILayout::Get(kLayoutName);
+    const float labelScale = layout.Float("portal_label.scale", kLabelScale);
     const int count = static_cast<int>(floors_.size());
     const float* portalXs = stageWorldX_.data();
     const Vector3& cameraPos = camera_->GetTranslate();
-    // ステージ名ラベルの高さ・大きさ・通常色と選択中の色
-    const float labelY = layout.Float("portal_label.y", kLabelY);
-    const float labelScale = layout.Float("portal_label.scale", kLabelScale);
-    const Vector4 labelColor = layout.Color("portal_label.color", kLabelColor);
-    const Vector4 labelNearColor = layout.Color("portal_label.near_color", kLabelNearColor);
-    // 決定ボタン案内の高さ・大きさ・色。案内の文字はゲームパッドかキーボードかで変える
-    const float enterHintY = layout.Float("enter_hint.y", kEnterHintY);
-    const float enterHintScale = layout.Float("enter_hint.scale", kEnterHintScale);
-    const Vector4 enterHintColor = layout.Color("enter_hint.color", kEnterHintColor);
-    const char* enterHint = input_->IsUsingGamepad() ? "A" : "ENTER";
     for (int i = 0; i < count; ++i) {
         const bool isNear = i == selectedCol_;
-        // 入口のワールド座標を画面のX座標へ直す
+        // 入口のワールド座標を画面のX座標へ直し、その中央に名前を出す
         const float screenX = (portalXs[i] - cameraPos.x)
                 / gameConstants::kCameraHalfW * gameConstants::kScreenCenterX
             + gameConstants::kScreenCenterX;
-
-        // ステージ名は影を少しずらして重ね、選択中は色を変える
-        wchar_t stageLabel[textBufferCapacity::kShortText];
-        swprintf_s(stageLabel, L"ステージ %d", i + 1);
-        const wchar_t* label = stageLabel;
-        fontRenderer_.DrawStringW(label, screenX - labelOffsetX + labelShadowOffset.x, labelY + labelShadowOffset.y,
-            labelScale, labelShadowColor);
-        fontRenderer_.DrawStringW(label, screenX - labelOffsetX, labelY, labelScale,
-            isNear ? labelNearColor : labelColor);
-        // 選択中の入口だけ、決定ボタンの案内と説明パネルを出す
+        DrawPortalLabel(L"ステージ " + std::to_wstring(i + 1), screenX, labelScale, isNear);
+        // 選択中の入口だけ、説明パネルを出す
         if (isNear) {
-            // 案内もラベルと同じく影を先に描いてから本体を重ねる
-            fontRenderer_.DrawString(enterHint, screenX - enterHintOffsetX + labelShadowOffset.x,
-                enterHintY + labelShadowOffset.y, enterHintScale, enterHintShadowColor);
-            fontRenderer_.DrawString(enterHint, screenX - enterHintOffsetX, enterHintY, enterHintScale,
-                enterHintColor);
             DrawSelectedNodeInfo(floor, floors_[i][0]);
         }
     }
@@ -120,18 +90,17 @@ void MapScene::DrawSelectedNodeInfo(int curFloor, RunData::NodeType hoveredNode)
 
 /** @brief 右側の説明パネルに見出しと説明を出す（説明は全角スペースで2行に折り返す） */
 void MapScene::DrawInfoPanel(const std::wstring& title, const std::wstring& desc) {
-    // 説明パネルの下地を置いてから、見出しと説明文を重ねる
+    // 見出しは金、本文はふつうの文字、板はほかの案内と同じ形にする
+    const UiTheme& theme = Theme();
     UILayout& layout = UILayout::Get(kLayoutName);
     const Vector2 infoTitleOffset = layout.Vec2("info_title.offset", kInfoTitleOffset);
-    const float infoTitleScale = layout.Float("info_title.scale", kInfoTitleScale);
-    const Vector4 infoTitleColor = layout.Color("info_title.color", kInfoTitleColor);
+    const float infoTitleScale = layout.Float("info_title.scale", theme.scaleHeading);
+    const Vector4 infoTitleColor = layout.Color("info_title.color", theme.accent);
     const Vector2 infoDescOffset = layout.Vec2("info_desc.offset", kInfoDescOffset);
     const float infoDescLineHeight = layout.Float("info_desc.line_height", kInfoDescLineHeight);
     const float infoDescScale = layout.Float("info_desc.scale", kInfoDescScale);
-    const Vector4 infoDescColor = layout.Color("info_desc.color", kInfoDescColor);
+    const Vector4 infoDescColor = layout.Color("info_desc.color", theme.text);
     // 折り返した本文と見出しを測り、枠の左右に余白を確保する
-    constexpr float kRightMargin = 16.0f;
-    constexpr size_t kSeparatorLength = 1;
     const size_t breakIndex = desc.find(L'　'); // 全角スペースで折り返しポイントを探す
     const bool wraps = breakIndex != std::wstring::npos && breakIndex > kInfoDescMinWrapIndex;
     const std::wstring firstLine = wraps ? desc.substr(0, breakIndex) : desc;
@@ -144,18 +113,15 @@ void MapScene::DrawInfoPanel(const std::wstring& title, const std::wstring& desc
         infoDescOffset.x + descWidth + infoDescOffset.x));
     // 枠全体を画面右端の余白より内側に配置する
     Vector2 panelPosition = layout.Pos("info_panel.pos", kInfoPanelPosition);
-    panelPosition.x = (std::min)(panelPosition.x, gameConstants::kScreenWidth - kRightMargin - panelSize.x);
-    nodeSprite_->SetPosition(panelPosition);
-    nodeSprite_->SetSize(panelSize);
-    nodeSprite_->SetColor(layout.Color("info_panel.color", kInfoPanelColor));
-    nodeSprite_->Update();
-    nodeSprite_->Draw();
-    fontRenderer_.DrawStringW(title, panelPosition.x + infoTitleOffset.x, panelPosition.y + infoTitleOffset.y, infoTitleScale, infoTitleColor);
+    panelPosition.x = (std::min)(panelPosition.x, gameConstants::kScreenWidth - kInfoPanelRightMargin - panelSize.x);
+    uiDraw::Plate(fontRenderer_, panelPosition.x, panelPosition.y, panelSize.x, panelSize.y);
+    uiDraw::ShadowText(fontRenderer_, title, panelPosition.x + infoTitleOffset.x, panelPosition.y + infoTitleOffset.y, infoTitleScale,
+        infoTitleColor);
     const float descX = panelPosition.x + infoDescOffset.x;
     const float descY = panelPosition.y + infoDescOffset.y;
-    fontRenderer_.DrawStringW(firstLine, descX, descY, infoDescScale, infoDescColor);
+    uiDraw::ShadowText(fontRenderer_, firstLine, descX, descY, infoDescScale, infoDescColor);
     if (!secondLine.empty()) {
-        fontRenderer_.DrawStringW(secondLine, descX, descY + infoDescLineHeight, infoDescScale, infoDescColor);
+        uiDraw::ShadowText(fontRenderer_, secondLine, descX, descY + infoDescLineHeight, infoDescScale, infoDescColor);
     }
 }
 
@@ -165,33 +131,14 @@ void MapScene::DrawTutorialPortalLabel() {
         return;
     }
     UILayout& layout = UILayout::Get(kLayoutName);
-    const float labelOffsetX = layout.Float("tutorial_label.offset_x", kTutorialLabelOffsetX);
-    const float labelY = layout.Float("portal_label.y", kLabelY);
-    const float labelScale = layout.Float("tutorial_label.scale", kTutorialLabelScale);
-    const Vector2 labelShadowOffset = layout.Vec2("portal_label.shadow_offset", kLabelShadowOffset);
-    const Vector4 labelShadowColor = layout.Color("portal_label.shadow_color", kLabelShadowColor);
-    const Vector4 labelColor = layout.Color("portal_label.color", kLabelColor);
-    const Vector4 labelNearColor = layout.Color("portal_label.near_color", kLabelNearColor);
     const float screenX = (GameRules::GetInstance()->Get().tutorialPortalX - camera_->GetTranslate().x)
             / gameConstants::kCameraHalfW * gameConstants::kScreenCenterX
         + gameConstants::kScreenCenterX;
-    const std::wstring label = L"チュートリアル";
-    fontRenderer_.DrawStringW(label, screenX - labelOffsetX + labelShadowOffset.x, labelY + labelShadowOffset.y, labelScale, labelShadowColor);
-    fontRenderer_.DrawStringW(label, screenX - labelOffsetX, labelY, labelScale, tutorialSelected_ ? labelNearColor : labelColor);
-    if (!tutorialSelected_) {
-        return;
+    DrawPortalLabel(L"チュートリアル", screenX, layout.Float("tutorial_label.scale", kTutorialLabelScale), tutorialSelected_);
+    // 選んでいる時は、やらなくても先へ進めることを説明に書く
+    if (tutorialSelected_) {
+        DrawInfoPanel(L"チュートリアル", L"操作と武器の合体を練習するステージ　やらなくてもステージ1へ進める");
     }
-    // 決定の案内はステージの入口と同じ位置に出し、やらなくても先へ進めることを説明に書く
-    const float enterHintOffsetX = layout.Float("enter_hint.offset_x", kEnterHintOffsetX);
-    const float enterHintY = layout.Float("enter_hint.y", kEnterHintY);
-    const float enterHintScale = layout.Float("enter_hint.scale", kEnterHintScale);
-    const Vector4 enterHintShadowColor = layout.Color("enter_hint.shadow_color", kEnterHintShadowColor);
-    const Vector4 enterHintColor = layout.Color("enter_hint.color", kEnterHintColor);
-    const char* enterHint = input_->IsUsingGamepad() ? "A" : "ENTER";
-    fontRenderer_.DrawString(enterHint, screenX - enterHintOffsetX + labelShadowOffset.x, enterHintY + labelShadowOffset.y,
-        enterHintScale, enterHintShadowColor);
-    fontRenderer_.DrawString(enterHint, screenX - enterHintOffsetX, enterHintY, enterHintScale, enterHintColor);
-    DrawInfoPanel(L"チュートリアル", L"操作と武器の合体を練習するステージ　やらなくてもステージ1へ進める");
 }
 
 } // namespace engine::game

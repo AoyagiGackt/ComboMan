@@ -319,12 +319,15 @@ void Input::Update() {
 
     // 前回のキー入力を保存
     memcpy(keyPre_, key_, sizeof(key_));
+    memcpy(physicalKeyPre_, physicalKey_, sizeof(physicalKey_));
     // キーボード情報の取得開始
     keyboard_->Acquire();
     // 全キーの入力情報を取得するフォーカス喪失などで失敗したらバッファをクリアして刺さり防止
     if (FAILED(keyboard_->GetDeviceState(sizeof(key_), key_))) {
         ZeroMemory(key_, sizeof(key_));
     }
+    // 本物のキーボードの状態は、切る前に写しておく（道具が人の操作を読めるように）
+    memcpy(physicalKey_, key_, sizeof(key_));
     // 本物の入力を切っている時は、Esc 以外のキーを押していない扱いにする（自動テストの再現で人の操作が混ざらないように）
     if (!physicalInputEnabled_) {
         const BYTE escape = key_[DIK_ESCAPE];
@@ -541,6 +544,11 @@ bool Input::PushKey(BYTE keyNumber) {
 /** @brief キーが押された瞬間かチェック */
 bool Input::TriggerKey(BYTE keyNumber) {
     return key_[keyNumber] && !keyPre_[keyNumber];
+}
+
+/** @brief ゲームのウィンドウ（無ければ nullptr） */
+HWND Input::GetWindowHandle() const {
+    return winApp_ != nullptr ? winApp_->GetHwnd() : nullptr;
 }
 
 /**

@@ -133,6 +133,25 @@ std::string JsonConfigEditor::HelpFor(const std::string& path) const {
     return entry != file->end() && entry->is_object() ? entry->value("help", std::string()) : std::string();
 }
 
+/** @brief 名前の表の choices に書いた文字列の候補を引く（無ければ空） */
+std::vector<std::string> JsonConfigEditor::ChoicesFor(const std::string& path, const std::string& key) const {
+    std::vector<std::string> choices;
+    const nlohmann::json* entry = FindLabelEntry(labels_, currentFile_, path, key);
+    if (entry == nullptr) {
+        return choices;
+    }
+    const auto found = entry->find("choices");
+    if (found == entry->end() || !found->is_array()) {
+        return choices;
+    }
+    for (const nlohmann::json& choice : *found) {
+        if (choice.is_string()) {
+            choices.push_back(choice.get<std::string>());
+        }
+    }
+    return choices;
+}
+
 /** @brief 名前の表から型（"int" / "float"）を引く */
 std::string JsonConfigEditor::TypeFor(const std::string& path, const std::string& key) const {
     const auto file = labels_.find(currentFile_);

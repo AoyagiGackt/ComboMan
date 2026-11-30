@@ -31,9 +31,10 @@ public:
      * @brief このフレームに攻撃を出すか
      * @param triggered 攻撃ボタンを押した瞬間か
      * @param held      攻撃ボタンを押し続けているか（有効時のみ見る）
+     * @note 押し続けて出し続けるのは kHoldRepeatDelay 秒より長く押した時だけ（1回押しただけで、押している数フレームが次の段の先行入力にならないように）
      */
     bool WantsAttack(bool triggered, bool held) const {
-        return triggered || (enabled_ && held);
+        return triggered || (enabled_ && held && attackHoldSeconds_ >= kHoldRepeatDelay);
     }
 
     /**
@@ -69,8 +70,11 @@ public:
     /** @brief 予約された固有技を1回だけ取り出す（取り出したら予約は消える） */
     bool ConsumeSkillRequest();
 
-    /** @brief 1フレーム進める（取り出されなかった追撃ジャンプ・固有技の予約を期限切れにする） */
-    void Update(float dt);
+    /**
+     * @brief 1フレーム進める（取り出されなかった追撃ジャンプ・固有技の予約を期限切れにし、攻撃ボタンを押し続けている長さを数える）
+     * @param attackHeld 攻撃ボタンを押しているか
+     */
+    void Update(float dt, bool attackHeld);
 
 private:
     /** @brief 今のルートで打ち上げに移る地上コンボの段（1始まり）。打ち上げないルートなら0 */
@@ -83,11 +87,13 @@ private:
     bool enabled_ = false;
     float jumpRequestTimer_ = 0.0f; ///< 追撃ジャンプの予約の残り秒数（0なら予約なし）
     float skillRequestTimer_ = 0.0f; ///< 固有技の予約の残り秒数（0なら予約なし）
+    float attackHoldSeconds_ = 0.0f; ///< 攻撃ボタンを押し続けている秒数（離したら0）
     std::size_t routeIndex_ = 0; ///< ルート表の今の位置
     bool routeFinished_ = false; ///< 今のルートを締め終えたか（次の地上の段が始まったら次のルートを選ぶ）
     std::mt19937 rng_;
 
     static constexpr float kRequestWindow = 0.3f; ///< 着地待ちなどですぐ出せなかった予約を保つ秒数
+    static constexpr float kHoldRepeatDelay = 0.25f; ///< この秒数より長く押し続けたら、押しっぱなしで攻撃を出し続ける（ふつうに1回押す長さより長く）
 };
 
 } // namespace engine::game

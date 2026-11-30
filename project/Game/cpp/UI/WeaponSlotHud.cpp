@@ -13,6 +13,7 @@
 #include "SceneShared.h"
 #include "SpriteCommon.h"
 #include "UILayout.h"
+#include "UiTheme.h"
 #include "WeaponManager.h"
 #include <algorithm>
 #include <cmath>
@@ -27,11 +28,8 @@ constexpr float kGunFrameGap = 24.0f; // 武器枠の列と銃枠の間の余白
 constexpr float kIconInset = 6.0f; // 枠の内側に色アイコンを置く余白
 constexpr float kGunIconSize = 36.0f;
 
-// 枠とアイコンの色
-constexpr Vector4 kSlotFrameColor = { 0.08f, 0.08f, 0.13f, 0.85f };
-constexpr Vector4 kGunFrameColor = { 0.08f, 0.08f, 0.1f, 0.85f };
+// アイコンの色（枠と文字の色は UiTheme: 枠=板、選んでいる枠=選んでいる板、銃=案内の色）
 constexpr Vector4 kEmptyIconColor = { 0.2f, 0.2f, 0.2f, 0.35f };
-constexpr Vector4 kGunIconColor = { 0.6f, 0.85f, 1.0f, 0.9f };
 constexpr Vector4 kHiddenColor = { 0.0f, 0.0f, 0.0f, 0.0f };
 constexpr float kFrameAlpha = 0.85f;
 constexpr float kUnlockedIconAlpha = 0.95f;
@@ -40,11 +38,7 @@ constexpr float kUnlockedIconAlpha = 0.95f;
 constexpr float kPulseBase = 0.7f;
 constexpr float kPulseAmplitude = 0.3f;
 constexpr float kPulseSpeed = 6.0f;
-constexpr float kFrameBrightnessBase = 0.08f;
-constexpr float kFrameActivePulseGain = 0.35f;
-constexpr float kFrameFlashGain = 0.5f;
-constexpr float kFrameActiveBlueBoost = 0.2f;
-constexpr float kFrameIdleBlueBoost = 0.05f;
+constexpr float kFrameFlashGain = 0.5f; // 入手した直後に枠を金色へ寄せる強さ
 
 // 3Dモデルアイコン（カメラ手前のワールド座標に置く）
 constexpr float kIconDepth = 6.0f; // カメラからの距離
@@ -71,15 +65,10 @@ constexpr float kGunIconSpinSpeed = 0.6f;
 // 文字
 constexpr Vector2 kLockedMarkOffset = { 22.0f, 16.0f };
 constexpr float kLockedMarkScale = 1.6f;
-constexpr Vector4 kLockedMarkColor = { 0.6f, 0.6f, 0.6f, 0.9f };
 constexpr Vector2 kSlotNumberOffset = { 4.0f, 3.0f };
 constexpr float kSlotNumberScale = 0.9f;
-constexpr Vector4 kSlotNumberColor = { 0.95f, 0.9f, 0.75f, 1.0f };
 constexpr float kWeaponNameOffsetY = 60.0f; // 枠の上端から、枠の下に出す武器の名前までの高さ
 constexpr float kWeaponNameScale = 0.85f;
-constexpr Vector4 kWeaponNameColor = { 1.0f, 0.85f, 0.3f, 1.0f }; // 明るい床の上でも読めるよう、白ではなく黄色にする
-constexpr Vector4 kActiveWeaponNameColor = { 0.55f, 0.95f, 1.0f, 1.0f }; // 持っている武器の名前
-constexpr Vector4 kWeaponNamePanelColor = { 0.0f, 0.0f, 0.0f, 0.6f }; // 名前の後ろに敷く板
 constexpr float kWeaponNamePadding = 3.0f; // 板の文字のまわりの余白
 constexpr float kCenterFactor = 0.5f; // 枠の中央にそろえる
 constexpr float kGunLabelScale = 0.85f;
@@ -92,9 +81,7 @@ constexpr float kFusionGlowPulse = 0.25f; // 脈打つ幅
 constexpr float kFusionGlowSpeed = 4.0f; // 脈打つ速さ
 constexpr float kDurabilityBarHeight = 6.0f; // 耐久のバーの太さ
 constexpr float kDurabilityBarInset = 3.0f; // 枠の端からバーまでの余白
-constexpr Vector4 kDurabilityBackColor = { 0.0f, 0.0f, 0.0f, 0.8f }; // バーの下地
 constexpr float kDurabilityLowRatio = 0.3f; // これより少なくなったら赤く点滅させる
-constexpr Vector4 kDurabilityLowColor = { 1.0f, 0.2f, 0.15f, 1.0f }; // 残りが少ない時の色
 constexpr float kDurabilityBlinkSpeed = 14.0f; // 残りが少ない時の点滅の速さ
 constexpr float kDurabilityBlinkMinAlpha = 0.35f; // 点滅で一番薄くなった時の不透明度
 
@@ -148,19 +135,19 @@ void WeaponSlotHud::InitializeFrames() {
     const float iconSize = kSlotSize - kIconInset * 2.0f;
     for (auto& slot : slots_) {
         slot.frame = create({}, { kSlotSize, kSlotSize });
-        slot.frame->SetColor(kSlotFrameColor);
+        slot.frame->SetColor(Theme().panel);
         slot.icon = create({}, { iconSize, iconSize });
         slot.icon->SetColor(kEmptyIconColor);
         // 合体の耐久のバーは最初に作っておき、合体している間だけ描く（ゲーム中に作ったり消したりしない）
         slot.durabilityBack = create({}, { iconSize, kDurabilityBarHeight });
-        slot.durabilityBack->SetColor(kDurabilityBackColor);
+        slot.durabilityBack->SetColor(Theme().gaugeBack);
         slot.durabilityFill = create({}, { iconSize, kDurabilityBarHeight });
     }
     gunFrame_ = create({}, { kSlotSize, kSlotSize });
-    gunFrame_->SetColor(kGunFrameColor);
+    gunFrame_->SetColor(Theme().panel);
     gunIcon_ = create({}, { kGunIconSize, kGunIconSize });
     gunIcon_->SetAnchorPoint({ 0.5f, 0.5f });
-    gunIcon_->SetColor(kGunIconColor);
+    gunIcon_->SetColor(Theme().info);
     ApplyLayout();
 }
 /** @brief UILayoutから枠の位置・間隔を読み、枠とアイコンを並べ直す（エディタで動かした結果を毎フレーム反映する） */
@@ -170,8 +157,8 @@ void WeaponSlotHud::ApplyLayout() {
     const float size = layout.Float("weapon_slots.size", kSlotSize);
     const float iconInset = layout.Float("weapon_slots.icon_inset", kIconInset);
     const float gunIconSize = layout.Float("weapon_slots.gun_icon_size", kGunIconSize);
-    const Vector4 gunFrameColor = layout.Color("weapon_slots.gun_frame_color", kGunFrameColor);
-    const Vector4 gunIconColor = layout.Color("weapon_slots.gun_icon_color", kGunIconColor);
+    const Vector4 gunFrameColor = layout.Color("weapon_slots.gun_frame_color", Theme().panel);
+    const Vector4 gunIconColor = layout.Color("weapon_slots.gun_icon_color", Theme().info);
     const Vector2 origin = layout.Pos("weapon_slots.pos", kSlotsPosition);
     const float pitch = layout.Float("weapon_slots.pitch", kSlotPitch);
     const float gunGap = layout.Float("weapon_slots.gun_gap", kGunFrameGap);
@@ -215,11 +202,8 @@ void WeaponSlotHud::Notify(HudEvent event) {
 void WeaponSlotHud::Update(const HudFrame& frame) {
     // 枠の明るさの調整値を読み、位置を当て直してから点滅の時間を進める
     UILayout& layout = UILayout::Get(kLayoutName);
-    const float frameBrightness = layout.Float("weapon_slots.frame_brightness", kFrameBrightnessBase);
-    const float frameActivePulseGain = layout.Float("weapon_slots.frame_active_pulse_gain", kFrameActivePulseGain);
+    const UiTheme& theme = Theme();
     const float frameFlashGain = layout.Float("weapon_slots.frame_flash_gain", kFrameFlashGain);
-    const float frameActiveBlueBoost = layout.Float("weapon_slots.frame_active_blue_boost", kFrameActiveBlueBoost);
-    const float frameIdleBlueBoost = layout.Float("weapon_slots.frame_idle_blue_boost", kFrameIdleBlueBoost);
     const float frameAlpha = layout.Float("weapon_slots.frame_alpha", kFrameAlpha);
     ApplyLayout();
     // 武器を切り替えた直後の光は残り時間を減らし、0 で止める
@@ -231,16 +215,18 @@ void WeaponSlotHud::Update(const HudFrame& frame) {
     // 武器の一覧と、3Dアイコンを向けるためのカメラ位置
     const auto& list = weapons_->GetList();
     const auto& cam = frame.camera.GetTranslate();
-    // 選択中のスロットの枠は脈打たせて青みを足す
+    // 選択中のスロットの枠は選んでいる板の色で脈打たせる
     for (int i = 0; i <= kSlotCount; ++i) {
         if (i == WeaponManager::kBossSlot && !weapons_->HasBossWeapon()) {
             continue;
         }
         auto& slot = slots_[i];
         const bool active = i == weapons_->GetSelectedSlot();
-        // 明るさは基準値に脈打ち（選択中だけ）と切り替え直後の光を足し、青だけ少し強める
-        const float brightness = frameBrightness + (active ? pulse * frameActivePulseGain : 0.0f) + flash * frameFlashGain;
-        slot.frame->SetColor({ brightness, brightness, brightness + (active ? frameActiveBlueBoost : frameIdleBlueBoost), frameAlpha });
+        // ふだんは板の色、選択中は選んでいる板の色へ脈打ちで寄せ、入手した直後は金色へ寄せる
+        Vector4 frameColor = active ? uiDraw::Mix(theme.panel, theme.panelSelected, pulse) : theme.panel;
+        frameColor = uiDraw::Mix(frameColor, theme.accent, flash * frameFlashGain);
+        frameColor.w = frameAlpha;
+        slot.frame->SetColor(frameColor);
         UpdateFusionDisplay(slot, i);
         slot.frame->Update();
         // アイコンの見せ方を決めるための、このスロットの状態をまとめる
@@ -324,7 +310,7 @@ void WeaponSlotHud::UpdateFusionDisplay(Slot& slot, int slotIndex) {
     slot.durabilityBack->Update();
     Vector4 fillColor = { partnerColor[0], partnerColor[1], partnerColor[2], 1.0f };
     if (ratio < kDurabilityLowRatio) {
-        fillColor = kDurabilityLowColor;
+        fillColor = Theme().danger;
         const float wave = (1.0f + std::sin(pulseTime_ * kDurabilityBlinkSpeed)) * kCenterFactor;
         fillColor.w = kDurabilityBlinkMinAlpha + (1.0f - kDurabilityBlinkMinAlpha) * wave;
     }
@@ -410,21 +396,22 @@ void WeaponSlotHud::QueueText(FontRenderer& font) const {
     UILayout& layout = UILayout::Get(kLayoutName);
     const Vector2 lockedMarkOffset = layout.Vec2("weapon_slots.locked_mark_offset", kLockedMarkOffset);
     const float lockedMarkScale = layout.Float("weapon_slots.locked_mark_scale", kLockedMarkScale);
-    const Vector4 lockedMarkColor = layout.Color("weapon_slots.locked_mark_color", kLockedMarkColor);
+    const UiTheme& theme = Theme();
+    const Vector4 lockedMarkColor = layout.Color("weapon_slots.locked_mark_color", theme.textDim);
     const Vector2 numberOffset = layout.Vec2("weapon_slots.number_offset", kSlotNumberOffset);
     const float numberScale = layout.Float("weapon_slots.number_scale", kSlotNumberScale);
-    const Vector4 numberColor = layout.Color("weapon_slots.number_color", kSlotNumberColor);
+    const Vector4 numberColor = layout.Color("weapon_slots.number_color", theme.text);
     const float size = layout.Float("weapon_slots.size", kSlotSize);
     const float nameOffsetY = layout.Float("weapon_slots.name_offset_y", kWeaponNameOffsetY);
     const float nameScale = layout.Float("weapon_slots.name_scale", kWeaponNameScale);
-    const Vector4 nameColor = layout.Color("weapon_slots.name_color", kWeaponNameColor);
-    const Vector4 activeNameColor = layout.Color("weapon_slots.active_name_color", kActiveWeaponNameColor);
+    const Vector4 nameColor = layout.Color("weapon_slots.name_color", theme.text);
+    const Vector4 activeNameColor = layout.Color("weapon_slots.active_name_color", theme.accent);
     const float gunLabelScale = layout.Float("weapon_slots.gun_label_scale", kGunLabelScale);
-    const Vector4 gunIconColor = layout.Color("weapon_slots.gun_icon_color", kGunIconColor);
+    const Vector4 gunIconColor = layout.Color("weapon_slots.gun_icon_color", theme.info);
     const Input* input = Input::GetCurrent();
     const auto& list = weapons_->GetList();
     // 枠の下に文字を中央そろえで出す
-    const Vector4 namePanelColor = layout.Color("weapon_slots.name_panel_color", kWeaponNamePanelColor);
+    const Vector4 namePanelColor = layout.Color("weapon_slots.name_panel_color", theme.panel);
     const auto drawBelow = [&](const std::wstring& text, const Vector2& framePosition, const Vector4& color) {
         const Vector2 textSize = FontRenderer::MeasureStringW(text, nameScale);
         const float x = framePosition.x + (size - textSize.x) * kCenterFactor;
@@ -432,7 +419,7 @@ void WeaponSlotHud::QueueText(FontRenderer& font) const {
         // 後ろに暗い板を敷いて、明るい床の上でも読めるようにする
         font.DrawPanel(x - kWeaponNamePadding, y - kWeaponNamePadding, textSize.x + kWeaponNamePadding * 2.0f,
             textSize.y + kWeaponNamePadding * 2.0f, namePanelColor);
-        font.DrawStringW(text, x, y, nameScale, color);
+        uiDraw::ShadowText(font, text, x, y, nameScale, color);
     };
     for (int i = 0; i <= kSlotCount; ++i) {
         if (i == WeaponManager::kBossSlot && !weapons_->HasBossWeapon()) {
@@ -441,7 +428,7 @@ void WeaponSlotHud::QueueText(FontRenderer& font) const {
         const int index = weapons_->GetSlotWeaponIndex(i);
         const bool unlocked = index >= 0 && index < static_cast<int>(list.size()) && (i == WeaponManager::kBossSlot || weapons_->IsUnlocked(index));
         if (!unlocked) {
-            font.DrawStringW(L"?", slots_[i].position.x + lockedMarkOffset.x, slots_[i].position.y + lockedMarkOffset.y,
+            uiDraw::ShadowText(font, L"?", slots_[i].position.x + lockedMarkOffset.x, slots_[i].position.y + lockedMarkOffset.y,
                 lockedMarkScale, lockedMarkColor);
         } else {
             // 何の武器かが分かるように、枠の下に種類の名前を出す（持っている枠は明るく）
@@ -456,7 +443,7 @@ void WeaponSlotHud::QueueText(FontRenderer& font) const {
         }
         // 切り替えの入力は、最後に使った機器の表記で枠の左上に出す
         if (input != nullptr) {
-            font.DrawStringW(input->ExpandPrompts(kSlotPrompts[i]), slots_[i].position.x + numberOffset.x,
+            uiDraw::ShadowText(font, input->ExpandPrompts(kSlotPrompts[i]), slots_[i].position.x + numberOffset.x,
                 slots_[i].position.y + numberOffset.y, numberScale, numberColor);
         }
     }

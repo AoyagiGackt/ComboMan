@@ -15,6 +15,7 @@
 #include "SceneShared.h"
 #include "StageEditor.h"
 #include "UILayout.h"
+#include "UiTheme.h"
 #include "WeaponManager.h"
 #include <algorithm>
 #include <cmath>
@@ -40,8 +41,6 @@ constexpr float kSummonSide = 1.5f; // 呼び出した時にプレイヤーの�
 // 表示（味方の頭上の体力バーと 2P の印、2P の操作の案内）
 constexpr Vector2 kAllyHpBarSize = { 70.0f, 8.0f };
 constexpr float kAllyHpBarRaise = 90.0f; // 足元から体力バーまでの高さ（画面の px）
-constexpr float kAllyHpBarGreenScale = 0.5f;
-constexpr float kAllyHpBarGreenBase = 0.5f;
 constexpr float kAllyHpBarAlpha = 0.9f;
 constexpr Vector4 kAllyHpBarBackColor = { 0.05f, 0.15f, 0.25f, 0.85f };
 constexpr float kTwoPlayerMarkRaise = 118.0f; // 足元から頭上の印までの高さ（画面の px）
@@ -400,7 +399,8 @@ void GamePlayScene::UpdateAllyHud() {
     if (!ally_.IsActive() || allyHpBarBg_ == nullptr || allyHpBarFg_ == nullptr) {
         return;
     }
-    const sceneShared::HpBarStyle style { kAllyHpBarSize, kAllyHpBarRaise, kAllyHpBarGreenScale, kAllyHpBarGreenBase, kAllyHpBarAlpha };
+    // 味方は体力の色（敵の赤と見分ける）
+    const sceneShared::HpBarStyle style { kAllyHpBarSize, kAllyHpBarRaise, uiDraw::Faded(Theme().good, kAllyHpBarAlpha) };
     sceneShared::UpdateWorldHpBar(allyHpBarBg_.get(), allyHpBarFg_.get(), ally_.GetPosition(), camera_->GetTranslate(), ally_.HpRatio(), style);
     allyHpBarPlaced_ = true;
 }

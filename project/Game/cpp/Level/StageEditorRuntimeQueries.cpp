@@ -30,6 +30,7 @@
 #include "SrvManager.h"
 #include "StringUtility.h"
 #include "TimeManager.h"
+#include "UiTheme.h"
 #include "WinApp.h"
 #include <algorithm>
 #include <cfloat>
@@ -500,17 +501,16 @@ void StageEditor::DrawUIText(FontRenderer& font) const {
         const std::wstring rawText = StringUtility::ConvertString(desc.text);
         const Input* input = Input::GetCurrent();
         const std::wstring text = input ? input->ExpandPrompts(rawText) : rawText;
-        // 明るい空やブロックの上でも読めるよう、文章の後ろに半透明の暗い板を敷く
-        constexpr float kPanelPadding = 8.0f;
-        constexpr Vector4 kPanelColor = { 0.0f, 0.0f, 0.05f, 0.6f }; // アルファは本文の不透明度に掛ける
+        // 明るい空やブロックの上でも読めるよう、ほかの案内と同じ板を文章の後ろに敷く（文字の色はレベルに置いた色のまま）
+        const UiTheme& theme = Theme();
+        constexpr float kTwoSides = 2.0f; // 板の両側に余白を足す倍数
         const Vector2 textSize = FontRenderer::MeasureStringW(text, desc.textScale);
-        font.DrawPanel(screenX - kPanelPadding, screenY - kPanelPadding, textSize.x + kPanelPadding * 2.0f, textSize.y + kPanelPadding * 2.0f,
-            { kPanelColor.x, kPanelColor.y, kPanelColor.z, kPanelColor.w * desc.textColor.w });
-        constexpr Vector4 kTextShadowColor = { 0.02f, 0.025f, 0.04f, 0.9f }; // アルファは本文の不透明度に掛ける
+        uiDraw::Plate(font, screenX - theme.padding, screenY - theme.padding, textSize.x + theme.padding * kTwoSides,
+            textSize.y + theme.padding * kTwoSides, desc.textColor.w);
         if (desc.textShadow) {
-            const float offset = (std::max)(1.0f, desc.textScale);
-            font.DrawStringW(text, screenX + offset, screenY + offset,
-                desc.textScale, { kTextShadowColor.x, kTextShadowColor.y, kTextShadowColor.z, desc.textColor.w * kTextShadowColor.w }, desc.textBold);
+            // 影の色と量はほかの文字と同じ（不透明度は本文に合わせる）
+            font.DrawStringW(text, screenX + theme.shadowOffset, screenY + theme.shadowOffset,
+                desc.textScale, uiDraw::Faded(theme.shadow, desc.textColor.w), desc.textBold);
         }
         font.DrawStringW(text, screenX, screenY,
             desc.textScale, desc.textColor, desc.textBold);

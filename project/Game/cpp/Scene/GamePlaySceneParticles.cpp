@@ -561,4 +561,20 @@ void GamePlayScene::EmitBreakableDestructionEffect(const Vector3& position, cons
     gameSounds::Play(explosive ? SoundCue::kExplosion : SoundCue::kRubble);
 }
 
+/** @brief 戦闘の更新を止めている間に、残像・刃の軌跡・切り分け・刃の光・空間のゆがみ・世界割れ・斬り跡を消えるまで進める */
+void GamePlayScene::FadeOutLingeringEffects(float dt) {
+    AgeGhostTrail(dt);
+    comboFeel_.FadeOut(camera_.get());
+    enemySlice_.Update(dt, camera_.get());
+    bladeFlash_.Update(dt, camera_.get());
+    spaceWarp_.Update(dt);
+    finisherShatter_.Update(dt);
+    if (finisherShatter_.IsFinished()) {
+        finisherShatter_.Reset();
+    }
+    // 切り分けが終わったら、ふだんの更新と同じく隠していた敵の体を戻す
+    RestoreEnemyAfterSlice();
+    SlashMark::GetInstance()->Update(dt);
+}
+
 } // namespace engine::game

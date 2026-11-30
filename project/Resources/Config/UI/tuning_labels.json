@@ -37,7 +37,8 @@
     "map_portal_motion.json": "マップの入口の出入り",
     "enemy_types.json": "敵の種類",
     "result_backdrop.json": "結果画面の背景",
-    "smoke_test.json": "自動テストの手順"
+    "smoke_test.json": "自動テストの手順",
+    "feel_tiers.json": "手応えの段"
   },
   "_sections": {
     "movement": "移動",
@@ -128,6 +129,20 @@
     "count": {
       "name": "数",
       "type": "int"
+    },
+    "feel": {
+      "name": "手応えの段",
+      "type": "string",
+      "choices": [
+        "tick",
+        "light",
+        "medium",
+        "strong",
+        "heavy",
+        "finisher",
+        "climax"
+      ],
+      "help": "feel_tiers.json の段の名前（軽い順に tick かすり / light 小 / medium 中 / strong 強 / heavy 重 / finisher 締め / climax 決め）。書けば止めはこの段の値になり、揺れは書いてある時だけその値を使う"
     }
   },
   "_hidden": [
@@ -826,10 +841,6 @@
       "name": "コンボ段が1上がるごとの属性演出の拡大率",
       "type": "float"
     },
-    "justDodgeHitStopFrames": {
-      "name": "ジャスト回避の瞬間に世界を止めるフレーム数",
-      "type": "int"
-    },
     "bossSkillBaseDamage": {
       "name": "ボスへの固有技の固定ダメージ",
       "type": "int"
@@ -866,14 +877,6 @@
       "name": "槍: 周囲の武器持ちの敵へ連鎖するダメージ",
       "type": "int"
     },
-    "defaultHitStopFrames": {
-      "type": "int",
-      "name": "ヒットストップのフレーム数（既定）"
-    },
-    "finisherMinHitStopFrames": {
-      "type": "int",
-      "name": "締めのヒットストップの最小フレーム数"
-    },
     "comboMilestoneInterval": {
       "name": "このヒット数ごとに締めと同じ山場の演出を出す",
       "type": "int"
@@ -889,6 +892,34 @@
     "hitEscalationExtraSparks": {
       "name": "上限時に足す火花の数",
       "type": "int"
+    },
+    "justDodgeFeel": {
+      "name": "ジャスト回避の瞬間に世界を止める手応えの段",
+      "type": "string",
+      "choices": [
+        "tick",
+        "light",
+        "medium",
+        "strong",
+        "heavy",
+        "finisher",
+        "climax"
+      ],
+      "help": "feel_tiers.json の段の名前（軽い順に tick かすり / light 小 / medium 中 / strong 強 / heavy 重 / finisher 締め / climax 決め）"
+    },
+    "defaultFeel": {
+      "name": "段の定義が無い近接ヒットの手応えの段",
+      "type": "string",
+      "choices": [
+        "tick",
+        "light",
+        "medium",
+        "strong",
+        "heavy",
+        "finisher",
+        "climax"
+      ],
+      "help": "feel_tiers.json の段の名前（軽い順に tick かすり / light 小 / medium 中 / strong 強 / heavy 重 / finisher 締め / climax 決め）"
     }
   },
   "combo_feel.json": {
@@ -1519,28 +1550,87 @@
     },
     "hitStopLaunch": {
       "name": "打ち上げ",
-      "type": "int"
+      "type": "string",
+      "choices": [
+        "tick",
+        "light",
+        "medium",
+        "strong",
+        "heavy",
+        "finisher",
+        "climax"
+      ],
+      "help": "止めの手応えの段。feel_tiers.json の段の名前（軽い順に tick かすり / light 小 / medium 中 / strong 強 / heavy 重 / finisher 締め / climax 決め）"
     },
     "hitStopAwakenExtra": {
       "name": "覚醒中の多段ヒットの2発目以降",
-      "help": "覚醒中の多段ヒットの2発目以降（刻みを速く見せるため短く）",
-      "type": "int"
+      "help": "覚醒中の多段ヒットの2発目以降（刻みを速く見せるため短く）。止めの手応えの段。feel_tiers.json の段の名前（軽い順に tick かすり / light 小 / medium 中 / strong 強 / heavy 重 / finisher 締め / climax 決め）",
+      "type": "string",
+      "choices": [
+        "tick",
+        "light",
+        "medium",
+        "strong",
+        "heavy",
+        "finisher",
+        "climax"
+      ]
     },
     "hitStopJuggle": {
       "name": "ジャグル",
-      "type": "int"
+      "type": "string",
+      "choices": [
+        "tick",
+        "light",
+        "medium",
+        "strong",
+        "heavy",
+        "finisher",
+        "climax"
+      ],
+      "help": "止めの手応えの段。feel_tiers.json の段の名前（軽い順に tick かすり / light 小 / medium 中 / strong 強 / heavy 重 / finisher 締め / climax 決め）"
     },
     "hitStopFinish": {
       "name": "フィニッシュ",
-      "type": "int"
+      "type": "string",
+      "choices": [
+        "tick",
+        "light",
+        "medium",
+        "strong",
+        "heavy",
+        "finisher",
+        "climax"
+      ],
+      "help": "止めの手応えの段。feel_tiers.json の段の名前（軽い順に tick かすり / light 小 / medium 中 / strong 強 / heavy 重 / finisher 締め / climax 決め）"
     },
     "hitStopFinisherSlash": {
       "name": "大技 本命ヒット",
-      "type": "int"
+      "type": "string",
+      "choices": [
+        "tick",
+        "light",
+        "medium",
+        "strong",
+        "heavy",
+        "finisher",
+        "climax"
+      ],
+      "help": "止めの手応えの段。feel_tiers.json の段の名前（軽い順に tick かすり / light 小 / medium 中 / strong 強 / heavy 重 / finisher 締め / climax 決め）"
     },
     "hitStopFinisherBeat": {
       "name": "大技 斬撃線が1本出るごとの小停止",
-      "type": "int"
+      "type": "string",
+      "choices": [
+        "tick",
+        "light",
+        "medium",
+        "strong",
+        "heavy",
+        "finisher",
+        "climax"
+      ],
+      "help": "止めの手応えの段。feel_tiers.json の段の名前（軽い順に tick かすり / light 小 / medium 中 / strong 強 / heavy 重 / finisher 締め / climax 決め）"
     },
     "shakeLaunchAmt": {
       "type": "float"

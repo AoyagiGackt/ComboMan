@@ -3,6 +3,7 @@
  * @brief ステージ開始演出（StageIntro）の段階ごとの処理と、stage_intro.json の読み込み
  */
 #include "StageIntro.h"
+#include "UiTheme.h"
 #include "GameActions.h"
 #include "Easing.h"
 #include "FontRenderer.h"
@@ -28,19 +29,15 @@ constexpr const char* kConfigPath = "Resources/Config/stage_intro.json";
 constexpr const char* kLayoutName = "gameplay";
 constexpr float kBossLabelY = 200.0f;
 constexpr float kBossLabelScale = 2.0f;
-constexpr Vector4 kBossLabelColor = { 1.0f, 0.85f, 0.35f, 1.0f };
 constexpr float kWeaponNameY = 240.0f;
 constexpr float kWeaponNameScale = 4.0f;
 constexpr float kGoY = 300.0f;
 constexpr float kGoScale = 8.0f;
-constexpr Vector4 kGoColor = { 1.0f, 1.0f, 1.0f, 1.0f };
 constexpr float kGoHidden = -1.0f; // goTimer_ がこの値なら GO! の文字を出していない
 // 演出中に右下へ出すスキップの案内（右端からの余白と、画面下からの高さ）
 constexpr float kSkipHintRightMargin = 24.0f;
 constexpr float kSkipHintY = 650.0f;
 constexpr float kSkipHintScale = 1.2f;
-constexpr Vector4 kSkipHintColor = { 1.0f, 1.0f, 1.0f, 0.85f };
-constexpr Vector4 kSkipHintShadowColor = { 0.0f, 0.0f, 0.0f, 0.8f };
 constexpr float kSkipHintShadowOffset = 1.6f;
 constexpr const wchar_t* kSkipHintText = L"Enter: スキップ";
 constexpr const wchar_t* kSkipHintTextGamepad = L"A: スキップ";
@@ -312,7 +309,7 @@ public:
             return;
         }
         UILayout& layout = UILayout::Get(kLayoutName);
-        Vector4 labelColor = layout.Color("intro.boss_label_color", kBossLabelColor);
+        Vector4 labelColor = layout.Color("intro.boss_label_color", Theme().accent);
         labelColor.w *= intro.textAlpha_;
         font.DrawStringCenteredW(StringUtility::ConvertString(Tune().bossLabel), layout.Float("intro.boss_label_y", kBossLabelY),
             layout.Float("intro.boss_label_scale", kBossLabelScale), labelColor);
@@ -566,8 +563,8 @@ void StageIntro::QueueSkipHint(FontRenderer& font) const {
     const float scale = layout.Float("intro.skip_scale", kSkipHintScale);
     const float x = gameConstants::kScreenWidth - kSkipHintRightMargin - FontRenderer::MeasureStringW(text, scale).x;
     const float y = layout.Float("intro.skip_y", kSkipHintY);
-    font.DrawStringW(text, x + kSkipHintShadowOffset, y + kSkipHintShadowOffset, scale, kSkipHintShadowColor);
-    font.DrawStringW(text, x, y, scale, layout.Color("intro.skip_color", kSkipHintColor));
+    font.DrawStringW(text, x + kSkipHintShadowOffset, y + kSkipHintShadowOffset, scale, Theme().shadow);
+    font.DrawStringW(text, x, y, scale, layout.Color("intro.skip_color", Theme().textDim));
 }
 
 /** @brief GO! の文字を積む（大きく弾んで出て、最後の文字のフェード時間で消える） */
@@ -578,7 +575,7 @@ void StageIntro::QueueGoText(FontRenderer& font) const {
     const IntroTuning& tune = Tune();
     UILayout& layout = UILayout::Get(kLayoutName);
     const float pop = easing::EaseOutBack(easing::Progress(goTimer_, tune.goPopSeconds));
-    Vector4 color = layout.Color("intro.go_color", kGoColor);
+    Vector4 color = layout.Color("intro.go_color", Theme().text);
     color.w *= 1.0f - easing::Progress(goTimer_ - (tune.goSeconds - tune.textFadeSeconds), tune.textFadeSeconds);
     font.DrawStringCenteredW(L"GO!", layout.Float("intro.go_y", kGoY), layout.Float("intro.go_scale", kGoScale) * pop, color);
 }

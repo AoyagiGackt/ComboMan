@@ -33,15 +33,15 @@
     "rampageRushKnockXNormal": 0.12,
     "rampageRushKnockYFinisher": 0.18,
     "rampageRushKnockYNormal": 0.03,
-    "rampageRushHitStopFinisher": 6,
-    "rampageRushHitStopNormal": 2,
+    "rampageRushFeelFinisher": "strong",
+    "rampageRushFeelNormal": "light",
     "rampageRushStyleFinisher": 60,
     "rampageRushStyleNormal": 20
   },
   "bullet": {
     "bulletKnockX": 0.09,
     "bulletKnockY": 0.04,
-    "bulletHitStopFrames": 2,
+    "bulletFeel": "light",
     "bulletStyleScore": 3
   },
   "score": {

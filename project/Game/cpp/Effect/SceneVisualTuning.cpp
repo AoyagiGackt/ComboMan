@@ -409,8 +409,6 @@ const BattleVisualSettings& SceneVisualTuning::Battle() {
             { nullptr, "warpLabelWorldY", &BattleVisualSettings::warpLabelWorldY },
             { nullptr, "hpBarBackgroundColor", &BattleVisualSettings::hpBarBackgroundColor },
             { nullptr, "hpBarInitialColor", &BattleVisualSettings::hpBarInitialColor },
-            { nullptr, "hpBarGreenScale", &BattleVisualSettings::hpBarGreenScale },
-            { nullptr, "hpBarGreenBase", &BattleVisualSettings::hpBarGreenBase },
             { nullptr, "hpBarAlpha", &BattleVisualSettings::hpBarAlpha },
             { nullptr, "finisherShatterSeconds", &BattleVisualSettings::finisherShatterSeconds },
             { nullptr, "hitRingSpeed", &BattleVisualSettings::hitRingSpeed },

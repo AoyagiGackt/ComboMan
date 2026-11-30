@@ -12,13 +12,13 @@
 #include "Input.h"
 #include "SceneShared.h"
 #include "UILayout.h"
+#include "UiTheme.h"
 #include <iterator>
 using namespace engine::graphics;
 
 namespace engine::game {
 namespace {
 constexpr const char* kWhiteTexture = "Resources/white.png";
-constexpr Vector4 kOverlayColor = { 0.0f, 0.0f, 0.0f, 0.75f };
 // 本編のポーズは9行（合体図鑑の行がある）になるので、画面の高さ 720 に収まるよう行を少し詰めている
 constexpr Vector2 kMenuPosition = { 440.0f, 180.0f };
 constexpr Vector2 kMenuItemSize = { 400.0f, 54.0f };
@@ -37,25 +37,22 @@ constexpr Vector2 kBgmVolumeTextPosition = ValueTextPosition(kBgmVolumeRow);
 constexpr Vector2 kSeVolumeTextPosition = ValueTextPosition(kSeVolumeRow);
 constexpr Vector2 kAutoComboTextPosition = ValueTextPosition(kAutoComboRow);
 constexpr Vector2 kWeaponFusionTextPosition = ValueTextPosition(kWeaponFusionRow);
+// 色と見出しの大きさは UiTheme（暗幕=幕、見出し=金、設定の今の値=案内の色）
 constexpr float kValueTextScale = 1.5f;
-constexpr Vector4 kValueTextColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-constexpr Vector2 kTitlePosition = { 560.0f, 130.0f };
-constexpr float kTitleScale = 2.0f;
-constexpr Vector4 kTitleColor = { 1.0f, 1.0f, 0.6f, 1.0f };
+constexpr float kTitleY = 120.0f; // 見出しの上端（左右は画面の中央にそろえる）
+constexpr float kHalf = 0.5f; // 文字を左右の中央にそろえる時に幅へ掛ける割合
 
 // コンボ練習の一覧と退出の確認（画面中央に見出しと選択肢）
 constexpr Vector2 kSubMenuPosition = { 440.0f, 260.0f };
 constexpr Vector2 kSubMenuItemSize = { 400.0f, 56.0f };
 constexpr float kSubMenuLabelScale = 1.6f;
 constexpr float kSubTitleY = 190.0f;
-constexpr float kSubTitleScale = 2.0f;
 constexpr const wchar_t* kComboTrialTitle = L"コンボ練習";
 constexpr const wchar_t* kConfirmExitTitle = L"本当に戻りますか？";
 constexpr const wchar_t* kControlsTitle = L"操作説明";
 constexpr const wchar_t* kControlsBackHint = L"[{Back}] もどる";
 constexpr Vector2 kControlsListPosition = { 470.0f, 230.0f }; // 操作の一覧の左上
 constexpr float kControlsBackHintY = 640.0f;
-constexpr float kControlsBackHintScale = 1.2f;
 constexpr const char* kStopTrialLabel = "練習をやめる";
 constexpr const char* kBackLabel = "もどる";
 constexpr const char* kConfirmNoLabel = "いいえ";
@@ -422,8 +419,17 @@ void PauseMenu::UpdateConfirmExit(Input* input) {
 void PauseMenu::DrawSubMenu(const wchar_t* title, UIMenu& menu) {
     UILayout& layout = UILayout::Get(layoutName_);
     menu.Draw();
-    fontRenderer_->DrawStringCenteredW(title, layout.Float("pause.sub_title_y", kSubTitleY),
-        layout.Float("pause.sub_title_scale", kSubTitleScale), layout.Color("pause.title_color", kTitleColor));
+    DrawCenteredTitle(title, layout.Float("pause.sub_title_y", kSubTitleY));
+}
+
+/** @brief ページの見出しを画面の左右中央に、影付きの金色で積む */
+void PauseMenu::DrawCenteredTitle(const std::wstring& title, float y) {
+    const UiTheme& theme = Theme();
+    UILayout& layout = UILayout::Get(layoutName_);
+    const float scale = layout.Float("pause.title_scale", theme.scaleTitle);
+    const float width = FontRenderer::MeasureStringW(title, scale).x;
+    uiDraw::ShadowText(*fontRenderer_, title, gameConstants::kScreenCenterX - width * kHalf, y, scale,
+        layout.Color("pause.title_color", theme.accent));
 }
 
 /** @brief 一時停止中なら暗幕と今のページを積む（一時停止中でなければ何もしない） */
@@ -432,7 +438,7 @@ void PauseMenu::Draw(const Input* input) {
         return;
     }
     UILayout& layout = UILayout::Get(layoutName_);
-    overlay_->SetColor(layout.Color("pause.background_color", kOverlayColor));
+    overlay_->SetColor(layout.Color("pause.background_color", Theme().overlay));
     overlay_->Update();
     overlay_->Draw();
     page_->Draw(*this, input);
@@ -448,16 +454,16 @@ void PauseMenu::DrawCommandPreview(const CommandPreviewRenderer& renderer) {
 /** @brief 操作説明のページの描画（見出しと、ボタンごとの操作の一覧） */
 void PauseMenu::DrawControls() {
     UILayout& layout = UILayout::Get(layoutName_);
-    const Vector4 titleColor = layout.Color("pause.title_color", kTitleColor);
-    fontRenderer_->DrawStringCenteredW(kControlsTitle, layout.Float("pause.sub_title_y", kSubTitleY),
-        layout.Float("pause.sub_title_scale", kSubTitleScale), titleColor);
+    DrawCenteredTitle(kControlsTitle, layout.Float("pause.sub_title_y", kSubTitleY));
     // 一覧の表記は、最後に使った機器（キーボード/パッド）に合わせて変わる
     // 見出しはページの上に大きく出しているので、一覧の上には出さない
     sceneShared::DrawControlsHud(*fontRenderer_, layout.Pos("pause.controls_pos", kControlsListPosition), L": 調べる・入口に入る", L"");
     const Input* input = Input::GetCurrent();
     const std::wstring backHint = input != nullptr ? input->ExpandPrompts(kControlsBackHint) : std::wstring(kControlsBackHint);
-    fontRenderer_->DrawStringCenteredW(backHint, layout.Float("pause.controls_back_y", kControlsBackHintY),
-        layout.Float("pause.controls_back_scale", kControlsBackHintScale), titleColor);
+    const float backScale = layout.Float("pause.controls_back_scale", Theme().scaleBody);
+    const float backWidth = FontRenderer::MeasureStringW(backHint, backScale).x;
+    uiDraw::Label(*fontRenderer_, backHint, gameConstants::kScreenCenterX - backWidth * kHalf,
+        layout.Float("pause.controls_back_y", kControlsBackHintY), backScale, Theme().text);
 }
 
 /** @brief メニューページの描画（項目・現在値・見出し） */
@@ -466,7 +472,7 @@ void PauseMenu::DrawMenu() {
     menu_.Draw();
 
     const float valueScale = layout.Float("pause.volume_scale", kValueTextScale);
-    const Vector4 valueColor = layout.Color("pause.volume_color", kValueTextColor);
+    const Vector4 valueColor = layout.Color("pause.volume_color", Theme().info);
     const GameSettings& settings = GameSettingsManager::GetInstance()->Get();
     auto drawVolume = [&](const char* key, const Vector2& defaultPosition, float volume) {
         const Vector2 position = layout.Pos(key, defaultPosition);
@@ -486,9 +492,7 @@ void PauseMenu::DrawMenu() {
         fontRenderer_->DrawString(sceneShared::WeaponFusionLabel(), fusionPosition.x, fusionPosition.y, valueScale, valueColor);
     }
 
-    const Vector2 titlePosition = layout.Pos("pause.title_pos", kTitlePosition);
-    fontRenderer_->DrawStringW(L"ポーズ", titlePosition.x, titlePosition.y,
-        layout.Float("pause.title_scale", kTitleScale), layout.Color("pause.title_color", kTitleColor));
+    DrawCenteredTitle(L"ポーズ", layout.Float("pause.title_y", kTitleY));
 }
 
 } // namespace engine::game

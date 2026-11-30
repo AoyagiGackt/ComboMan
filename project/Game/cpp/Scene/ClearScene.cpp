@@ -17,6 +17,7 @@
 #include "StageEditor.h"
 #include "StyleMeter.h"
 #include "UILayout.h"
+#include "UiTheme.h"
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -30,19 +31,14 @@ constexpr const char* kConfigPath = "Resources/Config/clear_scene.json";
 constexpr float kHalf = 0.5f;
 constexpr float kScreenCenterX = gameConstants::kScreenWidth * kHalf;
 
-// 見出し
+// 見出し（色は UiTheme: 見出し=ふつうの文字、線・合計・自分の順位=金、列名・補足=控えめ、新記録=注意、板=板）
 constexpr Vector2 kTitlePosition = { kScreenCenterX, 42.0f }; // 文字の中央上
 constexpr float kTitleScale = 4.5f;
-constexpr Vector4 kTitleColor = { 1.0f, 0.95f, 0.75f, 1.0f };
-constexpr Vector2 kTitleShadowOffset = { 4.0f, 4.0f };
-constexpr Vector4 kTitleShadowColor = { 0.0f, 0.0f, 0.0f, 0.75f };
 constexpr Vector2 kSubtitlePosition = { kScreenCenterX, 136.0f };
 constexpr float kSubtitleScale = 1.4f;
-constexpr Vector4 kSubtitleColor = { 0.8f, 0.85f, 0.95f, 1.0f };
 constexpr float kTitleLineY = 126.0f;
 constexpr float kTitleLineWidth = 860.0f;
 constexpr float kTitleLineThickness = 3.0f;
-constexpr Vector4 kTitleLineColor = { 1.0f, 0.8f, 0.35f, 1.0f };
 
 // 左の戦績の板
 constexpr Vector2 kStagePanelPosition = { 70.0f, 180.0f };
@@ -57,8 +53,6 @@ constexpr float kTimeColumnX = 310.0f;
 constexpr float kScoreColumnX = 450.0f;
 constexpr float kColumnGap = 16.0f; // 列の文字が長い時に、次の列との間に空ける最小のすき間
 constexpr int kMaxStageRows = 6; // 板に収まる行数
-constexpr Vector4 kRowColor = { 0.92f, 0.94f, 1.0f, 1.0f };
-constexpr Vector4 kHeaderColor = { 0.6f, 0.65f, 0.75f, 1.0f };
 
 // 合計スコア
 constexpr Vector2 kTotalPosition = { 100.0f, 500.0f };
@@ -68,8 +62,6 @@ constexpr float kTotalValueOffsetY = 28.0f;
 constexpr float kTotalDetailOffsetX = 340.0f; // 合計時間と最高ランクを置く横位置
 constexpr float kTotalDetailSpacing = 34.0f;
 constexpr float kTotalDetailScale = 1.3f;
-constexpr Vector4 kTotalColor = { 1.0f, 0.9f, 0.45f, 1.0f };
-constexpr Vector4 kNewRecordColor = { 1.0f, 0.45f, 0.3f, 1.0f };
 constexpr float kNewRecordOffsetY = 68.0f; // 合計スコアのラベルから見た高さ（合計時間と最高ランクの下）
 constexpr float kDividerOffsetY = -14.0f;
 constexpr float kDividerWidth = 600.0f;
@@ -82,19 +74,14 @@ constexpr Vector2 kRankingPosition = { 800.0f, 240.0f };
 constexpr float kRankingSpacing = 38.0f;
 constexpr float kRankingScale = 1.6f;
 constexpr int kRankingRows = 5;
-constexpr Vector4 kRankingColor = { 0.85f, 0.88f, 0.95f, 1.0f };
-constexpr Vector4 kRankingHighlightColor = { 1.0f, 0.9f, 0.45f, 1.0f };
 constexpr Vector2 kRecordsPosition = { 800.0f, 480.0f };
 constexpr float kRecordsScale = 1.2f;
 constexpr float kRecordsSpacing = 34.0f;
-constexpr Vector4 kRecordsColor = { 0.65f, 0.7f, 0.8f, 1.0f };
 
-constexpr Vector4 kPanelColor = { 0.0f, 0.0f, 0.0f, 0.5f };
 
 // タイトルへ戻る案内
 constexpr float kPromptY = 655.0f;
 constexpr float kPromptScale = 1.4f;
-constexpr Vector4 kPromptColor = { 1.0f, 1.0f, 1.0f, 1.0f };
 
 constexpr int kSecondsPerMinute = 60;
 constexpr int kTwoDigitMin = 10; // これ未満の秒は0を補って2桁にする
@@ -167,10 +154,10 @@ std::wstring FormatTime(int seconds) {
         + (remainder < kTwoDigitMin ? L"0" : L"") + std::to_wstring(remainder);
 }
 
-/** @brief 文字列の中央が centerX に来るように積む */
+/** @brief 文字列の中央が centerX に来るように、影付きで積む */
 void QueueCentered(FontRenderer& font, const std::wstring& text, float centerX, float y, float scale, const Vector4& color) {
     const float width = FontRenderer::MeasureStringW(text, scale).x;
-    font.DrawStringW(text, centerX - width * kHalf, y, scale, color);
+    uiDraw::ShadowText(font, text, centerX - width * kHalf, y, scale, color);
 }
 } // namespace
 
@@ -297,19 +284,17 @@ void ClearScene::QueueTitle(UILayout& layout, float time) {
     const float lineY = layout.Float("title.line_y", kTitleLineY);
     const float lineWidth = layout.Float("title.line_width", kTitleLineWidth) * amount;
     fontRenderer_.DrawPanel(kScreenCenterX - lineWidth * kHalf, lineY, lineWidth, kTitleLineThickness,
-        Faded(layout.Color("title.line_color", kTitleLineColor), amount));
+        Faded(layout.Color("title.line_color", Theme().accent), amount));
 
     const Vector2 titlePosition = layout.Pos("title.pos", kTitlePosition);
     const float titleScale = layout.Float("title.scale", kTitleScale);
     const std::wstring title = L"全ステージクリア";
-    QueueCentered(fontRenderer_, title, titlePosition.x + kTitleShadowOffset.x, titlePosition.y + kTitleShadowOffset.y,
-        titleScale, Faded(kTitleShadowColor, amount));
     QueueCentered(fontRenderer_, title, titlePosition.x, titlePosition.y, titleScale,
-        Faded(layout.Color("title.color", kTitleColor), amount));
+        Faded(layout.Color("title.color", Theme().text), amount));
 
     const Vector2 subtitlePosition = layout.Pos("subtitle.pos", kSubtitlePosition);
     QueueCentered(fontRenderer_, L"全ステージ クリア", subtitlePosition.x, subtitlePosition.y,
-        layout.Float("subtitle.scale", kSubtitleScale), Faded(layout.Color("subtitle.color", kSubtitleColor), amount));
+        layout.Float("subtitle.scale", kSubtitleScale), Faded(layout.Color("subtitle.color", Theme().textDim), amount));
 }
 
 /** @brief ステージごとの戦績を1行ずつ積む */
@@ -321,14 +306,14 @@ void ClearScene::QueueStageRows(UILayout& layout, float time) {
     const Vector2 rows = layout.Pos("rows.pos", kRowsPosition);
     const float spacing = layout.Float("rows.spacing", kRowSpacing);
     const float scale = layout.Float("rows.scale", kRowScale);
-    const Vector4 rowColor = layout.Color("rows.color", kRowColor);
+    const Vector4 rowColor = layout.Color("rows.color", Theme().text);
 
     const float panelAmount = RevealAmount(time, rowsStart - tune.rowSlideSeconds, tune.rowSlideSeconds);
-    fontRenderer_.DrawPanel(panelPosition.x, panelPosition.y, panelSize.x, panelSize.y, Faded(kPanelColor, panelAmount));
+    uiDraw::Plate(fontRenderer_, panelPosition.x, panelPosition.y, panelSize.x, panelSize.y, panelAmount);
 
     // ランを経由していなければ戦績が無いので、その旨だけ出す
     if (stageRecords_.empty()) {
-        fontRenderer_.DrawStringW(L"このプレイの戦績はありません", rows.x, rows.y, scale, Faded(rowColor, panelAmount));
+        uiDraw::ShadowText(fontRenderer_, L"このプレイの戦績はありません", rows.x, rows.y, scale, Faded(rowColor, panelAmount));
         return;
     }
 
@@ -347,12 +332,12 @@ void ClearScene::QueueStageRows(UILayout& layout, float time) {
     const float scoreColumnX = (std::max)(kScoreColumnX, timeColumnX + timeWidth + kColumnGap);
 
     // 列の見出し
-    const Vector4 headerColor = Faded(kHeaderColor, panelAmount);
+    const Vector4 headerColor = Faded(Theme().textDim, panelAmount);
     const float headerY = rows.y + kHeaderOffsetY;
-    fontRenderer_.DrawStringW(L"ステージ", rows.x, headerY, kHeaderScale, headerColor);
-    fontRenderer_.DrawStringW(L"評価", rows.x + rankColumnX, headerY, kHeaderScale, headerColor);
-    fontRenderer_.DrawStringW(L"タイム", rows.x + timeColumnX, headerY, kHeaderScale, headerColor);
-    fontRenderer_.DrawStringW(L"スコア", rows.x + scoreColumnX, headerY, kHeaderScale, headerColor);
+    uiDraw::ShadowText(fontRenderer_, L"ステージ", rows.x, headerY, kHeaderScale, headerColor);
+    uiDraw::ShadowText(fontRenderer_, L"評価", rows.x + rankColumnX, headerY, kHeaderScale, headerColor);
+    uiDraw::ShadowText(fontRenderer_, L"タイム", rows.x + timeColumnX, headerY, kHeaderScale, headerColor);
+    uiDraw::ShadowText(fontRenderer_, L"スコア", rows.x + scoreColumnX, headerY, kHeaderScale, headerColor);
 
     const int rowCount = (std::min)(static_cast<int>(stageRecords_.size()), kMaxStageRows);
     for (int i = 0; i < rowCount; ++i) {
@@ -366,10 +351,10 @@ void ClearScene::QueueStageRows(UILayout& layout, float time) {
         const float y = rows.y + spacing * static_cast<float>(i);
         const Vector4 color = Faded(rowColor, amount);
         const std::string rank = RunData::CalcRank(static_cast<float>(record.stylePermille) / RunData::kStylePermilleScale);
-        fontRenderer_.DrawStringW(L"ステージ " + std::to_wstring(record.floor + 1), x, y, scale, color);
-        fontRenderer_.DrawString(rank, x + rankColumnX, y, scale, Faded(StyleMeter::ColorForRank(rank), amount));
-        fontRenderer_.DrawStringW(FormatTime(record.seconds), x + timeColumnX, y, scale, color);
-        fontRenderer_.DrawStringW(L"+" + std::to_wstring(record.score), x + scoreColumnX, y, scale, color);
+        uiDraw::ShadowText(fontRenderer_, L"ステージ " + std::to_wstring(record.floor + 1), x, y, scale, color);
+        uiDraw::ShadowText(fontRenderer_, std::wstring(rank.begin(), rank.end()), x + rankColumnX, y, scale, Faded(StyleMeter::ColorForRank(rank), amount));
+        uiDraw::ShadowText(fontRenderer_, FormatTime(record.seconds), x + timeColumnX, y, scale, color);
+        uiDraw::ShadowText(fontRenderer_, L"+" + std::to_wstring(record.score), x + scoreColumnX, y, scale, color);
     }
 }
 
@@ -382,30 +367,30 @@ void ClearScene::QueueTotal(UILayout& layout, float time) {
         return;
     }
     const float amount = RevealAmount(time, start, tune.rowSlideSeconds);
-    const Vector4 totalColor = layout.Color("total.color", kTotalColor);
+    const Vector4 totalColor = layout.Color("total.color", Theme().accent);
 
-    fontRenderer_.DrawPanel(position.x, position.y + kDividerOffsetY, kDividerWidth, kDividerThickness, Faded(kHeaderColor, amount));
-    fontRenderer_.DrawStringW(L"合計スコア", position.x, position.y, kTotalLabelScale, Faded(kHeaderColor, amount));
+    fontRenderer_.DrawPanel(position.x, position.y + kDividerOffsetY, kDividerWidth, kDividerThickness, Faded(Theme().textDim, amount));
+    uiDraw::ShadowText(fontRenderer_, L"合計スコア", position.x, position.y, kTotalLabelScale, Faded(Theme().textDim, amount));
 
     const float counted = RevealAmount(time, start, tune.countUpSeconds);
     const int shownScore = static_cast<int>(std::lround(static_cast<float>(runScore_) * counted));
-    fontRenderer_.DrawStringW(std::to_wstring(shownScore), position.x, position.y + kTotalValueOffsetY,
+    uiDraw::ShadowText(fontRenderer_, std::to_wstring(shownScore), position.x, position.y + kTotalValueOffsetY,
         layout.Float("total.scale", kTotalValueScale), Faded(totalColor, amount));
 
     // 合計時間と最高ランクは数え上げと一緒に出す
     const float detailX = position.x + kTotalDetailOffsetX;
-    const Vector4 detailColor = Faded(kRowColor, amount);
-    fontRenderer_.DrawStringW(L"合計タイム  " + FormatTime(totalSeconds_), detailX, position.y, kTotalDetailScale, detailColor);
-    fontRenderer_.DrawStringW(L"最高評価", detailX, position.y + kTotalDetailSpacing, kTotalDetailScale, detailColor);
+    const Vector4 detailColor = Faded(Theme().text, amount);
+    uiDraw::ShadowText(fontRenderer_, L"合計タイム  " + FormatTime(totalSeconds_), detailX, position.y, kTotalDetailScale, detailColor);
+    uiDraw::ShadowText(fontRenderer_, L"最高評価", detailX, position.y + kTotalDetailSpacing, kTotalDetailScale, detailColor);
     const float rankOffsetX = FontRenderer::MeasureStringW(L"最高評価  ", kTotalDetailScale).x;
-    fontRenderer_.DrawString(bestRank_, detailX + rankOffsetX, position.y + kTotalDetailSpacing, kTotalDetailScale,
+    uiDraw::ShadowText(fontRenderer_, std::wstring(bestRank_.begin(), bestRank_.end()), detailX + rankOffsetX, position.y + kTotalDetailSpacing, kTotalDetailScale,
         Faded(StyleMeter::ColorForRank(bestRank_), amount));
 
     // 数え終わった所で1位の更新を知らせる
     if (isNewRecord_) {
         const float recordAmount = RevealAmount(time, start + tune.countUpSeconds, tune.rowSlideSeconds);
-        fontRenderer_.DrawStringW(L"新記録!", detailX, position.y + kNewRecordOffsetY, kTotalDetailScale,
-            Faded(kNewRecordColor, recordAmount));
+        uiDraw::ShadowText(fontRenderer_, L"新記録!", detailX, position.y + kNewRecordOffsetY, kTotalDetailScale,
+            Faded(Theme().warning, recordAmount));
     }
 }
 
@@ -418,11 +403,11 @@ void ClearScene::QueueRanking(UILayout& layout, float time) {
     const Vector2 position = layout.Pos("ranking.pos", kRankingPosition);
     const float spacing = layout.Float("ranking.spacing", kRankingSpacing);
     const float scale = layout.Float("ranking.scale", kRankingScale);
-    const Vector4 rankingColor = layout.Color("ranking.color", kRankingColor);
+    const Vector4 rankingColor = layout.Color("ranking.color", Theme().text);
 
     const float panelAmount = RevealAmount(time, start, tune.rowSlideSeconds);
-    fontRenderer_.DrawPanel(panelPosition.x, panelPosition.y, panelSize.x, panelSize.y, Faded(kPanelColor, panelAmount));
-    fontRenderer_.DrawStringW(L"ランキング", position.x, position.y + kHeaderOffsetY, kHeaderScale, Faded(kHeaderColor, panelAmount));
+    uiDraw::Plate(fontRenderer_, panelPosition.x, panelPosition.y, panelSize.x, panelSize.y, panelAmount);
+    uiDraw::ShadowText(fontRenderer_, L"ランキング", position.x, position.y + kHeaderOffsetY, kHeaderScale, Faded(Theme().textDim, panelAmount));
 
     // 上位から順に出し、今回のスコアの行だけ色を変える
     bool highlighted = false;
@@ -435,8 +420,8 @@ void ClearScene::QueueRanking(UILayout& layout, float time) {
         const bool isThisRun = !highlighted && !stageRecords_.empty() && score == runScore_;
         highlighted = highlighted || isThisRun;
         const float amount = RevealAmount(time, start + static_cast<float>(i) * tune.rankingInterval, tune.rowSlideSeconds);
-        const Vector4 color = isThisRun ? layout.Color("ranking.highlight_color", kRankingHighlightColor) : rankingColor;
-        fontRenderer_.DrawStringW(std::to_wstring(i + 1) + L".  " + std::to_wstring(score),
+        const Vector4 color = isThisRun ? layout.Color("ranking.highlight_color", Theme().accent) : rankingColor;
+        uiDraw::ShadowText(fontRenderer_, std::to_wstring(i + 1) + L".  " + std::to_wstring(score),
             position.x, position.y + spacing * static_cast<float>(i), scale, Faded(color, amount));
     }
 
@@ -448,10 +433,10 @@ void ClearScene::QueueRanking(UILayout& layout, float time) {
     };
     const Vector2 recordsPosition = layout.Pos("records.pos", kRecordsPosition);
     const float recordsScale = layout.Float("records.scale", kRecordsScale);
-    const Vector4 recordsColor = Faded(layout.Color("records.color", kRecordsColor), panelAmount);
+    const Vector4 recordsColor = Faded(layout.Color("records.color", Theme().textDim), panelAmount);
     float y = recordsPosition.y;
     for (const std::wstring& line : lines) {
-        fontRenderer_.DrawStringW(line, recordsPosition.x, y, recordsScale, recordsColor);
+        uiDraw::ShadowText(fontRenderer_, line, recordsPosition.x, y, recordsScale, recordsColor);
         y += kRecordsSpacing;
     }
 }
@@ -467,7 +452,7 @@ void ClearScene::QueuePrompt(UILayout& layout, float time) {
     const float wave = (1.0f + std::sin(time_ * tune.promptBlinkSpeed)) * kHalf;
     const float alpha = 1.0f - tune.promptBlinkDepth * wave;
     QueueCentered(fontRenderer_, L"決定でタイトルへ", kScreenCenterX, y, layout.Float("prompt.scale", kPromptScale),
-        Faded(layout.Color("prompt.color", kPromptColor), alpha));
+        Faded(layout.Color("prompt.color", Theme().text), alpha));
 }
 
 /** @brief 調整値をファイルから読み直す */

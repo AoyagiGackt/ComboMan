@@ -2,73 +2,92 @@
   "sky": "Resources/SkyDome/sky_factory.png",
   "checkpoints": [],
   "enemySpawn": [
-    28.0,
+    28,
     0.4000000059604645,
-    0.0
+    0
   ],
   "objects": [
     {
-      "name": "city_1",
+      "name": "bg_ground",
       "type": "static",
-      "kind": "prop",
-      "model": "Resources/DowntownCityMegaKit[Standard]/Exports/glTF (Godot)/Building_Small_1.gltf",
-      "texture": "Resources/DowntownCityMegaKit[Standard]/Textures/T_RedBrick_BaseColor.png",
+      "kind": "background",
+      "model": "Resources/block/backdrop/backdrop_factory_ground.obj",
+      "texture": "Resources/block/backdrop/backdrop_palette_factory.png",
       "position": [
-        5,
-        -0.6,
-        6
+        0,
+        0,
+        0
       ],
       "scale": [
-        0.42,
-        0.42,
-        0.42
+        1,
+        1,
+        1
       ],
-      "lighting": true,
+      "lighting": false,
       "solid": false
     },
     {
-      "name": "city_2",
+      "name": "bg_near",
       "type": "static",
-      "kind": "prop",
-      "model": "Resources/DowntownCityMegaKit[Standard]/Exports/glTF (Godot)/Building_Small_1.gltf",
-      "texture": "Resources/DowntownCityMegaKit[Standard]/Textures/T_RedBrick_BaseColor.png",
+      "kind": "background",
+      "model": "Resources/block/backdrop/backdrop_factory_near.obj",
+      "texture": "Resources/block/backdrop/backdrop_palette_factory.png",
       "position": [
-        16,
-        -0.6,
-        6
+        0,
+        0,
+        0
       ],
       "scale": [
-        0.42,
-        0.42,
-        0.42
+        1,
+        1,
+        1
       ],
-      "lighting": true,
+      "lighting": false,
       "solid": false
     },
     {
-      "name": "city_3",
+      "name": "bg_mid",
       "type": "static",
-      "kind": "prop",
-      "model": "Resources/DowntownCityMegaKit[Standard]/Exports/glTF (Godot)/Building_Small_1.gltf",
-      "texture": "Resources/DowntownCityMegaKit[Standard]/Textures/T_RedBrick_BaseColor.png",
+      "kind": "background",
+      "model": "Resources/block/backdrop/backdrop_factory_mid.obj",
+      "texture": "Resources/block/backdrop/backdrop_palette_factory.png",
       "position": [
-        27,
-        -0.6,
-        6
+        0,
+        0,
+        0
       ],
       "scale": [
-        0.42,
-        0.42,
-        0.42
+        1,
+        1,
+        1
       ],
-      "lighting": true,
+      "lighting": false,
+      "solid": false
+    },
+    {
+      "name": "bg_far",
+      "type": "static",
+      "kind": "background",
+      "model": "Resources/block/backdrop/backdrop_factory_far.obj",
+      "texture": "Resources/block/backdrop/backdrop_palette_factory.png",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lighting": false,
       "solid": false
     }
   ],
   "playerSpawn": [
-    8.0,
+    8,
     0.4000000059604645,
-    0.0
+    0
   ],
   "triggers": []
 }

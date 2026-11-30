@@ -9,6 +9,7 @@
 #include "SceneFlow.h"
 #include "SceneManager.h"
 #include "UILayout.h"
+#include "UiTheme.h"
 #include "WeaponManager.h"
 using namespace engine::graphics;
 
@@ -16,17 +17,15 @@ namespace engine::game {
 namespace {
 // 既定の配置（F2のエディタで動かした値は Resources/Config/UI/gameover.json に保存される）
 constexpr const char* kLayoutName = "gameover";
-constexpr Vector4 kOverlayColor = { 0.0f, 0.0f, 0.0f, 0.85f };
 constexpr Vector2 kMenuPosition = { 440.0f, 310.0f };
 constexpr Vector2 kMenuItemSize = { 400.0f, 60.0f };
 constexpr float kMenuLabelScale = 2.0f;
 
-constexpr Vector2 kTitleTextPosition = { 496.0f, 170.0f }; // 文言の幅から求めた画面中央
+// 文字は画面の左右中央にそろえ、色は UiTheme（題=危険の色、操作の案内=控えめ、暗幕=幕）
+constexpr float kTitleTextY = 170.0f;
 constexpr float kTitleTextScale = 4.0f;
-constexpr Vector4 kTitleTextColor = { 1.0f, 0.25f, 0.25f, 1.0f };
-constexpr Vector2 kHintTextPosition = { 524.0f, 480.0f }; // 文言の幅から求めた画面中央
-constexpr float kHintTextScale = 1.0f;
-constexpr Vector4 kHintTextColor = { 0.8f, 0.8f, 0.8f, 1.0f };
+constexpr float kHintTextY = 480.0f;
+constexpr float kHalf = 0.5f; // 文字を左右の中央にそろえる時に幅へ掛ける割合
 constexpr const wchar_t* kTitleText = L"GAME OVER";
 constexpr const wchar_t* kHintText = L"W/S: 選択   Space/Enter: 決定";
 constexpr const wchar_t* kHintTextGamepad = L"十字キー/スティック: 選択   A: 決定";
@@ -94,19 +93,23 @@ void GameOverScene::Draw() {
     // エディタ表示中はUpdate()が止まるため、文字コマンドの破棄と配置の反映は毎フレーム必ず通るここで行う
     fontRenderer_.Reset();
     UILayout& layout = UILayout::Get(kLayoutName);
-    overlay_->SetColor(layout.Color("background.color", kOverlayColor));
+    overlay_->SetColor(layout.Color("background.color", Theme().overlay));
     overlay_->Update();
 
     spriteCommon_->CommonDrawSettings();
     overlay_->Draw();
     menu_.Draw();
 
-    const Vector2 titlePosition = layout.Pos("title.pos", kTitleTextPosition);
-    fontRenderer_.DrawStringW(kTitleText, titlePosition.x, titlePosition.y,
-        layout.Float("title.scale", kTitleTextScale), layout.Color("title.color", kTitleTextColor));
-    const Vector2 hintPosition = layout.Pos("hint.pos", kHintTextPosition);
-    fontRenderer_.DrawStringW(input_->IsUsingGamepad() ? kHintTextGamepad : kHintText, hintPosition.x, hintPosition.y,
-        layout.Float("hint.scale", kHintTextScale), layout.Color("hint.color", kHintTextColor));
+    // 題と操作の案内は、文の長さに関係なく画面の左右中央にそろえる
+    const UiTheme& theme = Theme();
+    const auto drawCentered = [&](const std::wstring& text, float y, float scale, const Vector4& color) {
+        const float width = FontRenderer::MeasureStringW(text, scale).x;
+        uiDraw::ShadowText(fontRenderer_, text, gameConstants::kScreenCenterX - width * kHalf, y, scale, color);
+    };
+    drawCentered(kTitleText, layout.Float("title.y", kTitleTextY), layout.Float("title.scale", kTitleTextScale),
+        layout.Color("title.color", theme.danger));
+    drawCentered(input_->IsUsingGamepad() ? kHintTextGamepad : kHintText, layout.Float("hint.y", kHintTextY),
+        layout.Float("hint.scale", theme.scaleSmall), layout.Color("hint.color", theme.textDim));
     fontRenderer_.Draw();
 }
 

@@ -605,6 +605,12 @@
     <ClCompile Include="Game\cpp\Scene\SceneShared.cpp">
       <Filter>ソースファイル\Game\cpp\Scene\共通</Filter>
     </ClCompile>
+    <ClCompile Include="Game\cpp\Effect\FeelTier.cpp">
+      <Filter>ソースファイル\Game\cpp\Effect</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\cpp\UI\UiTheme.cpp">
+      <Filter>ソースファイル\Game\cpp\UI\部品</Filter>
+    </ClCompile>
     <ClCompile Include="Game\cpp\UI\GuidePanel.cpp">
       <Filter>ソースファイル\Game\cpp\UI\部品</Filter>
     </ClCompile>
@@ -1099,6 +1105,12 @@
     <ClInclude Include="Game\h\Scene\SceneShared.h">
       <Filter>ヘッダーファイル\Game\h\Scene\共通</Filter>
     </ClInclude>
+    <ClInclude Include="Game\h\Effect\FeelTier.h">
+      <Filter>ヘッダーファイル\Game\h\Effect</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\h\UI\UiTheme.h">
+      <Filter>ヘッダーファイル\Game\h\UI\部品</Filter>
+    </ClInclude>
     <ClInclude Include="Game\h\UI\GuidePanel.h">
       <Filter>ヘッダーファイル\Game\h\UI\部品</Filter>
     </ClInclude>
@@ -1463,6 +1475,12 @@
       <Filter>JSON\演出</Filter>
     </None>
     <None Include="Resources\Config\clear_finish.json">
+      <Filter>JSON\演出</Filter>
+    </None>
+    <None Include="Resources\Config\feel_tiers.json">
+      <Filter>JSON\調整値</Filter>
+    </None>
+    <None Include="Resources\Config\ui_theme.json">
       <Filter>JSON\演出</Filter>
     </None>
     <None Include="Resources\Config\controls_guide.json">
