@@ -250,11 +250,13 @@ void MyGame::Initialize() {
 
 /** @brief ゲーム固有の更新処理（自動テストの速回しの時は、1回描くごとに何回か進める） */
 void MyGame::Update() {
-    // 再生で見つけた所が近づいたら、速回しをやめて人が見られるふつうの速さに戻す
-    if (fastSmokeTest_ && smokeTest_.WantsRealtime()) {
-        dxCommon_->SetVSyncEnabled(true);
-        dxCommon_->SetFrameLimitEnabled(true);
-        fastSmokeTest_ = false;
+    // 自動テストの速さが等速と速回しの間で変わったら（再生で見つけた所が近づいた時・PageUp / PageDown）、
+    // VSync と1秒60フレームの待ちを合わせ直す
+    const bool wantsFast = smokeTest_.IsRunning() && !smokeTest_.WantsRealtime();
+    if (wantsFast != fastSmokeTest_) {
+        dxCommon_->SetVSyncEnabled(!wantsFast);
+        dxCommon_->SetFrameLimitEnabled(!wantsFast);
+        fastSmokeTest_ = wantsFast;
     }
     // 1回の更新で進める時間は固定のまま、重くて描画が遅れた時だけ遅れた分の回数を回す（速回しの自動テストは決まった回数）
     const int updates = fastSmokeTest_ ? smokeTest_.GetUpdatesPerDraw() : frameClock_.UpdatesThisFrame();

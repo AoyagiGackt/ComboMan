@@ -3,6 +3,7 @@
  * @brief 敵・ギミックの更新とプレイヤーへの被弾処理
  */
 #include "GamePlayScene.h"
+#include "FeelTier.h"
 #include "CombatDepth.h"
 #include "StageEditorPlaytest.h"
 #include "GameActions.h"
@@ -350,9 +351,9 @@ void GamePlayScene::EmitWeaponEnemyHitEffects(const Vector3& enemyPos, const Wea
     // 段ごとのhitStop（MeleeCombo.cppで武器・段別に調整済み）をヒットストップとカメラ揺れへ反映する
     // 固有技は段定義を持たないため、締め扱いの大きな停止と揺れにする
     if (hit.extraHit) {
-        RequestMeleeHitStopAndShake(nullptr, false, HitEffectLibrary::GetInstance()->SceneParticles().hitStopAwakenExtra);
+        RequestMeleeHitStopAndShake(nullptr, false, feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopAwakenExtra));
     } else {
-        RequestMeleeHitStopAndShake(hit.skill ? nullptr : hit.attack, hit.blowAway, CombatTune().defaultHitStopFrames);
+        RequestMeleeHitStopAndShake(hit.skill ? nullptr : hit.attack, hit.blowAway, feelTier::HitStopFrames(CombatTune().defaultFeel));
     }
 }
 

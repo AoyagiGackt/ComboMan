@@ -98,10 +98,12 @@ private:
     void DrawShadowPass();
     /** @brief Draw()の下請け 背景・街並み・地面ブロック・入口ポータル・プレイヤーを3D描画する */
     void DrawWorld();
-    /** @brief Draw()の下請け 各ステージ入口ポータルの上に番号ラベルとENTER案内を描画する */
+    /** @brief Draw()の下請け 各ステージ入口ポータルの上に番号ラベルと決定の案内を描画する */
     void DrawStagePortalLabels(int floor);
-    /** @brief 操作説明の後ろに暗い板を敷く（明るい背景でも読めるように） */
-    void DrawHintPanel(const std::wstring& text, const Vector2& position, float scale);
+    /** @brief 入口の上に名前を、選んでいれば決定の案内も、入口の中央にそろえて出す */
+    void DrawPortalLabel(const std::wstring& label, float screenX, float scale, bool selected);
+    /** @brief 操作説明を、ほかの案内と同じ板と影付きの文字で出す（明るい背景でも読めるように） */
+    void DrawHintPanel(const std::wstring& text, const Vector2& position, float scale, const Vector4& color);
     /** @brief 選択中ノードの説明パネル（右側）を描画する */
     void DrawSelectedNodeInfo(int curFloor, RunData::NodeType hoveredNode);
     /**
@@ -146,7 +148,6 @@ private:
 
     std::unique_ptr<SpriteCommon> spriteCommon_;
     std::unique_ptr<Sprite> bgSprite_; // 黒背景
-    std::unique_ptr<Sprite> nodeSprite_; // 選択中ステージの説明パネル
 
     std::unique_ptr<ModelCommon> modelCommon_;
     std::unique_ptr<Object3dCommon> objectCommon_;

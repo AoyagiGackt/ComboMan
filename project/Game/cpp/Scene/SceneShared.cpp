@@ -43,6 +43,8 @@
 #include "Sprite.h"
 #include "TimeManager.h"
 #include "UILayout.h"
+#include "UiTheme.h"
+#include "FeelTier.h"
 #include "WinApp.h"
 #include <algorithm>
 #include <cmath>
@@ -107,7 +109,7 @@ namespace {
     constexpr const char* kSharedHudLayoutName = "hud"; // 武器一覧・操作説明の文字の見た目（全シーン共通）
 
     // 逆さ状態のスピン連射
-    constexpr int kUpsideDownHitStopFrames = 3;
+    constexpr FeelTier kUpsideDownFeel = FeelTier::kMedium; // 撃ち始めの手応えの段
     constexpr Vector4 kUpsideDownFlashColor = { 1.0f, 0.7f, 0.1f, 0.55f };
     constexpr float kUpsideDownFlashSeconds = 0.10f;
     constexpr float kRangeHalfDepth = 0.5f; // 攻撃判定の奥行きの半分（2Dの面に沿った薄い箱にする）
@@ -248,7 +250,7 @@ void UpdateSpinShotFire(Player* player, BulletPool& bulletPool) {
             float angle = kBaseAngle + i * kSpread;
             bulletPool.Spawn(firePos, { std::cos(angle) * kBulletSpeed, std::sin(angle) * kBulletSpeed, 0.0f });
         }
-        engine::Services().time->RequestHitStop(kUpsideDownHitStopFrames);
+        engine::Services().time->RequestHitStop(feelTier::HitStopFrames(kUpsideDownFeel));
         ScreenFlash::GetInstance()->Request(kUpsideDownFlashColor, kUpsideDownFlashSeconds);
     } else {
         // 通常: 向いている方向に 1 発
@@ -422,59 +424,47 @@ const char* VibrationLabel() {
 }
 namespace {
 // 武器一覧HUDの文字の既定値（hud.json の weapon_list.* で上書きできる）
-constexpr float kWeaponListDefaultScale = 1.15f;
-// 操作説明パネルと同じく、明るいブロックの上でも埋もれないよう暖色系＋影付きにする
-constexpr Vector4 kWeaponListDefaultHeaderColor = { 1.0f, 0.78f, 0.15f, 1.0f }; // アンバー
-constexpr Vector4 kWeaponListShadow = { 0.05f, 0.04f, 0.02f, 0.9f };
-constexpr float kWeaponListShadowOffset = 1.6f;
+constexpr float kControlsDefaultScale = 1.05f; ///< 操作説明パネルの文字の大きさ（行が多いので本文より少し小さい）
+constexpr float kControlsRightMargin = 16.0f; ///< 操作説明パネルの右端と画面の右端の間
+constexpr float kTwoSides = 2.0f; ///< 板の左右・上下の両側に余白を足す倍数
 } // namespace
 
 /** @brief 武器一覧HUDと同じ体裁でシーン名の見出しだけを描画し、次に描画すべきY座標を返す */
 float DrawHudHeader(FontRenderer& fontRenderer, const wchar_t* headerText, const Vector2& anchor) {
+    // 見出しは全画面で同じ金色の影付き文字にする（色と大きさの既定は ui_theme.json）
+    const UiTheme& theme = Theme();
     UILayout& layout = UILayout::Get(kSharedHudLayoutName);
-    const float scale = layout.Float("weapon_list.scale", kWeaponListDefaultScale);
-    const Vector4 headerColor = layout.Color("weapon_list.header_color", kWeaponListDefaultHeaderColor);
-    fontRenderer.DrawStringW(headerText, anchor.x + kWeaponListShadowOffset, anchor.y + kWeaponListShadowOffset,
-        scale, kWeaponListShadow);
-    fontRenderer.DrawStringW(headerText, anchor.x, anchor.y, scale, headerColor);
+    const float scale = layout.Float("weapon_list.scale", theme.scaleBody);
+    const Vector4 headerColor = layout.Color("weapon_list.header_color", theme.accent);
+    uiDraw::ShadowText(fontRenderer, headerText, anchor.x, anchor.y, scale, headerColor);
     return anchor.y + FontRenderer::kCharH * scale + kHudSectionGap;
 }
 
 /** @brief 右側の操作説明パネルを描画する（見出しと、1行ずつの説明。右端からはみ出さないよう左へ寄せる） */
 void DrawControlsPanel(FontRenderer& fontRenderer, const Vector2& anchor, const std::wstring& header, const std::vector<std::wstring>& rows) {
-    // ── 操作説明（右パネル） ─────────────────────────────────────────
-    // 明るいブロックの上に乗ると薄い色の文字が背景に埋もれるため、色自体を変えるだけでなく
-    // 影を1枚後ろに敷いて、背景が明るくても暗くても文字の輪郭が必ず見えるようにする
-    constexpr float kDefaultScale = 1.05f;
-    constexpr Vector4 kDefaultHeaderColor = { 1.0f, 0.78f, 0.15f, 1.0f }; // 見出し: アンバー
-    constexpr Vector4 kDefaultTextColor = { 0.95f, 0.92f, 0.80f, 1.0f }; // 本文: 暖色寄りのクリーム
+    // 板を敷いて、見出しは金色、本文はふつうの文字の色で並べる（明るい背景の上でも読めるように）
+    const UiTheme& theme = Theme();
     UILayout& layout = UILayout::Get(kSharedHudLayoutName);
-    float x = anchor.x;
-    const float scale = layout.Float("controls.scale", kDefaultScale);
+    const float scale = layout.Float("controls.scale", kControlsDefaultScale);
     const float lineHeight = FontRenderer::kCharH * scale + kHudSectionGap;
-    const Vector4 headerColor = layout.Color("controls.header_color", kDefaultHeaderColor);
-    const Vector4 textColor = layout.Color("controls.text_color", kDefaultTextColor);
-    constexpr Vector4 kShadow = { 0.05f, 0.04f, 0.02f, 0.9f };
-    constexpr float kShadowOffset = 1.6f;
-    float iy = anchor.y;
+    const Vector4 headerColor = layout.Color("controls.header_color", theme.accent);
+    const Vector4 textColor = layout.Color("controls.text_color", theme.text);
 
-    auto drawShadowed = [&](const std::wstring& text, float y, const Vector4& color) {
-        fontRenderer.DrawStringW(text, x + kShadowOffset, y + kShadowOffset, scale, kShadow);
-        fontRenderer.DrawStringW(text, x, y, scale, color);
-    };
-
-    // 入力機器ごとの表記と影を含めて右端に余白を確保する。
-    constexpr float kRightMargin = 16.0f;
+    // 一番長い行に合わせて板の幅を決め、右端からはみ出さないよう左へ寄せる
     float maxWidth = FontRenderer::MeasureStringW(header, scale).x;
     for (const auto& text : rows) {
         maxWidth = (std::max)(maxWidth, FontRenderer::MeasureStringW(text, scale).x);
     }
-    x = (std::min)(x, gameConstants::kScreenWidth - kRightMargin - maxWidth - kShadowOffset);
-    drawShadowed(header, iy, headerColor);
-    iy += lineHeight + kHudSectionGap;
+    const float x = (std::min)(anchor.x, gameConstants::kScreenWidth - kControlsRightMargin - maxWidth - theme.padding);
+    const float height = lineHeight * static_cast<float>(rows.size() + 1) + kHudSectionGap;
+    uiDraw::Plate(fontRenderer, x - theme.padding, anchor.y - theme.padding, maxWidth + theme.padding * kTwoSides,
+        height + theme.padding * kTwoSides);
+    float y = anchor.y;
+    uiDraw::ShadowText(fontRenderer, header, x, y, scale, headerColor);
+    y += lineHeight + kHudSectionGap;
     for (const auto& text : rows) {
-        drawShadowed(text, iy, textColor);
-        iy += lineHeight;
+        uiDraw::ShadowText(fontRenderer, text, x, y, scale, textColor);
+        y += lineHeight;
     }
 }
 
@@ -730,17 +720,8 @@ void UpdateWorldHpBar(Sprite* background, Sprite* foreground, const Vector3& pos
     float screenX, screenY;
     WorldToScreen(position.x, position.y, cameraPosition.x, cameraPosition.y, screenX, screenY);
     const Vector2 screenPosition = { screenX - style.size.x * 0.5f, screenY - style.raise };
-    foreground->SetColor({ 1.0f - ratio, ratio * style.greenScale + style.greenBase, 0.0f, style.alpha });
-    if (style.backgroundColor) {
-        background->SetColor(*style.backgroundColor);
-    }
-    // 背景は全幅、前景は現在HPの割合だけを描く
-    background->SetPosition(screenPosition);
-    background->SetSize(style.size);
-    background->Update();
-    foreground->SetPosition(screenPosition);
-    foreground->SetSize({ style.size.x * ratio, style.size.y });
-    foreground->Update();
+    // 背景は縁つきの全幅、前景は現在HPの割合だけを描く（画面のほかのゲージと同じ体裁）
+    uiDraw::LayoutGauge(*background, *foreground, screenPosition, style.size, ratio, style.fillColor);
 }
 
 /** @brief マウスの位置を画面の論理座標で返す（黒帯を除いた描画領域に合わせて換算する） */

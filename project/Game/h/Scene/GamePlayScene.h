@@ -519,6 +519,14 @@ private:
     bool ShowsStageGuideText() const;
     /** @brief 右上のランクの下に、よく使う操作だけの短い一覧を出す */
     void DrawShortControls();
+    /** @brief 画面の矩形に自分か生きている敵が重なっているか（重なっている案内は薄くして後ろを見せる） */
+    bool IsActorUnderScreenRect(const Vector2& topLeft, const Vector2& size) const;
+    /**
+     * @brief 案内の板の濃さを、後ろに自分か敵がいる間は薄く、いなくなったら元へ少しずつ戻す
+     * @param alpha 案内ごとに持つ今の濃さ（書き換える）
+     * @return このフレームに使う濃さ
+     */
+    float UpdateHudOcclusionFade(float& alpha, const Vector2& topLeft, const Vector2& size) const;
     /** @brief 奪える武器に印を出し、届く距離の一番近い1つだけに回収の操作を出す */
     void DrawWeaponStealPrompts(float promptScale, const Vector4& promptColor);
     /** @brief 届く距離の外にある奪える武器を、揺れる矢印か画面端の矢印で指す（横スクロールのステージ用） */
@@ -809,6 +817,8 @@ private:
     // ボス頭上のHPバー（BattleTestSceneのDummy::hpBarBg/Fgと同じ体裁、GamePlayScene初期化時に一度だけ生成）
     const EnemyEntity* selectedStealOwner_ = nullptr; ///< このフレームに奪う相手（SelectStealTarget で決める）
     bool hudReady_ = false; ///< 通常HUDの位置と色を更新し終えたか（済むまで描画しない）
+    float comboGuideAlpha_ = 1.0f; ///< コンボ案内の濃さ（後ろに自分か敵がいる間は薄くする）
+    float shortControlsAlpha_ = 1.0f; ///< 右上の短い操作の一覧の濃さ（同上）
     std::unique_ptr<Sprite> bossHpBarBg_;
     std::unique_ptr<Sprite> bossHpBarFg_;
 

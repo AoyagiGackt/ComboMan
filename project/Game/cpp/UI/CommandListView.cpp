@@ -3,6 +3,8 @@
  * @brief CommandListViewのJSON読み込み、武器と技の選択、一覧と説明欄の描画を実装するファイル
  */
 #include "CommandListView.h"
+#include "UiTheme.h"
+#include "FeelTier.h"
 #include "EngineContext.h"
 #include "Audio.h"
 #include "Camera.h"
@@ -68,23 +70,7 @@ constexpr float kDetailPadding = 14.0f;
 constexpr Vector2 kHelpPos = { 60.0f, 686.0f };
 constexpr float kHelpScale = 1.0f;
 
-constexpr Vector4 kTitleColor = { 1.0f, 0.78f, 0.15f, 1.0f };
-constexpr Vector4 kTabColor = { 0.6f, 0.62f, 0.7f, 1.0f };
-constexpr Vector4 kTabSelectedColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-constexpr Vector4 kTabSelectedPanel = { 0.85f, 0.25f, 0.2f, 0.9f };
-constexpr Vector4 kTaglineColor = { 0.85f, 0.85f, 0.9f, 1.0f };
-constexpr Vector4 kListPanel = { 0.08f, 0.08f, 0.12f, 0.92f };
 constexpr Vector4 kRowStripe = { 0.12f, 0.12f, 0.17f, 0.92f }; // 1行おきの縞（行を目で追いやすくする）
-constexpr Vector4 kRowSelectedPanel = { 0.85f, 0.25f, 0.2f, 0.85f };
-constexpr Vector4 kCategoryColor = { 1.0f, 0.78f, 0.15f, 1.0f };
-constexpr Vector4 kNameColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-constexpr Vector4 kInputColor = { 0.55f, 0.85f, 1.0f, 1.0f };
-constexpr Vector4 kDetailPanel = { 0.05f, 0.05f, 0.08f, 0.95f };
-constexpr Vector4 kDetailColor = { 0.95f, 0.92f, 0.85f, 1.0f };
-constexpr Vector4 kHelpColor = { 0.7f, 0.7f, 0.7f, 1.0f };
-constexpr Vector4 kLockedColor = { 0.45f, 0.45f, 0.5f, 1.0f };
-constexpr Vector4 kPreviewPanel = { 0.10f, 0.11f, 0.16f, 0.95f };
-constexpr Vector4 kPreviewLabelColor = { 0.7f, 0.72f, 0.8f, 1.0f };
 
 const std::wstring kLockedName = L"？？？";
 const std::wstring kLockedTagline = L"まだ手に入れていない武器";
@@ -366,7 +352,7 @@ void CommandListView::UpdatePreviewTarget(const MeleeAttackDef& step, float knoc
         targetVelocity_.x += step.knockX * knockbackMult;
         targetVelocity_.y += step.knockY * knockbackMult;
         targetFlash_ = kTargetFlashSeconds;
-        previewHitStop_ = static_cast<float>(step.hitStop) * gameConstants::kFrameDeltaTime;
+        previewHitStop_ = static_cast<float>(feelTier::HitStopFrames(step.hitFeel)) * gameConstants::kFrameDeltaTime;
     }
     if (previewHitStop_ > 0.0f) {
         return;
@@ -491,7 +477,7 @@ void CommandListView::Draw(const Input* input) {
 
     // ── 見出し ──
     const Vector2 titlePos = layout.Pos("title.pos", kTitlePos);
-    font.DrawStringW(L"コマンド表", titlePos.x, titlePos.y, layout.Float("title.scale", kTitleScale), layout.Color("title.color", kTitleColor));
+    font.DrawStringW(L"コマンド表", titlePos.x, titlePos.y, layout.Float("title.scale", kTitleScale), layout.Color("title.color", Theme().accent));
 
     // ── 武器の切り替え（持っていない武器は伏せる） ──
     const auto& list = WeaponManager::GetInstance()->GetList();
@@ -504,9 +490,9 @@ void CommandListView::Draw(const Input* input) {
         const Vector2 size = FontRenderer::MeasureStringW(name, tabScale);
         if (i == weaponIndex_) {
             font.DrawPanel(tabX - kTabPadding, tabsPos.y - kTabPadding, size.x + kTabPadding * 2.0f, size.y + kTabPadding * 2.0f,
-                layout.Color("tabs.selected_panel", kTabSelectedPanel));
+                layout.Color("tabs.selected_panel", Theme().panelSelected));
         }
-        const Vector4 color = (i == weaponIndex_) ? kTabSelectedColor : (unlocked ? kTabColor : kLockedColor);
+        const Vector4 color = (i == weaponIndex_) ? Theme().text : (unlocked ? Theme().textDim : Theme().textDim);
         font.DrawStringW(name, tabX, tabsPos.y, tabScale, color);
         tabX += size.x + kTabGap;
     }
@@ -521,7 +507,7 @@ void CommandListView::Draw(const Input* input) {
         tagline = kLockedTagline;
     }
     const Vector2 taglinePos = layout.Pos("tagline.pos", kTaglinePos);
-    font.DrawStringW(tagline, taglinePos.x, taglinePos.y, layout.Float("tagline.scale", kTaglineScale), layout.Color("tagline.color", kTaglineColor));
+    font.DrawStringW(tagline, taglinePos.x, taglinePos.y, layout.Float("tagline.scale", kTaglineScale), layout.Color("tagline.color", Theme().textDim));
 
     // ── 技の一覧 ──
     const Vector2 listPos = layout.Pos("list.pos", kListPos);
@@ -529,45 +515,45 @@ void CommandListView::Draw(const Input* input) {
     const float listWidth = (previewActor_ != nullptr) ? layout.Float("list.width", kListWidth) : layout.Float("detail.width", kDetailWidth);
     const float rowHeight = layout.Float("list.row_height", kRowHeight);
     const float rowScale = layout.Float("list.scale", kRowScale);
-    font.DrawPanel(listPos.x, listPos.y, listWidth, rowHeight * kVisibleRows, layout.Color("list.panel", kListPanel));
+    font.DrawPanel(listPos.x, listPos.y, listWidth, rowHeight * kVisibleRows, layout.Color("list.panel", Theme().panel));
     const int lastRow = (std::min)(scroll_ + kVisibleRows, static_cast<int>(rows_.size()));
     for (int i = scroll_; i < lastRow; ++i) {
         const CommandMove& move = *rows_[i];
         const float rowY = listPos.y + rowHeight * static_cast<float>(i - scroll_);
         if (i == cursor_) {
-            font.DrawPanel(listPos.x, rowY, listWidth, rowHeight, layout.Color("list.selected_panel", kRowSelectedPanel));
+            font.DrawPanel(listPos.x, rowY, listWidth, rowHeight, layout.Color("list.selected_panel", Theme().panelSelected));
         } else if ((i % 2) == 1) {
             font.DrawPanel(listPos.x, rowY, listWidth, rowHeight, kRowStripe);
         }
         const float textY = rowY + kRowTextOffsetY;
-        font.DrawStringW(L"[" + move.category + L"]", listPos.x + kRowTextInset, textY, rowScale, kCategoryColor);
-        font.DrawStringW(move.name, listPos.x + kNameColumn, textY, rowScale, kNameColor);
+        font.DrawStringW(L"[" + move.category + L"]", listPos.x + kRowTextInset, textY, rowScale, Theme().accent);
+        font.DrawStringW(move.name, listPos.x + kNameColumn, textY, rowScale, Theme().text);
         // 入力は右端にそろえる（{Attack} などは最後に使った機器のボタン名になる）
         const std::wstring inputText = expand(move.input);
         const float inputWidth = FontRenderer::MeasureStringW(inputText, rowScale).x;
-        font.DrawStringW(inputText, listPos.x + listWidth - kRowTextInset - inputWidth, textY, rowScale, kInputColor);
+        font.DrawStringW(inputText, listPos.x + listWidth - kRowTextInset - inputWidth, textY, rowScale, Theme().info);
     }
 
     // ── 選んでいる技の説明 ──
     const Vector2 detailPos = layout.Pos("detail.pos", kDetailPos);
     const float detailScale = layout.Float("detail.scale", kDetailScale);
     const float detailWidth = layout.Float("detail.width", kDetailWidth);
-    font.DrawPanel(detailPos.x, detailPos.y, detailWidth, kDetailHeight, layout.Color("detail.panel", kDetailPanel));
+    font.DrawPanel(detailPos.x, detailPos.y, detailWidth, kDetailHeight, layout.Color("detail.panel", Theme().panel));
     if (cursor_ >= 0 && cursor_ < static_cast<int>(rows_.size())) {
         const std::wstring detail = WrapText(expand(rows_[cursor_]->detail), detailWidth - kDetailPadding * 2.0f, detailScale);
-        font.DrawStringW(detail, detailPos.x + kDetailPadding, detailPos.y + kDetailPadding, detailScale, kDetailColor);
+        font.DrawStringW(detail, detailPos.x + kDetailPadding, detailPos.y + kDetailPadding, detailScale, Theme().text);
     }
 
     // ── 技の見本の欄（プレイヤーの3D描画は DrawPreview() がこの上へ重ねる） ──
     if (previewActor_ != nullptr) {
         previewPos_ = layout.Pos("preview.pos", kPreviewPos);
         previewSize_ = layout.Vec2("preview.size", kPreviewSize);
-        font.DrawPanel(previewPos_.x, previewPos_.y, previewSize_.x, previewSize_.y, layout.Color("preview.panel", kPreviewPanel));
+        font.DrawPanel(previewPos_.x, previewPos_.y, previewSize_.x, previewSize_.y, layout.Color("preview.panel", Theme().panel));
         font.DrawStringW(kPreviewLabel, previewPos_.x + kPreviewLabelOffset.x, previewPos_.y + kPreviewLabelOffset.y,
-            kPreviewLabelScale, kPreviewLabelColor);
+            kPreviewLabelScale, Theme().textDim);
         if (previewSteps_.empty()) {
             font.DrawStringW(kPreviewEmptyText, previewPos_.x + kPreviewEmptyOffset.x, previewPos_.y + kPreviewEmptyOffset.y,
-                kPreviewEmptyScale, kPreviewLabelColor);
+                kPreviewEmptyScale, Theme().textDim);
         }
     }
 
@@ -577,7 +563,7 @@ void CommandListView::Draw(const Input* input) {
     const bool gamepad = (input != nullptr) && input->IsUsingGamepad();
     const std::wstring backLabel = gamepad ? L"B" : L"Backspace";
     font.DrawStringW(L"←→: 武器を切り替え    ↑↓: 技を選ぶ    " + backLabel + L": 戻る", helpPos.x, helpPos.y,
-        layout.Float("help.scale", kHelpScale), kHelpColor);
+        layout.Float("help.scale", kHelpScale), Theme().textDim);
 }
 
 /** @brief 見本の欄にプレイヤーを3Dで描く（FontRenderer::Draw() の後に呼ぶ。見本が無ければ何もしない） */

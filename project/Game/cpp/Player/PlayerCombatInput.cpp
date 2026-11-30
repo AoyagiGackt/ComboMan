@@ -121,7 +121,7 @@ void Player::HandleMeleeCombat(Input* input, const Vector3& enemyPos) {
     }
 
     autoCombo_.SetEnabled(GameSettingsManager::GetInstance()->Get().autoCombo && !autoComboSuppressed_);
-    autoCombo_.Update(gameConstants::kFrameDeltaTime);
+    autoCombo_.Update(gameConstants::kFrameDeltaTime, input->PushAction(GameAction::kAttack));
 
     // ── 格闘コンボ / 打ち上げ / 乱舞（L キー、水上のみ）─────────────
     // S(↓)+L は打ち上げ技。覚醒ソードの L は従来どおり乱舞へ

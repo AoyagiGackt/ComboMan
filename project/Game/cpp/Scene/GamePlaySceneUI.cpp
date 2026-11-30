@@ -33,6 +33,7 @@
 #include "StringUtility.h"
 #include "TextureManager.h"
 #include "UILayout.h"
+#include "UiTheme.h"
 #include "MeleeCombo.h"
 #include "WeaponFinisherTuning.h"
 #include "WeaponManager.h"
@@ -41,6 +42,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <iterator>
 #include <random>
 using namespace engine::graphics;
 
@@ -48,15 +50,7 @@ namespace engine::game {
 namespace {
 constexpr Vector4 kFinisherOverlayTint = { 0.0f, 0.0f, 0.05f, 0.0f }; // アルファはHitEffectLibrary::GetInstance()->SceneParticles().finisherOverlayAlpha
 
-// プレイヤーHPの数値表示（HPバーの中の真ん中に、影を付けて重ねる）
-constexpr float kInfoScale = 1.5f;
-constexpr Vector4 kInfoColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-constexpr Vector4 kInfoShadowColor = { 0.0f, 0.0f, 0.0f, 0.85f };
-constexpr float kInfoShadowOffset = 2.0f;
-
-// HPバーの色（残量が減るほど緑から赤へ）
-constexpr float kHpBarGreenScale = 0.85f;
-constexpr float kHpBarGreenBase = 0.15f;
+// HPバーの不透明度（色は UiTheme: 自分は体力の色、敵は危険の色）
 constexpr float kEnemyHpBarAlpha = 0.9f;
 constexpr float kPlayerHpBarAlpha = 0.95f;
 constexpr Vector2 kPlayerHpBarPosition = { 12.0f, 40.0f }; // 左上のステージ名の見出しの真下（下に置くとプレイヤーと重なって見えなくなる）
@@ -64,46 +58,24 @@ constexpr Vector2 kPlayerHpBarSize = { 320.0f, 32.0f };
 constexpr Vector2 kEnemyHpBarSize = { 60.0f, 8.0f };
 constexpr float kEnemyHpBarRaise = 70.0f; // 敵の足元からバーまでの高さ（画面px）
 
-// コンボルート案内
+// コンボルート案内（色と文字の大きさは UiTheme から取り、ここは並べ方だけ）
 constexpr Vector2 kGuidePosition = { 355.0f, 574.0f };
-constexpr float kGuideTitleScale = 1.15f;
-constexpr Vector4 kGuideTitleColor = { 1.0f, 0.82f, 0.2f, 0.82f };
 constexpr float kGuideRouteOffsetY = 25.0f;
-constexpr float kGuideRouteScale = 1.0f;
-constexpr Vector4 kGuideRouteColor = { 0.78f, 0.84f, 0.92f, 0.8f };
-constexpr float kGuideProgressScale = 1.35f;
-constexpr Vector4 kGuideProgressColor = { 1.0f, 0.82f, 0.2f, 0.95f };
 constexpr float kGuideNextOffsetY = 28.0f;
-constexpr float kGuideNextScale = 1.15f;
-constexpr Vector4 kGuideNextAirColor = { 0.45f, 0.95f, 1.0f, 1.0f };
-constexpr Vector4 kGuideNextOpenerColor = { 1.0f, 1.0f, 1.0f, 0.98f };
-constexpr Vector4 kGuideNextLauncherColor = { 1.0f, 0.85f, 0.25f, 1.0f };
-constexpr Vector4 kGuideFinishColor = { 1.0f, 0.42f, 0.16f, 1.0f };
 constexpr int kGuideOpenerSteps = 2; // この段数に達するまでは追撃を案内する
+constexpr float kTwoSides = 2.0f; // 板の両側に余白を足す倍数
 
 // ラスボス戦の操作説明パネルの既定位置
 constexpr Vector2 kGameplayControlsAnchor = { 1020.0f, 12.0f };
 
-// 武器回収の操作表示（届く距離の一番近い1体だけに出し、ほかは小さな印だけ）
-constexpr float kWeaponStealPromptScale = 1.3f;
-constexpr Vector4 kWeaponStealPromptColor = { 0.55f, 0.9f, 1.0f, 1.0f };
-
-// ロックオンマーカー
+// ロックオンマーカーの高さ（敵の足元から）
 constexpr float kLockMarkerHeight = 1.6f;
-constexpr float kLockMarkerScale = 1.3f;
-constexpr Vector4 kLockMarkerColor = { 1.0f, 0.35f, 0.2f, 1.0f };
 
-// 武器スロット満杯時の交換案内
+// 武器スロット満杯時の交換案内（題・武器名・操作の3行を画面の中央に1枚の板で出す）
 constexpr int kWeaponSlotCount = WeaponManager::kSlotCount;
-constexpr Vector2 kExchangeTitlePosition = { 360.0f, 220.0f };
-constexpr float kExchangeTitleScale = 2.0f;
-constexpr Vector4 kExchangeTitleColor = { 1.0f, 0.85f, 0.2f, 1.0f };
-constexpr Vector2 kExchangeWeaponPosition = { 410.0f, 270.0f };
-constexpr float kExchangeWeaponScale = 1.6f;
-constexpr Vector4 kExchangeWeaponColor = { 0.8f, 0.95f, 1.0f, 1.0f };
-constexpr Vector2 kExchangeHelpPosition = { 245.0f, 330.0f };
-constexpr float kExchangeHelpScale = 1.35f;
-constexpr Vector4 kExchangeHelpColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+constexpr float kExchangeTitleY = 220.0f;
+constexpr float kExchangeLineGap = 18.0f; // 行と行の間
+constexpr float kExchangePlatePadding = 20.0f; // 板の文字のまわりの余白（ふつうの板より広くして目立たせる）
 }
 
 /** @brief HPバー・ランク・武器欄・エディタ配置UIなどHUDのスプライトを描く（一時停止中は呼ばない） */
@@ -231,28 +203,26 @@ void GamePlayScene::DrawRogueliteHUD() {
     const std::wstring info = L"HP " + std::to_wstring(rd->GetHp()) + L" / " + std::to_wstring(rd->GetMaxHp());
     const Vector2 barPosition = layout.Pos("player_hp_bar.pos", kPlayerHpBarPosition);
     const Vector2 barSize = layout.Vec2("player_hp_bar.size", kPlayerHpBarSize);
-    const float scale = layout.Float("info.scale", kInfoScale);
+    const float scale = layout.Float("info.scale", Theme().scaleHeading);
     const Vector2 textSize = FontRenderer::MeasureStringW(info, scale);
-    constexpr float kHalf = 0.5f;
-    const float textX = barPosition.x + (barSize.x - textSize.x) * kHalf;
-    const float textY = barPosition.y + (barSize.y - textSize.y) * kHalf;
-    // 緑でも赤でも読めるよう、黒い影を先に描いてから白で重ねる
-    fontRenderer_.DrawStringW(info, textX + kInfoShadowOffset, textY + kInfoShadowOffset, scale, kInfoShadowColor);
-    fontRenderer_.DrawStringW(info, textX, textY, scale, layout.Color("info.color", kInfoColor));
+    const float textX = barPosition.x + (barSize.x - textSize.x) * kCenterFactor;
+    const float textY = barPosition.y + (barSize.y - textSize.y) * kCenterFactor;
+    // 緑でも赤でも読めるよう、影付きのふつうの文字の色で重ねる
+    uiDraw::ShadowText(fontRenderer_, info, textX, textY, scale, layout.Color("info.color", Theme().text));
 }
 
 /** @brief ボス・道中の武器敵の頭上HPバーの位置と色を更新する（BattleTestSceneのダミーHPバーと同じ体裁） */
 void GamePlayScene::UpdateEnemyHpBars() {
     UILayout& layout = UILayout::Get(kLayoutName);
-    const float hpBarGreenScale = layout.Float("hp_bar.green_scale", kHpBarGreenScale);
-    const float hpBarGreenBase = layout.Float("hp_bar.green_base", kHpBarGreenBase);
     const float enemyHpBarAlpha = layout.Float("enemy_hp_bar.alpha", kEnemyHpBarAlpha);
     // BattleTestScene::UpdateHpBars()と同じ体裁（頭上に固定サイズのバー、WorldToScreenで追従）
     const Vector3& cam = camera_->GetTranslate();
     const Vector2 barSize = layout.Vec2("enemy_hp_bar.size", kEnemyHpBarSize);
     const float barRaise = layout.Float("enemy_hp_bar.raise", kEnemyHpBarRaise);
 
-    const sceneShared::HpBarStyle style { barSize, barRaise, hpBarGreenScale, hpBarGreenBase, enemyHpBarAlpha };
+    // 敵の体力はどれも危険の色にそろえる（自分の体力の緑と見分ける）
+    const sceneShared::HpBarStyle style { barSize, barRaise,
+        uiDraw::Faded(layout.Color("enemy_hp_bar.color", Theme().danger), enemyHpBarAlpha) };
     auto layoutBar = [&](Sprite* background, Sprite* foreground, const Vector3& position, float ratio) {
         sceneShared::UpdateWorldHpBar(background, foreground, position, cam, ratio, style);
     };
@@ -274,8 +244,6 @@ void GamePlayScene::UpdateEnemyHpBars() {
 /** @brief 左上のプレイヤーHPゲージの位置と色を更新する */
 void GamePlayScene::UpdatePlayerHpBar() {
     UILayout& layout = UILayout::Get(kLayoutName);
-    const float hpBarGreenScale = layout.Float("hp_bar.green_scale", kHpBarGreenScale);
-    const float hpBarGreenBase = layout.Float("hp_bar.green_base", kHpBarGreenBase);
     const float playerHpBarAlpha = layout.Float("player_hp_bar.alpha", kPlayerHpBarAlpha);
     auto* rd = RunData::GetInstance();
     if (!rd->IsRunActive() || rd->GetMaxHp() <= 0) {
@@ -285,38 +253,35 @@ void GamePlayScene::UpdatePlayerHpBar() {
     const Vector2 barPosition = layout.Pos("player_hp_bar.pos", kPlayerHpBarPosition);
     const Vector2 barSize = layout.Vec2("player_hp_bar.size", kPlayerHpBarSize);
 
+    // 多い間は体力の緑、少なくなったら橙から赤へ（縁と空の部分はほかのゲージと同じ）
     const float ratio = std::clamp(static_cast<float>(rd->GetHp()) / static_cast<float>(rd->GetMaxHp()), 0.0f, 1.0f);
-    playerHpBarBg_->SetPosition(barPosition);
-    playerHpBarBg_->SetSize(barSize);
-    playerHpBarBg_->Update();
-
-    playerHpBarFg_->SetColor({ 1.0f - ratio, ratio * hpBarGreenScale + hpBarGreenBase, 0.0f, playerHpBarAlpha });
-    playerHpBarFg_->SetPosition(barPosition);
-    playerHpBarFg_->SetSize({ barSize.x * ratio, barSize.y });
-    playerHpBarFg_->Update();
+    uiDraw::LayoutGauge(*playerHpBarBg_, *playerHpBarFg_, barPosition, barSize, ratio,
+        uiDraw::Faded(uiDraw::HealthColor(ratio), playerHpBarAlpha));
 }
 
 /** @brief スタイルランクと各種HUDを描画する */
 void GamePlayScene::DrawStyleUI() {
     // 表示位置・大きさ・色はすべて UI レイアウトから読む（F2 で調整できる）
+    // 既定の色と大きさは UiTheme の役割から取る（見出し・進み具合=金、空中=水色、打ち上げ=金、締め=橙）
+    const UiTheme& theme = Theme();
     UILayout& layout = UILayout::Get(kLayoutName);
-    const float guideTitleScale = layout.Float("combo_guide.title_scale", kGuideTitleScale);
-    const Vector4 guideTitleColor = layout.Color("combo_guide.title_color", kGuideTitleColor);
+    const float guideTitleScale = layout.Float("combo_guide.title_scale", theme.scaleBody);
+    const Vector4 guideTitleColor = layout.Color("combo_guide.title_color", theme.accent);
     const float guideRouteOffsetY = layout.Float("combo_guide.route_offset_y", kGuideRouteOffsetY);
-    const float guideRouteScale = layout.Float("combo_guide.route_scale", kGuideRouteScale);
-    const Vector4 guideRouteColor = layout.Color("combo_guide.route_color", kGuideRouteColor);
-    const float guideProgressScale = layout.Float("combo_guide.progress_scale", kGuideProgressScale);
-    const Vector4 guideProgressColor = layout.Color("combo_guide.progress_color", kGuideProgressColor);
+    const float guideRouteScale = layout.Float("combo_guide.route_scale", theme.scaleSmall);
+    const Vector4 guideRouteColor = layout.Color("combo_guide.route_color", theme.text);
+    const float guideProgressScale = layout.Float("combo_guide.progress_scale", theme.scaleBody);
+    const Vector4 guideProgressColor = layout.Color("combo_guide.progress_color", theme.accent);
     const float guideNextOffsetY = layout.Float("combo_guide.next_offset_y", kGuideNextOffsetY);
-    const float guideNextScale = layout.Float("combo_guide.next_scale", kGuideNextScale);
-    const Vector4 guideNextAirColor = layout.Color("combo_guide.next_air_color", kGuideNextAirColor);
-    const Vector4 guideNextOpenerColor = layout.Color("combo_guide.next_opener_color", kGuideNextOpenerColor);
-    const Vector4 guideNextLauncherColor = layout.Color("combo_guide.next_launcher_color", kGuideNextLauncherColor);
-    const Vector4 guideFinishColor = layout.Color("combo_guide.finish_color", kGuideFinishColor);
-    const float weaponStealPromptScale = layout.Float("steal_prompt.scale", kWeaponStealPromptScale);
-    const Vector4 weaponStealPromptColor = layout.Color("steal_prompt.color", kWeaponStealPromptColor);
-    const float lockMarkerScale = layout.Float("lock_marker.scale", kLockMarkerScale);
-    const Vector4 lockMarkerColor = layout.Color("lock_marker.color", kLockMarkerColor);
+    const float guideNextScale = layout.Float("combo_guide.next_scale", theme.scaleSmall);
+    const Vector4 guideNextAirColor = layout.Color("combo_guide.next_air_color", theme.info);
+    const Vector4 guideNextOpenerColor = layout.Color("combo_guide.next_opener_color", theme.text);
+    const Vector4 guideNextLauncherColor = layout.Color("combo_guide.next_launcher_color", theme.accent);
+    const Vector4 guideFinishColor = layout.Color("combo_guide.finish_color", theme.warning);
+    const float weaponStealPromptScale = layout.Float("steal_prompt.scale", theme.scaleBody);
+    const Vector4 weaponStealPromptColor = layout.Color("steal_prompt.color", theme.info);
+    const float lockMarkerScale = layout.Float("lock_marker.scale", theme.scaleBody);
+    const Vector4 lockMarkerColor = layout.Color("lock_marker.color", theme.danger);
     // 文字を積み直し、HPバー・ステージ案内・ラン情報・スタイルランクを更新する
     fontRenderer_.Reset();
     // 開始演出が終わった直後は GO! の文字がまだ消えていないので、HUD と一緒に積む
@@ -343,19 +308,28 @@ void GamePlayScene::DrawStyleUI() {
         const WeaponType weaponType = WeaponManager::GetInstance()->GetCurrent().type;
         const bool hasLauncher = GetMeleeComboSet(weaponType, WeaponManager::GetInstance()->IsBossSlotSelected()).launcher != nullptr;
         const std::wstring finisherGuide = StringUtility::ConvertString(WeaponFinisherTuning::Get(weaponType).guide);
+        // 2行（見出しと中身）を決めてから、1枚の板に載せて描く
+        /** @brief 案内の1行（文・大きさ・色・見出しからの高さ） */
+        struct GuideLine {
+            std::wstring text;
+            float scale;
+            Vector4 color;
+            float offsetY;
+        };
+        GuideLine head {};
+        GuideLine body {};
         if (!chainActive) {
-            fontRenderer_.DrawStringW(L"推奨コンボルート",
-                guideX, guideY, guideTitleScale, guideTitleColor);
+            head = { L"推奨コンボルート", guideTitleScale, guideTitleColor, 0.0f };
             const std::wstring route = hasLauncher
                 ? finalBoss_.ExpandPrompts(L"[{Attack}] x2  >  [{Down}+{Attack}] 打ち上げ  >  [{Jump}] ジャンプ  >  [{Attack}] 空中追撃  >  [{Shoot}] 射撃")
                 : finalBoss_.ExpandPrompts(L"[{Attack}] 連打  >  ") + finisherGuide + finalBoss_.ExpandPrompts(L"  >  [{Skill}] 固有技  >  [{Shoot}] 射撃");
-            fontRenderer_.DrawStringW(route, guideX, guideY + guideRouteOffsetY, guideRouteScale, guideRouteColor);
+            body = { route, guideRouteScale, guideRouteColor, guideRouteOffsetY };
         } else {
             std::wstring progress = L"コンボ  ";
             for (int i = 1; i <= maxStep; ++i) {
                 progress += i <= step ? L"● " : L"○ ";
             }
-            fontRenderer_.DrawStringW(progress, guideX, guideY, guideProgressScale, guideProgressColor);
+            head = { progress, guideProgressScale, guideProgressColor, 0.0f };
 
             // 次の一手の案内（上の行から順に見て、最初に当てはまった案内を出す。最後の行は必ず当てはまる）
             struct GuideState {
@@ -395,12 +369,22 @@ void GamePlayScene::DrawStyleUI() {
             const GuideState state = { !player_->IsOnGround(), step, maxStep };
             for (const NextHint& hint : kNextHints) {
                 if (hint.applies(state)) {
-                    fontRenderer_.DrawStringW(finalBoss_.ExpandPrompts(hasLauncher ? hint.text : hint.noLauncherText),
-                        guideX, guideY + guideNextOffsetY, guideNextScale, hint.color);
+                    body = { finalBoss_.ExpandPrompts(hasLauncher ? hint.text : hint.noLauncherText), guideNextScale, hint.color,
+                        guideNextOffsetY };
                     break;
                 }
             }
         }
+        // 2行を囲む板を敷き、影付きの文字を重ねる（後ろに自分か敵がいる間は薄くして、戦っている相手を隠さない）
+        const Vector2 headSize = FontRenderer::MeasureStringW(head.text, head.scale);
+        const Vector2 bodySize = FontRenderer::MeasureStringW(body.text, body.scale);
+        const Vector2 plateTopLeft = { guideX - theme.padding, guideY - theme.padding };
+        const Vector2 plateSize = { (std::max)(headSize.x, bodySize.x) + theme.padding * kTwoSides,
+            (std::max)(headSize.y, body.offsetY + bodySize.y) + theme.padding * kTwoSides };
+        const float alpha = UpdateHudOcclusionFade(comboGuideAlpha_, plateTopLeft, plateSize);
+        uiDraw::Plate(fontRenderer_, plateTopLeft.x, plateTopLeft.y, plateSize.x, plateSize.y, alpha);
+        uiDraw::ShadowText(fontRenderer_, head.text, guideX, guideY + head.offsetY, head.scale, uiDraw::Faded(head.color, alpha));
+        uiDraw::ShadowText(fontRenderer_, body.text, guideX, guideY + body.offsetY, body.scale, uiDraw::Faded(body.color, alpha));
     }
     // 武器の疲労警告・ノードグラフのメッセージ・武器一覧・操作説明
     DrawWeaponFatigueWarning();
@@ -427,7 +411,7 @@ void GamePlayScene::DrawStyleUI() {
         float sx, sy;
         sceneShared::WorldToScreen(tpos.x, tpos.y + kLockMarkerHeight, cam.x, cam.y, sx, sy);
         const std::wstring lockText = L"▼ ロック ▼";
-        fontRenderer_.DrawStringW(lockText, sx - FontRenderer::MeasureStringW(lockText, lockMarkerScale).x * kCenterFactor, sy,
+        uiDraw::ShadowText(fontRenderer_, lockText, sx - FontRenderer::MeasureStringW(lockText, lockMarkerScale).x * kCenterFactor, sy,
             lockMarkerScale, lockMarkerColor);
     }
 
@@ -489,23 +473,44 @@ void GamePlayScene::DrawWeaponExchange() {
         return;
     }
 
+    // 題（金）・入手した武器（水色）・操作（ふつうの文字）の3行を、画面の中央に1枚の板で出す
+    const UiTheme& theme = Theme();
     UILayout& layout = UILayout::Get(kLayoutName);
-    const Vector2 titlePosition = layout.Pos("exchange.title_pos", kExchangeTitlePosition);
-    fontRenderer_.DrawStringW(L"武器スロットが満杯です", titlePosition.x, titlePosition.y,
-        layout.Float("exchange.title_scale", kExchangeTitleScale), layout.Color("exchange.title_color", kExchangeTitleColor));
-    const Vector2 weaponPosition = layout.Pos("exchange.weapon_pos", kExchangeWeaponPosition);
-    // 開始演出と同じく日本語のスタイル名で見せる
-    fontRenderer_.DrawStringW(L"入手武器  " + WeaponManager::GetDisplayName(wm->GetPendingWeapon()),
-        weaponPosition.x, weaponPosition.y,
-        layout.Float("exchange.weapon_scale", kExchangeWeaponScale), layout.Color("exchange.weapon_color", kExchangeWeaponColor));
-    const Vector2 helpPosition = layout.Pos("exchange.help_pos", kExchangeHelpPosition);
     const bool pad = input_->IsUsingGamepad();
     const std::wstring slotKeys = pad ? L"十字キー(上・右・下)" : L"1から3";
     const std::wstring discard = pad ? L"Bで破棄" : L"Backspaceで破棄";
-    fontRenderer_.DrawStringW(slotKeys + L"で交換するスロットを選択  "
-            + (pendingWeaponMandatory_ ? std::wstring(L"ボスの武器は破棄できない") : discard),
-        helpPosition.x, helpPosition.y,
-        layout.Float("exchange.help_scale", kExchangeHelpScale), layout.Color("exchange.help_color", kExchangeHelpColor));
+    /** @brief 交換案内の1行（文・大きさ・色） */
+    struct ExchangeLine {
+        std::wstring text;
+        float scale;
+        Vector4 color;
+    };
+    // 武器は開始演出と同じく日本語の名前で見せる
+    const ExchangeLine lines[] = {
+        { L"武器スロットが満杯です", layout.Float("exchange.title_scale", theme.scaleTitle), layout.Color("exchange.title_color", theme.accent) },
+        { L"入手武器  " + WeaponManager::GetDisplayName(wm->GetPendingWeapon()), layout.Float("exchange.weapon_scale", theme.scaleHeading),
+            layout.Color("exchange.weapon_color", theme.info) },
+        { slotKeys + L"で交換するスロットを選択  " + (pendingWeaponMandatory_ ? std::wstring(L"ボスの武器は破棄できない") : discard),
+            layout.Float("exchange.help_scale", theme.scaleBody), layout.Color("exchange.help_color", theme.text) },
+    };
+    // 一番広い行と3行の高さから板の大きさを決める
+    float width = 0.0f;
+    float height = 0.0f;
+    for (const ExchangeLine& line : lines) {
+        const Vector2 size = FontRenderer::MeasureStringW(line.text, line.scale);
+        width = (std::max)(width, size.x);
+        height += size.y;
+    }
+    height += kExchangeLineGap * static_cast<float>(std::size(lines) - 1);
+    const float centerX = gameConstants::kScreenCenterX;
+    float y = layout.Float("exchange.top_y", kExchangeTitleY);
+    uiDraw::Plate(fontRenderer_, centerX - width * kCenterFactor - kExchangePlatePadding, y - kExchangePlatePadding,
+        width + kExchangePlatePadding * kTwoSides, height + kExchangePlatePadding * kTwoSides);
+    for (const ExchangeLine& line : lines) {
+        const Vector2 size = FontRenderer::MeasureStringW(line.text, line.scale);
+        uiDraw::ShadowText(fontRenderer_, line.text, centerX - size.x * kCenterFactor, y, line.scale, line.color);
+        y += size.y + kExchangeLineGap;
+    }
 }
 
 // ══════════════════════════════════════════════════════

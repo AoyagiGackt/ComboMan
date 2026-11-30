@@ -20,6 +20,5 @@ private:
     std::unique_ptr<engine::graphics::Sprite> navigation_;
     std::unique_ptr<engine::graphics::Sprite> accent_;
     std::unique_ptr<engine::graphics::Sprite> weaponPanel_;
-    std::unique_ptr<engine::graphics::Sprite> controlsPanel_;
 };
 }

@@ -22,6 +22,7 @@ inline constexpr float kRumbleFromShake = -1.0f;
 
 /** @brief ヒットストップとカメラ揺れとパッドの振動 */
 struct ImpactDef {
+    std::string feel; ///< 手応えの段（feel_tiers.json）。書けば止めはこの段の値。揺れは下に書いてあればその値、無ければ段の値
     int hitStopFrames = 0;
     float shakeAmount = 0.0f;
     float shakeSeconds = 0.0f;
@@ -105,12 +106,13 @@ struct TrailDef {
 
 /** @brief 戦闘演出の配置・発生間隔・警告表示を調整する設定 */
 struct SceneParticleDef {
-    int hitStopLaunch = 8; ///< 打ち上げ
-    int hitStopAwakenExtra = 2; ///< 覚醒中の多段ヒットの2発目以降（刻みを速く見せるため短く）
-    int hitStopJuggle = 4; ///< ジャグル
-    int hitStopFinish = 12; ///< フィニッシュ
-    int hitStopFinisherSlash = 20; ///< 大技 本命ヒット
-    int hitStopFinisherBeat = 1; ///< 大技 斬撃線が1本出るごとの小停止
+    // 止めは手応えの段の名前で持つ（フレーム数は feel_tiers.json）
+    std::string hitStopLaunch = "heavy"; ///< 打ち上げ
+    std::string hitStopAwakenExtra = "light"; ///< 覚醒中の多段ヒットの2発目以降（刻みを速く見せるため短く）
+    std::string hitStopJuggle = "medium"; ///< ジャグル
+    std::string hitStopFinish = "finisher"; ///< フィニッシュ
+    std::string hitStopFinisherSlash = "climax"; ///< 大技 本命ヒット
+    std::string hitStopFinisherBeat = "tick"; ///< 大技 斬撃線が1本出るごとの小停止
     float shakeLaunchAmt = 0.35f;
     float shakeLaunchDur = 0.28f;
     float shakeFinishAmt = 0.55f;

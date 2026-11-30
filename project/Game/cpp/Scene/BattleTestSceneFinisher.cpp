@@ -3,6 +3,7 @@
  * @brief バトルテストのフィニッシャー演出と判定
  */
 #include "BattleTestScene.h"
+#include "FeelTier.h"
 #include "EngineContext.h"
 // 乱数の種を共通の窓口から取得する。
 #include "RandomSeed.h"
@@ -52,7 +53,7 @@ void BattleTestScene::TriggerFinisherSlash() {
     finisherLineIdx_ = 0;
     finisherSlashes_.clear();
     finisherBeatTimer_ = CombatTune().finisherChargeDelay;
-    tm->RequestHitStop(HitEffectLibrary::GetInstance()->SceneParticles().hitStopJuggle);
+    tm->RequestHitStop(feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopJuggle));
     ScreenFlash::GetInstance()->Request(SceneVisualTuning::BattleFinisher().chargeFlashColor, SceneVisualTuning::BattleFinisher().chargeFlashSeconds);
     SpawnHitEffect({ pp.x, pp.y + SceneVisualTuning::BattleFinisher().effectHeight, 0.0f });
     sceneShared::EmitFinisherCharge(pm_, "bt_hit_ring", "bt_hit_spark",
@@ -99,7 +100,7 @@ void BattleTestScene::UpdateFinisherSlashLine() {
     finisherEffects::EmitBeatBlades(bladeFlash_, slashCenter);
     spaceWarp_.AddImpulse(BattleTestTune().beatWarpImpulse);
 
-    tm->RequestHitStop(HitEffectLibrary::GetInstance()->SceneParticles().hitStopFinisherBeat);
+    tm->RequestHitStop(feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopFinisherBeat));
 
     // 斬撃線が出るたびに実際にヒットさせ、マネキンを浮かせ続ける
     ApplyFinisherHits(BattleTestTune().beatHitFlash, BattleTestTune().beatKnockX, BattleTestTune().beatKnockY);
@@ -139,7 +140,7 @@ void BattleTestScene::PlayFinisherReleaseEffects() {
     finisherEffects::SpawnReleaseSlashes(sRngRelease, pp, camera_->GetTranslate(), &finisherSlashes_);
     gameSounds::Play(SoundCue::kFinisherRelease);
 
-    tm->RequestHitStop(HitEffectLibrary::GetInstance()->SceneParticles().hitStopFinisherSlash);
+    tm->RequestHitStop(feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopFinisherSlash));
     ScreenFlash::GetInstance()->Request(SceneVisualTuning::BattleFinisher().releaseFlashColor, HitEffectLibrary::GetInstance()->SceneParticles().shakeFinisherSlashDur);
     sceneShared::EmitFinisherRelease(pm_, "bt_hit_ring", "bt_hit_spark",
         { pp.x, pp.y + SceneVisualTuning::BattleFinisher().effectHeight, 0.0f });

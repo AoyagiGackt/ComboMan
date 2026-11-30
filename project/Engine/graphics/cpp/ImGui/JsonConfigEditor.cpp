@@ -39,6 +39,7 @@ std::filesystem::path Utf8Path(const std::string& text) {
     return std::filesystem::path(std::u8string(text.begin(), text.end()));
 }
 constexpr const char* kNoFileLabel = "（なし）";
+constexpr size_t kTextInputCapacity = 512; ///< 文字列の欄で一度に編集できる文字数（終わりの0を含むバイト数）
 constexpr const char* kNumberFormat = "%.4g"; ///< 小数の表示の書式（単位はこの後ろに付ける）
 constexpr ImGuiColorEditFlags kColorFlags = ImGuiColorEditFlags_Float | ImGuiColorEditFlags_AlphaBar
     | ImGuiColorEditFlags_AlphaPreviewHalf; ///< 色の編集（0〜1の数値、不透明度の帯と市松模様の見本）
@@ -696,7 +697,7 @@ bool JsonConfigEditor::DrawValue(nlohmann::json& value, const std::string& path,
     } else if (value.is_number()) {
         changed |= DrawNumber(value, path, key);
     } else if (value.is_string()) {
-        changed |= DrawString(value);
+        changed |= DrawString(value, path, key);
     } else {
         ImGui::TextDisabled("(空)");
     }
@@ -735,9 +736,24 @@ bool JsonConfigEditor::DrawNumber(nlohmann::json& value, const std::string& path
     return changed;
 }
 
-/** @brief 文字列を編集する（ファイルの場所なら、素材フォルダから自動で集めた候補のプルダウンにする） */
-bool JsonConfigEditor::DrawString(nlohmann::json& value) {
+/** @brief 文字列を編集する（名前の表に choices があればその候補、ファイルの場所なら素材フォルダから自動で集めた候補のプルダウンにする） */
+bool JsonConfigEditor::DrawString(nlohmann::json& value, const std::string& path, const std::string& key) {
     std::string text = value.get<std::string>();
+    // 決まった名前から選ぶ値（手応えの段など）は、書き間違えないよう候補から選ばせる
+    const std::vector<std::string> choices = ChoicesFor(path, key);
+    if (!choices.empty()) {
+        bool changed = false;
+        if (ImGui::BeginCombo("##value", text.c_str())) {
+            for (const std::string& choice : choices) {
+                if (ImGui::Selectable(choice.c_str(), choice == text)) {
+                    value = choice;
+                    changed = true;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        return changed;
+    }
     const std::string category = CategoryOf(text);
     if (LooksLikeAssetPath(text) && !category.empty()) {
         bool changed = false;
@@ -760,7 +776,7 @@ bool JsonConfigEditor::DrawString(nlohmann::json& value) {
         }
         return changed;
     }
-    std::array<char, 512> buffer {};
+    std::array<char, kTextInputCapacity> buffer {};
     text.copy(buffer.data(), buffer.size() - 1);
     if (ImGui::InputText("##value", buffer.data(), buffer.size())) {
         value = std::string(buffer.data());

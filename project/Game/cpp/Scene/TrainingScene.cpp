@@ -3,6 +3,7 @@
  * @brief アクション操作練習用シーン（TrainingScene）の初期化と基本更新フローの実装
  */
 #include "TrainingScene.h"
+#include "FeelTier.h"
 #include "EngineContext.h"
 #include "GameAudio.h"
 // 乱数の種を共通の窓口から取得する。
@@ -248,7 +249,7 @@ void TrainingScene::UpdatePlayerAndBullets() {
 
     // ── フィニッシャースラッシュ（ゲージ満タン消費）───────────────────
     if (player_->JustFinisherSlash()) {
-        engine::Services().time->RequestHitStop(HitEffectLibrary::GetInstance()->SceneParticles().hitStopFinisherSlash);
+        engine::Services().time->RequestHitStop(feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopFinisherSlash));
         ScreenFlash::GetInstance()->Request(SceneVisualTuning::Training().finisherFlashColor, HitEffectLibrary::GetInstance()->SceneParticles().shakeFinisherSlashDur);
 
         static std::mt19937 sRng { engine::randomSeed::Next() };

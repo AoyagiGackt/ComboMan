@@ -3,6 +3,7 @@
  * @brief 合体図鑑の画面（FusionBookView）の実装
  */
 #include "FusionBookView.h"
+#include "UiTheme.h"
 #include "Audio.h"
 #include "CombatTuning.h"
 #include "FontRenderer.h"
@@ -18,10 +19,8 @@ namespace {
 // 見出しと集めた数
 constexpr Vector2 kTitlePosition = { 100.0f, 50.0f };
 constexpr float kTitleScale = 1.8f;
-constexpr Vector4 kTitleColor = { 1.0f, 1.0f, 0.6f, 1.0f };
 constexpr float kCountGap = 40.0f; // 見出しと集めた数の間
 constexpr float kCountScale = 1.3f;
-constexpr Vector4 kCountColor = { 0.85f, 0.9f, 1.0f, 1.0f };
 // 表（縦が土台、横が素材）
 constexpr Vector2 kGridOrigin = { 300.0f, 170.0f }; // 左上のマスの左上
 constexpr Vector2 kCellSize = { 110.0f, 50.0f }; // マス1つの大きさ
@@ -34,19 +33,12 @@ constexpr float kMarkScale = 1.5f; // マスの中の ● と ？
 constexpr float kMarkOffsetX = 42.0f; // マスの左端から印までの横の距離
 constexpr float kMarkOffsetY = 9.0f; // マスの上端から印までの縦の距離
 constexpr float kAxisOffsetY = 12.0f; // 行の名前をマスの上端からずらす量
-constexpr Vector4 kCellPanel = { 0.12f, 0.12f, 0.18f, 0.85f };
-constexpr Vector4 kCellSelectedPanel = { 0.45f, 0.4f, 0.15f, 0.95f };
-constexpr Vector4 kUnknownColor = { 0.45f, 0.45f, 0.5f, 1.0f };
-constexpr Vector4 kAxisColor = { 0.9f, 0.9f, 0.9f, 1.0f };
-constexpr Vector4 kAxisSelectedColor = { 1.0f, 0.9f, 0.4f, 1.0f };
 constexpr float kKnownMarkWhiteMix = 0.25f; // 開いたマスの印を、素材の色から少し白へ寄せる
 // 下の詳しい中身と操作の案内
 constexpr Vector2 kDetailPosition = { 120.0f, 560.0f };
 constexpr float kDetailScale = 1.2f;
-constexpr Vector4 kDetailColor = { 1.0f, 1.0f, 1.0f, 1.0f };
 constexpr Vector2 kHintPosition = { 120.0f, 660.0f };
 constexpr float kHintScale = 1.0f;
-constexpr Vector4 kHintColor = { 0.7f, 0.7f, 0.7f, 1.0f };
 constexpr size_t kNumberTextCapacity = 64; // 数を文字にする時の長さ
 
 /** @brief 数を書式どおりに文字にする */
@@ -152,19 +144,19 @@ void FusionBookView::Draw(const engine::Input* input) {
 
     // 見出しと、このページで集めた数
     const std::wstring title = bossPage_ ? L"合体図鑑  ボスの武器どうし" : L"合体図鑑";
-    font.DrawStringW(title, kTitlePosition.x, kTitlePosition.y, kTitleScale, kTitleColor);
+    font.DrawStringW(title, kTitlePosition.x, kTitlePosition.y, kTitleScale, Theme().accent);
     const float titleWidth = FontRenderer::MeasureStringW(title, kTitleScale).x;
     const std::wstring countText = std::to_wstring(run->FusionCount(bossPage_)) + L" / " + std::to_wstring(count * count);
-    font.DrawStringW(countText, kTitlePosition.x + titleWidth + kCountGap, kTitlePosition.y, kCountScale, kCountColor);
+    font.DrawStringW(countText, kTitlePosition.x + titleWidth + kCountGap, kTitlePosition.y, kCountScale, Theme().textDim);
 
     // 列（素材）と行（土台）の武器の名前。選んでいる行と列は色を変える
-    font.DrawStringW(L"土台＼素材", kRowLabelX, kCornerLabelY, kAxisScale, kAxisColor);
+    font.DrawStringW(L"土台＼素材", kRowLabelX, kCornerLabelY, kAxisScale, Theme().text);
     for (int i = 0; i < count; ++i) {
         const std::wstring name = WeaponTypeLabel(list[i].type);
         const float columnX = kGridOrigin.x + kCellSize.x * static_cast<float>(i);
-        font.DrawStringW(name, columnX, kColumnLabelY, kAxisScale, i == cursorColumn_ ? kAxisSelectedColor : kAxisColor);
+        font.DrawStringW(name, columnX, kColumnLabelY, kAxisScale, i == cursorColumn_ ? Theme().accent : Theme().text);
         const float rowY = kGridOrigin.y + kCellSize.y * static_cast<float>(i) + kAxisOffsetY;
-        font.DrawStringW(name, kRowLabelX, rowY, kAxisScale, i == cursorRow_ ? kAxisSelectedColor : kAxisColor);
+        font.DrawStringW(name, kRowLabelX, rowY, kAxisScale, i == cursorRow_ ? Theme().accent : Theme().text);
     }
 
     // マス: 作った組み合わせは素材の色の ●、作っていない組み合わせは ？
@@ -174,20 +166,20 @@ void FusionBookView::Draw(const engine::Input* input) {
             const float y = kGridOrigin.y + kCellSize.y * static_cast<float>(row);
             const bool selected = row == cursorRow_ && column == cursorColumn_;
             font.DrawPanel(x + kCellPadding, y + kCellPadding, kCellSize.x - kCellPadding * 2.0f, kCellSize.y - kCellPadding * 2.0f,
-                selected ? kCellSelectedPanel : kCellPanel);
+                selected ? Theme().panelSelected : Theme().panel);
             const bool known = run->HasFusion(static_cast<int>(list[row].type), static_cast<int>(list[column].type), bossPage_);
             const float* c = list[column].effectColor;
             const Vector4 knownColor = { c[0] + (1.0f - c[0]) * kKnownMarkWhiteMix, c[1] + (1.0f - c[1]) * kKnownMarkWhiteMix,
                 c[2] + (1.0f - c[2]) * kKnownMarkWhiteMix, 1.0f };
-            font.DrawStringW(known ? L"●" : L"？", x + kMarkOffsetX, y + kMarkOffsetY, kMarkScale, known ? knownColor : kUnknownColor);
+            font.DrawStringW(known ? L"●" : L"？", x + kMarkOffsetX, y + kMarkOffsetY, kMarkScale, known ? knownColor : Theme().textDim);
         }
     }
 
     // 選んでいるマスの中身と、操作の案内
-    font.DrawStringW(DetailText(), kDetailPosition.x, kDetailPosition.y, kDetailScale, kDetailColor);
+    font.DrawStringW(DetailText(), kDetailPosition.x, kDetailPosition.y, kDetailScale, Theme().text);
     const std::wstring hint = bossPage_ ? L"{Move}: マスを選ぶ   決定: ふつうの合体のページへ   戻る: 閉じる"
                                         : L"{Move}: マスを選ぶ   決定: ボスの武器どうしのページへ   戻る: 閉じる";
-    font.DrawStringW(input != nullptr ? input->ExpandPrompts(hint) : hint, kHintPosition.x, kHintPosition.y, kHintScale, kHintColor);
+    font.DrawStringW(input != nullptr ? input->ExpandPrompts(hint) : hint, kHintPosition.x, kHintPosition.y, kHintScale, Theme().textDim);
 }
 
 } // namespace engine::game

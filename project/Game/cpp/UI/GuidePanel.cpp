@@ -11,6 +11,7 @@
 #include "JsonHelper.h"
 #include "StringUtility.h"
 #include "UILayout.h"
+#include "UiTheme.h"
 #include <algorithm>
 
 namespace engine::game {
@@ -21,10 +22,7 @@ constexpr float kGuideScale = 1.1f;
 constexpr float kGuideTitleScale = 1.6f;
 constexpr float kGuidePadding = 28.0f;
 constexpr float kGuideGap = 18.0f;
-constexpr Vector4 kGuidePanelColor = { 0.02f, 0.01f, 0.05f, 0.92f };
-constexpr Vector4 kGuideTitleColor = { 0.85f, 0.75f, 1.0f, 1.0f };
-constexpr Vector4 kGuideBodyColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-constexpr Vector4 kGuideConfirmColor = { 1.0f, 0.9f, 0.4f, 1.0f };
+constexpr float kGuidePanelAlpha = 0.92f; // 説明を読ませる間はゲームを止めるので、ほかの板より濃くする（色は UiTheme の板、文字は見出し=金・本文=ふつう・始め方=案内）
 constexpr float kMinFadeSeconds = 0.01f; ///< 出入りの長さが0の時に割り算で困らないための下限
 
 constexpr const char* kConfigPath = "Resources/Config/controls_guide.json";
@@ -60,10 +58,6 @@ const StageGuideTuning& StageTune() {
 /** @brief アプリを起動してから、ステージの操作説明をもう見せたか */
 bool sStageGuideShown = false;
 
-/** @brief 不透明度を掛けた色 */
-Vector4 Faded(const Vector4& color, float alpha) {
-    return { color.x, color.y, color.z, color.w * alpha };
-}
 } // namespace
 
 /** @brief 板と文字を FontRenderer へ積む */
@@ -85,15 +79,19 @@ void GuidePanel::Queue(FontRenderer& font, const std::string& layoutName, const 
     const float height = titleSize.y + bodySize.y + confirmSize.y + gap + gap + padding + padding;
     const Vector2 center = layout.Pos("guide.center", kGuideCenter);
     const Vector2 topLeft = { center.x - width * 0.5f, center.y - height * 0.5f };
-    font.DrawPanel(topLeft.x, topLeft.y, width, height, Faded(layout.Color("guide.panel", kGuidePanelColor), alpha));
+    const UiTheme& theme = Theme();
+    const Vector4 panel = layout.Color("guide.panel", { theme.panel.x, theme.panel.y, theme.panel.z, kGuidePanelAlpha });
+    font.DrawPanel(topLeft.x, topLeft.y, width, height, uiDraw::Faded(panel, alpha));
+    font.DrawPanel(topLeft.x, topLeft.y, width, theme.edgeWidth, uiDraw::Faded(theme.panelEdge, alpha));
     // 見出しは中央、本文は左揃え、始め方は中央に置く
     float y = topLeft.y + padding;
-    font.DrawStringW(text.title, center.x - titleSize.x * 0.5f, y, titleScale, Faded(layout.Color("guideTitle.color", kGuideTitleColor), alpha));
+    uiDraw::ShadowText(font, text.title, center.x - titleSize.x * 0.5f, y, titleScale,
+        uiDraw::Faded(layout.Color("guideTitle.color", theme.accent), alpha));
     y += titleSize.y + gap;
-    font.DrawStringW(text.body, topLeft.x + padding, y, bodyScale, Faded(layout.Color("guide.color", kGuideBodyColor), alpha));
+    uiDraw::ShadowText(font, text.body, topLeft.x + padding, y, bodyScale, uiDraw::Faded(layout.Color("guide.color", theme.text), alpha));
     y += bodySize.y + gap;
-    font.DrawStringW(text.confirm, center.x - confirmSize.x * 0.5f, y, bodyScale,
-        Faded(layout.Color("guideConfirm.color", kGuideConfirmColor), alpha));
+    uiDraw::ShadowText(font, text.confirm, center.x - confirmSize.x * 0.5f, y, bodyScale,
+        uiDraw::Faded(layout.Color("guideConfirm.color", theme.info), alpha));
 }
 
 /** @brief このレベルで出すなら出す準備をする */

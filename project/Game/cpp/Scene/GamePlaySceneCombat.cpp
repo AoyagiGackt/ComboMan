@@ -4,6 +4,7 @@
  * @note GamePlayScene の戦闘の更新だけを GamePlayScene.cpp から分けて置いている（クラスは GamePlayScene のまま）
  */
 #include "GamePlayScene.h"
+#include "FeelTier.h"
 #include "EngineContext.h"
 #include "CombatDepth.h"
 #include "GameActions.h"
@@ -244,9 +245,9 @@ void GamePlayScene::ApplyMeleeComboStyleHit(const AABB& enemyAABB) {
 
     // 段ごとのヒットストップとカメラ揺れ（多段ヒットの2発目以降は軽く）
     if (extraHit) {
-        RequestMeleeHitStopAndShake(nullptr, false, HitEffectLibrary::GetInstance()->SceneParticles().hitStopAwakenExtra);
+        RequestMeleeHitStopAndShake(nullptr, false, feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopAwakenExtra));
     } else {
-        RequestMeleeHitStopAndShake(attack, comboFinisher, CombatTune().defaultHitStopFrames);
+        RequestMeleeHitStopAndShake(attack, comboFinisher, feelTier::HitStopFrames(CombatTune().defaultFeel));
     }
 
     // 段の締めと一定ヒット刻みを明確な山にして、連続攻撃の途中と成功時の手応えを分ける。
@@ -342,15 +343,13 @@ float GamePlayScene::MeleeHitstunSeconds(const MeleeAttackDef* attack) const {
     return attack != nullptr ? attack->duration + CombatTune().hitstunPadding : CombatTune().defaultHitstunSeconds;
 }
 
-/** @brief 近接ヒットのヒットストップとカメラ揺れを要求する（途中の段は控えめ、締めだけ大きく） */
+/** @brief 近接ヒットのヒットストップとカメラ揺れを要求する（止めは段の手応え、揺れは締めだけ大きく） */
 void GamePlayScene::RequestMeleeHitStopAndShake(const MeleeAttackDef* attack, bool finisher, int defaultFrames) {
-    // 途中の段は揺れを控えめにして刻みを軽く、締めだけ停止も揺れも大きくして山を作る
-    int hitStopFrames = attack != nullptr
-        ? (attack->launcher ? HitEffectLibrary::GetInstance()->SceneParticles().hitStopLaunch : attack->hitStop)
+    // 止めは段に書いた手応えの段のまま（締めの重さも武器ごとの段で決まる）。揺れは途中の段を控えめにし、締めで山を作る
+    const int hitStopFrames = attack != nullptr
+        ? (attack->launcher ? feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopLaunch)
+                            : feelTier::HitStopFrames(attack->hitFeel))
         : defaultFrames;
-    if (finisher) {
-        hitStopFrames = (std::max)(hitStopFrames, CombatTune().finisherMinHitStopFrames);
-    }
     engine::Services().time->RequestHitStop(hitStopFrames);
     const float frames = static_cast<float>(hitStopFrames);
     cameraShaker_.Request((finisher ? CombatTune().finisherShakePerFrame : CombatTune().midStepShakePerFrame) * frames,
@@ -522,7 +521,7 @@ bool GamePlayScene::TryJustDodge(const Vector3& hitPos) {
     styleMeter_ = std::clamp(styleMeter_ + CombatTune().justDodgeStyleGain, 0.0f, 1.0f);
     ChargeAwakenGaugeByStyle(CombatTune().justDodgeGaugeGain);
     player_->BeginJustDodgeWindow(CombatTune().justDodgeBonusSeconds); // 直後の攻撃を強化し、回避を攻めの起点にする
-    engine::Services().time->RequestHitStop(CombatTune().justDodgeHitStopFrames);
+    engine::Services().time->RequestHitStop(feelTier::HitStopFrames(CombatTune().justDodgeFeel));
     const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
     fx.Impact("just_dodge");
     fx.Ring("just_dodge", hitPos);

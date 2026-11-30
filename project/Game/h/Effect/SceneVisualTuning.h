@@ -301,8 +301,6 @@ struct BattleVisualSettings {
     float warpLabelWorldY = 5.0f;
     Vector4 hpBarBackgroundColor = { 0.2f, 0.2f, 0.2f, 0.8f };
     Vector4 hpBarInitialColor = { 0.2f, 0.9f, 0.2f, 0.9f };
-    float hpBarGreenScale = 0.85f;
-    float hpBarGreenBase = 0.15f;
     float hpBarAlpha = 0.9f;
     float finisherShatterSeconds = 0.9f;
     float hitRingSpeed = 3.0f;

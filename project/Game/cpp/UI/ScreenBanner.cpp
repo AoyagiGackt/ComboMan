@@ -6,6 +6,7 @@
 #include "FontRenderer.h"
 #include "GameConstants.h"
 #include "UILayout.h"
+#include "UiTheme.h"
 #include <algorithm>
 
 namespace engine::game {
@@ -18,8 +19,6 @@ constexpr float kBannerPopScale = 0.6f; // 出た瞬間に大きさへ足す割�
 constexpr Vector2 kBannerPosition = { gameConstants::kScreenCenterX, 200.0f }; // 文字の中心の位置
 constexpr float kBannerScale = 2.4f; // 文字の大きさ
 constexpr float kBannerWhiteMix = 0.45f; // 色へ白を混ぜる割合（暗い色でも読めるように）
-constexpr Vector4 kBannerShadowColor = { 0.0f, 0.0f, 0.0f, 0.85f }; // 影の色
-constexpr float kBannerShadowOffset = 3.0f; // 影をずらす量
 constexpr float kCenterFactor = 0.5f; // 文字を中央にそろえる時に、大きさへ掛ける割合
 } // namespace
 
@@ -55,16 +54,11 @@ void ScreenBanner::Draw(FontRenderer& font, const char* layoutName) const {
     const float scale = baseScale * (1.0f + kBannerPopScale * pop);
     // 最後の時間で薄く消す
     const float alpha = std::clamp(timer_ / kBannerFadeSeconds, 0.0f, 1.0f);
-    Vector4 color = color_;
-    color.w *= alpha;
-    Vector4 shadow = kBannerShadowColor;
-    shadow.w *= alpha;
-    // 文字の中心が置き場所に来るようにずらし、影を先に描く
+    // 文字の中心が置き場所に来るようにずらし、ほかの知らせと同じ板と影を付ける（板も一緒に薄く消す）
     const Vector2 size = FontRenderer::MeasureStringW(text_, scale);
     const float x = center.x - size.x * kCenterFactor;
     const float y = center.y + offsetY_ - size.y * kCenterFactor;
-    font.DrawStringW(text_, x + kBannerShadowOffset, y + kBannerShadowOffset, scale, shadow);
-    font.DrawStringW(text_, x, y, scale, color);
+    uiDraw::Label(font, text_, x, y, scale, color_, uiDraw::Align::kLeft, alpha);
 }
 
 } // namespace engine::game

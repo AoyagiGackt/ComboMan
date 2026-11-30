@@ -3,6 +3,7 @@
  * @brief コンボ練習（ComboTrial）の手順の判定・札の表示と、combo_trials.json の読み込み
  */
 #include "ComboTrial.h"
+#include "UiTheme.h"
 #include "EngineContext.h"
 #include "FontRenderer.h"
 #include "GameConstants.h"
@@ -43,15 +44,6 @@ constexpr float kPulseSpeed = 8.0f;
 constexpr float kPulseBase = 0.75f;
 constexpr float kPulseAmplitude = 0.25f;
 
-constexpr Vector4 kPanelColor = { 0.0f, 0.0f, 0.05f, 0.55f };
-constexpr Vector4 kDoneColor = { 0.2f, 0.75f, 0.35f, 0.95f }; ///< 出し終えた手順
-constexpr Vector4 kNextColor = { 1.0f, 0.8f, 0.2f, 0.95f }; ///< 次に出す手順
-constexpr Vector4 kPendingColor = { 0.3f, 0.32f, 0.4f, 0.9f }; ///< まだの手順
-constexpr Vector4 kFailColor = { 0.85f, 0.25f, 0.25f, 0.95f }; ///< やり直しの合図
-constexpr Vector4 kCardTextColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-constexpr Vector4 kNameColor = { 0.8f, 0.9f, 1.0f, 1.0f };
-constexpr Vector4 kArrowColor = { 0.8f, 0.8f, 0.85f, 0.9f };
-constexpr Vector4 kSuccessColor = { 1.0f, 0.9f, 0.3f, 1.0f };
 constexpr const wchar_t* kArrowText = L">";
 constexpr const wchar_t* kSuccessText = L"成功！";
 constexpr const wchar_t* kFailText = L"もう一度";
@@ -181,7 +173,7 @@ void ComboTrial::Initialize(SpriteCommon* spriteCommon) {
     }
     panel_ = std::make_unique<Sprite>();
     panel_->Initialize(spriteCommon, kWhiteTexture);
-    panel_->SetColor(kPanelColor);
+    panel_->SetColor(Theme().panel);
 }
 
 /** @brief index 番目のコンボの練習を始める */
@@ -252,13 +244,13 @@ void ComboTrial::LayoutCards(const Input* input) const {
             continue;
         }
         const Vector2 size = CardSize(CardText(trial.steps[index], input));
-        Vector4 color = kPendingColor;
+        Vector4 color = Theme().panelDisabled;
         if (failTimer_ > 0.0f) {
-            color = kFailColor;
+            color = Theme().danger;
         } else if (index < done_) {
-            color = kDoneColor;
+            color = Theme().good;
         } else if (index == done_) {
-            color = { kNextColor.x * pulse, kNextColor.y * pulse, kNextColor.z * pulse, kNextColor.w };
+            color = { Theme().accent.x * pulse, Theme().accent.y * pulse, Theme().accent.z * pulse, Theme().accent.w };
         }
         card.SetPosition({ x, kCardY });
         card.SetSize(size);
@@ -278,22 +270,22 @@ void ComboTrial::QueueText(FontRenderer& font, const Input* input) const {
     }
     LayoutCards(input);
     const Trial& trial = trials_[current_];
-    font.DrawStringCenteredW(StringUtility::ConvertString(trial.name), kNameY, kNameScale, kNameColor);
+    font.DrawStringCenteredW(StringUtility::ConvertString(trial.name), kNameY, kNameScale, Theme().info);
     float x = (gameConstants::kScreenWidth - RowWidth(trial, input)) * kHalf;
     for (size_t index = 0; index < trial.steps.size(); ++index) {
         const std::wstring text = CardText(trial.steps[index], input);
         const Vector2 size = CardSize(text);
-        font.DrawStringW(text, x + kCardPaddingX, kCardY + kCardPaddingY, kCardScale, kCardTextColor);
+        font.DrawStringW(text, x + kCardPaddingX, kCardY + kCardPaddingY, kCardScale, Theme().text);
         if (index + 1 < trial.steps.size()) {
             const float arrowWidth = FontRenderer::MeasureStringW(kArrowText, kCardScale).x;
-            font.DrawStringW(kArrowText, x + size.x + (kCardGap - arrowWidth) * kHalf, kCardY + kCardPaddingY, kCardScale, kArrowColor);
+            font.DrawStringW(kArrowText, x + size.x + (kCardGap - arrowWidth) * kHalf, kCardY + kCardPaddingY, kCardScale, Theme().textDim);
         }
         x += size.x + kCardGap;
     }
     if (successTimer_ > 0.0f) {
-        font.DrawStringCenteredW(kSuccessText, kResultY, kResultScale, kSuccessColor);
+        font.DrawStringCenteredW(kSuccessText, kResultY, kResultScale, Theme().accent);
     } else if (failTimer_ > 0.0f) {
-        font.DrawStringCenteredW(kFailText, kResultY, kResultScale, kFailColor);
+        font.DrawStringCenteredW(kFailText, kResultY, kResultScale, Theme().danger);
     }
 }
 

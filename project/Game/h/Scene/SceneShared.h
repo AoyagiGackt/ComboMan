@@ -70,14 +70,11 @@ namespace sceneShared {
     void InitializePlayerAndBullets(std::unique_ptr<Player>& player, BulletPool& bullets,
         engine::graphics::ModelCommon* modelCommon, engine::graphics::Model* bulletModel, engine::Audio* audio);
 
-    /** @brief 頭上HPバーの寸法とHP比率に応じた色の設定 */
+    /** @brief 頭上HPバーの寸法と中身の色（下地と縁は UiTheme のゲージの色） */
     struct HpBarStyle {
-        Vector2 size;
-        float raise;
-        float greenScale;
-        float greenBase;
-        float alpha;
-        const Vector4* backgroundColor = nullptr;
+        Vector2 size; ///< バーの大きさ（画面 px）
+        float raise; ///< 足元からバーまでの高さ（画面 px）
+        Vector4 fillColor; ///< 中身の色（敵は危険の色、味方は体力の色）
     };
 
     /** @brief ワールド座標へ追従するHPバーの位置・幅・色を更新する */

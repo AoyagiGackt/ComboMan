@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "ComboTable.h"
+#include "FeelTier.h"
 #include "Vector3.h"
 namespace engine::game {
 
@@ -25,7 +26,7 @@ struct GunShotDef {
     float knockX; ///< 水平ノックバック初速
     float knockY; ///< 垂直ノックバック初速（launcher 段はここが大きい）
     bool launcher; ///< 打ち上げ段か（ヒット時に敵を浮かせる）
-    int hitStop; ///< ヒットストップのフレーム数
+    FeelTier hitFeel; ///< 当たった時の手応えの段（止めのフレーム数は feel_tiers.json）
     float moveDist; ///< shotTime までに向いている方向へ移動する距離（負なら後退＝バックステップ）
     Vector3 poseFrom; ///< 銃グリップ回転オフセットの構え側（ラジアン、発砲までに構える）
     Vector3 poseTo; ///< 発砲直後のリコイル側（ラジアン、duration までに構え直す）

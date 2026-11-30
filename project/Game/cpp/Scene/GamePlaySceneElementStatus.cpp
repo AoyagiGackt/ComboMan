@@ -3,6 +3,7 @@
  * @brief GamePlayScene のうち、武器の属性が敵に残る状態（燃焼・凍結など）、武器を手に入れた瞬間の演出、武器の合体と砕け、名前の表示
  */
 #include "GamePlayScene.h"
+#include "UiTheme.h"
 #include "TestCoverage.h"
 
 #include "RunData.h"
@@ -25,7 +26,6 @@ namespace {
 // 合体した武器が砕けた時の演出
 constexpr float kFusionBannerOffsetY = 80.0f; // 2行の区画案内の下に、合体の知らせを出す
 constexpr Vector3 kFusionBreakFlashTint = { 1.0f, 0.35f, 0.25f }; // 砕けた時の閃光の色
-constexpr Vector4 kFusionBreakBannerColor = { 1.0f, 0.4f, 0.3f, 1.0f }; // 砕けた知らせの文字の色（白を混ぜて出す）
 constexpr float kFusionBreakBurstStrength = 1.6f; // 破片と属性の弾けの大きさ
 
 // 合体の主軸を選ぶ画面（画面の中央に見出し・左右の選択肢・操作の案内）
@@ -37,10 +37,6 @@ constexpr float kBossChoiceTitleScale = 1.8f; // 見出しの大きさ
 constexpr float kBossChoiceOptionScale = 1.5f; // 選択肢の大きさ
 constexpr float kBossChoiceHelpScaleRatio = 0.7f; // 操作の案内の大きさ（選択肢に対する割合）
 constexpr float kBossChoicePadding = 10.0f; // 文字の後ろの板の余白
-constexpr Vector4 kBossChoicePanelColor = { 0.0f, 0.0f, 0.05f, 0.75f }; // 文字の後ろの板
-constexpr Vector4 kBossChoiceTitleColor = { 1.0f, 0.85f, 0.3f, 1.0f }; // 見出しの色
-constexpr Vector4 kBossChoiceOptionColor = { 0.85f, 0.85f, 0.9f, 1.0f }; // 選んでいない選択肢と案内の色
-constexpr Vector4 kBossChoiceSelectedColor = { 1.0f, 1.0f, 0.4f, 1.0f }; // 選んでいる選択肢の色
 
 // 状態の粒を出す間隔の下限（設定が0でも毎フレーム何度も出さないように）
 constexpr float kMinStatusEmitInterval = 1.0f / 60.0f;
@@ -261,19 +257,19 @@ void GamePlayScene::DrawBossMainChoice() {
     const auto drawCentered = [&](const std::wstring& text, float x, float y, float scale, const Vector4& color) {
         const Vector2 size = FontRenderer::MeasureStringW(text, scale);
         fontRenderer_.DrawPanel(x - size.x * kCenterFactor - kBossChoicePadding, y - kBossChoicePadding,
-            size.x + kBossChoicePadding * 2.0f, size.y + kBossChoicePadding * 2.0f, kBossChoicePanelColor);
+            size.x + kBossChoicePadding * 2.0f, size.y + kBossChoicePadding * 2.0f, Theme().panel);
         fontRenderer_.DrawStringW(text, x - size.x * kCenterFactor, y, scale, color);
     };
     drawCentered(L"ボスの武器の合体  どちらを主軸にする？", gameConstants::kScreenCenterX, centerY - kBossChoiceTitleOffset, titleScale,
-        kBossChoiceTitleColor);
+        Theme().accent);
     const std::wstring keep = std::wstring(WeaponTypeLabel(current)) + L"＋" + WeaponTypeLabel(incoming);
     const std::wstring swap = std::wstring(WeaponTypeLabel(incoming)) + L"＋" + WeaponTypeLabel(current);
     drawCentered((bossChoiceKeepCurrent_ ? L"▶ " : L"   ") + keep, gameConstants::kScreenCenterX - kBossChoiceOptionOffsetX, centerY,
-        optionScale, bossChoiceKeepCurrent_ ? kBossChoiceSelectedColor : kBossChoiceOptionColor);
+        optionScale, bossChoiceKeepCurrent_ ? Theme().accent : Theme().textDim);
     drawCentered((bossChoiceKeepCurrent_ ? L"   " : L"▶ ") + swap, gameConstants::kScreenCenterX + kBossChoiceOptionOffsetX, centerY,
-        optionScale, bossChoiceKeepCurrent_ ? kBossChoiceOptionColor : kBossChoiceSelectedColor);
+        optionScale, bossChoiceKeepCurrent_ ? Theme().textDim : Theme().accent);
     drawCentered(std::wstring(input_->IsUsingGamepad() ? L"左右で選んで Aボタンで決める" : L"左右で選んで Enter か Space で決める") + L"（主軸の技で戦い、素材の属性が乗る）",
-        gameConstants::kScreenCenterX, centerY + kBossChoiceHelpOffset, optionScale * kBossChoiceHelpScaleRatio, kBossChoiceOptionColor);
+        gameConstants::kScreenCenterX, centerY + kBossChoiceHelpOffset, optionScale * kBossChoiceHelpScaleRatio, Theme().textDim);
 }
 
 /** @brief 武器が合体した瞬間の演出（2本の色の輪・閃光・両方の属性の粒・合体した名前） */
@@ -355,7 +351,7 @@ void GamePlayScene::PlayWeaponFusionBreakEffect(const WeaponData& weapon, const 
     if (const IElementEffect* effect = IElementEffect::Find(partner.element)) {
         effect->EmitHit(ElementContext(), chest, ColorFromArray(partner.effectColor), kFusionBreakBurstStrength);
     }
-    banner_.Show(std::wstring(WeaponTypeLabel(weapon.type)) + (baseRemains ? L"の合体が解けた" : L"が砕けた"), kFusionBreakBannerColor, kFusionBannerOffsetY);
+    banner_.Show(std::wstring(WeaponTypeLabel(weapon.type)) + (baseRemains ? L"の合体が解けた" : L"が砕けた"), Theme().danger, kFusionBannerOffsetY);
     hud_.Notify(HudEvent::kWeaponAcquired);
 }
 

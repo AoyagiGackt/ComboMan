@@ -3,6 +3,7 @@
  * @brief メインステージ（GamePlayScene）の初期化と基本更新フローの実装
  */
 #include "GamePlayScene.h"
+#include "FeelTier.h"
 #include "EngineContext.h"
 #include "CombatDepth.h"
 #include "GameAudio.h"
@@ -653,7 +654,7 @@ void GamePlayScene::UpdateCombatEvents() {
         const Vector3& epos = rampagePos;
         rampageFx.Ring("rampage_launch", epos);
         rampageFx.Sparks("rampage_launch", epos);
-        tm->RequestHitStop(HitEffectLibrary::GetInstance()->SceneParticles().hitStopLaunch);
+        tm->RequestHitStop(feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopLaunch));
         cameraShaker_.Request(HitEffectLibrary::GetInstance()->SceneParticles().shakeLaunchAmt, HitEffectLibrary::GetInstance()->SceneParticles().shakeLaunchDur);
         pm_->EmitRing("hit_ring", epos, SceneVisualTuning::Gameplay().launchRingSpeed, SceneVisualTuning::Gameplay().launchRingColor, SceneVisualTuning::Gameplay().launchRingCount, SceneVisualTuning::Gameplay().launchRingLifetime, SceneVisualTuning::Gameplay().launchRingSize);
         std::uniform_real_distribution<float> vxL(-SceneVisualTuning::Gameplay().launchSparkSpreadX, SceneVisualTuning::Gameplay().launchSparkSpreadX);
@@ -676,7 +677,7 @@ void GamePlayScene::UpdateCombatEvents() {
             { 1.0f, 1.0f - cnt * SceneVisualTuning::Gameplay().juggleSlashGreenFade, 1.0f - cnt * SceneVisualTuning::Gameplay().juggleSlashBlueFade, 1.0f }, rad);
         pm_->EmitRing("hit_ring", epos, SceneVisualTuning::Gameplay().juggleRingSpeedBase + cnt * SceneVisualTuning::Gameplay().juggleRingSpeedStep,
             SceneVisualTuning::Gameplay().juggleRingColor, SceneVisualTuning::Gameplay().juggleRingCount, SceneVisualTuning::Gameplay().juggleRingLifetime, SceneVisualTuning::Gameplay().juggleRingSize);
-        tm->RequestHitStop(HitEffectLibrary::GetInstance()->SceneParticles().hitStopJuggle);
+        tm->RequestHitStop(feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopJuggle));
         cameraShaker_.Request(SceneVisualTuning::Gameplay().juggleShakeBase + cnt * SceneVisualTuning::Gameplay().juggleShakeStep, SceneVisualTuning::Gameplay().juggleShakeSeconds);
         rampageFx.Star("rampage_slash", epos);
         // 近接の当たりと同じ画面の斬撃線を引く（覚醒中は扇状に重なる）。最後の一撃はブラー・ズーム・スローの締め演出も出す
@@ -692,7 +693,7 @@ void GamePlayScene::UpdateCombatEvents() {
         const Vector3& epos = rampagePos;
         rampageFx.Flash("rampage_finish");
         rampageFx.Impact("rampage_finish");
-        tm->RequestHitStop(HitEffectLibrary::GetInstance()->SceneParticles().hitStopFinish);
+        tm->RequestHitStop(feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopFinish));
         cameraShaker_.Request(HitEffectLibrary::GetInstance()->SceneParticles().shakeFinishAmt, HitEffectLibrary::GetInstance()->SceneParticles().shakeFinishDur);
         pm_->EmitRing("hit_ring", epos, SceneVisualTuning::Gameplay().finishOuterRingSpeed, SceneVisualTuning::Gameplay().finishOuterRingColor,
             SceneVisualTuning::Gameplay().finishOuterRingCount, SceneVisualTuning::Gameplay().finishOuterRingLifetime, SceneVisualTuning::Gameplay().finishOuterRingSize);
@@ -722,7 +723,7 @@ void GamePlayScene::UpdateCombatEvents() {
         for (EnemyEntity* target : CollectOnScreenEnemies()) {
             target->Launch(CombatTune().launchSpeed * CombatTune().finisherLaunchRatio);
         }
-        tm->RequestHitStop(HitEffectLibrary::GetInstance()->SceneParticles().hitStopJuggle);
+        tm->RequestHitStop(feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopJuggle));
         cameraShaker_.Request(SceneVisualTuning::Gameplay().finisherStartShakeAmount, SceneVisualTuning::Gameplay().finisherStartShakeSeconds);
         sceneShared::EmitFinisherCharge(pm_, "hit_ring", "hit_spark", epos);
         spaceWarp_.AddImpulse(SceneVisualTuning::Gameplay().finisherStartWarpImpulse);

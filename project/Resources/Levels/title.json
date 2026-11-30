@@ -2,39 +2,39 @@
   "_comment": "タイトル背景デモの舞台。F2のステージエディタで配置を編集できる",
   "checkpoints": [],
   "enemySpawn": [
-    28.0,
+    28,
     0.4000000059604645,
-    0.0
+    0
   ],
   "flagGraphs": [],
   "graphPath": "",
   "objects": [
     {
-      "activationDelay": 0.0,
+      "activationDelay": 0,
       "activationFlag": "",
       "activeWhenFlag": true,
       "axis": "x",
       "breakableColor": [
-        1.0,
+        1,
         0.9200000166893005,
         0.8799999952316284,
-        1.0
+        1
       ],
       "breakableEnemyDamage": 3,
       "breakableHp": 2,
       "breakablePlayerDamage": 4,
-      "breakableRadius": 3.0,
+      "breakableRadius": 3,
       "cameraBlendSeconds": 0.5,
-      "cameraHoldSeconds": 2.0,
-      "conditionSeconds": 0.0,
+      "cameraHoldSeconds": 2,
+      "conditionSeconds": 0,
       "conditionType": "manual",
       "count": 67,
       "enabled": true,
-      "enemyDamageScale": 1.0,
+      "enemyDamageScale": 1,
       "enemyGroup": "",
-      "enemyHpScale": 1.0,
+      "enemyHpScale": 1,
       "enemyModel": "",
-      "enemySpeedScale": 1.0,
+      "enemySpeedScale": 1,
       "enemyType": "",
       "gimmickMotion": "none",
       "isStageBoss": false,
@@ -42,20 +42,20 @@
       "lighting": false,
       "meshCollider": false,
       "model": "Resources/block/terrain/terrain_ground.obj",
-      "motionAmount": 3.0,
+      "motionAmount": 3,
       "motionAxis": [
-        1.0,
-        0.0,
-        0.0
+        1,
+        0,
+        0
       ],
       "motionEase": "linear",
       "motionMode": "loop",
       "motionRotation": [
-        0.0,
-        0.0,
-        0.0
+        0,
+        0,
+        0
       ],
-      "motionSpeed": 1.0,
+      "motionSpeed": 1,
       "name": "floor_top",
       "parent": "",
       "patrolRoute": "",
@@ -63,37 +63,37 @@
       "pickupColor": [
         0.30000001192092896,
         0.8999999761581421,
-        1.0,
-        1.0
+        1,
+        1
       ],
       "pickupGaugeAmount": 0.20000000298023224,
-      "pickupRadius": 1.0,
+      "pickupRadius": 1,
       "position": [
-        -11.0,
+        -11,
         -0.6000000238418579,
-        0.0
+        0
       ],
       "rotation": [
-        0.0,
-        0.0,
-        0.0
+        0,
+        0,
+        0
       ],
       "routeOrder": 0,
       "scale": [
-        1.0,
-        1.0,
-        1.0
+        1,
+        1,
+        1
       ],
       "solid": false,
       "spawnType": "basic",
-      "step": 1.0,
+      "step": 1,
       "text": "",
       "textBold": false,
       "textColor": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
+        1,
+        1,
+        1,
+        1
       ],
       "textScale": 1.5,
       "textShadow": true,
@@ -103,52 +103,52 @@
       "weaponType": ""
     },
     {
-      "activationDelay": 0.0,
+      "activationDelay": 0,
       "activationFlag": "",
       "activeWhenFlag": true,
       "axis": "x",
       "breakableColor": [
-        1.0,
+        1,
         0.9200000166893005,
         0.8799999952316284,
-        1.0
+        1
       ],
       "breakableEnemyDamage": 3,
       "breakableHp": 2,
       "breakablePlayerDamage": 4,
-      "breakableRadius": 3.0,
+      "breakableRadius": 3,
       "cameraBlendSeconds": 0.5,
-      "cameraHoldSeconds": 2.0,
-      "conditionSeconds": 0.0,
+      "cameraHoldSeconds": 2,
+      "conditionSeconds": 0,
       "conditionType": "manual",
       "count": 67,
       "enabled": true,
-      "enemyDamageScale": 1.0,
+      "enemyDamageScale": 1,
       "enemyGroup": "",
-      "enemyHpScale": 1.0,
+      "enemyHpScale": 1,
       "enemyModel": "",
-      "enemySpeedScale": 1.0,
+      "enemySpeedScale": 1,
       "enemyType": "",
       "gimmickMotion": "none",
       "isStageBoss": false,
       "kind": "prop",
       "lighting": false,
       "meshCollider": false,
-      "model": "Resources/block/terrain/terrain_ground.obj",
-      "motionAmount": 3.0,
+      "model": "Resources/block/terrain/terrain_wall.obj",
+      "motionAmount": 3,
       "motionAxis": [
-        1.0,
-        0.0,
-        0.0
+        1,
+        0,
+        0
       ],
       "motionEase": "linear",
       "motionMode": "loop",
       "motionRotation": [
-        0.0,
-        0.0,
-        0.0
+        0,
+        0,
+        0
       ],
-      "motionSpeed": 1.0,
+      "motionSpeed": 1,
       "name": "floor_bottom",
       "parent": "",
       "patrolRoute": "",
@@ -156,37 +156,37 @@
       "pickupColor": [
         0.30000001192092896,
         0.8999999761581421,
-        1.0,
-        1.0
+        1,
+        1
       ],
       "pickupGaugeAmount": 0.20000000298023224,
-      "pickupRadius": 1.0,
+      "pickupRadius": 1,
       "position": [
-        -11.0,
+        -11,
         -1.600000023841858,
-        0.0
+        0
       ],
       "rotation": [
-        0.0,
-        0.0,
-        0.0
+        0,
+        0,
+        0
       ],
       "routeOrder": 0,
       "scale": [
-        1.0,
-        1.0,
-        1.0
+        1,
+        1,
+        1
       ],
       "solid": false,
       "spawnType": "basic",
-      "step": 1.0,
+      "step": 1,
       "text": "",
       "textBold": false,
       "textColor": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
+        1,
+        1,
+        1,
+        1
       ],
       "textScale": 1.5,
       "textShadow": true,
@@ -196,568 +196,143 @@
       "weaponType": ""
     },
     {
-      "activationDelay": 0.0,
-      "activationFlag": "",
-      "activeWhenFlag": true,
-      "axis": "x",
-      "breakableColor": [
-        1.0,
-        0.9200000166893005,
-        0.8799999952316284,
-        1.0
-      ],
-      "breakableEnemyDamage": 3,
-      "breakableHp": 2,
-      "breakablePlayerDamage": 4,
-      "breakableRadius": 3.0,
-      "cameraBlendSeconds": 0.5,
-      "cameraHoldSeconds": 2.0,
-      "conditionSeconds": 0.0,
-      "conditionType": "manual",
-      "count": 1,
-      "enabled": true,
-      "enemyDamageScale": 1.0,
-      "enemyGroup": "",
-      "enemyHpScale": 1.0,
-      "enemyModel": "",
-      "enemySpeedScale": 1.0,
-      "enemyType": "",
-      "gimmickMotion": "none",
-      "isStageBoss": false,
-      "kind": "prop",
-      "lighting": true,
-      "meshCollider": false,
-      "model": "Resources/DowntownCityMegaKit[Standard]/Exports/glTF (Godot)/Building_Small_1.gltf",
-      "motionAmount": 3.0,
-      "motionAxis": [
-        1.0,
-        0.0,
-        0.0
-      ],
-      "motionEase": "linear",
-      "motionMode": "loop",
-      "motionRotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "motionSpeed": 1.0,
-      "name": "city_1",
-      "parent": "",
-      "patrolRoute": "",
-      "patrolSpeed": 1.5,
-      "pickupColor": [
-        0.30000001192092896,
-        0.8999999761581421,
-        1.0,
-        1.0
-      ],
-      "pickupGaugeAmount": 0.20000000298023224,
-      "pickupRadius": 1.0,
-      "position": [
-        11.45361328125,
-        -8.452386856079102,
-        6.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "routeOrder": 0,
-      "scale": [
-        0.41999998688697815,
-        0.41999998688697815,
-        0.41999998688697815
-      ],
-      "solid": false,
-      "spawnType": "basic",
-      "step": 1.0,
-      "text": "",
-      "textBold": false,
-      "textColor": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "textScale": 1.5,
-      "textShadow": true,
-      "textSpace": "screen",
-      "texture": "Resources/DowntownCityMegaKit[Standard]/Textures/T_RedBrick_BaseColor.png",
+      "name": "bg_ground",
       "type": "static",
-      "weaponType": ""
-    },
-    {
-      "activationDelay": 0.0,
-      "activationFlag": "",
-      "activeWhenFlag": true,
-      "axis": "x",
-      "breakableColor": [
-        1.0,
-        0.9200000166893005,
-        0.8799999952316284,
-        1.0
-      ],
-      "breakableEnemyDamage": 3,
-      "breakableHp": 2,
-      "breakablePlayerDamage": 4,
-      "breakableRadius": 3.0,
-      "cameraBlendSeconds": 0.5,
-      "cameraHoldSeconds": 2.0,
-      "conditionSeconds": 0.0,
-      "conditionType": "manual",
-      "count": 1,
-      "enabled": true,
-      "enemyDamageScale": 1.0,
-      "enemyGroup": "",
-      "enemyHpScale": 1.0,
-      "enemyModel": "",
-      "enemySpeedScale": 1.0,
-      "enemyType": "",
-      "gimmickMotion": "none",
-      "isStageBoss": false,
-      "kind": "prop",
-      "lighting": true,
-      "meshCollider": false,
-      "model": "Resources/DowntownCityMegaKit[Standard]/Exports/glTF (Godot)/Building_Small_1.gltf",
-      "motionAmount": 3.0,
-      "motionAxis": [
-        1.0,
-        0.0,
-        0.0
-      ],
-      "motionEase": "linear",
-      "motionMode": "loop",
-      "motionRotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "motionSpeed": 1.0,
-      "name": "city_2",
-      "parent": "",
-      "patrolRoute": "",
-      "patrolSpeed": 1.5,
-      "pickupColor": [
-        0.30000001192092896,
-        0.8999999761581421,
-        1.0,
-        1.0
-      ],
-      "pickupGaugeAmount": 0.20000000298023224,
-      "pickupRadius": 1.0,
-      "position": [
-        16.9434814453125,
-        -8.366693496704102,
-        6.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "routeOrder": 0,
-      "scale": [
-        0.41999998688697815,
-        0.41999998688697815,
-        0.41999998688697815
-      ],
-      "solid": false,
-      "spawnType": "basic",
-      "step": 1.0,
-      "text": "",
-      "textBold": false,
-      "textColor": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "textScale": 1.5,
-      "textShadow": true,
-      "textSpace": "screen",
-      "texture": "Resources/DowntownCityMegaKit[Standard]/Textures/T_RedBrick_BaseColor.png",
-      "type": "static",
-      "weaponType": ""
-    },
-    {
-      "activationDelay": 0.0,
-      "activationFlag": "",
-      "activeWhenFlag": true,
-      "axis": "x",
-      "breakableColor": [
-        1.0,
-        0.9200000166893005,
-        0.8799999952316284,
-        1.0
-      ],
-      "breakableEnemyDamage": 3,
-      "breakableHp": 2,
-      "breakablePlayerDamage": 4,
-      "breakableRadius": 3.0,
-      "cameraBlendSeconds": 0.5,
-      "cameraHoldSeconds": 2.0,
-      "conditionSeconds": 0.0,
-      "conditionType": "manual",
-      "count": 1,
-      "enabled": true,
-      "enemyDamageScale": 1.0,
-      "enemyGroup": "",
-      "enemyHpScale": 1.0,
-      "enemyModel": "",
-      "enemySpeedScale": 1.0,
-      "enemyType": "",
-      "gimmickMotion": "none",
-      "isStageBoss": false,
-      "kind": "prop",
-      "lighting": true,
-      "meshCollider": false,
-      "model": "Resources/DowntownCityMegaKit[Standard]/Exports/glTF (Godot)/Building_Small_1.gltf",
-      "motionAmount": 3.0,
-      "motionAxis": [
-        1.0,
-        0.0,
-        0.0
-      ],
-      "motionEase": "linear",
-      "motionMode": "loop",
-      "motionRotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "motionSpeed": 1.0,
-      "name": "city_3",
-      "parent": "",
-      "patrolRoute": "",
-      "patrolSpeed": 1.5,
-      "pickupColor": [
-        0.30000001192092896,
-        0.8999999761581421,
-        1.0,
-        1.0
-      ],
-      "pickupGaugeAmount": 0.20000000298023224,
-      "pickupRadius": 1.0,
-      "position": [
-        22.119140625,
-        -8.909235000610352,
-        6.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "routeOrder": 0,
-      "scale": [
-        0.41999998688697815,
-        0.41999998688697815,
-        0.41999998688697815
-      ],
-      "solid": false,
-      "spawnType": "basic",
-      "step": 1.0,
-      "text": "",
-      "textBold": false,
-      "textColor": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "textScale": 1.5,
-      "textShadow": true,
-      "textSpace": "screen",
-      "texture": "Resources/DowntownCityMegaKit[Standard]/Textures/T_RedBrick_BaseColor.png",
-      "type": "static",
-      "weaponType": ""
-    },
-    {
-      "activationDelay": 0.0,
-      "activationFlag": "",
-      "activeWhenFlag": true,
-      "axis": "x",
-      "breakableColor": [
-        1.0,
-        0.9200000166893005,
-        0.8799999952316284,
-        1.0
-      ],
-      "breakableEnemyDamage": 3,
-      "breakableHp": 2,
-      "breakablePlayerDamage": 4,
-      "breakableRadius": 3.0,
-      "cameraBlendSeconds": 0.5,
-      "cameraHoldSeconds": 2.0,
-      "conditionSeconds": 0.0,
-      "conditionType": "manual",
-      "count": 1,
-      "enabled": true,
-      "enemyDamageScale": 1.0,
-      "enemyGroup": "",
-      "enemyHpScale": 1.0,
-      "enemyModel": "",
-      "enemySpeedScale": 1.0,
-      "enemyType": "",
-      "gimmickMotion": "none",
-      "isStageBoss": false,
-      "kind": "prop",
-      "lighting": true,
-      "meshCollider": false,
-      "model": "Resources/DowntownCityMegaKit[Standard]/Exports/glTF (Godot)/Building_Small_1.gltf",
-      "motionAmount": 3.0,
-      "motionAxis": [
-        1.0,
-        0.0,
-        0.0
-      ],
-      "motionEase": "linear",
-      "motionMode": "loop",
-      "motionRotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "motionSpeed": 1.0,
-      "name": "city_4",
-      "parent": "",
-      "patrolRoute": "",
-      "patrolSpeed": 1.5,
-      "pickupColor": [
-        0.30000001192092896,
-        0.8999999761581421,
-        1.0,
-        1.0
-      ],
-      "pickupGaugeAmount": 0.20000000298023224,
-      "pickupRadius": 1.0,
-      "position": [
-        42.0,
-        -0.6000000238418579,
-        6.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "routeOrder": 0,
-      "scale": [
-        0.41999998688697815,
-        0.41999998688697815,
-        0.41999998688697815
-      ],
-      "solid": false,
-      "spawnType": "basic",
-      "step": 1.0,
-      "text": "",
-      "textBold": false,
-      "textColor": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "textScale": 1.5,
-      "textShadow": true,
-      "textSpace": "screen",
-      "texture": "Resources/DowntownCityMegaKit[Standard]/Textures/T_RedBrick_BaseColor.png",
-      "type": "static",
-      "weaponType": ""
-    },
-    {
-      "activationDelay": 0.0,
-      "activationFlag": "",
-      "activeWhenFlag": true,
-      "axis": "x",
-      "breakableColor": [
-        1.0,
-        0.9200000166893005,
-        0.8799999952316284,
-        1.0
-      ],
-      "breakableEnemyDamage": 3,
-      "breakableHp": 2,
-      "breakablePlayerDamage": 4,
-      "breakableRadius": 3.0,
-      "cameraBlendSeconds": 0.5,
-      "cameraHoldSeconds": 2.0,
-      "conditionSeconds": 0.0,
-      "conditionType": "manual",
-      "count": 1,
-      "enabled": true,
-      "enemyDamageScale": 1.0,
-      "enemyGroup": "",
-      "enemyHpScale": 1.0,
-      "enemyModel": "",
-      "enemySpeedScale": 1.0,
-      "enemyType": "",
-      "gimmickMotion": "none",
-      "isStageBoss": false,
       "kind": "background",
-      "lighting": true,
-      "meshCollider": false,
-      "model": "Resources/DowntownCityMegaKit[Standard]/Exports/glTF (Godot)/Building_Small_1.gltf",
-      "motionAmount": 3.0,
-      "motionAxis": [
-        1.0,
-        0.0,
-        0.0
-      ],
-      "motionEase": "linear",
-      "motionMode": "loop",
-      "motionRotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "motionSpeed": 1.0,
-      "name": "background_5",
-      "parent": "",
-      "patrolRoute": "",
-      "patrolSpeed": 1.5,
-      "pickupColor": [
-        0.30000001192092896,
-        0.8999999761581421,
-        1.0,
-        1.0
-      ],
-      "pickupGaugeAmount": 0.20000000298023224,
-      "pickupRadius": 1.0,
+      "model": "Resources/block/backdrop/backdrop_meadow_ground.obj",
+      "texture": "Resources/block/backdrop/backdrop_palette_meadow.png",
       "position": [
-        27.253936767578125,
-        -8.737939834594727,
-        6.0
+        0,
+        0,
+        0
       ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "routeOrder": 0,
       "scale": [
-        0.41999998688697815,
-        0.41999998688697815,
-        0.41999998688697815
+        1,
+        1,
+        1
       ],
-      "solid": false,
-      "spawnType": "basic",
-      "step": 1.0,
-      "text": "",
-      "textBold": false,
-      "textColor": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "textScale": 1.5,
-      "textShadow": true,
-      "textSpace": "screen",
-      "texture": "Resources/DowntownCityMegaKit[Standard]/Textures/T_RedBrick_BaseColor.png",
-      "type": "static",
-      "weaponType": ""
+      "lighting": false,
+      "solid": false
     },
     {
-      "activationDelay": 0.0,
-      "activationFlag": "",
-      "activeWhenFlag": true,
-      "axis": "x",
-      "breakableColor": [
-        1.0,
-        0.9200000166893005,
-        0.8799999952316284,
-        1.0
-      ],
-      "breakableEnemyDamage": 3,
-      "breakableHp": 2,
-      "breakablePlayerDamage": 4,
-      "breakableRadius": 3.0,
-      "cameraBlendSeconds": 0.5,
-      "cameraHoldSeconds": 2.0,
-      "conditionSeconds": 0.0,
-      "conditionType": "manual",
-      "count": 1,
-      "enabled": true,
-      "enemyDamageScale": 1.0,
-      "enemyGroup": "",
-      "enemyHpScale": 1.0,
-      "enemyModel": "",
-      "enemySpeedScale": 1.0,
-      "enemyType": "",
-      "gimmickMotion": "none",
-      "isStageBoss": false,
-      "kind": "background",
-      "lighting": true,
-      "meshCollider": false,
-      "model": "Resources/DowntownCityMegaKit[Standard]/Exports/glTF (Godot)/Building_Small_1.gltf",
-      "motionAmount": 3.0,
-      "motionAxis": [
-        1.0,
-        0.0,
-        0.0
-      ],
-      "motionEase": "linear",
-      "motionMode": "loop",
-      "motionRotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "motionSpeed": 1.0,
-      "name": "background_6",
-      "parent": "",
-      "patrolRoute": "",
-      "patrolSpeed": 1.5,
-      "pickupColor": [
-        0.30000001192092896,
-        0.8999999761581421,
-        1.0,
-        1.0
-      ],
-      "pickupGaugeAmount": 0.20000000298023224,
-      "pickupRadius": 1.0,
-      "position": [
-        32.736114501953125,
-        -8.738030433654785,
-        6.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "routeOrder": 0,
-      "scale": [
-        0.41999998688697815,
-        0.41999998688697815,
-        0.41999998688697815
-      ],
-      "solid": false,
-      "spawnType": "basic",
-      "step": 1.0,
-      "text": "",
-      "textBold": false,
-      "textColor": [
-        1.0,
-        1.0,
-        1.0,
-        1.0
-      ],
-      "textScale": 1.5,
-      "textShadow": true,
-      "textSpace": "screen",
-      "texture": "Resources/DowntownCityMegaKit[Standard]/Textures/T_RedBrick_BaseColor.png",
+      "name": "bg_near",
       "type": "static",
-      "weaponType": ""
+      "kind": "background",
+      "model": "Resources/block/backdrop/backdrop_meadow_near.obj",
+      "texture": "Resources/block/backdrop/backdrop_palette_meadow.png",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lighting": false,
+      "solid": false
+    },
+    {
+      "name": "bg_mid",
+      "type": "static",
+      "kind": "background",
+      "model": "Resources/block/backdrop/backdrop_meadow_mid.obj",
+      "texture": "Resources/block/backdrop/backdrop_palette_meadow.png",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lighting": false,
+      "solid": false
+    },
+    {
+      "name": "bg_far",
+      "type": "static",
+      "kind": "background",
+      "model": "Resources/block/backdrop/backdrop_meadow_far.obj",
+      "texture": "Resources/block/backdrop/backdrop_palette_meadow.png",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lighting": false,
+      "solid": false
+    },
+    {
+      "name": "bg_pillar_1",
+      "type": "static",
+      "kind": "prop",
+      "model": "Resources/block/terrain/terrain_pillar.obj",
+      "texture": "Resources/block/terrain/terrain_palette_meadow.png",
+      "position": [
+        13.5,
+        2.1,
+        1.2
+      ],
+      "scale": [
+        1.1,
+        4.4,
+        1.1
+      ],
+      "lighting": false,
+      "solid": false
+    },
+    {
+      "name": "bg_pillar_2",
+      "type": "static",
+      "kind": "prop",
+      "model": "Resources/block/terrain/terrain_pillar_broken.obj",
+      "texture": "Resources/block/terrain/terrain_palette_meadow.png",
+      "position": [
+        25,
+        1.25,
+        1.2
+      ],
+      "scale": [
+        1.1,
+        2.7,
+        1.1
+      ],
+      "lighting": false,
+      "solid": false
+    },
+    {
+      "name": "bg_pillar_3",
+      "type": "static",
+      "kind": "prop",
+      "model": "Resources/block/terrain/terrain_pillar.obj",
+      "texture": "Resources/block/terrain/terrain_palette_meadow.png",
+      "position": [
+        33.5,
+        1.9,
+        1.2
+      ],
+      "scale": [
+        1.1,
+        4,
+        1.1
+      ],
+      "lighting": false,
+      "solid": false
     }
   ],
   "playerSpawn": [
-    8.0,
+    8,
     0.4000000059604645,
-    0.0
+    0
   ],
   "sky": "Resources/SkyDome/sky_meadow.png",
   "triggers": []

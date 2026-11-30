@@ -34,39 +34,39 @@ constexpr float kMinShotDuration = 0.05f; // JSONで0以下を書かれても段
 
 // ── Pistol（ハンドガン）  右→左→右のトリプルタップ + 2連射締め ─────
 constexpr GunShotDef kPistolSteps[] = {
-    { "pst1", 1.0f, 0.20f, 0.05f, 0.10f, 1, 0.0f, 1.0f, 0.06f, 0.00f, false, 2, 0.00f, { 0, 0, 8 * kDeg }, { -22 * kDeg, 0, 0 } },
-    { "pst2", 1.0f, 0.20f, 0.05f, 0.10f, 1, 0.0f, 1.0f, 0.06f, 0.00f, false, 2, 0.00f, { 0, 0, -8 * kDeg }, { -22 * kDeg, 0, 0 } },
-    { "pst3", 1.1f, 0.22f, 0.06f, 0.11f, 1, 0.0f, 1.0f, 0.08f, 0.00f, false, 3, 0.00f, { 0, 0, 10 * kDeg }, { -28 * kDeg, 0, 0 } },
-    { "pst4", 1.5f, 0.34f, 0.10f, 0.24f, 2, 4.0f, 1.1f, 0.20f, 0.04f, false, 5, 0.25f, { 12 * kDeg, 0, 0 }, { -45 * kDeg, 0, 0 } },
+    { "pst1", 1.0f, 0.20f, 0.05f, 0.10f, 1, 0.0f, 1.0f, 0.06f, 0.00f, false, FeelTier::kLight, 0.00f, { 0, 0, 8 * kDeg }, { -22 * kDeg, 0, 0 } },
+    { "pst2", 1.0f, 0.20f, 0.05f, 0.10f, 1, 0.0f, 1.0f, 0.06f, 0.00f, false, FeelTier::kLight, 0.00f, { 0, 0, -8 * kDeg }, { -22 * kDeg, 0, 0 } },
+    { "pst3", 1.1f, 0.22f, 0.06f, 0.11f, 1, 0.0f, 1.0f, 0.08f, 0.00f, false, FeelTier::kMedium, 0.00f, { 0, 0, 10 * kDeg }, { -28 * kDeg, 0, 0 } },
+    { "pst4", 1.5f, 0.34f, 0.10f, 0.24f, 2, 4.0f, 1.1f, 0.20f, 0.04f, false, FeelTier::kStrong, 0.25f, { 12 * kDeg, 0, 0 }, { -45 * kDeg, 0, 0 } },
 };
 
 // ── Magnum（マグナム）  溜めて撃つ重量2段、締めは打ち上げ ───────────
 constexpr GunShotDef kMagnumSteps[] = {
-    { "mag1", 2.2f, 0.55f, 0.26f, 0.40f, 1, 0.0f, 1.2f, 0.40f, 0.00f, false, 9, -0.15f, { 14 * kDeg, 0, 0 }, { -70 * kDeg, 0, 0 } },
-    { "mag2", 3.0f, 0.70f, 0.30f, 0.52f, 1, 0.0f, 1.2f, 0.25f, 0.30f, true, 12, 0.20f, { 16 * kDeg, 0, -12 * kDeg }, { -90 * kDeg, 0, 0 } },
+    { "mag1", 2.2f, 0.55f, 0.26f, 0.40f, 1, 0.0f, 1.2f, 0.40f, 0.00f, false, FeelTier::kHeavy, -0.15f, { 14 * kDeg, 0, 0 }, { -70 * kDeg, 0, 0 } },
+    { "mag2", 3.0f, 0.70f, 0.30f, 0.52f, 1, 0.0f, 1.2f, 0.25f, 0.30f, true, FeelTier::kFinisher, 0.20f, { 16 * kDeg, 0, -12 * kDeg }, { -90 * kDeg, 0, 0 } },
 };
 
 // ── SMG（マシンピストル）  2発ずつの超高速5段 + 突進スプレー ────────
 constexpr GunShotDef kSmgSteps[] = {
-    { "smg1", 0.45f, 0.11f, 0.03f, 0.055f, 2, 8.0f, 0.9f, 0.03f, 0.00f, false, 1, 0.08f, { 0, 0, 5 * kDeg }, { -8 * kDeg, 0, 0 } },
-    { "smg2", 0.45f, 0.11f, 0.03f, 0.055f, 2, 8.0f, 0.9f, 0.03f, 0.00f, false, 1, 0.08f, { 0, 0, -5 * kDeg }, { -8 * kDeg, 0, 0 } },
-    { "smg3", 0.45f, 0.11f, 0.03f, 0.055f, 2, 8.0f, 0.9f, 0.03f, 0.00f, false, 1, 0.08f, { 0, 0, 5 * kDeg }, { -8 * kDeg, 0, 0 } },
-    { "smg4", 0.45f, 0.11f, 0.03f, 0.055f, 2, 8.0f, 0.9f, 0.03f, 0.00f, false, 1, 0.08f, { 0, 0, -5 * kDeg }, { -8 * kDeg, 0, 0 } },
-    { "smg5", 0.50f, 0.12f, 0.03f, 0.060f, 2, 10.0f, 0.9f, 0.05f, 0.00f, false, 2, 0.10f, { 0, 0, 6 * kDeg }, { -10 * kDeg, 0, 0 } },
-    { "smg6", 1.2f, 0.45f, 0.16f, 0.34f, 6, 30.0f, 1.0f, 0.22f, 0.05f, false, 5, 0.50f, { 0, 22 * kDeg, 0 }, { -12 * kDeg, -22 * kDeg, 0 } },
+    { "smg1", 0.45f, 0.11f, 0.03f, 0.055f, 2, 8.0f, 0.9f, 0.03f, 0.00f, false, FeelTier::kTick, 0.08f, { 0, 0, 5 * kDeg }, { -8 * kDeg, 0, 0 } },
+    { "smg2", 0.45f, 0.11f, 0.03f, 0.055f, 2, 8.0f, 0.9f, 0.03f, 0.00f, false, FeelTier::kTick, 0.08f, { 0, 0, -5 * kDeg }, { -8 * kDeg, 0, 0 } },
+    { "smg3", 0.45f, 0.11f, 0.03f, 0.055f, 2, 8.0f, 0.9f, 0.03f, 0.00f, false, FeelTier::kTick, 0.08f, { 0, 0, 5 * kDeg }, { -8 * kDeg, 0, 0 } },
+    { "smg4", 0.45f, 0.11f, 0.03f, 0.055f, 2, 8.0f, 0.9f, 0.03f, 0.00f, false, FeelTier::kTick, 0.08f, { 0, 0, -5 * kDeg }, { -8 * kDeg, 0, 0 } },
+    { "smg5", 0.50f, 0.12f, 0.03f, 0.060f, 2, 10.0f, 0.9f, 0.05f, 0.00f, false, FeelTier::kLight, 0.10f, { 0, 0, 6 * kDeg }, { -10 * kDeg, 0, 0 } },
+    { "smg6", 1.2f, 0.45f, 0.16f, 0.34f, 6, 30.0f, 1.0f, 0.22f, 0.05f, false, FeelTier::kStrong, 0.50f, { 0, 22 * kDeg, 0 }, { -12 * kDeg, -22 * kDeg, 0 } },
 };
 
 // ── Shotgun（ショットガン）  反動後退→踏み込み→ゼロ距離打ち上げ ────
 constexpr GunShotDef kShotgunSteps[] = {
-    { "sht1", 1.6f, 0.45f, 0.12f, 0.30f, 6, 22.0f, 0.60f, 0.35f, 0.00f, false, 6, -0.35f, { 6 * kDeg, 0, 0 }, { -48 * kDeg, 0, 0 } },
-    { "sht2", 1.8f, 0.45f, 0.14f, 0.32f, 6, 22.0f, 0.65f, 0.35f, 0.10f, false, 7, 0.55f, { 8 * kDeg, 0, 0 }, { -52 * kDeg, 0, 0 } },
-    { "sht3", 2.6f, 0.65f, 0.20f, 0.48f, 8, 30.0f, 0.55f, 0.65f, 0.32f, true, 11, 0.90f, { 12 * kDeg, 0, 0 }, { -75 * kDeg, 0, 0 } },
+    { "sht1", 1.6f, 0.45f, 0.12f, 0.30f, 6, 22.0f, 0.60f, 0.35f, 0.00f, false, FeelTier::kStrong, -0.35f, { 6 * kDeg, 0, 0 }, { -48 * kDeg, 0, 0 } },
+    { "sht2", 1.8f, 0.45f, 0.14f, 0.32f, 6, 22.0f, 0.65f, 0.35f, 0.10f, false, FeelTier::kStrong, 0.55f, { 8 * kDeg, 0, 0 }, { -52 * kDeg, 0, 0 } },
+    { "sht3", 2.6f, 0.65f, 0.20f, 0.48f, 8, 30.0f, 0.55f, 0.65f, 0.32f, true, FeelTier::kFinisher, 0.90f, { 12 * kDeg, 0, 0 }, { -75 * kDeg, 0, 0 } },
 };
 
 // ── Railgun（レールガン）  長い構えからの貫通2段、締めは打ち上げ ────
 constexpr GunShotDef kRailgunSteps[] = {
-    { "rail1", 3.5f, 0.85f, 0.45f, 0.62f, 1, 0.0f, 3.0f, 0.55f, 0.00f, false, 13, -0.20f, { 18 * kDeg, 0, 0 }, { -55 * kDeg, 0, 0 } },
-    { "rail2", 4.5f, 0.95f, 0.40f, 0.75f, 1, 0.0f, 3.0f, 0.35f, 0.35f, true, 15, 0.15f, { 20 * kDeg, 0, 10 * kDeg }, { -80 * kDeg, 0, -15 * kDeg } },
+    { "rail1", 3.5f, 0.85f, 0.45f, 0.62f, 1, 0.0f, 3.0f, 0.55f, 0.00f, false, FeelTier::kFinisher, -0.20f, { 18 * kDeg, 0, 0 }, { -55 * kDeg, 0, 0 } },
+    { "rail2", 4.5f, 0.95f, 0.40f, 0.75f, 1, 0.0f, 3.0f, 0.35f, 0.35f, true, FeelTier::kClimax, 0.15f, { 20 * kDeg, 0, 10 * kDeg }, { -80 * kDeg, 0, -15 * kDeg } },
 };
 
 constexpr GunComboSet kPistolSet = MakeComboArray(kPistolSteps);
@@ -111,7 +111,6 @@ constexpr JsonField<GunShotDef> kShotOverrideFields[] = {
     { nullptr, "rangeMult", &GunShotDef::rangeMult },
     { nullptr, "knockX", &GunShotDef::knockX },
     { nullptr, "knockY", &GunShotDef::knockY },
-    { nullptr, "hitStop", &GunShotDef::hitStop },
     { nullptr, "moveDist", &GunShotDef::moveDist },
 };
 
@@ -124,7 +123,11 @@ void ApplyShotOverride(GunShotDef& shot, const nlohmann::json& data) {
     shot.shotTime = std::clamp(shot.shotTime, 0.0f, shot.duration);
     shot.cancelTime = std::clamp(shot.cancelTime, shot.shotTime, shot.duration);
     shot.rangeMult = (std::max)(shot.rangeMult, 0.0f);
-    shot.hitStop = (std::max)(shot.hitStop, 0);
+    // 手応えは止めのフレーム数ではなく段の名前（feel_tiers.json の段）で上書きする
+    const auto feel = data.find("feel");
+    if (feel != data.end() && feel->is_string()) {
+        feelTier::Parse(feel->get<std::string>(), shot.hitFeel);
+    }
 }
 
 /** @brief 実行時に使う銃のコンボの表を返す（JSONの上書きを当てられるよう書き換え可能） */

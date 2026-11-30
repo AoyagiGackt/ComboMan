@@ -46,14 +46,14 @@ struct BattleTestTuning {
     float rampageRushKnockXNormal = 0.12f; ///< 乱舞ラッシュ命中時の水平ノックバック（通常段）
     float rampageRushKnockYFinisher = 0.18f; ///< 乱舞ラッシュ命中時の垂直ノックバック（フィニッシュ段）
     float rampageRushKnockYNormal = 0.03f; ///< 乱舞ラッシュ命中時の垂直ノックバック（通常段）
-    int rampageRushHitStopFinisher = 6; ///< 乱舞ラッシュ命中時のヒットストップ（フィニッシュ段）
-    int rampageRushHitStopNormal = 2; ///< 乱舞ラッシュ命中時のヒットストップ（通常段）
+    std::string rampageRushFeelFinisher = "strong"; ///< 乱舞ラッシュ命中時の手応えの段（フィニッシュ段。feel_tiers.json）
+    std::string rampageRushFeelNormal = "light"; ///< 乱舞ラッシュ命中時の手応えの段（通常段）
     float rampageRushStyleFinisher = 60.0f; ///< 乱舞ラッシュ命中時のスタイル加点（フィニッシュ段）
     float rampageRushStyleNormal = 20.0f; ///< 乱舞ラッシュ命中時のスタイル加点（通常段）
     // スピン連射弾
     float bulletKnockX = 0.09f;
     float bulletKnockY = 0.04f;
-    int bulletHitStopFrames = 2;
+    std::string bulletFeel = "light"; ///< スピン連射弾が当たった時の手応えの段（feel_tiers.json）
     float bulletStyleScore = 3.0f;
     // 攻撃倍率・スタイル加点・覚醒ゲージ
     float awakenedAttackMult = 1.5f; ///< 覚醒中の攻撃倍率
@@ -116,13 +116,13 @@ namespace battleTestTuningDetail {
         { "rampage", "rampageRushKnockXNormal", &BattleTestTuning::rampageRushKnockXNormal },
         { "rampage", "rampageRushKnockYFinisher", &BattleTestTuning::rampageRushKnockYFinisher },
         { "rampage", "rampageRushKnockYNormal", &BattleTestTuning::rampageRushKnockYNormal },
-        { "rampage", "rampageRushHitStopFinisher", &BattleTestTuning::rampageRushHitStopFinisher },
-        { "rampage", "rampageRushHitStopNormal", &BattleTestTuning::rampageRushHitStopNormal },
+        { "rampage", "rampageRushFeelFinisher", &BattleTestTuning::rampageRushFeelFinisher },
+        { "rampage", "rampageRushFeelNormal", &BattleTestTuning::rampageRushFeelNormal },
         { "rampage", "rampageRushStyleFinisher", &BattleTestTuning::rampageRushStyleFinisher },
         { "rampage", "rampageRushStyleNormal", &BattleTestTuning::rampageRushStyleNormal },
         { "bullet", "bulletKnockX", &BattleTestTuning::bulletKnockX },
         { "bullet", "bulletKnockY", &BattleTestTuning::bulletKnockY },
-        { "bullet", "bulletHitStopFrames", &BattleTestTuning::bulletHitStopFrames },
+        { "bullet", "bulletFeel", &BattleTestTuning::bulletFeel },
         { "bullet", "bulletStyleScore", &BattleTestTuning::bulletStyleScore },
         { "score", "awakenedAttackMult", &BattleTestTuning::awakenedAttackMult },
         { "score", "meleeStyleScoreScale", &BattleTestTuning::meleeStyleScoreScale },

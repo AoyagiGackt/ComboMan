@@ -4,6 +4,7 @@
  * @note GamePlayScene の演出と描画だけを GamePlayScene.cpp から分けて置いている（クラスは GamePlayScene のまま）
  */
 #include "GamePlayScene.h"
+#include "FeelTier.h"
 #include "EngineContext.h"
 #include "GameActions.h"
 #include "GameSounds.h"
@@ -124,7 +125,7 @@ void GamePlayScene::UpdateFinisherSlash(float dt) {
         }
         styleMeter_ = std::clamp(styleMeter_ + CombatTune().finisherBeatStyleGain, 0.0f, 1.0f);
 
-        tm->RequestHitStop(HitEffectLibrary::GetInstance()->SceneParticles().hitStopFinisherBeat);
+        tm->RequestHitStop(feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopFinisherBeat));
         cameraShaker_.Request(visuals.beatShakeAmount, visuals.beatShakeSeconds);
         sceneShared::EmitFinisherSlashLine(pm_, "sword_slash", "hit_spark",
             { slash.center.x, slash.center.y, 0.0f }, slash.angle, slash.length);
@@ -142,7 +143,7 @@ void GamePlayScene::UpdateFinisherSlash(float dt) {
     // 解放 溜めた斬撃が一斉に炸裂する
     finisherActive_ = false;
     gameSounds::Play(SoundCue::kFinisherRelease);
-    tm->RequestHitStop(HitEffectLibrary::GetInstance()->SceneParticles().hitStopFinisherSlash);
+    tm->RequestHitStop(feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopFinisherSlash));
     cameraShaker_.Request(HitEffectLibrary::GetInstance()->SceneParticles().shakeFinisherSlashAmt, HitEffectLibrary::GetInstance()->SceneParticles().shakeFinisherSlashDur);
     styleMeter_ = std::clamp(styleMeter_ + CombatTune().finisherReleaseStyleGain, 0.0f, 1.0f);
     // 解放の一撃も画面内の敵すべてに当てる

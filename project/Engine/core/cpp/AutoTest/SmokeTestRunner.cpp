@@ -21,6 +21,7 @@
 #include <cwchar>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <thread>
 
 namespace engine {
@@ -43,6 +44,7 @@ constexpr float kHitchSeconds = 1.0f; // 画面が落ち着いている時に1�
 constexpr int kMaxRepeatDepth = 4; // 繰り返しの入れ子の深さの上限（書き間違いで無限に展開しないように）
 constexpr int kMillisecondsPerSecond = 1000;
 constexpr int kMaxUpdatesPerDraw = 16; // 1回描くごとに進める回数の上限（上げすぎると画面がほとんど動かず様子が見えない）
+constexpr int kSpeedSteps[] = { 1, 2, 4, 8, kMaxUpdatesPerDraw }; // 速さのキーで切り替える段（この下に 等速 がある）
 
 /** @brief 秒をフレーム数に直す（少なくとも1フレーム） */
 int SecondsToFrames(float seconds) {
@@ -179,6 +181,7 @@ bool SmokeTestRunner::StartIfRequested(engine::Input* input, engine::DirectXComm
     game_->LoadSettings(script);
     // 描くのを間引いて速く回す（ゲームの時間は1回ごとに決まった長さだけ進むので、何回進めても動きは同じ）
     updatesPerDraw_ = std::clamp(script.value("speed", 1), 1, kMaxUpdatesPerDraw);
+    ShowSpeedInTitle();
     // バグ探しの時は、前回の記録から変えた所だけを遊ぶ（再生の時は、記録した時と同じ所を回す）
     bugHunt_ = replay_.IsPlaying() ? replay_.Data().bugHunt : commandLine.find(kBugHuntFlag) != std::wstring::npos;
     if (bugHunt_) {
@@ -315,6 +318,7 @@ bool SmokeTestRunner::Update() {
     if (finished_) {
         return true;
     }
+    UpdateSpeedKeys();
     ++totalFrames_;
     sFrame = totalFrames_;
     // 画面が切り替わったら、落ち着くまでの数え直しを始める
@@ -387,6 +391,58 @@ bool SmokeTestRunner::Update() {
         stepFrame_ = 0;
     }
     return false;
+}
+
+/** @brief PageUp / PageDown（テンキーの + / - でも可）で速回しの速さを上げ下げする */
+void SmokeTestRunner::UpdateSpeedKeys() {
+    // 再生で見つけた所を見せている間は、等速のままにする
+    if (input_ == nullptr || replayRealtime_) {
+        return;
+    }
+    const bool up = input_->TriggerPhysicalKey(DIK_PRIOR) || input_->TriggerPhysicalKey(DIK_ADD);
+    const bool down = input_->TriggerPhysicalKey(DIK_NEXT) || input_->TriggerPhysicalKey(DIK_SUBTRACT);
+    if (up == down) {
+        return;
+    }
+    if (up) {
+        // 等速からは x1 へ、それ以外は今より大きい段のうち一番小さい段へ（一番上ならそのまま）
+        if (realtimeRequested_) {
+            realtimeRequested_ = false;
+            updatesPerDraw_ = kSpeedSteps[0];
+        } else {
+            const auto next = std::upper_bound(std::begin(kSpeedSteps), std::end(kSpeedSteps), updatesPerDraw_);
+            updatesPerDraw_ = next != std::end(kSpeedSteps) ? *next : kMaxUpdatesPerDraw;
+        }
+    } else if (!realtimeRequested_) {
+        // x1 からは等速へ、それ以外は今より小さい段のうち一番大きい段へ
+        const auto lower = std::lower_bound(std::begin(kSpeedSteps), std::end(kSpeedSteps), updatesPerDraw_);
+        if (lower == std::begin(kSpeedSteps)) {
+            realtimeRequested_ = true;
+        } else {
+            updatesPerDraw_ = *std::prev(lower);
+        }
+    }
+    Logger::LogInfo(realtimeRequested_ ? std::string("[SmokeTest] 速さ: 等速")
+                                       : "[SmokeTest] 速さ: x" + std::to_string(updatesPerDraw_));
+    ShowSpeedInTitle();
+}
+
+/** @brief 今の速さをウィンドウの題名に書き足す */
+void SmokeTestRunner::ShowSpeedInTitle() {
+    const HWND window = input_ != nullptr ? input_->GetWindowHandle() : nullptr;
+    if (window == nullptr) {
+        return;
+    }
+    // 元の題名は初めての時に覚え、以後はその後ろに今の速さと変え方を足す
+    constexpr int kTitleCapacity = 256;
+    if (baseWindowTitle_.empty()) {
+        wchar_t title[kTitleCapacity] = {};
+        GetWindowTextW(window, title, kTitleCapacity);
+        baseWindowTitle_ = title;
+    }
+    // 再生で見つけた所を見せている間も等速と出す
+    const std::wstring speed = WantsRealtime() ? std::wstring(L"等速") : L"x" + std::to_wstring(updatesPerDraw_);
+    SetWindowTextW(window, (baseWindowTitle_ + L"  [自動テスト 速さ " + speed + L"  PageUp/PageDown で変更]").c_str());
 }
 
 /** @brief 今の手順を1フレーム進める（終わったら true） */

@@ -1,10 +1,10 @@
 {
     "attacks": [],
     "shots": [
-        { "id": "pst1", "duration": 0.20, "shotTime": 0.05, "cancelTime": 0.10, "damageMult": 1.0, "rangeMult": 1.0, "knockX": 0.06, "knockY": 0.00, "hitStop": 2, "moveDist": 0.00 },
-        { "id": "mag1", "duration": 0.55, "shotTime": 0.26, "cancelTime": 0.40, "damageMult": 2.2, "rangeMult": 1.2, "knockX": 0.40, "knockY": 0.00, "hitStop": 9, "moveDist": -0.15 },
-        { "id": "smg1", "duration": 0.11, "shotTime": 0.03, "cancelTime": 0.055, "damageMult": 0.45, "rangeMult": 0.9, "knockX": 0.03, "knockY": 0.00, "hitStop": 1, "moveDist": 0.08 },
-        { "id": "sht1", "duration": 0.45, "shotTime": 0.12, "cancelTime": 0.30, "damageMult": 1.6, "rangeMult": 0.60, "knockX": 0.35, "knockY": 0.00, "hitStop": 6, "moveDist": -0.35 },
-        { "id": "rail1", "duration": 0.85, "shotTime": 0.45, "cancelTime": 0.62, "damageMult": 3.5, "rangeMult": 3.0, "knockX": 0.55, "knockY": 0.00, "hitStop": 13, "moveDist": -0.20 }
+        { "id": "pst1", "duration": 0.20, "shotTime": 0.05, "cancelTime": 0.10, "damageMult": 1.0, "rangeMult": 1.0, "knockX": 0.06, "knockY": 0.00, "feel": "light", "moveDist": 0.00 },
+        { "id": "mag1", "duration": 0.55, "shotTime": 0.26, "cancelTime": 0.40, "damageMult": 2.2, "rangeMult": 1.2, "knockX": 0.40, "knockY": 0.00, "feel": "heavy", "moveDist": -0.15 },
+        { "id": "smg1", "duration": 0.11, "shotTime": 0.03, "cancelTime": 0.055, "damageMult": 0.45, "rangeMult": 0.9, "knockX": 0.03, "knockY": 0.00, "feel": "tick", "moveDist": 0.08 },
+        { "id": "sht1", "duration": 0.45, "shotTime": 0.12, "cancelTime": 0.30, "damageMult": 1.6, "rangeMult": 0.60, "knockX": 0.35, "knockY": 0.00, "feel": "strong", "moveDist": -0.35 },
+        { "id": "rail1", "duration": 0.85, "shotTime": 0.45, "cancelTime": 0.62, "damageMult": 3.5, "rangeMult": 3.0, "knockX": 0.55, "knockY": 0.00, "feel": "finisher", "moveDist": -0.20 }
     ]
 }

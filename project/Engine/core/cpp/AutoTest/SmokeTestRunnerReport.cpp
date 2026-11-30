@@ -56,6 +56,7 @@ bool SmokeTestRunner::UpdateReplay() {
         replayRealtime_ = true;
         log_.push_back("    frame " + std::to_string(totalFrames_) + " からふつうの速さで見せる");
         Logger::LogInfo("[SmokeTest] 再生: 見つけた所が近いので、ふつうの速さにします");
+        ShowSpeedInTitle();
     }
     // 見せたいフレームに来たら、何を見つけた所かを出し、画面も残す
     if (!replayReachedTarget_ && totalFrames_ >= replayTargetFrame_) {

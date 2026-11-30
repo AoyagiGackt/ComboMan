@@ -267,25 +267,136 @@
       "solid": true
     },
     {
-      "name": "bg_columns",
-      "type": "row",
+      "name": "bg_pillar_1",
+      "type": "static",
       "kind": "prop",
-      "axis": "x",
-      "count": 7,
-      "step": 8,
-      "model": "Resources/DowntownCityMegaKit[Standard]/Exports/glTF (Godot)/Brick_Column_Small.gltf",
-      "texture": "Resources/DowntownCityMegaKit[Standard]/Textures/T_RedBrick_BaseColor.png",
+      "model": "Resources/block/terrain/terrain_pillar.obj",
+      "texture": "Resources/block/terrain/terrain_palette_meadow.png",
       "position": [
         9.5,
-        -0.1,
+        1.62,
         1.2
       ],
       "scale": [
-        1.5,
-        1.5,
-        1.5
+        1.1,
+        4.2,
+        1.1
       ],
-      "lighting": true,
+      "lighting": false,
+      "solid": false
+    },
+    {
+      "name": "bg_pillar_2",
+      "type": "static",
+      "kind": "prop",
+      "model": "Resources/block/terrain/terrain_pillar_broken.obj",
+      "texture": "Resources/block/terrain/terrain_palette_meadow.png",
+      "position": [
+        17.5,
+        0.82,
+        1.2
+      ],
+      "scale": [
+        1.1,
+        2.6,
+        1.1
+      ],
+      "lighting": false,
+      "solid": false
+    },
+    {
+      "name": "bg_pillar_3",
+      "type": "static",
+      "kind": "prop",
+      "model": "Resources/block/terrain/terrain_pillar.obj",
+      "texture": "Resources/block/terrain/terrain_palette_meadow.png",
+      "position": [
+        27.5,
+        1.82,
+        1.2
+      ],
+      "scale": [
+        1.1,
+        4.6,
+        1.1
+      ],
+      "lighting": false,
+      "solid": false
+    },
+    {
+      "name": "bg_pillar_4",
+      "type": "static",
+      "kind": "prop",
+      "model": "Resources/block/terrain/terrain_pillar_broken.obj",
+      "texture": "Resources/block/terrain/terrain_palette_meadow.png",
+      "position": [
+        33.5,
+        1.07,
+        1.2
+      ],
+      "scale": [
+        1.1,
+        3.1,
+        1.1
+      ],
+      "lighting": false,
+      "solid": false
+    },
+    {
+      "name": "bg_pillar_5",
+      "type": "static",
+      "kind": "prop",
+      "model": "Resources/block/terrain/terrain_pillar.obj",
+      "texture": "Resources/block/terrain/terrain_palette_meadow.png",
+      "position": [
+        41.5,
+        1.62,
+        1.2
+      ],
+      "scale": [
+        1.1,
+        4.2,
+        1.1
+      ],
+      "lighting": false,
+      "solid": false
+    },
+    {
+      "name": "bg_pillar_6",
+      "type": "static",
+      "kind": "prop",
+      "model": "Resources/block/terrain/terrain_pillar_broken.obj",
+      "texture": "Resources/block/terrain/terrain_palette_meadow.png",
+      "position": [
+        51.5,
+        0.67,
+        1.2
+      ],
+      "scale": [
+        1.1,
+        2.3,
+        1.1
+      ],
+      "lighting": false,
+      "solid": false
+    },
+    {
+      "name": "bg_pillar_7",
+      "type": "static",
+      "kind": "prop",
+      "model": "Resources/block/terrain/terrain_pillar.obj",
+      "texture": "Resources/block/terrain/terrain_palette_meadow.png",
+      "position": [
+        57.5,
+        1.82,
+        1.2
+      ],
+      "scale": [
+        1.1,
+        4.6,
+        1.1
+      ],
+      "lighting": false,
       "solid": false
     },
     {

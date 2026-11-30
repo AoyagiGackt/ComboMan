@@ -129,6 +129,8 @@ private:
     void UpdateConfirmExit(engine::Input* input);
     /** @brief 見出しと選択肢を中央に積む（コンボ練習の一覧と退出の確認で共通） */
     void DrawSubMenu(const wchar_t* title, UIMenu& menu);
+    /** @brief ページの見出しを画面の左右中央に、影付きの金色で積む（どのページも同じ見出しの体裁にする） */
+    void DrawCenteredTitle(const std::wstring& title, float y);
 
     /** @brief メニューページの入力（音量・オートコンボ・決定） */
     void UpdateMenu(engine::Input* input);

@@ -113,7 +113,8 @@ private:
         const nlohmann::json* saved);
     /** @brief 数値を編集する（名前の表に範囲があればスライダー、無ければドラッグ。単位を数値の横に出す） */
     bool DrawNumber(nlohmann::json& value, const std::string& path, const std::string& key);
-    bool DrawString(nlohmann::json& value);
+    /** @brief 文字列を編集する（名前の表に choices があればその候補、ファイルの場所なら素材の候補のプルダウン） */
+    bool DrawString(nlohmann::json& value, const std::string& path, const std::string& key);
     bool DrawArray(nlohmann::json& value, const std::string& path, const std::string& key, const std::string& label, int depth,
         const nlohmann::json* saved);
 
@@ -151,6 +152,8 @@ private:
     std::string HelpFor(const std::string& path) const;
     /** @brief 名前の表から型（"int" / "float"）を引く */
     std::string TypeFor(const std::string& path, const std::string& key) const;
+    /** @brief 名前の表の choices に書いた文字列の候補を引く（無ければ空） */
+    std::vector<std::string> ChoicesFor(const std::string& path, const std::string& key) const;
 
     std::string configDirectory_;
     std::string labelsPath_;

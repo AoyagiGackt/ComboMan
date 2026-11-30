@@ -1,39 +1,31 @@
 {
-  "_comment": "ヒット・破壊・被弾などの演出レシピ。impacts=ヒットストップとカメラ揺れ rings=放射状のリング（speedは呼び出し側が半径を渡す時は倍率） sparks=左右へ飛び散る火花 slashes=斬線 flashes=画面フラッシュ stars=きらめき particles=1粒 trails=武器の残像 colors=色。色は[R,G,B,A]。コード側が色を差し替える演出では、レシピの色の不透明度が倍率になる 武器ごとの演出: weapons.json の hitStyle（sword/spear/hammer/dagger）ごとに、slashes.combo_step_<hitStyle>（無ければ combo_step）、近接が当たった時の weapon_hit_<hitStyle>、締めの weapon_finisher_<hitStyle>（rings/sparks/stars/impacts/flashes のうち書いてあるものだけ出す）。explosion=爆発の揺れと閃光 explosion_core=中心光 explosion_fire=炎の輪と火の粉 explosion_smoke=遅く残る煙の輪 explosion_debris=暗い破片 rubble=崩落の手応え rubble_debris=壁の破片 rubble_dust=崩落の足元の土煙 gate_dust=扉の足元の土煙 gate_open=扉の開き始めの揺れ bomb_kick=爆弾を吹き飛ばした瞬間の手応え bomb_kick_trail=飛んでいる爆弾の火の粉 boss_roar=ボスが第2段階へ入った咆哮 boss_charge_warning=突進の身構え boss_charge_trail=突進の土煙 boss_dash_warning=ダッシュの身構え boss_dash_trail=ダッシュの残り火。impacts の rumbleLow・rumbleHigh・rumbleSeconds はパッドの振動（0〜1 の強さと秒。書かなければ画面の揺れから決める。決め方は action_feel.json の rumble）",
+  "_comment": "ヒット・破壊・被弾などの演出レシピ。impacts=ヒットストップとカメラ揺れ（feel=feel_tiers.json の手応えの段の名前。書けば止めは段の値、揺れは shakeAmount を書いた時だけその値で、無ければ段の値。武器ごとの weapon_hit_ と weapon_finisher_ は止めを技の段に任せ、揺れだけを持つ） rings=放射状のリング（speedは呼び出し側が半径を渡す時は倍率） sparks=左右へ飛び散る火花 slashes=斬線 flashes=画面フラッシュ stars=きらめき particles=1粒 trails=武器の残像 colors=色。色は[R,G,B,A]。コード側が色を差し替える演出では、レシピの色の不透明度が倍率になる 武器ごとの演出: weapons.json の hitStyle（sword/spear/hammer/dagger）ごとに、slashes.combo_step_<hitStyle>（無ければ combo_step）、近接が当たった時の weapon_hit_<hitStyle>、締めの weapon_finisher_<hitStyle>（rings/sparks/stars/impacts/flashes のうち書いてあるものだけ出す）。explosion=爆発の揺れと閃光 explosion_core=中心光 explosion_fire=炎の輪と火の粉 explosion_smoke=遅く残る煙の輪 explosion_debris=暗い破片 rubble=崩落の手応え rubble_debris=壁の破片 rubble_dust=崩落の足元の土煙 gate_dust=扉の足元の土煙 gate_open=扉の開き始めの揺れ bomb_kick=爆弾を吹き飛ばした瞬間の手応え bomb_kick_trail=飛んでいる爆弾の火の粉 boss_roar=ボスが第2段階へ入った咆哮 boss_charge_warning=突進の身構え boss_charge_trail=突進の土煙 boss_dash_warning=ダッシュの身構え boss_dash_trail=ダッシュの残り火。impacts の rumbleLow・rumbleHigh・rumbleSeconds はパッドの振動（0〜1 の強さと秒。書かなければ画面の揺れから決める。決め方は action_feel.json の rumble）",
   "impacts": {
-    "weapon_hit_greatsword": { "hitStopFrames": 3, "shakeAmount": 0.22, "shakeSeconds": 0.16 },
-    "weapon_finisher_greatsword": { "hitStopFrames": 5, "shakeAmount": 0.4, "shakeSeconds": 0.24 },
-    "weapon_hit_scythe": { "hitStopFrames": 1, "shakeAmount": 0.08, "shakeSeconds": 0.08 },
-    "weapon_finisher_scythe": { "hitStopFrames": 2, "shakeAmount": 0.2, "shakeSeconds": 0.14 },
-    "weapon_hit_axe": { "hitStopFrames": 3, "shakeAmount": 0.2, "shakeSeconds": 0.14 },
-    "weapon_finisher_axe": { "hitStopFrames": 4, "shakeAmount": 0.32, "shakeSeconds": 0.2 },
-    "weapon_hit_sword": { "hitStopFrames": 2, "shakeAmount": 0.1, "shakeSeconds": 0.08 },
-    "weapon_finisher_sword": { "hitStopFrames": 6, "shakeAmount": 0.3, "shakeSeconds": 0.18 },
-    "weapon_hit_spear": { "hitStopFrames": 1, "shakeAmount": 0.06, "shakeSeconds": 0.06 },
+    "weapon_hit_greatsword": { "shakeAmount": 0.22, "shakeSeconds": 0.16 },
+    "weapon_finisher_greatsword": { "shakeAmount": 0.4, "shakeSeconds": 0.24 },
+    "weapon_hit_scythe": { "shakeAmount": 0.08, "shakeSeconds": 0.08 },
+    "weapon_finisher_scythe": { "shakeAmount": 0.2, "shakeSeconds": 0.14 },
+    "weapon_hit_axe": { "shakeAmount": 0.2, "shakeSeconds": 0.14 },
+    "weapon_finisher_axe": { "shakeAmount": 0.32, "shakeSeconds": 0.2 },
+    "weapon_hit_sword": { "shakeAmount": 0.1, "shakeSeconds": 0.08 },
+    "weapon_finisher_sword": { "shakeAmount": 0.3, "shakeSeconds": 0.18 },
+    "weapon_hit_spear": { "shakeAmount": 0.06, "shakeSeconds": 0.06 },
     "weapon_hit_dagger": { "hitStopFrames": 0, "shakeAmount": 0.04, "shakeSeconds": 0.05 },
-    "weapon_finisher_dagger": { "hitStopFrames": 2, "shakeAmount": 0.18, "shakeSeconds": 0.12 },
-    "enemy_collide": { "hitStopFrames": 4, "shakeAmount": 0.18, "shakeSeconds": 0.14 },
-    "wall_bounce": { "hitStopFrames": 5, "shakeAmount": 0.22, "shakeSeconds": 0.16, "rumbleLow": 0.6, "rumbleHigh": 0.4, "rumbleSeconds": 0.18 },
-    "floor_bounce": { "hitStopFrames": 2, "shakeAmount": 0.12, "shakeSeconds": 0.12 },
-    "room_clear": { "hitStopFrames": 6, "shakeAmount": 0.2, "shakeSeconds": 0.3, "rumbleLow": 0.7, "rumbleHigh": 0.5, "rumbleSeconds": 0.35 },
+    "weapon_finisher_dagger": { "shakeAmount": 0.18, "shakeSeconds": 0.12 },
+    "enemy_collide": { "feel": "medium" },
+    "wall_bounce": { "feel": "strong", "rumbleLow": 0.6, "rumbleHigh": 0.4, "rumbleSeconds": 0.18 },
+    "floor_bounce": { "feel": "light" },
+    "room_clear": { "feel": "strong", "rumbleLow": 0.7, "rumbleHigh": 0.5, "rumbleSeconds": 0.35 },
     "dodge_slow": { "hitStopFrames": 0, "shakeAmount": 0.0, "shakeSeconds": 0.0, "rumbleLow": 0.25, "rumbleHigh": 0.15, "rumbleSeconds": 0.2 },
-    "rampage_start": { "hitStopFrames": 3, "shakeAmount": 0.16, "shakeSeconds": 0.14 },
+    "rampage_start": { "feel": "medium" },
     "rampage_finish": { "hitStopFrames": 0, "shakeAmount": 0.3, "shakeSeconds": 0.2 },
-    "boss_roar": { "hitStopFrames": 6, "shakeAmount": 0.38, "shakeSeconds": 0.6 },
-    "bomb_kick": { "hitStopFrames": 4, "shakeAmount": 0.1, "shakeSeconds": 0.1 },
-    "explosion": { "hitStopFrames": 10, "shakeAmount": 0.42, "shakeSeconds": 0.28 },
-    "rubble": { "hitStopFrames": 3, "shakeAmount": 0.12, "shakeSeconds": 0.14 },
+    "boss_roar": { "feel": "strong", "shakeAmount": 0.38, "shakeSeconds": 0.6 },
+    "bomb_kick": { "feel": "medium" },
+    "explosion": { "feel": "heavy" },
+    "rubble": { "feel": "medium" },
     "gate_open": { "hitStopFrames": 0, "shakeAmount": 0.08, "shakeSeconds": 0.18 },
-    "weapon_hit_hammer": {
-      "hitStopFrames": 2,
-      "shakeAmount": 0.18,
-      "shakeSeconds": 0.14
-    },
-    "weapon_finisher_hammer": {
-      "hitStopFrames": 4,
-      "shakeAmount": 0.35,
-      "shakeSeconds": 0.2
-    },
+    "weapon_hit_hammer": { "shakeAmount": 0.18, "shakeSeconds": 0.14 },
+    "weapon_finisher_hammer": { "shakeAmount": 0.35, "shakeSeconds": 0.2 },
     "weapon_finisher_spear": {
       "hitStopFrames": 0,
       "shakeAmount": 0.16,
@@ -94,66 +86,22 @@
       "shakeAmount": 0.16,
       "shakeSeconds": 0.12
     },
-    "skill": {
-      "hitStopFrames": 10,
-      "shakeAmount": 0.3,
-      "shakeSeconds": 0.14
-    },
-    "skill_slam": {
-      "hitStopFrames": 14,
-      "shakeAmount": 0.4,
-      "shakeSeconds": 0.22
-    },
+    "skill": { "feel": "heavy" },
+    "skill_slam": { "feel": "climax" },
     "just_dodge": {
       "hitStopFrames": 0,
       "shakeAmount": 0.1,
       "shakeSeconds": 0.12
     },
-    "breakable": {
-      "hitStopFrames": 8,
-      "shakeAmount": 0.28,
-      "shakeSeconds": 0.2
-    },
-    "contact": {
-      "hitStopFrames": 5,
-      "shakeAmount": 0.18,
-      "shakeSeconds": 0.15
-    },
-    "bullet_hit": {
-      "hitStopFrames": 7,
-      "shakeAmount": 0.22,
-      "shakeSeconds": 0.18
-    },
-    "enemy_swing": {
-      "hitStopFrames": 6,
-      "shakeAmount": 0.2,
-      "shakeSeconds": 0.15
-    },
-    "boss_slam": {
-      "hitStopFrames": 9,
-      "shakeAmount": 0.3,
-      "shakeSeconds": 0.22
-    },
-    "weapon_switch": {
-      "hitStopFrames": 5,
-      "shakeAmount": 0.35,
-      "shakeSeconds": 0.16
-    },
-    "combo_step": {
-      "hitStopFrames": 3,
-      "shakeAmount": 0.1,
-      "shakeSeconds": 0.1
-    },
-    "skill_impact": {
-      "hitStopFrames": 5,
-      "shakeAmount": 0.24,
-      "shakeSeconds": 0.2
-    },
-    "awaken": {
-      "hitStopFrames": 4,
-      "shakeAmount": 0.18,
-      "shakeSeconds": 0.15
-    },
+    "breakable": { "feel": "heavy" },
+    "contact": { "feel": "strong" },
+    "bullet_hit": { "feel": "strong" },
+    "enemy_swing": { "feel": "strong" },
+    "boss_slam": { "feel": "heavy" },
+    "weapon_switch": { "feel": "strong", "shakeAmount": 0.35, "shakeSeconds": 0.16 },
+    "combo_step": { "feel": "medium" },
+    "skill_impact": { "feel": "strong" },
+    "awaken": { "feel": "medium" },
     "rank_up": {
       "hitStopFrames": 0,
       "shakeAmount": 0.14,
@@ -174,36 +122,12 @@
       "shakeAmount": 0.5,
       "shakeSeconds": 0.4
     },
-    "lastboss_defeat": {
-      "hitStopFrames": 6,
-      "shakeAmount": 0.6,
-      "shakeSeconds": 0.4
-    },
-    "lastboss_slash": {
-      "hitStopFrames": 2,
-      "shakeAmount": 0.2,
-      "shakeSeconds": 0.12
-    },
-    "lastboss_heavy": {
-      "hitStopFrames": 3,
-      "shakeAmount": 0.4,
-      "shakeSeconds": 0.22
-    },
-    "lastboss_iai": {
-      "hitStopFrames": 3,
-      "shakeAmount": 0.45,
-      "shakeSeconds": 0.25
-    },
-    "lastboss_space": {
-      "hitStopFrames": 2,
-      "shakeAmount": 0.35,
-      "shakeSeconds": 0.2
-    },
-    "lastboss_stagger": {
-      "hitStopFrames": 4,
-      "shakeAmount": 0.3,
-      "shakeSeconds": 0.18
-    }
+    "lastboss_defeat": { "feel": "climax", "shakeAmount": 0.6, "shakeSeconds": 0.4 },
+    "lastboss_slash": { "feel": "light", "shakeAmount": 0.2, "shakeSeconds": 0.12 },
+    "lastboss_heavy": { "feel": "medium", "shakeAmount": 0.4, "shakeSeconds": 0.22 },
+    "lastboss_iai": { "feel": "medium", "shakeAmount": 0.45, "shakeSeconds": 0.25 },
+    "lastboss_space": { "feel": "light", "shakeAmount": 0.35, "shakeSeconds": 0.2 },
+    "lastboss_stagger": { "feel": "medium", "shakeAmount": 0.3, "shakeSeconds": 0.18 }
   },
   "rings": {
     "weapon_hit_greatsword": { "particle": "hit_ring", "speed": 2.4, "color": [1, 0.55, 0.5, 0.95], "count": 18, "lifetime": 0.26, "size": 0.24 },
@@ -1930,12 +1854,12 @@
     "absorbOrbLifetime": 0.35,
     "absorbOrbSize": 0.22,
     "absorbPullRate": 0.16,
-    "hitStopLaunch": 8,
-    "hitStopAwakenExtra": 2,
-    "hitStopJuggle": 4,
-    "hitStopFinish": 12,
-    "hitStopFinisherSlash": 20,
-    "hitStopFinisherBeat": 1,
+    "hitStopLaunch": "heavy",
+    "hitStopAwakenExtra": "light",
+    "hitStopJuggle": "medium",
+    "hitStopFinish": "finisher",
+    "hitStopFinisherSlash": "climax",
+    "hitStopFinisherBeat": "tick",
     "shakeLaunchAmt": 0.35,
     "shakeLaunchDur": 0.28,
     "shakeFinishAmt": 0.55,
@@ -2422,8 +2346,6 @@
       0.2,
       0.9
     ],
-    "hpBarGreenScale": 0.85,
-    "hpBarGreenBase": 0.15,
     "hpBarAlpha": 0.9,
     "finisherShatterSeconds": 1.4,
     "hitRingSpeed": 3,
