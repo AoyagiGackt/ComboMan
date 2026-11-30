@@ -607,6 +607,8 @@ void GamePlayScene::UpdatePlayerDefeat() {
     skydome_->Update(camera_.get());
     playerDefeat_.UpdatePlayerPose();
     RefreshEnemyVisualTransforms();
+    // やられる直前に出ていた残像・刃の軌跡・斬撃の光などは、戦闘の更新を通らないとその場に止まって残るので、ここで消えるまで進める
+    FadeOutLingeringEffects(engine::Services().time->GetDeltaTime());
     playerDefeat_.QueueText(fontRenderer_);
     if (playerDefeat_.ConsumeGameOverShown()) {
         audio_->PlaySceneBGM(bgmKey::kGameOver, false);

@@ -1849,7 +1849,7 @@
     "chestHeight": 0.5,
     "idleAuraMinRank": 4,
     "idleAuraRankChance": 0.35,
-    "comboSlashGrowthPerStep": 0.5625,
+    "comboSlashGrowthPerStep": 0.4,
     "comboFinisherStep": 3,
     "burstColumns": 5,
     "burstCenterColumn": 2,

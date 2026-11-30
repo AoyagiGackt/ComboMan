@@ -214,6 +214,13 @@ void ComboFeelDirector::Update(const Player& player, const Vector4& weaponColor,
     UpdateImpact(camera);
 }
 
+/** @brief 刃を積まずに、残っている軌跡と締めの演出の時間だけを進める */
+void ComboFeelDirector::FadeOut(engine::graphics::Camera* camera) {
+    trail_.Update(gameConstants::kFrameDeltaTime, camera);
+    glowTrail_.Update(gameConstants::kFrameDeltaTime, camera);
+    UpdateImpact(camera);
+}
+
 /** @brief 手に持っている武器の刃の根元と先端をワールド座標で返す（持っていなければ false） */
 bool ComboFeelDirector::GetBladeWorld(const Player& player, Vector3& outBase, Vector3& outTip) const {
     WeaponType type { };

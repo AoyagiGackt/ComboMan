@@ -55,6 +55,7 @@
 #include "TimeManager.h"
 #include "TitleScene.h"
 #include "VignetteEffect.h"
+#include <chrono>
 #include <format>
 #include <SrvManager.h>
 #ifdef USE_IMGUI
@@ -67,6 +68,8 @@ using namespace engine::graphics;
 namespace engine {
 namespace {
 constexpr double kFileTimeTicksPerMillisecond = 10000.0; // FILETIMEは100ナノ秒単位
+/** @brief 遅れを取り戻す2回目以降の更新に使ってよい、1回の描画あたりの時間（秒。1回分の更新の半分） */
+constexpr double kCatchUpBudgetSeconds = engineConstants::kFrameDeltaTime * 0.5;
 
 /** @brief exeのプロセスが作られてからの経過ミリ秒（main()より前の起動処理も含めて測るため） */
 double MillisecondsSinceProcessStart() {
@@ -255,7 +258,14 @@ void MyGame::Update() {
     }
     // 1回の更新で進める時間は固定のまま、重くて描画が遅れた時だけ遅れた分の回数を回す（速回しの自動テストは決まった回数）
     const int updates = fastSmokeTest_ ? smokeTest_.GetUpdatesPerDraw() : frameClock_.UpdatesThisFrame();
+    const auto loopStart = std::chrono::steady_clock::now();
     for (int i = 0; i < updates; ++i) {
+        // 更新そのものが重い PC では、取り戻しの更新を重ねるほど次の描画が遅れてさらに遅れる。
+        // 決めた時間を使い切ったら残りは取り戻さず、遅れは捨てる（速回しの自動テストは回数どおり回す）
+        if (i > 0 && !fastSmokeTest_
+            && std::chrono::duration<double>(std::chrono::steady_clock::now() - loopStart).count() >= kCatchUpBudgetSeconds) {
+            break;
+        }
         // 描かなかった回の ImGui のフレームは、次を始める前に閉じておく
         if (i > 0) {
             imguiManager_->EndFrameWithoutRender();

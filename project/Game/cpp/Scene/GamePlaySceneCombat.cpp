@@ -662,6 +662,11 @@ void GamePlayScene::UpdateGhostTrail(float dt) {
     } else {
         ghostSpawnTimer_ = 0.0f;
     }
+    AgeGhostTrail(dt);
+}
+
+/** @brief 残像を出さずに、今ある残像の経過時間だけを進めて寿命の尽きた物を消す */
+void GamePlayScene::AgeGhostTrail(float dt) {
     for (auto& g : ghostTrail_) {
         g.age += dt;
     }

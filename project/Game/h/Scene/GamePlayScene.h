@@ -647,6 +647,10 @@ private:
     void UpdateLandingAndJumpDustParticles();
     /** @brief UpdateParticles()の下請け 横移動・空中時の残像トレイルをスポーン・経年・削除する */
     void UpdateGhostTrail(float dt);
+    /** @brief UpdateGhostTrail()の下請け 残像を出さずに、今ある残像の経過時間だけを進めて寿命の尽きた物を消す */
+    void AgeGhostTrail(float dt);
+    /** @brief 戦闘の更新を止めている間（やられ演出など）に、出ている演出だけを消えるまで進める（新しくは出さない） */
+    void FadeOutLingeringEffects(float dt);
     /** @brief UpdateParticles()の下請け プレイヤーと敵の接触ヒット判定・ダメージ・演出を処理する */
     void UpdatePlayerEnemyContactHit(float dt);
     /** @brief UpdateParticles()の下請け 敵の弾の発射・飛翔・プレイヤーへの命中時のダメージ・無敵開始・演出を処理する */
