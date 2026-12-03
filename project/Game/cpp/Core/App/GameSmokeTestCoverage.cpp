@@ -1,7 +1,7 @@
 /**
  * @file GameSmokeTestCoverage.cpp
  * @brief 自動テストプレイで、ふつうの武器を順に渡す手順（grantWeapon）と、まだ試していない物を狙う手順（coverGaps）を実装するファイル
- * @note 狙う物は網羅の一覧（TestCoverage）から読むので、武器・コンボの段・とどめの型を足しても手順の表を書き足さなくてよい。
+ * @note 狙う物は網羅の一覧（TestCoverage）から読むので、武器・コンボの段・とどめの型を足しても手順の表を書き足さなくてよい
  */
 #include "GameSmokeTest.h"
 #include "BossExecutionTuning.h"
@@ -15,8 +15,8 @@
 
 namespace engine::game {
 namespace {
-constexpr const char* kMeleeStepCategory = "melee_step"; // 網羅の、コンボの段の種類の名前
-constexpr const char* kExecutionCategory = "execution"; // 網羅の、とどめの型の種類の名前
+constexpr const char* kMeleeStepCategory = "melee_step"; // 網羅のコンボの段の種類の名前
+constexpr const char* kExecutionCategory = "execution"; // 網羅のとどめの型の種類の名前
 constexpr const char* kOnlyCombo = "combo"; // coverGaps の only にこう書くと、コンボの段だけを狙う
 constexpr const char* kOnlyExecution = "execution"; // coverGaps の only にこう書くと、とどめの型だけを狙う
 constexpr int kReplaceSlot = 0; // 枠が満杯の時に入れ替える枠
@@ -57,7 +57,7 @@ std::set<std::string> UntriedNames(const std::string& category) {
     return untried;
 }
 
-/** @brief コンボ一式に、まだ試していない段が入っているか */
+/** @brief コンボ一式にまだ試していない段が入っているか */
 bool HasUntriedStep(const MeleeComboSet& set, const std::set<std::string>& untried) {
     const auto isUntried = [&untried](const MeleeAttackDef* attack) {
         return attack != nullptr && untried.count(attack->id) > 0;
@@ -110,7 +110,7 @@ int GameSmokeTest::GrantWeapon(const std::string& weaponName) {
     return slot;
 }
 
-/** @brief grantWeapon の手順を1フレーム進める（渡した後、その枠の数字キーで持ち替える。終わったら true） */
+/** @brief grantWeapon の手順を1フレーム進める（渡した後、その枠の数字キーで持ち替える、終わったら true） */
 bool GameSmokeTest::UpdateGrantWeapon(const SmokeTestStep& step) {
     if (runner_.GetStepFrame() == 0) {
         grantedSlot_ = GrantWeapon(WeaponName(step));
@@ -120,7 +120,7 @@ bool GameSmokeTest::UpdateGrantWeapon(const SmokeTestStep& step) {
     return runner_.GetStepFrame() + 1 >= kSelectFrames;
 }
 
-/** @brief まだ試していないコンボの段ととどめの型から、狙う物の並びを作る（武器の表の順。とどめは最後） */
+/** @brief まだ試していないコンボの段ととどめの型から、狙う物の並びを作る（武器の表の順、とどめは最後） */
 void GameSmokeTest::BuildGapTargets(const std::string& only) {
     gapTargets_.clear();
     const auto& list = WeaponManager::GetInstance()->GetList();
@@ -172,7 +172,7 @@ bool GameSmokeTest::TeleportToStageBoss() {
     return found;
 }
 
-/** @brief coverGaps の手順を1フレーム進める（狙う物ごとに武器を渡して持ち替え、seconds の間だけ操作する。終わったら true） */
+/** @brief coverGaps の手順を1フレーム進める（狙う物ごとに武器を渡して持ち替え、seconds の間だけ操作する、終わったら true） */
 bool GameSmokeTest::UpdateCoverGaps(const SmokeTestStep& step) {
     if (runner_.GetStepFrame() == 0) {
         BuildGapTargets(step.raw.value("only", std::string()));
@@ -206,7 +206,7 @@ bool GameSmokeTest::UpdateCoverGaps(const SmokeTestStep& step) {
     } else if (gapFrame_ < kSelectFrames) {
         PressSlotKey(runner_, grantedSlot_, gapFrame_);
     } else {
-        // 操作は monkey と同じ（技の名前は手順の moves で絞る）。長さはこの手順が数えるので、monkey には終わらせない
+        // 操作は monkey と同じ（技の名前は手順の moves で絞る）、長さはこの手順が数えるので、monkey には終わらせない
         runner_.AdvanceMonkey(step);
     }
     ++gapFrame_;

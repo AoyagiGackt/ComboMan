@@ -1,7 +1,7 @@
 /**
  * @file ClearFinish.h
  * @brief クリアの決め演出（剣なら画面を細かく斬り刻む・銃なら画面に弾を浴びせる → 静止の後に決めの一撃 → 画面が割れ落ちて結果画面が現れる）を段階ごとに進めるクラス
- * @note 斬線や弾痕の数・間隔・散らばり・秒数・演出レシピ名は Resources/Config/clear_finish.json で決める。
+ * @note 斬線や弾痕の数・間隔・散らばり・秒数・演出レシピ名は Resources/Config/clear_finish.json で決める
  *       段階は IPhase の派生クラス、斬線か弾痕かの違いは IStrikeStyle の派生クラスで差し替える
  */
 #pragma once
@@ -27,7 +27,7 @@ public:
     /** @brief ボスを倒した最後の一撃の種類（決めの見せ方が変わる） */
     enum class Style {
         kBlade, ///< 剣などの近接武器: 画面を斬線が何本も走り、最後に大きく斬る
-        kGun, ///< 銃: 画面に弾が何発も入り、最後に大きく撃ち抜く
+        kGun, ///< 銃: 画面に弾が何発も入り最後に大きく撃ち抜く
         kBomb, ///< 爆弾: 画面のあちこちで爆発が続き、最後に真ん中で大爆発する
     };
     /** @brief 演出を始める時にシーンから渡す情報 */
@@ -52,7 +52,7 @@ public:
     void Start(const Setup& setup, const Services& services);
     /** @brief 1フレーム進める */
     void Update();
-    /** @brief 演出を始めてから、シーンを切り替えるまでの間か */
+    /** @brief 演出を始めてからシーンを切り替えるまでの間か */
     bool IsActive() const {
         return active_;
     }
@@ -65,7 +65,7 @@ public:
     bool ConsumeFinished();
     /** @brief 割れたガラスが集まり直して結果画面になった最初の1回だけ true を返す（シーンはこれでクリアの曲を流す） */
     bool ConsumeResultShown();
-    /** @brief 暗幕・斬線・弾痕を描く（ゲーム画面の上、割る前の画面を撮る前に。SpriteCommon の共通設定を済ませた後に呼ぶ） */
+    /** @brief 暗幕・斬線・弾痕を描く（ゲーム画面の上、割る前の画面を撮る前に、SpriteCommon の共通設定を済ませた後に呼ぶ） */
     void DrawStrikeOverlay();
 
     class IPhase;
@@ -81,9 +81,9 @@ private:
     /** @brief 画面に入れる斬線1本・弾痕1つ（始めるたびに並びを作り直す） */
     struct Mark {
         Vector2 uv { 0.5f, 0.5f }; ///< 斬線が通る点、または弾痕の中心（画面に対する0〜1）
-        float angle = 0.0f; ///< 斬線の傾き、または弾痕の回転（ラジアン）
+        float angle = 0.0f; ///< 斬線の傾きまたは弾痕の回転（ラジアン）
         float delay = 0.0f; ///< 決めを始めてから入るまでの秒数
-        bool finale = false; ///< 静止の後の決めの一撃か（太く大きく、揺れも強い）
+        bool finale = false; ///< 静止の後の決めの一撃か（太く大きく揺れも強い）
     };
 
     /** @brief 段階を次へ進める（最後まで行ったら終える） */

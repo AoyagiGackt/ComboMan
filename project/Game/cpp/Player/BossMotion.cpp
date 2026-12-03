@@ -285,11 +285,11 @@ void BossMotionPlayer::Reset() {
     loopTime_ = 0.0f;
 }
 
-/** @brief 1フレーム進めて、体へ掛ける動きを返す */
+/** @brief 1フレーム進めて体へ掛ける動きを返す */
 BossMotionFrame BossMotionPlayer::Update(const std::string& boss, const BossMotionCue& cue, float dt) {
     const BossMotionLibrary& library = BossMotionLibrary::Get();
     const BossMotionClip& clip = library.Find(boss, cue.move).Clip(cue.stage);
-    // 技か区切りが変わったら、直前の姿勢からつなぎ始める
+    // 技か区切りが変わったら直前の姿勢からつなぎ始める
     const std::string key = cue.move + "/" + StageName(cue.stage);
     if (key != lastKey_) {
         lastKey_ = key;

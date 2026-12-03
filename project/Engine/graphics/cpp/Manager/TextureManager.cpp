@@ -3,6 +3,7 @@
  * @brief テクスチャの読み込みと管理（TextureManager）の実装
  */
 #include "TextureManager.h"
+#include "LoadTrace.h"
 #include "AssetPack.h"
 #include "DirectXTex.h"
 #include "EngineAssert.h"
@@ -67,7 +68,7 @@ bool CompressTextureForPack(const std::string& filePath, const DirectX::ScratchI
         rgba = &converted;
     }
 
-    // 全ミップ・配列要素の実画素を調べ、行末のパディングは判定しない。
+    // 全ミップ・配列要素の実画素を調べ、行末のパディングは判定しない
     bool opaque = true;
     for (size_t i = 0; i < rgba->GetImageCount() && opaque; ++i) {
         const auto& image = rgba->GetImages()[i];
@@ -169,11 +170,12 @@ void TextureManager::Initialize(DirectXCommon* dxCommon) {
 
 /** @brief 画像ファイルをデコードしGPUリソース／アップロードバッファを作成する（コピーコマンドはまだ記録しない） */
 DecodedTexture TextureManager::DecodeTexture(const std::string& filePath) {
+    loadTrace::Scope trace("テクスチャ", filePath);
     ENGINE_ASSERT(dxCommon_);
     ID3D12Device* device = dxCommon_->GetDevice();
 
     // WIC（PNG/JPG読み込み）はCOMを使うため、ワーカースレッドではここで初期化しておく
-    // （既にそのスレッドで初期化済みならS_FALSEが返るだけで害はない。DDSはWICを使わないので不要だが無条件に呼んでおく）
+    // （既にそのスレッドで初期化済みならS_FALSEが返るだけで害はない、DDSはWICを使わないので不要だが無条件に呼んでおく）
     HRESULT coHr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     bool comInitializedHere = SUCCEEDED(coHr);
 
@@ -211,7 +213,7 @@ DecodedTexture TextureManager::DecodeTexture(const std::string& filePath) {
 
     // cook中は、展開とミップマップ生成を終えた結果をDDSとしてpakへ記録する（元がDDSのキューブマップ等もそのまま入れる）
     if (!loadedFromPack && AssetPack::GetInstance()->IsCooking()) {
-        // 描画用の画像は変更せず、pak用の非圧縮画像だけRGBA8へ揃える。
+        // 描画用の画像は変更せず、pak用の非圧縮画像だけRGBA8へ揃える
         DirectX::ScratchImage packImage;
         const DirectX::ScratchImage* packSource = &finalImage;
         const auto& sourceMetadata = finalImage.GetMetadata();
@@ -267,7 +269,7 @@ DecodedTexture TextureManager::DecodeTexture(const std::string& filePath) {
     // 全サブリソースぶんの大きさのアップロードバッファ
     ComPtr<ID3D12Resource> uploadBuffer = pipelineHelper::CreateUploadBuffer(device, totalSize);
 
-    // BC形式ではnumRowsがブロック行数、rowSizesとrowPitchがブロック行のバイト数になる。
+    // BC形式ではnumRowsがブロック行数、rowSizesとrowPitchがブロック行のバイト数になる
     // アップロードバッファをマップして全サブリソースを1行ずつ書き込む
     BYTE* pMappedData = nullptr;
     hr = uploadBuffer->Map(0, nullptr, reinterpret_cast<void**>(&pMappedData));
@@ -405,7 +407,7 @@ void TextureManager::LoadTexturesParallel(const std::vector<std::string>& filePa
     }
 }
 
-/** @brief 画像ファイルを読み込み、GPUリソースを作成する */
+/** @brief 画像ファイルを読み込み GPUリソースを作成する */
 void TextureManager::LoadTexture(const std::string& filePath) {
     // 読み込み済みなら早期リターン
     if (textureDatas_.contains(filePath)) {
@@ -638,7 +640,7 @@ void TextureManager::LoadFromRawRGBA8(const std::string& name,
     uint32_t srvIndex = SrvManager::GetInstance()->Allocate();
     SrvManager::GetInstance()->CreateSrvForTexture2D(
         srvIndex, resource.Get(), DXGI_FORMAT_R8G8B8A8_UNORM, 1);
-    // 名前で引けるよう、テクスチャ情報を登録する
+    // 名前で引けるようテクスチャ情報を登録する
     TextureData& data = textureDatas_[name];
     data.resource = resource;
     data.srvIndex = srvIndex;

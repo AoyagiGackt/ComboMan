@@ -2,6 +2,11 @@
  * @brief ステージ範囲とロック対象に基づくカメラ追従
  */
 #include "GamePlayScene.h"
+#include "StageIntro.h"
+#include "PlayerDefeat.h"
+#include "BossExecution.h"
+#include "ScriptEffectReceiver.h"
+#include "ComboFeelDirector.h"
 #include "GameActions.h"
 #include "AudioBridge.h"
 #include "CombatTuning.h"
@@ -46,7 +51,7 @@ constexpr float kScriptFocusHeightOffset = 0.0f; // FocusCamera で向けた先�
 /** @brief ロック操作中に画面内で最も近い敵を選ぶ */
 void GamePlayScene::UpdateTargetLock() {
     // Shiftを押している間だけロックオンし、その間は常に一番近い敵を対象にし続ける
-    // （BattleTestSceneのダミーロックオンと同じ規約。押した瞬間の対象に固定しない）
+    // （BattleTestSceneのダミーロックオンと同じ規約、押した瞬間の対象に固定しない）
     if (!input_->PushAction(GameAction::kLockOn)) {
         lockedEnemy_ = nullptr;
         return;
@@ -88,24 +93,24 @@ void GamePlayScene::UpdateCamera() {
         FinishCameraUpdate();
         return;
     }
-    // カメラをプレイヤーに追従（境界ブロックが画面外に出ないよう clamp）。開始演出とやられ演出の間は演出が決めた位置と引きで映す
+    // カメラをプレイヤーに追従（境界ブロックが画面外に出ないよう clamp）、開始演出とやられ演出の間は演出が決めた位置と引きで映す
     Vector3 ppos = player_->GetPosition();
     // 引いた分だけ画面に映る範囲も広がる（透視投影なので距離に比例する）
     float zoom = 1.0f;
     float followHeight = gameConstants::kCameraFollowOffsetY;
-    if (stageIntro_.IsPlaying()) {
-        ppos = stageIntro_.CameraFocus();
-        zoom = stageIntro_.CameraZoom();
-    } else if (playerDefeat_.IsActive()) {
-        ppos = playerDefeat_.CameraFocus();
-        zoom = playerDefeat_.CameraZoom();
-        followHeight = playerDefeat_.CameraHeight();
-    } else if (bossExecution_.IsActive()) {
+    if (stageIntro_->IsPlaying()) {
+        ppos = stageIntro_->CameraFocus();
+        zoom = stageIntro_->CameraZoom();
+    } else if (playerDefeat_->IsActive()) {
+        ppos = playerDefeat_->CameraFocus();
+        zoom = playerDefeat_->CameraZoom();
+        followHeight = playerDefeat_->CameraHeight();
+    } else if (bossExecution_->IsActive()) {
         // とどめの間はプレイヤーとボスの間を、演出が決めた寄りで映す（見る位置の高さは演出が決める）
-        ppos = bossExecution_.CameraFocus();
-        zoom = bossExecution_.CameraZoom();
+        ppos = bossExecution_->CameraFocus();
+        zoom = bossExecution_->CameraZoom();
         followHeight = 0.0f;
-    } else if (scriptEffects_.TakeCameraFocus(ppos)) {
+    } else if (scriptEffects_->TakeCameraFocus(ppos)) {
         // ノードグラフの FocusCamera で向けた先を映す（向けた先の高さをそのまま中心にする）
         followHeight = kScriptFocusHeightOffset;
     }
@@ -121,10 +126,6 @@ void GamePlayScene::UpdateCamera() {
     float cameraX = cameraMinX <= cameraMaxX
         ? std::clamp(ppos.x, cameraMinX, cameraMaxX)
         : (stageLeft + stageRight) * 0.5f;
-    // 開始演出でボスを映す間は、ボスが壁際にいても画面の真ん中に来るよう端で止めるのを外す
-    if (stageIntro_.IsPlaying()) {
-        cameraX += (ppos.x - cameraX) * stageIntro_.CameraUnclampWeight();
-    }
 
     // ロック中はカメラをほんの少しだけ対象側へ寄せて、狙っていることに気付きやすくする
     // （BattleTestScene/sceneShared::UpdateCameraFollowと同じ控えめな比率）
@@ -161,7 +162,7 @@ void GamePlayScene::FinishCameraUpdate() {
         Vector3 cam = camera_->GetTranslate();
         camera_->SetTranslate({ cam.x + shake.x, cam.y + shake.y, cam.z });
     }
-    comboFeel_.ApplyCameraZoom(camera_.get());
+    comboFeel_->ApplyCameraZoom(camera_.get());
 
     // 影を作る範囲は、映っている所（カメラの真正面のステージ）に合わせて動かす
     const Vector3& cameraPosition = camera_->GetTranslate();

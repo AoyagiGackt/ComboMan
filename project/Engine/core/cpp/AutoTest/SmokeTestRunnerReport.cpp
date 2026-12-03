@@ -25,22 +25,43 @@ constexpr const char* kReplayPrefix = "replay"; // 再生ファイルの名前�
 constexpr const char* kReplayExtension = "json"; // 再生ファイルの拡張子
 } // namespace
 
-/** @brief 今の時刻を入れた、報告のフォルダの中の場所を作る */
+/** @brief 今の時刻を入れた報告のフォルダの中の場所を作る */
 std::string SmokeTestRunner::ReportPath(const char* prefix, const char* extension) {
     SYSTEMTIME st;
     GetLocalTime(&st);
     char path[kReportPathCapacity];
-    std::snprintf(path, sizeof(path), "%s/%s_%04d%02d%02d_%02d%02d%02d.%s", kReportDirectory, prefix,
-        st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, extension);
+    // 同時に回す時は印を付けて、同じ秒に書いたほかの回と名前が重ならないようにする
+    const std::string label = sRunLabel.empty() ? std::string() : "_" + sRunLabel;
+    std::snprintf(path, sizeof(path), "%s/%s_%04d%02d%02d_%02d%02d%02d%s.%s", kReportDirectory, prefix,
+        st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, label.c_str(), extension);
     return path;
 }
 
-/** @brief 見張りをやめて、終わったことにする */
+/** @brief 見張りをやめて終わったことにする */
 void SmokeTestRunner::Finish() {
+    if (stopEvent_) {
+        CloseHandle(stopEvent_);
+        stopEvent_ = nullptr;
+    }
+    // AI に任せた区間があれば、学んだ中身を保存して、比べる記録に AI の値を足す
+    if (agentUsed_) {
+        std::map<std::string, double> agentMetrics;
+        agent_.Finish(agentMetrics);
+        const std::lock_guard<std::mutex> lock(sIssueMutex);
+        for (const auto& [name, value] : agentMetrics) {
+            experimentMetrics_[name] = value;
+        }
+    }
+    if (sActiveBugHunt == this) {
+        const std::lock_guard<std::mutex> lock(sIssueMutex);
+        experimentSeconds_ = std::chrono::duration<double>(std::chrono::steady_clock::now() - experimentStart_).count();
+        sActiveBugHunt = nullptr;
+    }
     monitors_.Stop();
+    screenAudit_.Stop();
     sMonitors = nullptr;
     finished_ = true;
-    // 閉じる前に、本物の入力を戻しておく
+    // 閉じる前に本物の入力を戻しておく
     if (input_ != nullptr) {
         input_->SetPhysicalInputEnabled(true);
     }
@@ -78,13 +99,13 @@ bool SmokeTestRunner::UpdateReplay() {
         sExpectProgress = false;
         log_.push_back("再生を終えた");
         Finish();
-        WriteReport(true, "");
+        WriteReport(Outcome::Passed, "");
         return true;
     }
     return false;
 }
 
-/** @brief 報告に、何を試したか（網羅）のまとめを書く */
+/** @brief 報告に何を試したか（網羅）のまとめを書く */
 void SmokeTestRunner::WriteCoverage(std::ostream& out) {
     out << "--- 試した物（網羅。試した数 / 全部の数） ---\n";
     bool any = false;
@@ -145,25 +166,32 @@ std::string SmokeTestRunner::WriteReplay(bool passed, const std::string& reason)
 }
 
 /** @brief 結果のファイルを書き出す */
-void SmokeTestRunner::WriteReport(bool passed, const std::string& reason) const {
-    const std::string headline = passed ? "[SmokeTest] 成功: 全部の手順を終えました" : "[SmokeTest] 失敗: " + reason;
-    if (passed) {
+void SmokeTestRunner::WriteReport(Outcome outcome, const std::string& reason) const {
+    const bool passed = outcome == Outcome::Passed;
+    const bool failed = outcome == Outcome::Failed;
+    const std::string verdict = passed ? "成功" : (failed ? "失敗" : "中断");
+    const std::string headline = "[SmokeTest] " + verdict + ": " + (passed ? "全部の手順を終えました" : reason);
+    if (!failed) {
         Logger::LogInfo(headline);
     } else {
         Logger::LogError(headline);
     }
-    CrashBreadcrumbs::Add("smoke", passed ? "自動テスト成功" : "自動テスト失敗");
+    CrashBreadcrumbs::Add("smoke", "自動テスト" + verdict);
 
     std::error_code error;
     std::filesystem::create_directories(kReportDirectory, error);
-    const std::string replayPath = WriteReplay(passed, reason);
+    const std::string replayPath = WriteReplay(!failed, reason);
+    // 再生ファイルを書かなかった回は、再生のための AI の中身の写しもいらない
+    if (replayPath.empty() && !agentSnapshot_.empty()) {
+        std::filesystem::remove(agentSnapshot_, error);
+    }
     const std::string path = ReportPath("result", "txt");
     std::ofstream report(path);
     if (!report) {
         return;
     }
     const std::lock_guard<std::mutex> lock(sIssueMutex);
-    report << (passed ? "成功" : "失敗") << '\n';
+    report << verdict << '\n';
     if (!passed) {
         report << "理由: " << reason << '\n';
     }
@@ -205,6 +233,7 @@ void SmokeTestRunner::WriteReport(bool passed, const std::string& reason) const 
     }
     WriteCoverage(report);
     monitors_.WriteSummary(report);
+    screenAudit_.WriteSummary(report);
     report << "--- 手順の記録 ---\n";
     for (const std::string& line : log_) {
         report << line << '\n';
@@ -214,6 +243,9 @@ void SmokeTestRunner::WriteReport(bool passed, const std::string& reason) const 
         CrashBreadcrumbs::ForEach([&](const CrashBreadcrumbs::Entry& entry) {
             report << "[frame " << entry.frame << "] " << entry.category << ": " << entry.text << '\n';
         });
+    }
+    if (bugHunt_ && !replay_.IsPlaying()) {
+        WriteExperiment(verdict);
     }
     Logger::LogInfo("[SmokeTest] 結果を書き出しました: " + path);
 }

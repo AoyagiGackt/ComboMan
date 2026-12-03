@@ -33,7 +33,7 @@ constexpr float kMarkScale = 1.5f; // マスの中の ● と ？
 constexpr float kMarkOffsetX = 42.0f; // マスの左端から印までの横の距離
 constexpr float kMarkOffsetY = 9.0f; // マスの上端から印までの縦の距離
 constexpr float kAxisOffsetY = 12.0f; // 行の名前をマスの上端からずらす量
-constexpr float kKnownMarkWhiteMix = 0.25f; // 開いたマスの印を、素材の色から少し白へ寄せる
+constexpr float kKnownMarkWhiteMix = 0.25f; // 開いたマスの印を素材の色から少し白へ寄せる
 // 下の詳しい中身と操作の案内
 constexpr Vector2 kDetailPosition = { 120.0f, 560.0f };
 constexpr float kDetailScale = 1.2f;
@@ -142,14 +142,14 @@ void FusionBookView::Draw(const engine::Input* input) {
     const int count = WeaponCount();
     const RunData* run = RunData::GetInstance();
 
-    // 見出しと、このページで集めた数
+    // 見出しとこのページで集めた数
     const std::wstring title = bossPage_ ? L"合体図鑑  ボスの武器どうし" : L"合体図鑑";
     font.DrawStringW(title, kTitlePosition.x, kTitlePosition.y, kTitleScale, Theme().accent);
     const float titleWidth = FontRenderer::MeasureStringW(title, kTitleScale).x;
     const std::wstring countText = std::to_wstring(run->FusionCount(bossPage_)) + L" / " + std::to_wstring(count * count);
     font.DrawStringW(countText, kTitlePosition.x + titleWidth + kCountGap, kTitlePosition.y, kCountScale, Theme().textDim);
 
-    // 列（素材）と行（土台）の武器の名前。選んでいる行と列は色を変える
+    // 列（素材）と行（土台）の武器の名前、選んでいる行と列は色を変える
     font.DrawStringW(L"土台＼素材", kRowLabelX, kCornerLabelY, kAxisScale, Theme().text);
     for (int i = 0; i < count; ++i) {
         const std::wstring name = WeaponTypeLabel(list[i].type);
@@ -175,7 +175,7 @@ void FusionBookView::Draw(const engine::Input* input) {
         }
     }
 
-    // 選んでいるマスの中身と、操作の案内
+    // 選んでいるマスの中身と操作の案内
     font.DrawStringW(DetailText(), kDetailPosition.x, kDetailPosition.y, kDetailScale, Theme().text);
     const std::wstring hint = bossPage_ ? L"{Move}: マスを選ぶ   決定: ふつうの合体のページへ   戻る: 閉じる"
                                         : L"{Move}: マスを選ぶ   決定: ボスの武器どうしのページへ   戻る: 閉じる";

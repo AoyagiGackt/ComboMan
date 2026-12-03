@@ -1,0 +1,20 @@
+{
+  "_comment": "strength は武器色を体に混ぜる割合、visualScale は足元から体と装備を拡大する倍率、darken は体色を暗くする割合、rimColor は縁の光の基本色、rimPower は縁の光の鋭さ、rimIntensity は縁の光の基準の強さ、useWeaponColorForRim は武器色で縁を光らせる、pulseSpeed は毎秒の脈動の位相変化、ゼロで一定、pulseAmount は縁の光が上下する割合、ゼロで一定",
+  "weaponTint": {
+    "strength": 0.5
+  },
+  "boss": {
+    "visualScale": 1.3,
+    "darken": 0.25,
+    "rimColor": [
+      1,
+      0.3,
+      0.15
+    ],
+    "rimPower": 3,
+    "rimIntensity": 1,
+    "useWeaponColorForRim": true,
+    "pulseSpeed": 2,
+    "pulseAmount": 0.2
+  }
+}

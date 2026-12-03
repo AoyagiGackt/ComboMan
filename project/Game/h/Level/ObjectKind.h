@@ -38,7 +38,7 @@ namespace objectKindName {
 
 /**
  * @brief 配置物の種類ごとの性質と振る舞いの基底
- * @note 種類はステートレスで、同じ種類の配置物は同じインスタンスを共有する。
+ * @note 種類はステートレスで、同じ種類の配置物は同じインスタンスを共有する
  * StageEditorの内部（配置物の実行時状態やカメラ）に触る処理は、基底のprotectedな窓口を通す
  */
 class ObjectKind {
@@ -66,7 +66,7 @@ public:
     virtual bool HasRotationAndScale() const {
         return IsVisual();
     }
-    /** @brief 有効化フラグを持ち、イベント接続の対象になれるか */
+    /** @brief 有効化フラグを持ちイベント接続の対象になれるか */
     virtual bool AcceptsActivationFlag() const {
         return false;
     }

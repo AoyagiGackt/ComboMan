@@ -7,10 +7,10 @@
  *   const Vector2 pos = layout.Pos("menu.pos", kMenuPos); // kMenuPosはJSONに無い時の既定値
  *   const Vector2 size = layout.Vec2("menu.size", kMenuSize);
  *
- * 毎フレーム描画時に値を取りに行けば、エディタで動かした結果がその場で反映される。
+ * 毎フレーム描画時に値を取りに行けば、エディタで動かした結果がその場で反映される
  * 初めて参照したキーはその時点で登録され、F2のステージエディタ表示中に出る
- * UIレイアウトのパネルへ自動で並ぶ。キーの "." より前はパネル上のグループ名になる。
- * Pos()で取った値は画面上にも印が出て、マウスでドラッグして動かせる。
+ * UIレイアウトのパネルへ自動で並ぶ、キーの "." より前はパネル上のグループ名になる
+ * Pos()で取った値は画面上にも印が出て、マウスでドラッグして動かせる
  */
 #pragma once
 #include "Vector2.h"
@@ -82,7 +82,7 @@ public:
     float Float(const std::string& key, float defaultValue);
     /** @brief 2次元の値（サイズ・間隔など）を取得する（未登録なら既定値で登録する） */
     Vector2 Vec2(const std::string& key, const Vector2& defaultValue);
-    /** @brief 画面上の位置を取得する。エディタ表示中は印が出てドラッグで動かせる */
+    /** @brief 画面上の位置を取得する、エディタ表示中は印が出てドラッグで動かせる */
     Vector2 Pos(const std::string& key, const Vector2& defaultValue);
     /** @brief 色を取得する（未登録なら既定値で登録する） */
     Vector4 Color(const std::string& key, const Vector4& defaultValue);
@@ -99,7 +99,7 @@ public:
 private:
     enum class Kind { kFloat, kVec2, kPos, kColor };
 
-    /** @brief 1項目ぶんの値（要素数は種類による。Floatは1、Vec2/Posは2、Colorは4） */
+    /** @brief 1項目ぶんの値（要素数は種類による、Floatは1、Vec2/Posは2、Colorは4） */
     struct Entry {
         std::string key;
         Kind kind = Kind::kFloat;

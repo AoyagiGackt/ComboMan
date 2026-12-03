@@ -14,7 +14,7 @@ namespace engine::game {
  * @param stepActive 段を再生中か
  * @param elapsed    段の経過時間（再生中だけ dt 進める）
  * @param grace      段が終わった後の受付猶予（段が無い時だけ dt 減らし、0 で止める）
- * @return 段を再生中なら、進める前の経過時間。段が無ければ値なし
+ * @return 段を再生中なら、進める前の経過時間、段が無ければ値なし
  */
 inline std::optional<float> AdvanceComboTime(bool stepActive, float dt, float& elapsed, float& grace) {
     if (!stepActive) {
@@ -29,14 +29,14 @@ inline std::optional<float> AdvanceComboTime(bool stepActive, float dt, float& e
 /**
  * @brief コンボ1段ぶんの定義配列を指すビュー（先頭ポインタ＋要素数）
  * @tparam StepT コンボ1段ぶんの定義型（MeleeAttackDef / GunShotDef など）
- * @note 配列そのものの所有権は持たない。呼び出し側の static/constexpr 配列を指すだけ
+ * @note 配列そのものの所有権は持たない、呼び出し側の static/constexpr 配列を指すだけ
  */
 template <typename StepT>
 struct ComboArray {
     const StepT* data = nullptr; ///< 配列の先頭ポインタ
     int count = 0; ///< 要素数
 
-    /** @brief 指定段の定義を返す。添字の範囲は呼び出し側で保証する */
+    /** @brief 指定段の定義を返す、添字の範囲は呼び出し側で保証する */
     const StepT& operator[](int index) const {
         return data[index];
     }

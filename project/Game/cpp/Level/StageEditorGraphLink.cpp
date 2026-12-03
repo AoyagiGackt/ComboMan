@@ -1,7 +1,7 @@
 /**
  * @file StageEditorGraphLink.cpp
  * @brief ノードエディタから、今のレベルとグラフをつなぐ・グラフを動かし直す・すぐ遊んで確かめるための入口
- * @note クラスは StageEditor のまま。ノードエディタ側はこの関数だけを使い、レベルの中身には直接触らない
+ * @note クラスは StageEditor のまま、ノードエディタ側はこの関数だけを使い、レベルの中身には直接触らない
  */
 #include "StageEditor.h"
 #ifdef USE_IMGUI

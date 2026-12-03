@@ -9,7 +9,7 @@
 
 namespace engine::game {
 namespace {
-/** @brief 描画設定JSONから読むカメラ振動の周波数・位相・混合比。既定値には従来の係数を使う */
+/** @brief 描画設定JSONから読むカメラ振動の周波数・位相・混合比、既定値には従来の係数を使う */
 struct CameraShakeSettings {
     float seedPhaseScale = graphics::GraphicsTuning::Float("cameraShake.seedPhaseScale", 2.7f);
     float phaseSpeed = graphics::GraphicsTuning::Float("cameraShake.phaseSpeed", 60.0f);

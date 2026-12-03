@@ -1,7 +1,7 @@
 /**
  * @file BattleTestTuning.h
  * @brief バトルテストシーンのダミー・判定・加点の調整値を Resources/Config/battle_test.json から読む設定
- * @note 値を変えてもコードのリビルドが要らないようにする。項目を足す時は構造体と kBattleTestFields に1行ずつ足す
+ * @note 値を変えてもコードのリビルドが要らないようにする、項目を足す時は構造体と kBattleTestFields に1行ずつ足す
  */
 #pragma once
 #include "JsonFieldTable.h"
@@ -46,7 +46,7 @@ struct BattleTestTuning {
     float rampageRushKnockXNormal = 0.12f; ///< 乱舞ラッシュ命中時の水平ノックバック（通常段）
     float rampageRushKnockYFinisher = 0.18f; ///< 乱舞ラッシュ命中時の垂直ノックバック（フィニッシュ段）
     float rampageRushKnockYNormal = 0.03f; ///< 乱舞ラッシュ命中時の垂直ノックバック（通常段）
-    std::string rampageRushFeelFinisher = "strong"; ///< 乱舞ラッシュ命中時の手応えの段（フィニッシュ段。feel_tiers.json）
+    std::string rampageRushFeelFinisher = "strong"; ///< 乱舞ラッシュ命中時の手応えの段（フィニッシュ段、feel_tiers.json）
     std::string rampageRushFeelNormal = "light"; ///< 乱舞ラッシュ命中時の手応えの段（通常段）
     float rampageRushStyleFinisher = 60.0f; ///< 乱舞ラッシュ命中時のスタイル加点（フィニッシュ段）
     float rampageRushStyleNormal = 20.0f; ///< 乱舞ラッシュ命中時のスタイル加点（通常段）

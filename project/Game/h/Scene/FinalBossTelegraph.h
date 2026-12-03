@@ -15,10 +15,10 @@ class ModelCommon;
 
 namespace engine::game {
 
-/** @brief 床に出す攻撃の予兆の印（円と帯）。印の実体は最初に全部作って使い回す */
+/** @brief 床に出す攻撃の予兆の印（円と帯）、印の実体は最初に全部作って使い回す */
 class FinalBossTelegraph {
 public:
-    /** @brief 印のモデルを読み込み、使い回す実体を作る */
+    /** @brief 印のモデルを読み込み使い回す実体を作る */
     void Initialize(engine::graphics::ModelCommon* modelCommon);
     /** @brief このフレームの印を全部消す（技を進める前に呼ぶ） */
     void BeginFrame();

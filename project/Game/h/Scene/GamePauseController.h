@@ -5,7 +5,7 @@
 #pragma once
 namespace engine::game {
 
-/** @brief プレイ・ポーズの入力方針を状態オブジェクトへ委譲する。 */
+/** @brief プレイ・ポーズの入力方針を状態オブジェクトへ委譲する */
 class GamePauseController {
 public:
     /** @brief このフレームにシーンが何を更新するか */

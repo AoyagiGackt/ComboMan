@@ -1,7 +1,7 @@
 /**
  * @file JsonFieldTable.h
  * @brief 設定構造体のメンバとJSONのキーの対応表から、まとめて値を読み書きする仕組み
- * @note 調整値を足す時は、構造体にメンバを足して対応表に1行足すだけでJSONから読めるようになる。
+ * @note 調整値を足す時は、構造体にメンバを足して対応表に1行足すだけでJSONから読めるようになる
  *       JSONに無い項目は構造体の既定値のまま残る
  */
 #pragma once
@@ -18,7 +18,7 @@
 
 namespace engine::game {
 
-/** @brief JSONの1項目と、それを書き込むメンバの対応 */
+/** @brief JSONの1項目とそれを書き込むメンバの対応 */
 template <class Data>
 struct JsonField {
     const char* section; ///< ルート直下のオブジェクト名（nullptr ならルート直下のキー）
@@ -37,7 +37,7 @@ namespace jsonFieldDetail {
                 target = { value[0].get<float>(), value[1].get<float>(), value[2].get<float>() };
             }
         } else if constexpr (std::is_same_v<Value, Vector4>) {
-            // 色は4成分をまとめて検証し、不正な配列なら現在値を保つ。
+            // 色は4成分をまとめて検証し、不正な配列なら現在値を保つ
             target = JsonHelper::ReadColor(value, target);
         } else if constexpr (std::is_same_v<Value, std::string>) {
             if (value.is_string()) {

@@ -26,7 +26,7 @@ inline constexpr int kMaxBytesPerChar = 4;
 /**
  * @brief printf と同じ書式で、出力先が読める文字コードに直して出す
  * @note ソースは UTF-8 だが、ビルド後イベントの出力ウィンドウはコンソールの文字コード（日本語環境では Shift-JIS）
- *       として読むので、そのまま出すと日本語が化ける。コンソールへ直接出す時は WriteConsoleW で、
+ *       として読むので、そのまま出すと日本語が化ける、コンソールへ直接出す時は WriteConsoleW で、
  *       パイプ（ビルド後イベント）へ出す時はコンソールの文字コードへ変換して出す
  */
 inline void Print(const char* format, ...) {
@@ -82,7 +82,7 @@ inline void Failure(const char* name, const char* detail, const std::source_loca
 }
 
 
-/** @brief テストの結果を持ち、比較・集計・表示をまとめて行う */
+/** @brief テストの結果を持ち比較・集計・表示をまとめて行う */
 class TestResults {
 public:
     static constexpr float kDefaultEpsilon = 1e-4f;
@@ -131,7 +131,7 @@ public:
     }
 
 private:
-    /** @brief 結果を集計し、失敗を表示する */
+    /** @brief 結果を集計し失敗を表示する */
     void Record(bool condition, const std::string& name, const char* detail,
         const std::source_location& where) {
         ++testCount_;

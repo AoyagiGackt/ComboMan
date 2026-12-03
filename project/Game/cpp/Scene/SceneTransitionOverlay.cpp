@@ -36,7 +36,7 @@ void SceneTransitionOverlay::FinishSwitch() {
     presented_ = false;
     fade_.Start(engine::graphics::Fade::Status::kFadeIn, fadeInSeconds_);
 }
-/** @brief フェードと、読み込み中なら読み込み表示を描画する */
+/** @brief フェードと読み込み中なら読み込み表示を描画する */
 void SceneTransitionOverlay::Draw() {
     fade_.Draw();
     if (!flow_.IsLoading()) {

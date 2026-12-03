@@ -1,7 +1,7 @@
 /**
  * @file PlayerTuning.h
  * @brief プレイヤーの移動・回避・覚醒・固有技の調整値を Resources/Config/player_params.json から読む設定
- * @note 値を変えてもコードのリビルドが要らないようにする。キーとメンバの対応は PlayerTuning.cpp の表が持つ
+ * @note 値を変えてもコードのリビルドが要らないようにする、キーとメンバの対応は PlayerTuning.cpp の表が持つ
  */
 #pragma once
 namespace engine::game {
@@ -23,7 +23,7 @@ struct PlayerTuning {
     float jumpPower = 0.4f;
     float speed = 0.15f; ///< 1フレームあたりの横移動量
     float walkSpeedRatio = 0.45f; ///< 歩くだけの状態（マップを移動する時）の速さの、走りに対する割合
-    float minEnemyDistanceX = 0.85f; ///< 敵とめり込まないための最小X距離（接触ダメージの重なりしろは残す。敵側の separation.playerMinDistanceX より大きくする）
+    float minEnemyDistanceX = 0.85f; ///< 敵とめり込まないための最小X距離（接触ダメージの重なりしろは残す、敵側の separation.playerMinDistanceX より大きくする）
     float minEnemyDistanceY = 0.75f; ///< 上記のY版（頭上を飛び越えている間は押し出さない）
     float invincibleDuration = 1.0f; ///< 被弾後の無敵秒数
 

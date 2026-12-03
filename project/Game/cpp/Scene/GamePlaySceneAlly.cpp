@@ -3,6 +3,9 @@
  * @brief GamePlayScene のうち、味方のボスの呼び出し・2人目の参加と抜け・味方と敵の当たり・味方の表示
  */
 #include "GamePlayScene.h"
+#include "ScreenBanner.h"
+#include "PlayerDefeat.h"
+#include "BossExecution.h"
 #include "TestCoverage.h"
 
 #include "CombatTuning.h"
@@ -57,7 +60,7 @@ const wchar_t* GamePlayScene::AllyDeviceName(AllyDevice device) {
     return index < std::size(kNames) ? kNames[index] : L"";
 }
 
-/** @brief 分身を呼べるか（ボスの武器を持っていて、倒れた後の待ちが明けている）。呼べない時は理由を返す */
+/** @brief 分身を呼べるか（ボスの武器を持っていて、倒れた後の待ちが明けている）、呼べない時は理由を返す */
 std::wstring GamePlayScene::AllyUnavailableReason() const {
     const WeaponManager* wm = WeaponManager::GetInstance();
     if (!wm->HasBossWeapon()) {
@@ -73,7 +76,7 @@ std::wstring GamePlayScene::AllyUnavailableReason() const {
 bool GamePlayScene::SummonAlly() {
     const std::wstring reason = AllyUnavailableReason();
     if (!reason.empty()) {
-        banner_.Show(reason, kAllyMessageColor);
+        banner_->Show(reason, kAllyMessageColor);
         return false;
     }
     const WeaponManager* wm = WeaponManager::GetInstance();
@@ -91,14 +94,14 @@ bool GamePlayScene::SummonAlly() {
     return true;
 }
 
-/** @brief 2P を参加させる（味方がいなければ呼ぶ。呼べなければ参加しない） */
+/** @brief 2P を参加させる（味方がいなければ呼ぶ、呼べなければ参加しない） */
 void GamePlayScene::JoinTwoPlayer(AllyDevice device) {
-    if (finalBoss_.IsActive()) {
+    if (finalBoss_->IsActive()) {
         // 闘技場では味方を呼ばずに援護だけするので、援護に使うボスの武器がそろっているかだけを見る
         const WeaponData* main = nullptr;
         const WeaponData* partner = nullptr;
         if (!ArenaAssistWeapons(main, partner)) {
-            banner_.Show(L"ボスの武器を持っていないので、援護できない", kAllyMessageColor);
+            banner_->Show(L"ボスの武器を持っていないので、援護できない", kAllyMessageColor);
             return;
         }
     } else if (!ally_.IsActive() && !SummonAlly()) {
@@ -110,11 +113,11 @@ void GamePlayScene::JoinTwoPlayer(AllyDevice device) {
     input_->SetPrimaryGamepadEnabled(device != AllyDevice::kFirstPad);
     input_->SetPrimaryKeyboardEnabled(device != AllyDevice::kKeyboard);
     const std::wstring firstPlayer = device == AllyDevice::kKeyboard ? L"コントローラー" : L"キーボード";
-    banner_.Show(std::wstring(L"2P が参加しました（") + AllyDeviceName(device) + L"）  1P: " + firstPlayer, kAllyMessageColor);
+    banner_->Show(std::wstring(L"2P が参加しました（") + AllyDeviceName(device) + L"）  1P: " + firstPlayer, kAllyMessageColor);
     CrashBreadcrumbs::Add("game", "2P が参加した");
 }
 
-/** @brief 2P を抜けさせる（味方のボスは残って自動で戦う。機器は 1P の操作へ戻す） */
+/** @brief 2P を抜けさせる（味方のボスは残って自動で戦う、機器は 1P の操作へ戻す） */
 void GamePlayScene::LeaveTwoPlayer(const wchar_t* message) {
     if (allyDevice_ == AllyDevice::kNone) {
         return;
@@ -123,11 +126,11 @@ void GamePlayScene::LeaveTwoPlayer(const wchar_t* message) {
     input_->SetPrimaryGamepadEnabled(true);
     input_->SetPrimaryKeyboardEnabled(true);
     if (message != nullptr) {
-        banner_.Show(message, kAllyMessageColor);
+        banner_->Show(message, kAllyMessageColor);
     }
 }
 
-/** @brief 指定した機器で、参加と抜けるの同時押しをしたか */
+/** @brief 指定した機器で参加と抜けるの同時押しをしたか */
 bool GamePlayScene::PressedJoinCombo(AllyDevice device) const {
     if (device == AllyDevice::kKeyboard) {
         const BYTE keyA = Input::KeyFromName(AllyTune().keyJoinA);
@@ -139,7 +142,7 @@ bool GamePlayScene::PressedJoinCombo(AllyDevice device) const {
         && (input_->PadTriggered(pad, kJoinButtonA) || input_->PadTriggered(pad, kJoinButtonB));
 }
 
-/** @brief 2P の機器から、このフレームの操作を読む */
+/** @brief 2P の機器からこのフレームの操作を読む */
 AllyControl GamePlayScene::ReadAllyControl() const {
     AllyControl control;
     if (allyDevice_ == AllyDevice::kKeyboard) {
@@ -173,8 +176,8 @@ AllyControl GamePlayScene::ReadAllyControl() const {
 void GamePlayScene::HandleAllyInput() {
     // 1P の呼び出しと引っ込め（2P が操作している間は引っ込めない）
     const bool summonPressed = input_->TriggerKey(Input::KeyFromName(AllyTune().keySummon)) || input_->TriggerButton(kSummonButton);
-    if (summonPressed && allyDevice_ == AllyDevice::kNone && !finalBoss_.IsActive()) {
-        // 引っ込めたら、もう一度押すまでは自動で出さない
+    if (summonPressed && allyDevice_ == AllyDevice::kNone && !finalBoss_->IsActive()) {
+        // 引っ込めたらもう一度押すまでは自動で出さない
         if (ally_.IsActive()) {
             ally_.Dismiss();
             allyPutAway_ = true;
@@ -211,13 +214,13 @@ void GamePlayScene::UpdateAlly() {
     }
     ally_.TickRespawn(gameConstants::kFrameDeltaTime);
     // とどめ・クリア・やられの演出の間は隠して止める
-    const bool hold = bossExecution_.IsActive() || clearTriggered_ || playerDefeat_.IsActive();
+    const bool hold = bossExecution_->IsActive() || clearTriggered_ || playerDefeat_->IsActive();
     // 闘技場では味方は出さず、援護だけにする（回るカメラで 2P が歩いて戦うのは難しいため）
-    ally_.SetHidden(hold || finalBoss_.IsActive());
+    ally_.SetHidden(hold || finalBoss_->IsActive());
     if (hold) {
         return;
     }
-    if (finalBoss_.IsActive()) {
+    if (finalBoss_->IsActive()) {
         UpdateArenaAssist();
         return;
     }
@@ -266,14 +269,14 @@ void GamePlayScene::UpdateArenaAssist() {
     ally_.TickAssistCooldown(gameConstants::kFrameDeltaTime);
     HandleAllyInput();
     FinalBossBattle::SliceSource shadow;
-    const bool hasShadow = finalBoss_.GetSliceSource(shadow);
+    const bool hasShadow = finalBoss_->GetSliceSource(shadow);
     // 斬る瞬間に、ボスの体力を減らして命中の演出を出す（体力は1より下げない）
     const WeaponData* main = nullptr;
     const WeaponData* partner = nullptr;
     const bool hasWeapons = ArenaAssistWeapons(main, partner);
     if (ally_.IsAssisting()) {
         if (ally_.UpdateArenaAssist() && hasWeapons && enemy_ != nullptr && !enemy_->IsDefeated()) {
-            // 合体させていれば強く、素材の属性の演出も乗せる
+            // 合体させていれば強く素材の属性の演出も乗せる
             enemy_->TakeStatusDamage(tune.arenaAssistDamage * (partner != nullptr ? tune.fusedDamageMult : 1.0f));
             const Vector3 hitPos = hasShadow ? shadow.position : enemy_->GetPosition();
             EmitEnemyHitEffect(hitPos, ColorFromArray(main->effectColor), kAllyHitStrength, 0, 0.0f);
@@ -284,7 +287,7 @@ void GamePlayScene::UpdateArenaAssist() {
         return;
     }
     // 援護できない間（ボスの武器どうしの合体が無い・倒れた後の待ち・演出で操作が止まっている）は何もしない
-    if (!hasWeapons || ally_.RespawnRemaining() > 0.0f || finalBoss_.BlocksGameplay() || !hasShadow || enemy_ == nullptr
+    if (!hasWeapons || ally_.RespawnRemaining() > 0.0f || finalBoss_->BlocksGameplay() || !hasShadow || enemy_ == nullptr
         || enemy_->IsDefeated()) {
         return;
     }
@@ -316,11 +319,11 @@ void GamePlayScene::UpdateArenaAssist() {
     fx.Ring("absorb", appear, { .tint = ColorRgb(ColorFromArray(main->effectColor)) });
 }
 
-/** @brief ラスボス戦で援護に使うボスの武器を返す（刀だけに差し替える前のボスの枠。主軸があれば true。合体していなければ素材は nullptr） */
+/** @brief ラスボス戦で援護に使うボスの武器を返す（刀だけに差し替える前のボスの枠、主軸があれば true、合体していなければ素材は nullptr） */
 bool GamePlayScene::ArenaAssistWeapons(const WeaponData*& main, const WeaponData*& partner) const {
     int mainIndex = -1;
     int partnerIndex = -1;
-    finalBoss_.GetSavedBossWeapons(mainIndex, partnerIndex);
+    finalBoss_->GetSavedBossWeapons(mainIndex, partnerIndex);
     const auto& list = WeaponManager::GetInstance()->GetList();
     const auto inRange = [&list](int index) {
         return index >= 0 && index < static_cast<int>(list.size());
@@ -354,7 +357,7 @@ void GamePlayScene::ApplyAllyHits(const AllySurroundings& around) {
     }
 }
 
-/** @brief 敵の攻撃と弾を味方に当てる（プレイヤーの体力は減らさない。倒れたら 2P も抜ける） */
+/** @brief 敵の攻撃と弾を味方に当てる（プレイヤーの体力は減らさない、倒れたら 2P も抜ける） */
 void GamePlayScene::ApplyEnemyAttacksToAlly(const AllySurroundings& around) {
     const AllyBossTuning& tune = AllyTune();
     const Vector3& allyPos = ally_.GetPosition();
@@ -380,7 +383,7 @@ void GamePlayScene::ApplyEnemyAttacksToAlly(const AllySurroundings& around) {
         const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
         fx.Ring("defeat", allyPos);
         LeaveTwoPlayer(nullptr);
-        banner_.Show(L"分身が倒れた", kAllyMessageColor);
+        banner_->Show(L"分身が倒れた", kAllyMessageColor);
     }
 }
 
@@ -407,16 +410,16 @@ void GamePlayScene::UpdateAllyHud() {
 
 /** @brief 味方の頭上の体力バーを描く */
 void GamePlayScene::DrawAllyHpBar() {
-    if (!allyHpBarPlaced_ || !ally_.IsActive() || finalBoss_.IsActive()) {
+    if (!allyHpBarPlaced_ || !ally_.IsActive() || finalBoss_->IsActive()) {
         return;
     }
     allyHpBarBg_->Draw();
     allyHpBarFg_->Draw();
 }
 
-/** @brief 分身の頭上に、プレイヤーと見分ける印を出す */
+/** @brief 分身の頭上にプレイヤーと見分ける印を出す */
 void GamePlayScene::DrawAllyMark() {
-    if (!ally_.IsActive() || finalBoss_.IsActive() || bossExecution_.IsActive() || clearTriggered_) {
+    if (!ally_.IsActive() || finalBoss_->IsActive() || bossExecution_->IsActive() || clearTriggered_) {
         return;
     }
     const Vector3& cam = camera_->GetTranslate();
@@ -431,7 +434,7 @@ void GamePlayScene::DrawAllyMark() {
     fontRenderer_.DrawStringW(mark, sx - markSize.x * kCenterFactor, sy - kTwoPlayerMarkRaise, markScale, kAllyMarkColor);
 }
 
-/** @brief 味方の体力バーを作る（シーンの初期化で1回。ゲーム中に作ったり消したりしない） */
+/** @brief 味方の体力バーを作る（シーンの初期化で1回、ゲーム中に作ったり消したりしない） */
 void GamePlayScene::InitializeAlly() {
     ally_.Initialize(modelCommon_.get());
     sceneShared::CreateHpBarSprites(spriteCommon_.get(), allyHpBarBg_, allyHpBarFg_, kAllyHpBarBackColor);
@@ -444,7 +447,7 @@ void GamePlayScene::ResetAlly() {
     ally_.Dismiss();
     allyPutAway_ = false;
     // ステージに入った時にボスの武器を持っていれば、このステージでは分身を自動で出す
-    // （ステージの途中、ボスのとどめで手に入れた時は出さない。結果画面の前に出てきてしまうため）
+    // （ステージの途中、ボスのとどめで手に入れた時は出さない、結果画面の前に出てきてしまうため）
     allyAutoSummon_ = WeaponManager::GetInstance()->HasBossWeapon();
     LeaveTwoPlayer(nullptr);
 }

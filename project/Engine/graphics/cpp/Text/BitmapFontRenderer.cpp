@@ -5,12 +5,15 @@
 #include "BitmapFontRenderer.h"
 #include "EngineConstants.h"
 #include "TextBufferCapacity.h"
+#include "TextDrawLog.h"
 #include "Logger.h"
+#include "PrivateFont.h"
 #include "StringUtility.h"
 #include "TextureManager.h"
 #define NOMINMAX
 #include "EngineAssert.h"
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <unordered_map>
@@ -45,11 +48,11 @@ static constexpr int kSjisTrailLast = 0xFC;
 static constexpr int kSjisTrailInvalid = 0x7F;
 static constexpr uint32_t kAsciiLimit = 128;
 static constexpr int kLineGap = 4; // 改行時に行の間へ空ける隙間（文字の高さに足すpx、スケール前）
-// アトラスは文字をすき間なく並べているので、拡大して線形補間で読むと隣のマスの画素が端に混ざって文字どうしが線でつながる。
+// アトラスは文字をすき間なく並べているので、拡大して線形補間で読むと隣のマスの画素が端に混ざって文字どうしが線でつながる
 // マスの内側を半画素ずつ削って読み、隣の文字が混ざらないようにする
 static constexpr float kGlyphUvInset = 0.5f;
 
-// 見た目は同じでも文字コードが違う記号（入力環境やコピー元によって混ざる）。CP932経由では作られないので明示的に足す
+// 見た目は同じでも文字コードが違う記号（入力環境やコピー元によって混ざる）、CP932経由では作られないので明示的に足す
 static const wchar_t kLookalikeSymbols[] = L"〜−‖¢£¬—–―‥…·";
 
 namespace {
@@ -71,6 +74,99 @@ constexpr int kAsciiRowOffset = 1; // ASCII の文字をマスの上端から下
 constexpr int kJpFontCellMargin = 2; // JP のフォントをマスより小さくする量（px）
 constexpr int kInitialBoldSprites = 128; // 太字の文字スプライトを最初に用意する数
 constexpr int kInitialRegularSprites = 32; // 細字の文字スプライトを最初に用意する数
+constexpr const wchar_t* kDefaultAsciiFace = L"Courier New"; // フォントファイルを決めていない時の英数字のフォント
+constexpr const wchar_t* kDefaultJpFace = L"MS Gothic"; // フォントファイルを決めていない時と、決めたフォントに無い字の日本語のフォント
+constexpr WORD kMissingGlyph = 0xFFFF; // フォントに無い字を表すグリフ番号
+constexpr int kCenterDivisor = 2; // マスの真ん中に置く時に余りを割る数
+constexpr int kMaxOutlinePixels = 4; // 縁取りの太さの上限（マスの余白を超えて隣の字へ届かないように）
+
+/** @brief SetFontFiles で決めたフォントのファミリー名（空なら Windows のフォント） */
+struct ChosenFaces {
+    std::wstring ascii; ///< 英数字
+    std::wstring japanese; ///< 日本語
+    int outlinePixels = FontRenderer::kDefaultOutlinePixels; ///< 縁取りの太さ（文字の絵の画素）
+    float outlineOpacity = FontRenderer::kDefaultOutlineOpacity; ///< 縁取りの濃さ（1 で真っ黒）
+    bool syntheticBold = true; ///< 決めたフォントの太字を Windows に太らせて作るか
+};
+
+/** @brief 決めたフォントのファミリー名 */
+ChosenFaces& Faces() {
+    static ChosenFaces sFaces;
+    return sFaces;
+}
+
+/** @brief 太字の絵に使う太さ（決めたフォントで太らせない時はふつうの太さ） */
+LONG GlyphWeight(bool bold, bool customFace) {
+    if (!bold || (customFace && !Faces().syntheticBold)) {
+        return FW_NORMAL;
+    }
+    return FW_BOLD;
+}
+
+/** @brief 英数字の字の幅を全部測り、真ん中の幅を返す（今選んでいるフォントで） */
+int MeasureMedianAscii(HDC dc, int first, int last) {
+    std::vector<int> widths;
+    for (int c = first; c < last; ++c) {
+        const wchar_t ch = static_cast<wchar_t>(c);
+        SIZE size { };
+        GetTextExtentPoint32W(dc, &ch, 1, &size);
+        // 空白など幅の無い字は数えない
+        if (size.cx > 0) {
+            widths.push_back(static_cast<int>(size.cx));
+        }
+    }
+    if (widths.empty()) {
+        return 0;
+    }
+    const size_t middle = widths.size() / static_cast<size_t>(kCenterDivisor);
+    std::nth_element(widths.begin(), widths.begin() + static_cast<std::ptrdiff_t>(middle), widths.end());
+    return widths[middle];
+}
+
+/** @brief lf のフォントを作り直して dc に選ぶ（前のフォントは消す） */
+HFONT ReplaceFont(HDC dc, HFONT current, const LOGFONTW& lf) {
+    HFONT next = CreateFontIndirectW(&lf);
+    ENGINE_ASSERT(next);
+    SelectObject(dc, next);
+    DeleteObject(current);
+    return next;
+}
+
+/** @brief 今選んでいるフォントの字の高さ（画素） */
+int CurrentFontHeight(HDC dc) {
+    TEXTMETRICW metrics { };
+    GetTextMetricsW(dc, &metrics);
+    return static_cast<int>(metrics.tmHeight);
+}
+
+/** @brief 今選んでいるフォントの平均の字の幅（画素） */
+int CurrentAverageWidth(HDC dc) {
+    TEXTMETRICW metrics { };
+    GetTextMetricsW(dc, &metrics);
+    return static_cast<int>(metrics.tmAveCharWidth);
+}
+
+/**
+ * @brief ふつうの幅の字がマスに収まるよう、dc に選んだフォントを小さくして選び直す
+ * @note 一番広い字に合わせて全部を横に縮めると細い字までつぶれるので、縦横を同じ割合で小さくする分と
+ *       横だけ縮める分に半分ずつ分ける（それでもはみ出す広い字は描く時に字ごとに縮める）
+ * @return 選び直したフォント（元の font は消す、小さくしなくてよければ font のまま）
+ */
+HFONT FitFontToCell(HDC dc, HFONT font, LOGFONTW& lf, int fitWidth, int first, int last) {
+    const int medianWidth = MeasureMedianAscii(dc, first, last);
+    if (medianWidth <= fitWidth) {
+        return font;
+    }
+    const float uniform = std::sqrt(static_cast<float>(fitWidth) / static_cast<float>(medianWidth));
+    lf.lfHeight = static_cast<LONG>(static_cast<float>(lf.lfHeight) * uniform);
+    font = ReplaceFont(dc, font, lf);
+    const int shrunkMedian = MeasureMedianAscii(dc, first, last);
+    if (shrunkMedian > fitWidth) {
+        lf.lfWidth = (std::max)(1, CurrentAverageWidth(dc) * fitWidth / shrunkMedian);
+        font = ReplaceFont(dc, font, lf);
+    }
+    return font;
+}
 
 /** @brief GDI で文字を描く先（DIBSection とメモリ DC） */
 struct GdiCanvas {
@@ -96,31 +192,80 @@ GdiCanvas BeginGdiCanvas(int width, int height) {
     canvas.dc = CreateCompatibleDC(nullptr);
     canvas.previousBitmap = static_cast<HBITMAP>(SelectObject(canvas.dc, canvas.bitmap));
 
-    // 背景を黒で塗りつぶし、文字は白で背景を残して描く
+    // 背景を黒で塗りつぶし文字は白で背景を残して描く
     memset(canvas.bits, 0, static_cast<size_t>(width) * height * kBytesPerPixel);
     SetBkMode(canvas.dc, TRANSPARENT);
     SetTextColor(canvas.dc, RGB(kChannelMax, kChannelMax, kChannelMax));
     return canvas;
 }
 
-/** @brief 描き終えた DIB を片付け、白い文字の輝度をアルファにした RGBA の画素列を返す */
-std::vector<uint8_t> FinishGdiCanvas(GdiCanvas& canvas, int width, int height) {
+/**
+ * @brief 文字の濃さから、同じマスの中で radius 画素ぶん太らせた濃さを作る（縦と横に分けて最大を取る）
+ * @note マスの外は見ないので、隣の字の縁取りが混ざらない
+ */
+std::vector<uint8_t> DilateWithinCells(const std::vector<uint8_t>& alpha, int width, int height, int cellW, int cellH, int radius) {
+    std::vector<uint8_t> across(alpha.size());
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            const int cellLeft = x / cellW * cellW;
+            const int from = (std::max)(cellLeft, x - radius);
+            const int to = (std::min)(cellLeft + cellW - 1, x + radius);
+            uint8_t best = 0;
+            for (int k = from; k <= to; ++k) {
+                best = (std::max)(best, alpha[static_cast<size_t>(y) * width + k]);
+            }
+            across[static_cast<size_t>(y) * width + x] = best;
+        }
+    }
+    std::vector<uint8_t> result(alpha.size());
+    for (int y = 0; y < height; ++y) {
+        const int cellTop = y / cellH * cellH;
+        const int from = (std::max)(cellTop, y - radius);
+        const int to = (std::min)(cellTop + cellH - 1, y + radius);
+        for (int x = 0; x < width; ++x) {
+            uint8_t best = 0;
+            for (int k = from; k <= to; ++k) {
+                best = (std::max)(best, across[static_cast<size_t>(k) * width + x]);
+            }
+            result[static_cast<size_t>(y) * width + x] = best;
+        }
+    }
+    return result;
+}
+
+/**
+ * @brief 描き終えた DIB を片付け、白い文字の輝度をアルファにした RGBA の画素列を返す
+ * @param cellW 1文字のマスの幅（画素、縁取りをマスの中に収めるのに使う）
+ * @param cellH 1文字のマスの高さ（画素）
+ * @note 縁取りを決めていれば、文字のまわりを黒く塗る（色を掛けても黒のまま残る）
+ */
+std::vector<uint8_t> FinishGdiCanvas(GdiCanvas& canvas, int width, int height, int cellW, int cellH) {
     GdiFlush();
     SelectObject(canvas.dc, canvas.previousBitmap);
     DeleteDC(canvas.dc);
 
-    // BGRA（GDI DIB）→ RGBA（DX12用）。白テキスト on 黒背景なので輝度をアルファに使う
+    // BGRA（GDI DIB）→ RGBA（DX12用）、白テキスト on 黒背景なので輝度をアルファに使う
     const auto* src = static_cast<const uint8_t*>(canvas.bits);
     const size_t pixelCount = static_cast<size_t>(width) * height;
-    std::vector<uint8_t> rgba(pixelCount * kBytesPerPixel);
+    std::vector<uint8_t> glyph(pixelCount);
     for (size_t i = 0; i < pixelCount; ++i) {
         const uint8_t* pixel = src + i * kBytesPerPixel;
-        uint8_t* out = rgba.data() + i * kBytesPerPixel;
-        const int luminance = (static_cast<int>(pixel[kDibRed]) + pixel[kDibGreen] + pixel[kDibBlue]) / kColorChannelCount;
-        out[kRgbaRed] = out[kRgbaGreen] = out[kRgbaBlue] = kChannelMax;
-        out[kRgbaAlpha] = static_cast<uint8_t>(luminance);
+        glyph[i] = static_cast<uint8_t>((static_cast<int>(pixel[kDibRed]) + pixel[kDibGreen] + pixel[kDibBlue]) / kColorChannelCount);
     }
     DeleteObject(canvas.bitmap);
+    const int radius = (std::min)(Faces().outlinePixels, kMaxOutlinePixels);
+    const std::vector<uint8_t> outline = radius > 0 ? DilateWithinCells(glyph, width, height, cellW, cellH, radius) : glyph;
+    std::vector<uint8_t> rgba(pixelCount * kBytesPerPixel);
+    for (size_t i = 0; i < pixelCount; ++i) {
+        uint8_t* out = rgba.data() + i * kBytesPerPixel;
+        // 文字の部分は白、縁取りだけの部分は黒（境目は文字の濃さで混ぜる）
+        const float glyphAlpha = static_cast<float>(glyph[i]) / kChannelMax;
+        const float outlineAlpha = static_cast<float>(outline[i]) / kChannelMax * Faces().outlineOpacity;
+        const float alpha = (std::max)(glyphAlpha, outlineAlpha);
+        const float white = alpha > 0.0f ? glyphAlpha / alpha : 0.0f;
+        out[kRgbaRed] = out[kRgbaGreen] = out[kRgbaBlue] = static_cast<uint8_t>(white * kChannelMax);
+        out[kRgbaAlpha] = static_cast<uint8_t>(alpha * kChannelMax);
+    }
     return rgba;
 }
 
@@ -205,7 +350,7 @@ const JpGlyphTable& GetJpGlyphTable() {
 }
 } // namespace
 
-/** @brief GDIでCourier NewのASCII文字をDIBSectionへ描画し、ASCIIアトラステクスチャとして登録する（登録済みなら何もしない） */
+/** @brief GDIでASCII文字（決めたフォント、無ければCourier New）をDIBSectionへ描画し、ASCIIアトラステクスチャとして登録する（登録済みなら何もしない） */
 void FontRenderer::BuildAtlas(bool bold) {
     const char* atlasKey = bold ? kAtlasKey : kAtlasKeyRegular;
     if (TextureManager::GetInstance()->HasTexture(atlasKey)) {
@@ -217,36 +362,68 @@ void FontRenderer::BuildAtlas(bool bold) {
     constexpr int kAtlasPixelH = kAtlasH * kAtlasPixelScale;
     GdiCanvas canvas = BeginGdiCanvas(kAtlasPixelW, kAtlasPixelH);
 
-    // フォント  Courier New（負の高さは文字の高さの指定）
-    LOGFONTA lf { };
+    // フォント  決めたフォントが無ければ Courier New（負の高さは文字の高さの指定）
+    const bool customFace = !Faces().ascii.empty();
+    LOGFONTW lf { };
     lf.lfHeight = kAsciiFontHeight * kAtlasPixelScale;
-    lf.lfWeight = bold ? FW_BOLD : FW_NORMAL;
-    lf.lfCharSet = ANSI_CHARSET;
+    lf.lfWeight = GlyphWeight(bold, customFace);
+    lf.lfCharSet = customFace ? DEFAULT_CHARSET : ANSI_CHARSET;
     lf.lfOutPrecision = OUT_TT_PRECIS;
     lf.lfClipPrecision = CLIP_DEFAULT_PRECIS;
     lf.lfQuality = ANTIALIASED_QUALITY;
-    lf.lfPitchAndFamily = FIXED_PITCH | FF_MODERN;
-    strcpy_s(lf.lfFaceName, "Courier New");
+    lf.lfPitchAndFamily = customFace ? static_cast<BYTE>(DEFAULT_PITCH | FF_DONTCARE) : static_cast<BYTE>(FIXED_PITCH | FF_MODERN);
+    wcscpy_s(lf.lfFaceName, customFace ? Faces().ascii.c_str() : kDefaultAsciiFace);
 
-    HFONT hFont = CreateFontIndirectA(&lf);
+    HFONT hFont = CreateFontIndirectW(&lf);
     ENGINE_ASSERT(hFont);
     HFONT hOldFont = static_cast<HFONT>(SelectObject(canvas.dc, hFont));
+    const int cellPixelW = kCharW * kAtlasPixelScale;
+    const int lastChar = kCharBase + kCols * kRows;
+    // 決めたフォントは字の幅がまちまちなので、縁取りの分を残してマスに収まる大きさにする
+    const int fitWidth = cellPixelW - (std::min)(Faces().outlinePixels, kMaxOutlinePixels) * kCenterDivisor;
+    const int fullHeight = CurrentFontHeight(canvas.dc);
+    if (customFace) {
+        hFont = FitFontToCell(canvas.dc, hFont, lf, fitWidth, kCharBase, lastChar);
+    }
+    // 小さくした分だけ下げて、字の縦の真ん中をマスの真ん中にそろえる
+    const int offsetY = (fullHeight - CurrentFontHeight(canvas.dc)) / kCenterDivisor;
+    const int baseWidth = lf.lfWidth > 0 ? static_cast<int>(lf.lfWidth) : CurrentAverageWidth(canvas.dc);
 
-    // ASCII 32〜127 を atlas に描く
-    char buf[textBufferCapacity::kCharacter] = { 0, 0 };
-    for (int c = kCharBase; c < kCharBase + kCols * kRows; ++c) {
+    // ASCII 32〜127 を atlas に描く（決めたフォントはマスの真ん中に置く）
+    wchar_t buf[textBufferCapacity::kCharacter] = { 0, 0 };
+    for (int c = kCharBase; c < lastChar; ++c) {
         int idx = c - kCharBase;
         int col = idx % kCols;
         int row = idx / kCols;
-        buf[0] = static_cast<char>(c);
-        TextOutA(canvas.dc, col * kCharW * kAtlasPixelScale, (row * kCharH + kAsciiRowOffset) * kAtlasPixelScale, buf, 1);
+        buf[0] = static_cast<wchar_t>(c);
+        int offsetX = 0;
+        HFONT narrowFont = nullptr;
+        if (customFace) {
+            SIZE size { };
+            GetTextExtentPoint32W(canvas.dc, buf, 1, &size);
+            // まだはみ出す広い字（% や W など）だけ、その字のために横を縮めたフォントで描く
+            if (size.cx > fitWidth) {
+                LOGFONTW narrow = lf;
+                narrow.lfWidth = (std::max)(1, baseWidth * fitWidth / static_cast<int>(size.cx));
+                narrowFont = CreateFontIndirectW(&narrow);
+                ENGINE_ASSERT(narrowFont);
+                SelectObject(canvas.dc, narrowFont);
+                GetTextExtentPoint32W(canvas.dc, buf, 1, &size);
+            }
+            offsetX = (std::max)(0, (cellPixelW - static_cast<int>(size.cx)) / kCenterDivisor);
+        }
+        TextOutW(canvas.dc, col * cellPixelW + offsetX, (row * kCharH + kAsciiRowOffset) * kAtlasPixelScale + offsetY, buf, 1);
+        if (narrowFont != nullptr) {
+            SelectObject(canvas.dc, hFont);
+            DeleteObject(narrowFont);
+        }
     }
 
     SelectObject(canvas.dc, hOldFont);
     DeleteObject(hFont);
 
     // 白い文字の輝度をアルファにしたテクスチャとして登録する
-    const std::vector<uint8_t> rgba = FinishGdiCanvas(canvas, kAtlasPixelW, kAtlasPixelH);
+    const std::vector<uint8_t> rgba = FinishGdiCanvas(canvas, kAtlasPixelW, kAtlasPixelH, cellPixelW, kCharH * kAtlasPixelScale);
     TextureManager::GetInstance()->LoadFromRawRGBA8(atlasKey, rgba.data(), kAtlasPixelW, kAtlasPixelH);
     // テクスチャの転送は呼び出し側でまとめて行う
 }
@@ -267,7 +444,7 @@ void FontRenderer::BuildJpAtlas(bool bold) {
         return;
     }
 
-    // 焼く文字の数から、アトラスの行数と大きさを決める
+    // 焼く文字の数からアトラスの行数と大きさを決める
     const auto& glyphs = GetJpGlyphTable().glyphs;
     int totalGlyphs = static_cast<int>(glyphs.size());
     int atlasRows = (totalGlyphs + kJpCols - 1) / kJpCols;
@@ -278,36 +455,87 @@ void FontRenderer::BuildJpAtlas(bool bold) {
 
     GdiCanvas canvas = BeginGdiCanvas(atlasW, atlasH);
 
-    // フォント  MS Gothic（マスの上下に少し余白を残す高さ）
+    // フォント  決めたフォントが無ければ MS Gothic（マスの上下に少し余白を残す高さ）
+    const bool customFace = !Faces().japanese.empty();
     LOGFONTW lf { };
     lf.lfHeight = -(kJpCharH - kJpFontCellMargin) * kAtlasPixelScale;
-    lf.lfWeight = bold ? FW_BOLD : FW_NORMAL;
+    lf.lfWeight = GlyphWeight(bold, customFace);
     lf.lfCharSet = DEFAULT_CHARSET;
     lf.lfOutPrecision = OUT_TT_PRECIS;
     lf.lfQuality = ANTIALIASED_QUALITY;
     lf.lfPitchAndFamily = DEFAULT_PITCH | FF_DONTCARE;
-    wcscpy_s(lf.lfFaceName, L"MS Gothic");
-
-    HFONT hFont = CreateFontIndirectW(&lf);
-    ENGINE_ASSERT(hFont);
+    wcscpy_s(lf.lfFaceName, kDefaultJpFace);
+    // 決めたフォントに無い字は MS Gothic で描く（漢字が足りないフォントでも字が欠けないように）
+    HFONT fallbackFont = CreateFontIndirectW(&lf);
+    ENGINE_ASSERT(fallbackFont);
+    HFONT hFont = fallbackFont;
+    if (customFace) {
+        wcscpy_s(lf.lfFaceName, Faces().japanese.c_str());
+        hFont = CreateFontIndirectW(&lf);
+        ENGINE_ASSERT(hFont);
+    }
     HFONT hOldFont = static_cast<HFONT>(SelectObject(canvas.dc, hFont));
 
-    // グリフ番号の順にグリッドへ1文字ずつ描く
+    // グリフ番号の順にグリッドへ1文字ずつ描く（縁取りがマスの左上で切れないよう、余白の半分だけ右下へずらす）
+    const int glyphNudge = (std::min)(Faces().outlinePixels, kJpFontCellMargin * kAtlasPixelScale / kCenterDivisor);
     wchar_t wbuf[textBufferCapacity::kCharacter] = { 0, 0 };
     for (int i = 0; i < totalGlyphs; ++i) {
         wbuf[0] = glyphs[i];
         int col = i % kJpCols;
         int row = i / kJpCols;
-        TextOutW(canvas.dc, col * kJpCharW * kAtlasPixelScale, row * kJpCharH * kAtlasPixelScale, wbuf, 1);
+        WORD glyphIndex = 0;
+        const bool missing = customFace && GetGlyphIndicesW(canvas.dc, wbuf, 1, &glyphIndex, GGI_MARK_NONEXISTING_GLYPHS) != GDI_ERROR
+            && glyphIndex == kMissingGlyph;
+        if (missing) {
+            SelectObject(canvas.dc, fallbackFont);
+        }
+        TextOutW(canvas.dc, col * kJpCharW * kAtlasPixelScale + glyphNudge, row * kJpCharH * kAtlasPixelScale + glyphNudge, wbuf, 1);
+        if (missing) {
+            SelectObject(canvas.dc, hFont);
+        }
     }
 
     SelectObject(canvas.dc, hOldFont);
-    DeleteObject(hFont);
+    if (hFont != fallbackFont) {
+        DeleteObject(hFont);
+    }
+    DeleteObject(fallbackFont);
 
     // 白い文字の輝度をアルファにしたテクスチャとして登録する
-    const std::vector<uint8_t> rgba = FinishGdiCanvas(canvas, atlasW, atlasH);
+    const std::vector<uint8_t> rgba = FinishGdiCanvas(canvas, atlasW, atlasH, kJpCharW * kAtlasPixelScale, kJpCharH * kAtlasPixelScale);
     TextureManager::GetInstance()->LoadFromRawRGBA8(atlasKey, rgba.data(), atlasW, atlasH);
     // テクスチャの転送は呼び出し側でまとめて行う
+}
+
+/** @brief 文字の絵に使うフォントファイルを決める（空なら Windows のフォント、最初の Initialize より前に呼ぶ） */
+void FontRenderer::SetFontFiles(const std::string& asciiFile, const std::string& japaneseFile) {
+    Faces().ascii = asciiFile.empty() ? std::wstring() : privateFont::Register(asciiFile);
+    Faces().japanese = japaneseFile.empty() ? std::wstring() : privateFont::Register(japaneseFile);
+}
+
+/** @brief 文字のまわりに焼き込む暗い縁取りの太さを決める（最初の Initialize より前に呼ぶ） */
+void FontRenderer::SetOutlinePixels(int pixels) {
+    Faces().outlinePixels = (std::max)(0, pixels);
+}
+
+/** @brief 縁取りの濃さを決める（0〜1、最初の Initialize より前に呼ぶ） */
+void FontRenderer::SetOutlineOpacity(float opacity) {
+    Faces().outlineOpacity = std::clamp(opacity, 0.0f, 1.0f);
+}
+
+/** @brief 決めたフォントに太字が無い時、Windows に太らせた太字を使うか決める（最初の Initialize より前に呼ぶ） */
+void FontRenderer::SetSyntheticBold(bool enabled) {
+    Faces().syntheticBold = enabled;
+}
+
+/** @brief 文字に縁取りを焼き込んでいるか */
+bool FontRenderer::HasOutline() {
+    return Faces().outlinePixels > 0;
+}
+
+/** @brief 焼き込んだ縁取りの濃さ（縁取りが無ければ 0） */
+float FontRenderer::OutlineStrength() {
+    return HasOutline() ? Faces().outlineOpacity : 0.0f;
 }
 
 /** @brief ASCII/JP各2種(Bold/Regular)のアトラスを構築（未生成なら）し、描画用スプライトプールを確保する */
@@ -319,7 +547,7 @@ void FontRenderer::Initialize(SpriteCommon* spriteCommon, const std::string& pan
     BuildJpAtlas(true);
     BuildJpAtlas(false);
 
-    // 上限分のGPUバッファを先に作らず、よく使う文字数だけ準備する。
+    // 上限分のGPUバッファを先に作らず、よく使う文字数だけ準備する
     auto preparePool = [&](std::vector<Sprite>& pool, int limit, int initialCount, const char* atlas) {
         pool.clear();
         pool.reserve(limit);
@@ -426,8 +654,25 @@ void FontRenderer::Reset() {
     jpSpriteRegularIdx_ = 0;
 }
 
+/** @brief 積んだ文字列の位置と色を、自動テストが文字の見づらさを調べるための記録へ書く */
+void FontRenderer::RecordDrawnText() const {
+    for (const auto& cmd : cmds_) {
+        const std::wstring text(cmd.text.begin(), cmd.text.end());
+        const Vector2 size = MeasureStringW(text, cmd.scale);
+        textDrawLog::Record({ text, cmd.x, cmd.y, size.x, size.y, cmd.color, OutlineStrength() });
+    }
+    for (const auto& cmd : cmdsW_) {
+        const Vector2 size = MeasureStringW(cmd.text, cmd.scale);
+        textDrawLog::Record({ cmd.text, cmd.x, cmd.y, size.x, size.y, cmd.color, OutlineStrength() });
+    }
+}
+
 /** @brief Reset()以降に積んだASCII/JP文字列コマンドをすべてスプライトとして描画する */
 void FontRenderer::Draw() {
+    // 自動テストが文字の見づらさを調べている時だけ、描く文字の位置と色を覚える
+    if (textDrawLog::IsEnabled()) {
+        RecordDrawnText();
+    }
     // ── 下敷きの板（文字より先に描いて後ろへ回す） ───────────────────────
     for (const auto& panel : panelCmds_) {
         auto& s = AcquireGlyphSprite(panelSprites_, panelSpriteIdx_, panelTexture_.c_str());

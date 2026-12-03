@@ -1,93 +1,763 @@
 {
-  "sky": "Resources/SkyDome/sky_factory.png",
   "checkpoints": [],
   "enemySpawn": [
-    28,
+    28.0,
     0.4000000059604645,
-    0
+    0.0
   ],
+  "flagGraphs": [],
+  "graphPath": "",
   "objects": [
     {
-      "name": "bg_ground",
-      "type": "static",
+      "activationDelay": 0.0,
+      "activationFlag": "",
+      "activeWhenFlag": true,
+      "axis": "x",
+      "breakableColor": [
+        1.0,
+        0.9200000166893005,
+        0.8799999952316284,
+        1.0
+      ],
+      "breakableEnemyDamage": 3,
+      "breakableHp": 2,
+      "breakablePlayerDamage": 4,
+      "breakableRadius": 3.0,
+      "cameraBlendSeconds": 0.5,
+      "cameraHoldSeconds": 2.0,
+      "conditionSeconds": 0.0,
+      "conditionType": "manual",
+      "count": 1,
+      "enabled": true,
+      "enemyDamageScale": 1.0,
+      "enemyGroup": "",
+      "enemyHpScale": 1.0,
+      "enemyModel": "",
+      "enemySpeedScale": 1.0,
+      "enemyType": "",
+      "gimmickMotion": "none",
+      "isStageBoss": false,
       "kind": "background",
+      "lighting": false,
+      "meshCollider": false,
       "model": "Resources/block/backdrop/backdrop_factory_ground.obj",
-      "texture": "Resources/block/backdrop/backdrop_palette_factory.png",
+      "motionAmount": 3.0,
+      "motionAxis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "motionEase": "linear",
+      "motionMode": "loop",
+      "motionRotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "motionSpeed": 1.0,
+      "name": "bg_ground",
+      "parent": "",
+      "patrolRoute": "",
+      "patrolSpeed": 1.5,
+      "pickupColor": [
+        0.30000001192092896,
+        0.8999999761581421,
+        1.0,
+        1.0
+      ],
+      "pickupGaugeAmount": 0.20000000298023224,
+      "pickupRadius": 1.0,
       "position": [
-        0,
-        0,
-        0
+        0.0,
+        0.0,
+        0.0
       ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "routeOrder": 0,
       "scale": [
-        1,
-        1,
-        1
+        1.0,
+        1.0,
+        1.0
       ],
-      "lighting": false,
-      "solid": false
+      "solid": false,
+      "spawnType": "basic",
+      "step": 1.0,
+      "text": "",
+      "textBold": false,
+      "textColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textScale": 1.5,
+      "textShadow": true,
+      "textSpace": "screen",
+      "texture": "Resources/block/backdrop/backdrop_palette_factory.png",
+      "type": "static",
+      "weaponType": ""
     },
     {
-      "name": "bg_near",
-      "type": "static",
+      "activationDelay": 0.0,
+      "activationFlag": "",
+      "activeWhenFlag": true,
+      "axis": "x",
+      "breakableColor": [
+        1.0,
+        0.9200000166893005,
+        0.8799999952316284,
+        1.0
+      ],
+      "breakableEnemyDamage": 3,
+      "breakableHp": 2,
+      "breakablePlayerDamage": 4,
+      "breakableRadius": 3.0,
+      "cameraBlendSeconds": 0.5,
+      "cameraHoldSeconds": 2.0,
+      "conditionSeconds": 0.0,
+      "conditionType": "manual",
+      "count": 1,
+      "enabled": true,
+      "enemyDamageScale": 1.0,
+      "enemyGroup": "",
+      "enemyHpScale": 1.0,
+      "enemyModel": "",
+      "enemySpeedScale": 1.0,
+      "enemyType": "",
+      "gimmickMotion": "none",
+      "isStageBoss": false,
       "kind": "background",
+      "lighting": false,
+      "meshCollider": false,
       "model": "Resources/block/backdrop/backdrop_factory_near.obj",
-      "texture": "Resources/block/backdrop/backdrop_palette_factory.png",
+      "motionAmount": 3.0,
+      "motionAxis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "motionEase": "linear",
+      "motionMode": "loop",
+      "motionRotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "motionSpeed": 1.0,
+      "name": "bg_near",
+      "parent": "",
+      "patrolRoute": "",
+      "patrolSpeed": 1.5,
+      "pickupColor": [
+        0.30000001192092896,
+        0.8999999761581421,
+        1.0,
+        1.0
+      ],
+      "pickupGaugeAmount": 0.20000000298023224,
+      "pickupRadius": 1.0,
       "position": [
-        0,
-        0,
-        0
+        0.0,
+        0.0,
+        0.0
       ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "routeOrder": 0,
       "scale": [
-        1,
-        1,
-        1
+        1.0,
+        1.0,
+        1.0
       ],
-      "lighting": false,
-      "solid": false
+      "solid": false,
+      "spawnType": "basic",
+      "step": 1.0,
+      "text": "",
+      "textBold": false,
+      "textColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textScale": 1.5,
+      "textShadow": true,
+      "textSpace": "screen",
+      "texture": "Resources/block/backdrop/backdrop_palette_factory.png",
+      "type": "static",
+      "weaponType": ""
     },
     {
-      "name": "bg_mid",
-      "type": "static",
+      "activationDelay": 0.0,
+      "activationFlag": "",
+      "activeWhenFlag": true,
+      "axis": "x",
+      "breakableColor": [
+        1.0,
+        0.9200000166893005,
+        0.8799999952316284,
+        1.0
+      ],
+      "breakableEnemyDamage": 3,
+      "breakableHp": 2,
+      "breakablePlayerDamage": 4,
+      "breakableRadius": 3.0,
+      "cameraBlendSeconds": 0.5,
+      "cameraHoldSeconds": 2.0,
+      "conditionSeconds": 0.0,
+      "conditionType": "manual",
+      "count": 1,
+      "enabled": true,
+      "enemyDamageScale": 1.0,
+      "enemyGroup": "",
+      "enemyHpScale": 1.0,
+      "enemyModel": "",
+      "enemySpeedScale": 1.0,
+      "enemyType": "",
+      "gimmickMotion": "none",
+      "isStageBoss": false,
       "kind": "background",
+      "lighting": false,
+      "meshCollider": false,
       "model": "Resources/block/backdrop/backdrop_factory_mid.obj",
-      "texture": "Resources/block/backdrop/backdrop_palette_factory.png",
+      "motionAmount": 3.0,
+      "motionAxis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "motionEase": "linear",
+      "motionMode": "loop",
+      "motionRotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "motionSpeed": 1.0,
+      "name": "bg_mid",
+      "parent": "",
+      "patrolRoute": "",
+      "patrolSpeed": 1.5,
+      "pickupColor": [
+        0.30000001192092896,
+        0.8999999761581421,
+        1.0,
+        1.0
+      ],
+      "pickupGaugeAmount": 0.20000000298023224,
+      "pickupRadius": 1.0,
       "position": [
-        0,
-        0,
-        0
+        0.0,
+        0.0,
+        0.0
       ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "routeOrder": 0,
       "scale": [
-        1,
-        1,
-        1
+        1.0,
+        1.0,
+        1.0
       ],
-      "lighting": false,
-      "solid": false
+      "solid": false,
+      "spawnType": "basic",
+      "step": 1.0,
+      "text": "",
+      "textBold": false,
+      "textColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textScale": 1.5,
+      "textShadow": true,
+      "textSpace": "screen",
+      "texture": "Resources/block/backdrop/backdrop_palette_factory.png",
+      "type": "static",
+      "weaponType": ""
     },
     {
-      "name": "bg_far",
-      "type": "static",
+      "activationDelay": 0.0,
+      "activationFlag": "",
+      "activeWhenFlag": true,
+      "axis": "x",
+      "breakableColor": [
+        1.0,
+        0.9200000166893005,
+        0.8799999952316284,
+        1.0
+      ],
+      "breakableEnemyDamage": 3,
+      "breakableHp": 2,
+      "breakablePlayerDamage": 4,
+      "breakableRadius": 3.0,
+      "cameraBlendSeconds": 0.5,
+      "cameraHoldSeconds": 2.0,
+      "conditionSeconds": 0.0,
+      "conditionType": "manual",
+      "count": 1,
+      "enabled": true,
+      "enemyDamageScale": 1.0,
+      "enemyGroup": "",
+      "enemyHpScale": 1.0,
+      "enemyModel": "",
+      "enemySpeedScale": 1.0,
+      "enemyType": "",
+      "gimmickMotion": "none",
+      "isStageBoss": false,
       "kind": "background",
-      "model": "Resources/block/backdrop/backdrop_factory_far.obj",
-      "texture": "Resources/block/backdrop/backdrop_palette_factory.png",
-      "position": [
-        0,
-        0,
-        0
-      ],
-      "scale": [
-        1,
-        1,
-        1
-      ],
       "lighting": false,
-      "solid": false
+      "meshCollider": false,
+      "model": "Resources/block/backdrop/backdrop_factory_far.obj",
+      "motionAmount": 3.0,
+      "motionAxis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "motionEase": "linear",
+      "motionMode": "loop",
+      "motionRotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "motionSpeed": 1.0,
+      "name": "bg_far",
+      "parent": "",
+      "patrolRoute": "",
+      "patrolSpeed": 1.5,
+      "pickupColor": [
+        0.30000001192092896,
+        0.8999999761581421,
+        1.0,
+        1.0
+      ],
+      "pickupGaugeAmount": 0.20000000298023224,
+      "pickupRadius": 1.0,
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "routeOrder": 0,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "solid": false,
+      "spawnType": "basic",
+      "step": 1.0,
+      "text": "",
+      "textBold": false,
+      "textColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textScale": 1.5,
+      "textShadow": true,
+      "textSpace": "screen",
+      "texture": "Resources/block/backdrop/backdrop_palette_factory.png",
+      "type": "static",
+      "weaponType": ""
+    },
+    {
+      "activationDelay": 0.0,
+      "activationFlag": "",
+      "activeWhenFlag": true,
+      "axis": "x",
+      "breakableColor": [
+        1.0,
+        0.9200000166893005,
+        0.8799999952316284,
+        1.0
+      ],
+      "breakableEnemyDamage": 3,
+      "breakableHp": 2,
+      "breakablePlayerDamage": 4,
+      "breakableRadius": 3.0,
+      "cameraBlendSeconds": 0.5,
+      "cameraHoldSeconds": 2.0,
+      "conditionSeconds": 0.0,
+      "conditionType": "manual",
+      "count": 29,
+      "enabled": true,
+      "enemyDamageScale": 1.0,
+      "enemyGroup": "",
+      "enemyHpScale": 1.0,
+      "enemyModel": "",
+      "enemySpeedScale": 1.0,
+      "enemyType": "",
+      "gimmickMotion": "none",
+      "isStageBoss": false,
+      "kind": "prop",
+      "lighting": false,
+      "meshCollider": false,
+      "model": "Resources/block/terrain/terrain_ground.obj",
+      "motionAmount": 3.0,
+      "motionAxis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "motionEase": "linear",
+      "motionMode": "loop",
+      "motionRotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "motionSpeed": 1.0,
+      "name": "floor",
+      "parent": "",
+      "patrolRoute": "",
+      "patrolSpeed": 1.5,
+      "pickupColor": [
+        0.30000001192092896,
+        0.8999999761581421,
+        1.0,
+        1.0
+      ],
+      "pickupGaugeAmount": 0.20000000298023224,
+      "pickupRadius": 1.0,
+      "position": [
+        0.0,
+        -0.6000000238418579,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "routeOrder": 0,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "solid": true,
+      "spawnType": "basic",
+      "step": 1.0,
+      "text": "",
+      "textBold": false,
+      "textColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textScale": 1.5,
+      "textShadow": true,
+      "textSpace": "screen",
+      "texture": "Resources/block/terrain/terrain_palette_factory.png",
+      "type": "row",
+      "weaponType": ""
+    },
+    {
+      "activationDelay": 0.0,
+      "activationFlag": "",
+      "activeWhenFlag": true,
+      "axis": "x",
+      "breakableColor": [
+        1.0,
+        0.9200000166893005,
+        0.8799999952316284,
+        1.0
+      ],
+      "breakableEnemyDamage": 3,
+      "breakableHp": 2,
+      "breakablePlayerDamage": 4,
+      "breakableRadius": 3.0,
+      "cameraBlendSeconds": 0.5,
+      "cameraHoldSeconds": 2.0,
+      "conditionSeconds": 0.0,
+      "conditionType": "manual",
+      "count": 29,
+      "enabled": true,
+      "enemyDamageScale": 1.0,
+      "enemyGroup": "",
+      "enemyHpScale": 1.0,
+      "enemyModel": "",
+      "enemySpeedScale": 1.0,
+      "enemyType": "",
+      "gimmickMotion": "none",
+      "isStageBoss": false,
+      "kind": "prop",
+      "lighting": false,
+      "meshCollider": false,
+      "model": "Resources/block/terrain/terrain_ceiling.obj",
+      "motionAmount": 3.0,
+      "motionAxis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "motionEase": "linear",
+      "motionMode": "loop",
+      "motionRotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "motionSpeed": 1.0,
+      "name": "ceiling",
+      "parent": "",
+      "patrolRoute": "",
+      "patrolSpeed": 1.5,
+      "pickupColor": [
+        0.30000001192092896,
+        0.8999999761581421,
+        1.0,
+        1.0
+      ],
+      "pickupGaugeAmount": 0.20000000298023224,
+      "pickupRadius": 1.0,
+      "position": [
+        0.0,
+        13.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "routeOrder": 0,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "solid": true,
+      "spawnType": "basic",
+      "step": 1.0,
+      "text": "",
+      "textBold": false,
+      "textColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textScale": 1.5,
+      "textShadow": true,
+      "textSpace": "screen",
+      "texture": "Resources/block/terrain/terrain_palette_factory.png",
+      "type": "row",
+      "weaponType": ""
+    },
+    {
+      "activationDelay": 0.0,
+      "activationFlag": "",
+      "activeWhenFlag": true,
+      "axis": "y",
+      "breakableColor": [
+        1.0,
+        0.9200000166893005,
+        0.8799999952316284,
+        1.0
+      ],
+      "breakableEnemyDamage": 3,
+      "breakableHp": 2,
+      "breakablePlayerDamage": 4,
+      "breakableRadius": 3.0,
+      "cameraBlendSeconds": 0.5,
+      "cameraHoldSeconds": 2.0,
+      "conditionSeconds": 0.0,
+      "conditionType": "manual",
+      "count": 13,
+      "enabled": true,
+      "enemyDamageScale": 1.0,
+      "enemyGroup": "",
+      "enemyHpScale": 1.0,
+      "enemyModel": "",
+      "enemySpeedScale": 1.0,
+      "enemyType": "",
+      "gimmickMotion": "none",
+      "isStageBoss": false,
+      "kind": "prop",
+      "lighting": false,
+      "meshCollider": false,
+      "model": "Resources/block/terrain/terrain_wall.obj",
+      "motionAmount": 3.0,
+      "motionAxis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "motionEase": "linear",
+      "motionMode": "loop",
+      "motionRotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "motionSpeed": 1.0,
+      "name": "wall_left",
+      "parent": "",
+      "patrolRoute": "",
+      "patrolSpeed": 1.5,
+      "pickupColor": [
+        0.30000001192092896,
+        0.8999999761581421,
+        1.0,
+        1.0
+      ],
+      "pickupGaugeAmount": 0.20000000298023224,
+      "pickupRadius": 1.0,
+      "position": [
+        0.0862417221069336,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "routeOrder": 0,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "solid": true,
+      "spawnType": "basic",
+      "step": 1.0,
+      "text": "",
+      "textBold": false,
+      "textColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textScale": 1.5,
+      "textShadow": true,
+      "textSpace": "screen",
+      "texture": "Resources/block/terrain/terrain_palette_factory.png",
+      "type": "row",
+      "weaponType": ""
+    },
+    {
+      "activationDelay": 0.0,
+      "activationFlag": "",
+      "activeWhenFlag": true,
+      "axis": "y",
+      "breakableColor": [
+        1.0,
+        0.9200000166893005,
+        0.8799999952316284,
+        1.0
+      ],
+      "breakableEnemyDamage": 3,
+      "breakableHp": 2,
+      "breakablePlayerDamage": 4,
+      "breakableRadius": 3.0,
+      "cameraBlendSeconds": 0.5,
+      "cameraHoldSeconds": 2.0,
+      "conditionSeconds": 0.0,
+      "conditionType": "manual",
+      "count": 13,
+      "enabled": true,
+      "enemyDamageScale": 1.0,
+      "enemyGroup": "",
+      "enemyHpScale": 1.0,
+      "enemyModel": "",
+      "enemySpeedScale": 1.0,
+      "enemyType": "",
+      "gimmickMotion": "none",
+      "isStageBoss": false,
+      "kind": "prop",
+      "lighting": false,
+      "meshCollider": false,
+      "model": "Resources/block/terrain/terrain_wall.obj",
+      "motionAmount": 3.0,
+      "motionAxis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "motionEase": "linear",
+      "motionMode": "loop",
+      "motionRotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "motionSpeed": 1.0,
+      "name": "wall_right",
+      "parent": "",
+      "patrolRoute": "",
+      "patrolSpeed": 1.5,
+      "pickupColor": [
+        0.30000001192092896,
+        0.8999999761581421,
+        1.0,
+        1.0
+      ],
+      "pickupGaugeAmount": 0.20000000298023224,
+      "pickupRadius": 1.0,
+      "position": [
+        28.0,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "routeOrder": 0,
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "solid": true,
+      "spawnType": "basic",
+      "step": 1.0,
+      "text": "",
+      "textBold": false,
+      "textColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textScale": 1.5,
+      "textShadow": true,
+      "textSpace": "screen",
+      "texture": "Resources/block/terrain/terrain_palette_factory.png",
+      "type": "row",
+      "weaponType": ""
     }
   ],
   "playerSpawn": [
-    8,
+    8.0,
     0.4000000059604645,
-    0
+    0.0
   ],
+  "sky": "Resources/SkyDome/sky_factory.png",
   "triggers": []
 }

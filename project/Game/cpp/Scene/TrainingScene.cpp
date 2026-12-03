@@ -6,7 +6,7 @@
 #include "FeelTier.h"
 #include "EngineContext.h"
 #include "GameAudio.h"
-// 乱数の種を共通の窓口から取得する。
+// 乱数の種を共通の窓口から取得する
 #include "RandomSeed.h"
 #include "GameSounds.h"
 #include "SceneVisualTuning.h"
@@ -17,7 +17,6 @@
 #include "AwakenGaugeHud.h"
 #include "TrainingHud.h"
 #include "AudioBridge.h"
-#include "BorderBlockBuilder.h"
 #include "FrameProfiler.h"
 #include "GameConstants.h"
 #include "ModelManager.h"
@@ -92,15 +91,11 @@ void TrainingScene::InitializeCoreSystems() {
     sceneShared::ConnectStageSkyToEditor(GetStageEditor(), skydome_.get());
 }
 
-/** @brief Initialize()の下請け 境界ブロック・ワープポータルを初期化する（背景のビルはtraining.jsonに置く） */
+/** @brief Initialize()の下請け ワープポータルを初期化する */
 void TrainingScene::InitializeStageModels() {
     modelBlock_ = engine::Services().models->GetOrLoad(modelCommon_.get(),
         "Resources/block/block.obj",
         "Resources/block/block.png");
-
-    BuildBorderBlocks(modelCommon_.get(), modelBlock_, borderBlocks_);
-
-    // 背景のビルはレベルJSON（Resources/Levels/training.json）に置き、F2のステージエディタで編集する
 
     sceneShared::CreateWarpPortalBlocks(modelCommon_.get(), modelBlock_,
         { CombatTune().trainingWarpX, CombatTune().trainingGroundY, 0.0f }, SceneVisualTuning::Training().warpPortalBlockCount,
@@ -109,10 +104,6 @@ void TrainingScene::InitializeStageModels() {
 
 /** @brief Initialize()の下請け プレイヤーと弾丸プールを初期化する */
 void TrainingScene::InitializePlayerAndBullets() {
-    // 水平方向の移動範囲は固定値で決め打ちしない壁ブロックの当たり判定（ResolveBlockCollision）が
-    // StageEditorでの編集をそのまま反映するので、それ自体が境界として機能する
-    // Open()/RegisterExternalEntity("Player")はGetEditorLevelPath()等のフック経由でBaseScene::Init()が自動で行う
-    // （未作成のtraining.jsonなら空のまま起動し、F2エディタの+で配置してSaveで作成できる）
     sceneShared::InitializePlayerAndBullets(player_, bulletPool_, modelCommon_.get(), modelBlock_, audio_);
 }
 
@@ -166,7 +157,7 @@ void TrainingScene::Update() {
     skydome_->Update(camera_.get());
     fontRenderer_.Reset();
 
-    // 一時停止中はゲームを止める（HUDは描画側で隠す）。Backspaceもポーズを閉じるのに使うため先に判定する
+    // 一時停止中はゲームを止める（HUDは描画側で隠す）、Backspaceもポーズを閉じるのに使うため先に判定する
     pauseMenu_.SetPreviewActor(player_.get()); // コマンド表の技の見本はこのプレイヤーが演じる
     const bool paused = pauseMenu_.Update(input_);
     // 配置物と敵は BaseScene が Update の後に更新するので、ポーズ中はそちらも止める
@@ -213,12 +204,9 @@ void TrainingScene::Update() {
 void TrainingScene::RefreshVisualTransformsForEditor() {
     fontRenderer_.Reset();
     // ステージエディタ表示中はゲームプレイ（プレイヤー操作・カメラ追従）を丸ごと止める
-    // （BattleTestSceneと同じ規約。TimeManagerのタイムスケールだけでは
+    // （BattleTestSceneと同じ規約、TimeManagerのタイムスケールだけでは
     // このシーンの各種Updateが固定dtで動いてしまい止まらないため、BaseScene::Tick()がUpdate()の代わりにこちらを呼ぶ）
     player_->RefreshVisualTransforms();
-    for (auto& b : borderBlocks_) {
-        b->Update();
-    }
     for (auto& portal : warpPortalBlocks_) {
         portal->Update();
     }
@@ -231,16 +219,17 @@ void TrainingScene::RefreshVisualTransformsForEditor() {
 void TrainingScene::UpdatePlayerAndBullets() {
     // 乱舞用ダミーターゲット（正面 8 ユニット先）
     {
-        const Vector3& pp = player_->GetPosition();
+        const Vector3 pp = player_->GetPosition();
         const auto stageColliders = GetStageEditor().GetSolidColliders();
-        player_->UpdateWeaponThrow(input_, stageColliders);
+        // 投げた武器は敵の体では止めず、地形だけで止める
+        const auto terrain = GetStageEditor().GetTerrainColliders();
+        player_->UpdateWeaponThrow(input_, terrain);
         player_->Update(input_, { pp.x + player_->GetLastDirX() * CombatTune().trainingFacingTargetDistance, pp.y, 0.0f }, false, !stageColliders.empty());
         gameSounds::PlayPlayerActions(*player_);
+        sceneShared::RestorePlayerAtWall(*player_, pp, terrain);
         player_->ResolveBlockCollision(stageColliders);
+        sceneShared::RestorePlayerAtWall(*player_, pp, terrain);
         player_->RefreshVisualTransforms();
-
-        // 境界ブロックは描画専用なので、幅1のプレイヤー判定が
-        // 中心座標 x=2 と x=28 の壁の内側に収まるよう補正する
     }
 
     // ── スペースキー スピン連射 ──────────────────────────────────────
@@ -272,7 +261,7 @@ void TrainingScene::UpdatePlayerAndBullets() {
     SlashMark::GetInstance()->Update(gameConstants::kFrameDeltaTime);
 }
 
-/** @brief カメラ追従、影、境界ブロック、PBRデモ、ワープポータル演出を更新する */
+/** @brief カメラ追従、影、ワープポータル演出を更新する */
 void TrainingScene::UpdateCameraAndEnvironment() {
     sceneShared::UpdateCameraFollow(camera_.get(), player_->GetPosition(), GetStageEditor().GetSolidColliders());
     skydome_->Update(camera_.get());
@@ -285,9 +274,6 @@ void TrainingScene::UpdateCameraAndEnvironment() {
     shadowManager_->Update(objectCommon_->GetLightDirection());
     Object3d::SetLightViewProjection(shadowManager_->GetLightViewProjection());
     // GetStageEditor().UpdateObjects()はBaseScene::Tick()がUpdate()の後に一括して呼ぶ
-    for (auto& b : borderBlocks_) {
-        b->Update();
-    }
 
     warpPulseTimer_ += gameConstants::kFrameDeltaTime;
     float pulse = SceneVisualTuning::Training().warpPulseBase + SceneVisualTuning::Training().warpPulseAmplitude * std::sin(warpPulseTimer_ * SceneVisualTuning::Training().warpPulseSpeed);
@@ -359,9 +345,7 @@ void TrainingScene::Draw() {
     gpuProfiler->BeginScope(GpuProfiler::Scope::kSSAO, cmd);
     if (ssao->IsEnabled()) {
         ssao->BeginNormalCapture(dxCommon_, camera_.get());
-        for (auto& b : borderBlocks_) {
-            b->DrawForNormalCapture();
-        }
+        GetStageEditor().DrawObjectNormals();
         for (auto& p : warpPortalBlocks_) {
             p->DrawForNormalCapture();
         }
@@ -378,9 +362,6 @@ void TrainingScene::Draw() {
     shadowManager_->SetShadowMap(cmd, srvManager_);
     skydome_->Draw();
 
-    for (auto& b : borderBlocks_) {
-        b->Draw();
-    }
     for (auto& p : warpPortalBlocks_) {
         p->Draw();
     }

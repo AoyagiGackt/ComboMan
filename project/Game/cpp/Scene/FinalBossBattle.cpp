@@ -134,7 +134,7 @@ void FinalBossBattle::RotateArenaAbout(float pivotX, float angle) {
 
 /** @brief 闘技場の中で X 軸の上に立てる範囲（左右の端） */
 void FinalBossBattle::ArenaLimits(float& outMinX, float& outMaxX) const {
-    // X 軸（z=0）と、縁から内側の円が交わる区間
+    // X 軸（z=0）と縁から内側の円が交わる区間
     const float limit = (std::max)(arena_.GetRadius() - Tune().edgeMargin, 0.0f);
     const float halfChord = std::sqrt((std::max)(limit * limit - arenaCenter_.z * arenaCenter_.z, 0.0f));
     outMinX = arenaCenter_.x - halfChord;
@@ -180,7 +180,7 @@ void FinalBossBattle::PrepareInput() {
     input->SetActionOverride(GameAction::kDown, forward < 0.0f);
     overridesActive_ = true;
 
-    // 横の入力はボスの周りを回り込む（闘技場を逆へ回して見せる）。技の最中は回らない
+    // 横の入力はボスの周りを回り込む（闘技場を逆へ回して見せる）、技の最中は回らない
     const bool busy = player->IsMeleeAttacking() || player->IsDodging() || player->IsRampaging()
         || player->IsSkillSequenceActive() || player->IsWarping();
     if (side != 0.0f && !busy) {

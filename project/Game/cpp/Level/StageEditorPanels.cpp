@@ -7,6 +7,7 @@
 #include "TextBufferCapacity.h"
 #include "Camera.h"
 #include "EditorUI.h"
+#include "EditorFlowRow.h"
 #include "EnemyEntity.h"
 #include "GameFlags.h"
 #include "KnightEnemy.h"
@@ -26,7 +27,7 @@ using namespace engine::graphics;
 namespace {
 namespace editorUi = engine::game::stageEditorUiStyle;
 
-/** @brief 種類の絞り込みの1項目（表示名と、一致させる kind の頭。使わない頭は空文字） */
+/** @brief 種類の絞り込みの1項目（表示名と、一致させる kind の頭、使わない頭は空文字） */
 struct HierarchyKindFilter {
     const char* label; ///< コンボに出す名前
     const char* prefix1; ///< 一致させる kind の頭（空ならすべてに一致）
@@ -34,7 +35,7 @@ struct HierarchyKindFilter {
     const char* prefix3; ///< 3つ目の頭
 };
 
-// 配置物一覧の種類の絞り込み（先頭の すべて が 0 番。StageEditor::hierarchyKindFilter_ の番号）
+// 配置物一覧の種類の絞り込み（先頭の すべて が 0 番、StageEditor::hierarchyKindFilter_ の番号）
 constexpr HierarchyKindFilter kHierarchyKindFilters[] = {
     { "すべて", "", "", "" },
     { "敵", "enemy_", "", "" },
@@ -47,7 +48,7 @@ constexpr HierarchyKindFilter kHierarchyKindFilters[] = {
 constexpr char kClearHierarchySearchLabel[] = "×"; // 検索語を消すボタン
 constexpr char kHierarchyKindFilterLabel[] = "種類"; // 種類の絞り込みのコンボの名前
 constexpr char kHierarchyMatchCountFormat[] = "一致 %d 件 / 全 %d 件"; // 絞り込んだ件数の表示
-constexpr char kHierarchyNoMatchesText[] = "検索語を短くするか、種類をすべてに戻してください。"; // 1件も無い時の案内
+constexpr char kHierarchyNoMatchesText[] = "検索語を短くするか、種類をすべてに戻してください"; // 1件も無い時の案内
 constexpr char kHierarchyPositionFormat[] = "X %.1f  Y %.1f"; // 行の右に出す位置
 constexpr char kHierarchySearchId[] = "##searchObj"; // 平らな一覧の行の識別名の頭
 constexpr char kHierarchyLabelSeparator[] = "  "; // 行の名前と種類の間
@@ -101,7 +102,7 @@ LevelData BuildNewLevelData() {
     return data;
 }
 
-/** @brief 検索語(小文字化済み)がtext(小文字化して比較)に部分一致するか。空検索語は常にtrue */
+/** @brief 検索語(小文字化済み)がtext(小文字化して比較)に部分一致するか、空検索語は常にtrue */
 bool MatchesSearch(const std::string& searchTextLower, const std::string& text) {
     if (searchTextLower.empty()) {
         return true;
@@ -129,12 +130,12 @@ void StageEditorHierarchyPanel::RenderGuideAndFileActions(StageEditor& editor) {
             // きっかけのフラグが入っていればイベントで繋がっている
             hasEventConnection |= !entry.desc.activationFlag.empty();
         }
-        // トリガーは別の一覧なので、1つ以上あるかで判定する
+        // トリガーは別の一覧なので 1つ以上あるかで判定する
         const int completed = static_cast<int>(hasGround) + static_cast<int>(hasEnemy)
             + static_cast<int>(!editor.triggers_.empty()) + static_cast<int>(hasEventConnection);
-        // 済んだ手順の割合と、手順ごとの完了表示
+        // 済んだ手順の割合と手順ごとの完了表示
         ImGui::ProgressBar(static_cast<float>(completed) / static_cast<float>(kGuideStepCount), ImVec2(-1.0f, 0.0f));
-        ImGui::TextWrapped("上から順に進めると、配置からゲーム進行までコードを書かずに作成できます。");
+        ImGui::TextWrapped("上から順に進めると、配置からゲーム進行までコードを書かずに作成できます");
         // 最初の手順だけは、未完了なら次にやることとして目立たせる
         ImGui::BulletText("%s 1 地形を置き、詳細設定で当たり判定を有効にする",
             hasGround ? "[完了]" : "[次]  ");
@@ -214,6 +215,11 @@ void StageEditorHierarchyPanel::RenderEntityBrowser(StageEditor& editor) {
     RenderObjectTree(editor, searchTextLower);
     RenderExternalEntityList(editor, searchTextLower);
     RenderTriggerList(editor, searchTextLower);
+    if (editor.selKind_ == StageEditor::SelKind::kObject && editor.selIndex_ >= 0
+        && editor.selIndex_ < static_cast<int>(editor.objects_.size())) {
+        const ObjectDesc& active = editor.objects_[editor.selIndex_].desc;
+        ImGui::TextWrapped("操作中  %s  [%s]", active.name.c_str(), active.kind.c_str());
+    }
     ImGui::Separator();
 }
 /** @brief ゲームカメラの位置・回転を編集するセクションを描画する */
@@ -243,7 +249,7 @@ void StageEditorHierarchyPanel::CreateAndOpenNewLevel(StageEditor& editor, const
 /** @brief レベルファイルの開く/保存、元に戻す/やり直す、スナップ、親子リンク等の操作行を描画する */
 void StageEditorHierarchyPanel::RenderFileAndHistoryActions(StageEditor& editor) {
     // レベル切替: Resources/Levels 直下のJSONを列挙して選ぶ（自動保存ファイルは除外）
-    // 選んだ瞬間に読み込み直す。未保存の編集があれば下の開く確認モーダルに回す
+    // 選んだ瞬間に読み込み直す、未保存の編集があれば下の開く確認モーダルに回す
     constexpr const char* kLevelsDirectory = "Resources/Levels";
     constexpr const char* kAutoSaveSuffix = ".autosave.json";
     bool requestOpen = false;
@@ -253,7 +259,7 @@ void StageEditorHierarchyPanel::RenderFileAndHistoryActions(StageEditor& editor)
     editorUI::TextDisabledWrapped("編集中: %s", editor.levelPath_.empty() ? "（まだ開いていません）" : editor.levelPath_.c_str());
     ImGui::SetNextItemWidth(-1.0f);
     if (ImGui::BeginCombo("##levelFile", currentFile.empty() ? "レベルを選択" : currentFile.c_str())) {
-        // フォルダが無くても例外にせず、空の一覧として扱う
+        // フォルダが無くても例外にせず空の一覧として扱う
         std::error_code fileError;
         std::vector<std::string> files;
         for (const auto& entry : std::filesystem::directory_iterator(kLevelsDirectory, fileError)) {
@@ -291,7 +297,7 @@ void StageEditorHierarchyPanel::RenderFileAndHistoryActions(StageEditor& editor)
             editor.statusMessage_ = "同じ名前のレベルがあります。別の名前にしてください: " + newPath;
             editor.statusTimer_ = StageEditor::kStatusLongSeconds;
         } else if (editor.dirty_) {
-            // 今の編集を捨てるかを、ファイルを書く前に確かめる
+            // 今の編集を捨てるかをファイルを書く前に確かめる
             editor.pendingNewLevelPath_ = newPath;
             ImGui::OpenPopup("新規作成の確認");
         } else {
@@ -339,7 +345,7 @@ void StageEditorHierarchyPanel::RenderFileAndHistoryActions(StageEditor& editor)
         editor.Open(editor.pendingOpenPath_, editor.modelCommon_, editor.camera_);
     }
     ImGui::SameLine();
-    // 保存と、未保存の表示
+    // 保存と未保存の表示
     if (ImGui::Button("保存", ImVec2(kFileButtonWidth, 0.0f))) {
         editor.Save();
     }
@@ -357,10 +363,10 @@ void StageEditorHierarchyPanel::RenderFileAndHistoryActions(StageEditor& editor)
         // 発生条件の番号はトリガーが先、その後ろに配置物の番号が続く
         const int sourceIndex = editor.eventConnection_.GetSourceIndex();
         if (sourceIndex >= 0 && sourceIndex < static_cast<int>(editor.triggers_.size())) {
-            // トリガーなら、そのトリガーのフラグを立てる
+            // トリガーならそのトリガーのフラグを立てる
             GameFlags::GetInstance()->SetFlag(editor.triggers_[sourceIndex].GetDesc().flag, true);
         } else {
-            // イベント条件なら、条件名から作ったフラグを立てる
+            // イベント条件なら条件名から作ったフラグを立てる
             const int conditionIndex = sourceIndex - static_cast<int>(editor.triggers_.size());
             if (conditionIndex >= 0 && conditionIndex < static_cast<int>(editor.objects_.size())) {
                 GameFlags::GetInstance()->SetFlag(ConditionFlagName(editor.objects_[conditionIndex].desc.name), true);
@@ -386,7 +392,7 @@ void StageEditorHierarchyPanel::RenderFileAndHistoryActions(StageEditor& editor)
         editor.parentLinkChildIndex_ = editor.parentLinkChildIndex_ >= 0 ? -1 : editor.selIndex_;
     }
     ImGui::EndDisabled();
-    // 親を選ぶ待ちの間は、次に何をすればよいかを出す
+    // 親を選ぶ待ちの間は次に何をすればよいかを出す
     if (editor.parentLinkChildIndex_ >= 0) {
         ImGui::TextColored(editorUi::kNoticeColor, "接続する親ブロックを画面上でクリック");
     }
@@ -476,7 +482,7 @@ void StageEditorHierarchyPanel::RenderObjectTree(StageEditor& editor, const std:
             { "イベント条件", "condition", "event_condition", false },
             { "文章UI（画面に固定）", nullptr, nullptr, false },
         };
-        // 表の順に並べ、選ばれた項目だけを追加する
+        // 表の順に並べ選ばれた項目だけを追加する
         for (const AddMenuItem& item : kAddMenuItems) {
             if (!ImGui::MenuItem(item.label)) {
                 continue;
@@ -522,28 +528,22 @@ void StageEditorHierarchyPanel::RenderObjectTree(StageEditor& editor, const std:
                 char positionText[textBufferCapacity::kLabel];
                 snprintf(positionText, sizeof(positionText), kHierarchyPositionFormat, worldPosition.x, worldPosition.y);
                 const float positionWidth = ImGui::CalcTextSize(positionText).x;
-                const float rowWidth = (std::max)(1.0f, ImGui::GetContentRegionAvail().x
-                    - positionWidth - ImGui::GetStyle().ItemSpacing.x);
-                if (ImGui::Selectable(label.c_str(), selected, 0, ImVec2(rowWidth, 0.0f))) {
-                    editor.selKind_ = StageEditor::SelKind::kObject;
-                    editor.selIndex_ = i;
-                    if (!ImGui::GetIO().KeyCtrl) {
-                        editor.selectedObjectIndices_.clear();
-                    }
-                    auto selectedIt = std::find(editor.selectedObjectIndices_.begin(), editor.selectedObjectIndices_.end(), i);
-                    if (selectedIt == editor.selectedObjectIndices_.end()) {
-                        editor.selectedObjectIndices_.push_back(i);
-                    } else if (ImGui::GetIO().KeyCtrl) {
-                        editor.selectedObjectIndices_.erase(selectedIt);
-                    }
+                const float available = ImGui::GetContentRegionAvail().x;
+                const float labelWidth = ImGui::CalcTextSize(label.c_str(), nullptr, true).x;
+                const float besidePosition = available - positionWidth - ImGui::GetStyle().ItemSpacing.x;
+                const float rowWidth = labelWidth <= besidePosition ? besidePosition : available;
+                engine::editor::FlowRow row;
+                row.Next(rowWidth);
+                if (editorUi::SelectionRow(label.c_str(), selected, ImVec2(rowWidth, 0.0f))) {
+                    editor.SelectClickedObject(i, ImGui::GetIO().KeyCtrl);
                 }
                 // 画面に固定された配置物を除き、ダブルクリックでカメラを寄せる
                 if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)
                     && !ObjectKind::Of(d.kind).IsScreenSpace(d)) {
                     editor.FocusCameraOn(worldPosition);
                 }
-                ImGui::SameLine();
-                ImGui::TextDisabled(kHierarchyTextFormat, positionText);
+                row.Next(positionWidth);
+                ImGui::TextWrapped(kHierarchyTextFormat, positionText);
             }
         } else {
             // 検索していない時は、親のいない物から子をたどって木構造で並べる
@@ -575,9 +575,9 @@ void StageEditorHierarchyPanel::RenderExternalEntityList(StageEditor& editor, co
             bool sel = (editor.selKind_ == StageEditor::SelKind::kExternal && editor.selIndex_ == i);
             char label[textBufferCapacity::kName];
             snprintf(label, sizeof(label), "  %s##ent%d", editor.externalEntities_[i].name.c_str(), i);
-            if (ImGui::Selectable(label, sel)) {
-                editor.selKind_ = StageEditor::SelKind::kExternal;
-                editor.selIndex_ = i;
+            if (editorUi::SelectionRow(label, sel)) {
+                editor.ClearSelection();
+                editor.SelectionKindOf(StageEditor::SelKind::kExternal).SelectFromClick(editor, i, false);
             }
         }
         ImGui::TreePop();
@@ -598,7 +598,7 @@ void StageEditorHierarchyPanel::RenderTriggerList(StageEditor& editor, const std
         desc.flag = desc.name;
         editor.AppendTriggerAndSelect(desc);
     }
-    // 検索語に一致するトリガーを、フラグと値つきで並べる
+    // 検索語に一致するトリガーをフラグと値つきで並べる
     if (trgOpen) {
         for (int i = 0; i < static_cast<int>(editor.triggers_.size()); ++i) {
             bool sel = (editor.selKind_ == StageEditor::SelKind::kTrigger && editor.selIndex_ == i);
@@ -608,9 +608,9 @@ void StageEditorHierarchyPanel::RenderTriggerList(StageEditor& editor, const std
             }
             char label[textBufferCapacity::kName];
             snprintf(label, sizeof(label), "  %s -> %s=%s", d.name.c_str(), d.flag.c_str(), d.value ? "true" : "false");
-            if (ImGui::Selectable(label, sel)) {
-                editor.selKind_ = StageEditor::SelKind::kTrigger;
-                editor.selIndex_ = i;
+            if (editorUi::SelectionRow(label, sel)) {
+                editor.ClearSelection();
+                editor.SelectionKindOf(StageEditor::SelKind::kTrigger).SelectFromClick(editor, i, false);
             }
         }
         ImGui::TreePop();
@@ -642,7 +642,7 @@ void StageEditorHierarchyPanel::Render(StageEditor& editor) {
     ImGui::SetNextWindowPos(ImVec2(display->Pos.x, display->Pos.y + StageEditor::kToolbarHeight), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(StageEditor::sLeftPanelWidth, hierarchyHeight), ImGuiCond_Always);
     ImGui::Begin("配置物一覧", nullptr, editorUi::kFixedPanelFlags);
-    // 一覧だけをスクロールさせ、選択中の操作を下端に固定する。
+    // 一覧だけをスクロールさせ、選択中の操作を下端に固定する
     ImGui::BeginChild("配置物スクロール", ImVec2(0.0f, -ImGui::GetFrameHeightWithSpacing()), false);
     // ファイル操作・カメラ・制作ガイドは普段は畳んでおく
     if (ImGui::CollapsingHeader("ファイル・制作ガイド")) {
@@ -670,11 +670,9 @@ void StageEditorHierarchyPanel::Render(StageEditor& editor) {
             ImGui::PushID(i);
             // 画面に固定の文章か、ステージに置いた文章かを名前の前に付ける
             const std::string label = std::string(desc.textSpace == TextSpace::kScreen ? "[画面] " : "[ステージ] ") + desc.name;
-            if (ImGui::Selectable(label.c_str(), editor.selKind_ == StageEditor::SelKind::kObject && editor.selIndex_ == i)) {
+            if (editorUi::SelectionRow(label.c_str(), editor.selKind_ == StageEditor::SelKind::kObject && editor.selIndex_ == i)) {
                 // クリックしたものだけを選んだ状態にする
-                editor.selKind_ = StageEditor::SelKind::kObject;
-                editor.selIndex_ = i;
-                editor.selectedObjectIndices_ = { i };
+                editor.SelectClickedObject(i, false);
             }
             if (ImGui::IsItemHovered()) {
                 ImGui::SetTooltip("%s", desc.text.c_str());

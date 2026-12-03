@@ -33,7 +33,7 @@ public:
     GameSettings Get() const {
         return settings_;
     }
-    /** @brief 編集済みの設定値を反映する。保存はSaveで明示的に行う */
+    /** @brief 編集済みの設定値を反映する、保存はSaveで明示的に行う */
     void Apply(const GameSettings& settings) {
         settings_ = settings;
     }

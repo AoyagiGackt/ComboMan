@@ -1,6 +1,6 @@
 /**
  * @file ComboMotion.h
- * @brief コンボの段ごとにボーン回転のキーを持ち、ベースアニメへ重ねる加算モーションのデータと再生レイヤーを定義するファイル
+ * @brief コンボの段ごとに回転と位置のキーを持ち、ベースアニメへ重ねる加算モーションのデータと再生レイヤーを定義するファイル
  */
 #pragma once
 #include <functional>
@@ -19,10 +19,20 @@ struct MotionKey {
     Vector3 eulerDeg = { }; ///< ボーンのローカル軸での差分回転（度、XYZ順）
 };
 
-/** @brief 1ボーンぶんの回転キー列 */
+/** @brief ボーンの親空間での位置の差分を表すキー */
+struct MotionPosKey {
+    float time = 0.0f; ///< 段の経過割合（0〜1）
+    Vector3 offset = {}; ///< ベースのローカル位置に足す差分
+};
+
+/** @brief 1ボーンぶんの回転と位置のキー列 */
 struct MotionTrack {
     std::string bone; ///< 対象のボーン名（リグの実際の名前）
-    std::vector<MotionKey> keys; ///< 時刻順に並べたキー
+    std::vector<MotionKey> keys; ///< 時刻順に並べた回転キー
+    std::vector<MotionPosKey> posKeys; ///< 時刻順に並べた位置キー
+
+    /** @brief 指定時刻の位置の差分を線形補間で返す */
+    Vector3 EvaluateOffset(float time) const;
 
     /** @brief 指定時刻の差分回転を返す（キー間は最短経路の球面補間、範囲外は端のキーを保つ） */
     Quaternion Evaluate(float time) const;
@@ -68,8 +78,8 @@ private:
 
 /**
  * @brief 加算モーションの保管庫（Resources/Config/combo_motion.json）
- * @note リグ（モデルファイル名）ごとに、段の技ID（MeleeAttackDef::id）をキーとしてクリップを持つ。
- *       リグが違うとボーン名や軸が違うため、同じ技でもリグごとに別のクリップにする。
+ * @note リグ（モデルファイル名）ごとに、段の技ID（MeleeAttackDef::id）をキーとしてクリップを持つ
+ *       リグが違うとボーン名や軸が違うため、同じ技でもリグごとに別のクリップにする
  */
 class ComboMotionLibrary {
 public:
@@ -112,7 +122,7 @@ private:
 
 /**
  * @brief 加算モーションを再生するポーズレイヤー
- * @note 毎フレーム SetClip() で今の段のクリップと経過割合を渡し、SkinnedObject3d に評価してもらう。
+ * @note 毎フレーム SetClip() で今の段のクリップと経過割合を渡し、SkinnedObject3d に評価してもらう
  */
 class ComboMotionLayer : public engine::graphics::IPoseLayer {
 public:
@@ -128,7 +138,7 @@ public:
     /**
      * @brief 技の下に重ねる構えのクリップと効き具合を設定する
      * @param stance 構えのクリップ（nullptrで掛けない）
-     * @param weight 効き具合（0〜1。技を振る間は薄める）
+     * @param weight 効き具合（0〜1、技を振る間は薄める）
      */
     void SetStance(const MotionClip* stance, float weight) {
         stance_ = stance;
@@ -138,6 +148,10 @@ public:
     /** @brief 設定されたクリップの各トラックを今の時刻で評価し、リグにあるボーンの差分回転を集める */
     void Collect(const engine::graphics::Skeleton& skeleton,
         std::vector<engine::graphics::PoseLayerRotation>& out) const override;
+
+    /** @brief 構えと技の位置の差分をボーンごとに合計する */
+    void CollectTranslations(const engine::graphics::Skeleton& skeleton,
+        std::vector<engine::graphics::PoseLayerTranslation>& out) const override;
 
     /** @brief 直近の評価で掛けたクリップのトラック数（クリップが無ければ0） */
     int GetLastTrackCount() const {

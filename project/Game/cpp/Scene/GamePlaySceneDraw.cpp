@@ -4,6 +4,12 @@
  * @note GamePlayScene の演出と描画だけを GamePlayScene.cpp から分けて置いている（クラスは GamePlayScene のまま）
  */
 #include "GamePlayScene.h"
+#include "FinalBossBattle.h"
+#include "ClearFinish.h"
+#include "ResultBackdrop.h"
+#include "KickedBombPool.h"
+#include "ThrownWeaponPool.h"
+#include "ComboFeelDirector.h"
 #include "FeelTier.h"
 #include "EngineContext.h"
 #include "GameActions.h"
@@ -39,6 +45,7 @@
 #include <cmath>
 #include <cstring>
 #include <random>
+#include <utility>
 using namespace engine::graphics;
 
 namespace engine::game {
@@ -59,7 +66,7 @@ constexpr Vector4 kRankColor = { 1.0f, 0.5f, 0.1f, 1.0f };
 constexpr Vector2 kScorePosition = { 500.0f, 410.0f };
 constexpr float kScoreScale = 2.5f;
 constexpr Vector4 kScoreColor = { 0.85f, 0.95f, 1.0f, 1.0f };
-// エネルギーコアの回収数の行（スコアの下。全部集めていない時は控えめな色）
+// エネルギーコアの回収数の行（スコアの下、全部集めていない時は控えめな色）
 constexpr Vector2 kPickupCountPosition = { 500.0f, 480.0f };
 constexpr Vector4 kPickupCountColor = { 0.75f, 0.8f, 0.85f, 1.0f };
 // エネルギーコア全回収のボーナス行（回収数の下）
@@ -114,8 +121,15 @@ void GamePlayScene::UpdateFinisherSlash(float dt) {
     const Vector3 epos = enemy_ ? enemy_->GetPosition() : player_->GetPosition();
 
     if (finisherLineIdx_ < CombatTune().finisherSlashLines) {
-        // カメラ視界全体にランダムな位置を高速で斬り刻む
-        const finisherEffects::BeatSlash slash = finisherEffects::SpawnBeatSlash(rng_, camera_->GetTranslate(), finisherLineIdx_);
+        // 持っている武器ごとの刻み方で、画面を高速で斬り刻む
+        const auto* wm = WeaponManager::GetInstance();
+        const finisherEffects::BeatSlash slash = finisherEffects::SpawnBeatSlash(rng_, {
+            .cameraPos = camera_->GetTranslate(),
+            .focus = epos,
+            .lineIndex = finisherLineIdx_,
+            .weapon = wm->GetCurrent().type,
+            .weaponColor = ColorFromArray(wm->GetCurrent().effectColor),
+        });
         finisherSlashes_.push_back(slash);
 
         // 1本ごとに画面内の敵すべてへ実際にヒットさせ、空中に拘束し続ける
@@ -131,7 +145,7 @@ void GamePlayScene::UpdateFinisherSlash(float dt) {
             { slash.center.x, slash.center.y, 0.0f }, slash.angle, slash.length);
         gameSounds::Play(SoundCue::kFinisherBeat);
 
-        // 空間にガラス質の刃を明滅させ、歪みを脈動させる
+        // 空間にガラス質の刃を明滅させ歪みを脈動させる
         finisherEffects::EmitBeatBlades(bladeFlash_, { slash.center.x, slash.center.y, epos.z });
         spaceWarp_.AddImpulse(visuals.beatWarpImpulse);
 
@@ -158,10 +172,10 @@ void GamePlayScene::UpdateFinisherSlash(float dt) {
     if (mainEnemyHit) {
         // ラスボスは隠している騎士ではなく、見えている黒い分身のモデルで切る
         FinalBossBattle::SliceSource shadow;
-        if (finalBoss_.GetSliceSource(shadow)) {
+        if (finalBoss_->GetSliceSource(shadow)) {
             enemySlice_.Start(shadow.model, shadow.position, shadow.scale, rng_());
         } else {
-            enemySlice_.Start(enemy_->GetModel(), epos, { 1.0f, 1.0f, 1.0f }, rng_());
+            enemy_->StartSlice(enemySlice_, rng_());
         }
         enemy_->SetVisible(false);
     }
@@ -180,7 +194,7 @@ void GamePlayScene::UpdateFinisherSlash(float dt) {
     sceneShared::EmitFinisherRelease(pm_, "hit_ring", "hit_spark", epos);
 }
 
-/** @brief フィニッシャーのどれかの段階の最中か（溜め・斬撃線・解放の画面の割れ・敵の破片）。とどめやクリアはこれが終わってから始める */
+/** @brief フィニッシャーのどれかの段階の最中か（溜め・斬撃線・解放の画面の割れ・敵の破片）、とどめやクリアはこれが終わってから始める */
 bool GamePlayScene::IsFinisherBusy() const {
     return finisherActive_ || enemySlice_.IsActive() || finisherShatter_.IsActive() || player_->IsFinisherCharging();
 }
@@ -198,8 +212,14 @@ void GamePlayScene::CheckClearCondition() {
         const Vector3& ppos = player_->GetPosition();
         const float dx = ppos.x - epos.x;
         const float dy = ppos.y - epos.y;
+        // 主軸を選び終えた直後は、奪うボタンが押されたものとして続ける
+        const bool stealPressed = input_->TriggerAction(GameAction::kSteal) || std::exchange(queuedSteal_, false);
         if (!mainWeaponAbsorbing_ && dx * dx + dy * dy <= CombatTune().weaponAbsorbRange * CombatTune().weaponAbsorbRange
-            && IsSelectedStealTarget(enemy_) && input_->TriggerAction(GameAction::kSteal)) {
+            && IsSelectedStealTarget(enemy_) && stealPressed) {
+            // 合体の主軸を選ぶ必要があれば、とどめの演出より先に選ばせる
+            if (OpenPreExecutionChoice()) {
+                return;
+            }
             // 膝をついたボスには、歩み寄って武器を抜き取り、その武器でとどめを刺す
             if (TryStartBossExecution()) {
                 return;
@@ -303,10 +323,10 @@ void GamePlayScene::Draw() {
     DrawOverlaysAndUI();
 }
 
-/** @brief Draw()の下請け 画面が割れ始めた後は、ゲーム画面の代わりに結果画面を描いて割れた破片を重ねる。描画してDraw()を打ち切るべきなら true を返す */
+/** @brief Draw()の下請け 画面が割れ始めた後は、ゲーム画面の代わりに結果画面を描いて割れた破片を重ねる、描画してDraw()を打ち切るべきなら true を返す */
 bool GamePlayScene::DrawClearOverlayIfNeeded() {
     // 決め（斬線・着弾）の間と、割る前の画面を撮るフレームは、ふだんどおりゲーム画面を描く
-    if (!clearTriggered_ || !clearFinish_.IsActive() || clearFinish_.ShowsGameFrame()) {
+    if (!clearTriggered_ || !clearFinish_->IsActive() || clearFinish_->ShowsGameFrame()) {
         return false;
     }
     DrawClearResultScreen(!IsSandboxClear());
@@ -315,17 +335,17 @@ bool GamePlayScene::DrawClearOverlayIfNeeded() {
     return true;
 }
 
-/** @brief クリアの結果画面（ランクの色の背景に CLEAR!。withRunResult ならランク・スコアも）を描く */
+/** @brief クリアの結果画面（ランクの色の背景に CLEAR!、withRunResult ならランク・スコアも）を描く */
 void GamePlayScene::DrawClearResultScreen(bool withRunResult) {
-    // 配置物を描いた上に、画面全体を結果画面の背景で覆う
+    // 配置物を描いた上に画面全体を結果画面の背景で覆う
     GetStageEditor().DrawObjects();
     spriteCommon_->CommonDrawSettings();
-    resultBackdrop_.Draw();
+    resultBackdrop_->Draw();
 
     // 本編HUDと同じレイアウト（Resources/Config/UI/gameplay.json）の result グループで調整する
     fontRenderer_.Reset();
     UILayout& layout = UILayout::Get("gameplay");
-    // 日本語の結果表示を共通の配置設定で描画予約する。
+    // 日本語の結果表示を共通の配置設定で描画予約する
     auto drawResultText = [&](const std::wstring& text, const char* key, const Vector2& position, float scale, const Vector4& color) {
         const std::string group = std::string("result.") + key;
         const Vector2 p = layout.Pos(group + "_pos", position);
@@ -333,7 +353,7 @@ void GamePlayScene::DrawClearResultScreen(bool withRunResult) {
     };
     // ランクの大きな透かしは、結果の文字より奥に見えるよう先に積む
     if (withRunResult) {
-        resultBackdrop_.QueueWatermark(fontRenderer_, RunData::CalcRank(peakStyle_));
+        resultBackdrop_->QueueWatermark(fontRenderer_, RunData::CalcRank(peakStyle_));
     }
     drawResultText(L"クリア!", "title", kClearTitlePosition, kClearTitleScale, kClearTitleColor);
     if (withRunResult) {
@@ -378,8 +398,8 @@ void GamePlayScene::DrawWorldAndActors() {
 
     // 攻撃で吹き飛ばした爆弾
     SetupModelRenderState();
-    kickedBombs_.Draw();
-    thrownWeapons_.Draw();
+    kickedBombs_->Draw();
+    thrownWeapons_->Draw();
 
     player_->Draw();
     // 覚醒中の残像は半透明なので、本体の後に重ねる（先に描くと重なった所の本体が隠れて透明に見える）
@@ -397,19 +417,19 @@ void GamePlayScene::DrawWorldAndActors() {
         }
     }
     // ラスボス戦の闘技場・黒い分身・撃ち出す剣
-    finalBoss_.Draw3D();
+    finalBoss_->Draw3D();
     // weaponEnemies_/enemy_の描画自体はStageEditor所有のためGetStageEditor().DrawObjects()
-    // （このすぐ上で呼び済み）が担う。ここで二重に呼ぶとブロックが二重描画されてしまう
+    // （このすぐ上で呼び済み）が担う、ここで二重に呼ぶとブロックが二重描画されてしまう
     enemySlice_.Draw();
 
     pm_->Update(camera_.get());
     pm_->Draw(camera_.get());
 
     bladeFlash_.Draw();
-    comboFeel_.DrawTrail();
+    comboFeel_->DrawTrail();
 
     // ブルーム・トーンマップ・空間のゆがみ・締めの放射ブラーを、post_process.json の順に UI より先に掛ける
-    // （画面を写し取って掛けるので、バックバッファへ直接描いている時だけ。1つ掛けるごとに描画先を戻す）
+    // （画面を写し取って掛けるので、バックバッファへ直接描いている時だけ、1つ掛けるごとに描画先を戻す）
     if (IsDrawingToBackBuffer()) {
         postProcess_.Execute([this] {
             SetupMainRenderTarget();

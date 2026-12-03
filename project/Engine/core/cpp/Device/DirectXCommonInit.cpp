@@ -234,8 +234,8 @@ void DirectXCommon::CreateDepthBuffer() {
 
 /** @brief バックバッファへ直接描く時に使う深度バッファを生成する */
 void DirectXCommon::CreateBackBufferDepthBuffer() {
-    // 直接描画は中央へオフセットするため、深度もバックバッファ全体を覆う。
-    // ポストエフェクト用の固定解像度深度は別に保持する。
+    // 直接描画は中央へオフセットするため、深度もバックバッファ全体を覆う
+    // ポストエフェクト用の固定解像度深度は別に保持する
     DXGI_SWAP_CHAIN_DESC1 swapDesc = {};
     HRESULT hr = swapChain_->GetDesc1(&swapDesc);
     ENGINE_ASSERT(SUCCEEDED(hr));

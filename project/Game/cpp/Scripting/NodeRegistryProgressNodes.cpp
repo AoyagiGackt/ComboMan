@@ -81,8 +81,8 @@ NodeResult ExecFocusCamera(GraphRuntime& rt, const GraphNode& node, std::string&
 
 /**
  * @brief Repeat ノード: interval 秒ごとに nextTrue（繰り返す処理）へ進み、count 回終えたら nextFalse へ進む
- * @note 繰り返す処理の最後をこのノードへつなぎ直すと次の回になる。count が0以下ならずっと繰り返す。
- * 出力は今が何回目か（1から）。1回ごとに必ず1フレーム以上待つので、間隔0でも固まらない
+ * @note 繰り返す処理の最後をこのノードへつなぎ直すと次の回になる、count が0以下ならずっと繰り返す
+ * 出力は今が何回目か（1から）、1回ごとに必ず1フレーム以上待つので、間隔0でも固まらない
  */
 NodeResult ExecRepeat(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     const int count = static_cast<int>(AsFloat(rt.ResolveParam(node, "count", GraphValue { kDefaultRepeatCount })));

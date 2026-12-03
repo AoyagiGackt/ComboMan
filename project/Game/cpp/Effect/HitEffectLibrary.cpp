@@ -266,7 +266,7 @@ void HitEffectLibrary::Reload() {
     finisherVisuals_.beatBladeSpeedMax = (std::max)(finisherVisuals_.beatBladeSpeedMin, finisherVisuals_.beatBladeSpeedMax);
     finisherVisuals_.releaseBladeSpeedMax = (std::max)(finisherVisuals_.releaseBladeSpeedMin, finisherVisuals_.releaseBladeSpeedMax);
     sceneParticles_ = ReadJsonFields(safeRoot.value("sceneParticles", nlohmann::json::object()), kSceneParticleFields);
-    // 除算・剰余と乱数分布に渡す値は有効な範囲に保つ。
+    // 除算・剰余と乱数分布に渡す値は有効な範囲に保つ
     sceneParticles_.extraRingCountDivisor = (std::max)(sceneParticles_.extraRingCountDivisor, 1);
     sceneParticles_.ghostLifetime = (std::max)(sceneParticles_.ghostLifetime, std::numeric_limits<float>::epsilon());
     sceneParticles_.burstColumns = (std::max)(sceneParticles_.burstColumns, 1);
@@ -319,7 +319,7 @@ bool Contains(const std::unordered_map<std::string, Def>& table, const std::stri
 
 /** @brief その節に名前のレシピがあるか */
 bool HitEffectLibrary::Has(const std::string& section, const std::string& name) const {
-    /** @brief 節の名前と、その節にレシピがあるかの対応 */
+    /** @brief 節の名前とその節にレシピがあるかの対応 */
     struct SectionHas {
         const char* section;
         bool found;
@@ -381,7 +381,7 @@ const Vector4& HitEffectLibrary::Color(const std::string& name) const {
 // 演出を出す
 // ══════════════════════════════════════════════════════
 
-/** @brief 演出の出力先と乱数生成器を借用する。各ポインターの所有権は呼び出し側に残す */
+/** @brief 演出の出力先と乱数生成器を借用する、各ポインターの所有権は呼び出し側に残す */
 HitEffectPlayer::HitEffectPlayer(ParticleManager* particles, CameraShaker* shaker, std::mt19937* rng)
     : particles_(particles)
     , shaker_(shaker)
@@ -391,7 +391,7 @@ HitEffectPlayer::HitEffectPlayer(ParticleManager* particles, CameraShaker* shake
 /** @brief ヒットストップとカメラ揺れ（style.scale は揺れの強さに掛ける） */
 void HitEffectPlayer::Impact(const std::string& name, const EffectStyle& style) const {
     const ImpactDef& def = HitEffectLibrary::GetInstance()->Impact(name);
-    // 手応えの段が書いてあれば止めはその段の値。揺れはレシピに書いた値を優先し、無ければ段の値（演出でわざと大きく揺らす物を残すため）
+    // 手応えの段が書いてあれば止めはその段の値、揺れはレシピに書いた値を優先し、無ければ段の値（演出でわざと大きく揺らす物を残すため）
     FeelTier tier = FeelTier::kTick;
     const bool tiered = feelTier::Parse(def.feel, tier);
     const bool ownShake = def.shakeAmount > 0.0f;
@@ -440,7 +440,7 @@ void HitEffectPlayer::Sparks(const std::string& name, const Vector3& position, c
     const Vector4 color = Styled(def.color, style);
     const Vector4 altColor = Styled(def.altColor, style);
     for (int i = 0; i < count; ++i) {
-        // 1粒ごとに左右を入れ替え、両側へ均等に散らす
+        // 1粒ごとに左右を入れ替え両側へ均等に散らす
         const bool even = (i % 2) == 0;
         const float side = even ? -1.0f : 1.0f;
         particles_->EmitGravity(def.particle, origin,

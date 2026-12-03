@@ -12,7 +12,7 @@ namespace {
 constexpr float kJapaneseFontSize = 16.0f;
 
 #ifdef USE_IMGUI
-// 日本語の範囲に入っていない記号（矢印・数学記号・罫線・図形・その他の記号）。0 で終える
+// 日本語の範囲に入っていない記号（矢印・数学記号・罫線・図形・その他の記号）、0 で終える
 constexpr ImWchar kSymbolGlyphRanges[] = {
     0x2000, 0x206F, // 句読点の仲間（… ※ など）
     0x2100, 0x218F, // 文字のような記号と数の形（℃ Ⅰ など）
@@ -25,13 +25,13 @@ constexpr ImWchar kSymbolGlyphRanges[] = {
     0x2600, 0x27BF, // その他の記号（★ ☆ ✓ など）
     0,
 };
-// 日本語の範囲（よく使う漢字だけ）に入っていないが、エディタの文字に使っている漢字。足りない字はここへ足す
+// 日本語の範囲（よく使う漢字だけ）に入っていないが、エディタの文字に使っている漢字、足りない字はここへ足す
 constexpr const char* kExtraKanji = "掴閾";
 
 /**
  * @brief 日本語と記号の文字の範囲をまとめて返す（フォントの画像を作り終えるまで残すので、作った範囲は覚えておく）
  * @note DX12 を古い形の ImGui_ImplDX12_Init で初期化しているので、ImGui は使う文字をその場で読み込まず、
- *       ここで決めた範囲の文字だけを最初に読み込む。範囲に無い文字は ? になる
+ *       ここで決めた範囲の文字だけを最初に読み込む、範囲に無い文字は ? になる
  */
 const ImWchar* JapaneseAndSymbolGlyphRanges(ImFontAtlas* atlas) {
     static ImVector<ImWchar> sRanges;

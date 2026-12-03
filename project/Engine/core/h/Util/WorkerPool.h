@@ -35,7 +35,7 @@ public:
      * @brief 0〜count-1 の番号ごとに job を呼び、全部終わるまで待つ
      * @param count 仕事の数
      * @param job 番号を受け取って1つ分の仕事をする処理（別のスレッドから同時に呼ばれる）
-     * @note 呼んだスレッドは待つだけ。job の中でこの関数を呼び直してはいけない
+     * @note 呼んだスレッドは待つだけ、job の中でこの関数を呼び直してはいけない
      */
     void ParallelFor(int count, const std::function<void(int)>& job);
 
@@ -43,7 +43,7 @@ private:
     /** @brief スレッドを作る（数は CPU のコア数から決める） */
     WorkerPool();
 
-    /** @brief 各スレッドの中身。仕事が来るまで寝て、来たら番号を1つずつ取って進める */
+    /** @brief 各スレッドの中身、仕事が来るまで寝て、来たら番号を1つずつ取って進める */
     void WorkerLoop();
 
     std::vector<std::thread> threads_; ///< 仕事をするスレッド

@@ -18,7 +18,7 @@ constexpr const char* kPanelTexture = "Resources/white.png";
 constexpr Vector2 kNavigationPosition = { 852.0f, 654.0f };
 constexpr Vector2 kNavigationSize = { 404.0f, 58.0f };
 
-// 左上の見出し＋操作ヒントの背景パネル（初期位置。毎フレームアンカーに追従させる。右の操作説明の板は DrawControlsHud が敷く）
+// 左上の見出し＋操作ヒントの背景パネル（初期位置、毎フレームアンカーに追従させる、右の操作説明の板は DrawControlsHud が敷く）
 constexpr Vector2 kWeaponPanelPosition = { 4.0f, 4.0f };
 constexpr Vector2 kWeaponPanelSize = { 520.0f, 78.0f }; // 見出し1行と操作ヒント2行が収まる高さ
 
@@ -80,7 +80,7 @@ void TrainingHud::Update(const HudFrame&) {
     navigation_->SetSize(navigationSize);
     navigation_->SetColor(panelColor);
     navigation_->Update();
-    // 枠の上の縁に、ほかの板と同じ金の線を重ねる
+    // 枠の上の縁にほかの板と同じ金の線を重ねる
     accent_->SetPosition(navigationPosition_);
     accent_->SetSize({ navigationSize.x, theme.edgeWidth });
     accent_->SetColor(layout.Color("navigation.accent_color", theme.panelEdge));

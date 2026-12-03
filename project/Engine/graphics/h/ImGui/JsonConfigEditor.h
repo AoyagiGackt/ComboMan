@@ -1,7 +1,7 @@
 /**
  * @file JsonConfigEditor.h
  * @brief 設定フォルダのJSONを一覧し、スライダーや色の選択で直して保存できる汎用の調整値エディタ
- * @note ゲームに依存しないエンジン層の部品。ゲーム側は「保存したら何を読み直すか」と日本語の名前の表を渡すだけでよい
+ * @note ゲームに依存しないエンジン層の部品、ゲーム側は「保存したら何を読み直すか」と日本語の名前の表を渡すだけでよい
  */
 #pragma once
 #ifdef USE_IMGUI
@@ -15,8 +15,8 @@ namespace engine::graphics {
 
 /**
  * @brief 設定JSONをそのまま木として編集するエディタ
- * @note 値の型から編集部品を選ぶ（数値=ドラッグ、真偽=チェック、色=カラーピッカー、ファイルの場所=プルダウン）。
- *       ファイルの場所のプルダウンは素材フォルダを定期的に調べ直すので、ファイルを置くだけで候補に出る。
+ * @note 値の型から編集部品を選ぶ（数値=ドラッグ、真偽=チェック、色=カラーピッカー、ファイルの場所=プルダウン）
+ *       ファイルの場所のプルダウンは素材フォルダを定期的に調べ直すので、ファイルを置くだけで候補に出る
  *       名前の表（labels）が無くても動き、その時はJSONのキーをそのまま表示する
  */
 class JsonConfigEditor {
@@ -43,7 +43,7 @@ public:
 
     /**
      * @brief 登録してある設定ファイルを全部ゲームへ読み直させ、このエディタの表示もファイルに合わせ直す
-     * @note ゲームへ読み直させるのは SetReloadCallback で登録した物だけ（途中で読み直すと数が合わなくなる物は登録しない決まり）。
+     * @note ゲームへ読み直させるのは SetReloadCallback で登録した物だけ（途中で読み直すと数が合わなくなる物は登録しない決まり）
      *       このエディタで保存していない変更があるファイルは、変更を消さないよう表示を合わせ直さない
      */
     ReloadAllResult ReloadAll();
@@ -86,7 +86,7 @@ private:
     /** @brief 素材フォルダを調べてファイルの場所の候補を作り直す */
     void ScanAssets();
     void LoadEntry(FileEntry& entry);
-    /** @brief 外部変更を取り込み、競合時は値の選択を待つ */
+    /** @brief 外部変更を取り込み競合時は値の選択を待つ */
     void SaveEntry(FileEntry& entry, bool resolved = false, bool preferFile = false);
     /** @brief 保存結果を表示と履歴に反映する */
     void FinishSave(FileEntry& entry, const nlohmann::json& merged, bool resetHistory);
@@ -106,12 +106,12 @@ private:
      * @param path   名前の表を引くための "グループ.キー"（配列の番号は含めない）
      * @param key    この値のキー（配列の要素なら空）
      * @param depth  入れ子の深さ（0がファイルの直下）
-     * @param saved  保存時の同じ場所の値（無ければ nullptr。違えば変更した項目として目立たせる）
+     * @param saved  保存時の同じ場所の値（無ければ nullptr、違えば変更した項目として目立たせる）
      * @return 値を変えたら true
      */
     bool DrawValue(nlohmann::json& value, const std::string& path, const std::string& key, const std::string& label, int depth,
         const nlohmann::json* saved);
-    /** @brief 数値を編集する（名前の表に範囲があればスライダー、無ければドラッグ。単位を数値の横に出す） */
+    /** @brief 数値を編集する（名前の表に範囲があればスライダー、無ければドラッグ、単位を数値の横に出す） */
     bool DrawNumber(nlohmann::json& value, const std::string& path, const std::string& key);
     /** @brief 文字列を編集する（名前の表に choices があればその候補、ファイルの場所なら素材の候補のプルダウン） */
     bool DrawString(nlohmann::json& value, const std::string& path, const std::string& key);
@@ -130,14 +130,14 @@ private:
      */
     bool DrawSectionHeader(const std::string& label, const std::string& path, const nlohmann::json& value,
         const nlohmann::json* saved, int depth);
-    /** @brief 保存時から変えた値の数（入れ子の中まで数える。保存時に無かった値も1つと数える） */
+    /** @brief 保存時から変えた値の数（入れ子の中まで数える、保存時に無かった値も1つと数える） */
     static int CountChanges(const nlohmann::json& value, const nlohmann::json* saved);
     /** @brief 入れ子の中まで数えた編集できる値の数 */
     static int CountValues(const nlohmann::json& value);
     /** @brief 左側のファイル一覧の1行（すぐ反映されるかの印・未保存の色） */
     void DrawFileListRow(int index);
 
-    /** @brief 名前の表から単位を引く（無ければキーの終わり方から決める。例: ～Seconds は 秒） */
+    /** @brief 名前の表から単位を引く（無ければキーの終わり方から決める、例: ～Seconds は 秒） */
     std::string UnitFor(const std::string& path, const std::string& key) const;
     /** @brief 名前の表からスライダーの範囲を引く（無ければキーと値から 0〜1 の割合かを判断する） */
     bool RangeFor(const std::string& path, const std::string& key, float value, float& outMin, float& outMax) const;

@@ -21,7 +21,7 @@ struct WeaponTrailStyle {
     Vector4 baseColor = { 0.4f, 0.7f, 1.0f, 0.0f }; ///< 根元側の色（アルファ0で根元へ向かって透ける）
     float lifetime = 0.16f; ///< 1サンプルが消えるまでの秒数
     int subdivisions = 6; ///< サンプル間をCatmull-Rom補間で何分割するか（1で補間なし）
-    std::string texture; ///< 筋の画像（白いほど濃い。横=軌跡の長さ方向、縦=根元から刃先）。空なら一様な帯
+    std::string texture; ///< 筋の画像（白いほど濃い、横=軌跡の長さ方向、縦=根元から刃先）、空なら一様な帯
     float intensity = 1.0f; ///< 明るさの倍率（1を超えると芯が白く飛び、ブルームで光る）
     float textureRepeat = 1.0f; ///< 寿命ぶんの長さに筋の画像を何回並べるか
     float textureScroll = 0.0f; ///< 筋の画像を軌跡に沿って流す速さ（1秒に画像の何枚ぶん）
@@ -29,9 +29,9 @@ struct WeaponTrailStyle {
 
 /**
  * @brief 武器軌跡の帯描画
- * @note 毎フレーム刃の根元/先端をAddSample()で積み、サンプル間をCatmull-Rom曲線で分割して帯を作る。
- *       60fpsで速い振りをサンプルすると折れ線になるため、補間でフレーム間の弧を復元する。
- *       BreakStroke()で次のサンプルと前のサンプルを繋がなくする（段の切れ目用）。
+ * @note 毎フレーム刃の根元/先端をAddSample()で積み、サンプル間をCatmull-Rom曲線で分割して帯を作る
+ *       60fpsで速い振りをサンプルすると折れ線になるため、補間でフレーム間の弧を復元する
+ *       BreakStroke()で次のサンプルと前のサンプルを繋がなくする（段の切れ目用）
  *       帯には UV を持たせ、筋の画像を掛けて武器ごとの質感（炎・稲妻・氷など）を出す
  */
 class WeaponTrailEffect {

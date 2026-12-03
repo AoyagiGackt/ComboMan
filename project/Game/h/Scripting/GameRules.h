@@ -15,7 +15,7 @@ inline constexpr int kDefaultPlayerMaxHp = 30;
 
 /** @brief game_rules.jsonから読み込むステージ進行とラン開始時の設定 */
 struct GameRulesData {
-    // マップの入口座標。JSONが無い場合は既定の6ステージ配置を使う
+    // マップの入口座標、JSONが無い場合は既定の6ステージ配置を使う
     std::vector<float> stagePortalXs = { 8.0f, 18.0f, 28.0f, 38.0f, 48.0f, 58.0f };
     std::string tutorialLevelPath = "Resources/Levels/tutorial.json"; ///< チュートリアルのステージ（空ならマップに入口を出さない）
     float tutorialPortalX = 3.5f; ///< マップのチュートリアルの入口の位置（ステージ1の入口の左）
@@ -36,7 +36,7 @@ struct GameRulesData {
     bool randomEnemyWeapons = true; ///< trueなら道中の武器持ちの敵の武器を、プレイヤーがまだ持っていない武器から抽選する（ボスは配置どおり）
     std::vector<std::string> enemyWeaponPool = { "Sword", "Spear", "Hammer", "Dagger" }; ///< 抽選する武器の候補（種別名）
     Vector4 bossColor = { 0.9f, 0.65f, 0.15f, 1.0f };
-    std::vector<std::string> levelPaths; ///< フロア番号順のレベルJSON。フロア数を超えた分は最後のものを使う
+    std::vector<std::string> levelPaths; ///< フロア番号順のレベルJSON、フロア数を超えた分は最後のものを使う
     std::string bossTechnique = "slam_shockwave"; ///< ボス武器奪取時に習得する技の名前（RunData::AddBossTechnique）
     float bossTechniqueRadiusMult = 1.6f; ///< 習得後、叩きつけ系固有技の判定半径に掛かる倍率
     int allPickupsBonus = 1000; ///< ステージのエネルギーコアを全部集めてクリアした時に加えるスコア

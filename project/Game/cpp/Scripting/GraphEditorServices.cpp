@@ -36,7 +36,7 @@ GraphWidgetEdit DrawValueWidget(const char* label, float& value) {
 GraphWidgetEdit DrawValueWidget(const char* label, bool& value) {
     return { ImGui::Checkbox(label, &value), true };
 }
-/** @brief 一時バッファで文字列を編集し、変更時に値へ反映する */
+/** @brief 一時バッファで文字列を編集し変更時に値へ反映する */
 GraphWidgetEdit DrawValueWidget(const char* label, std::string& value) {
     char buffer[textBufferCapacity::kPath];
     strncpy_s(buffer, value.c_str(), _TRUNCATE);
@@ -117,7 +117,7 @@ std::string GraphNodeLabels::ParamName(const std::string& type, const std::strin
     return name != params->end() && name->is_string() ? name->get<std::string>() : param;
 }
 
-/** @brief ノードの流れの文の型を返す（_summary。無ければ空） */
+/** @brief ノードの流れの文の型を返す（_summary、無ければ空） */
 std::string GraphNodeLabels::SummaryTemplate(const std::string& type) {
     const nlohmann::json& table = NodeLabelTable();
     if (!table.is_object()) {
@@ -195,7 +195,7 @@ ImU32 GraphEditorDrawingStyle::ColorForType(GraphValueType type) {
 bool GraphEditorInteraction::PrepareFrame(GraphEditor& editor, engine::Input* input, float& realDeltaTime) {
 
     bool wasVisible = editor.visible_;
-    // F1 か、F8 のエディタ一覧のボタンで開閉する
+    // F1 か F8 のエディタ一覧のボタンで開閉する
     const bool hubToggle = engine::editor::EditorHub::GetInstance()->Offer("graph", "ノードグラフ", "F1",
         "敵を全部倒したら扉が開く、のような仕掛けを、ノードを線でつないで作ります", editor.visible_);
     if ((input && input->TriggerKey(DIK_F1)) || hubToggle) {
@@ -302,10 +302,10 @@ void GraphEditorInteraction::DrawGuidance(GraphEditor& editor) {
             // 値を出力するノードかどうかで、次のノードへの渡し方の案内を変える
             graphics::editorUI::BulletWrapped("左上の入力で前のノードから実行の順番を受け取ります。開始ノードはここから動きます。");
             graphics::editorUI::BulletWrapped("%s", selectedSpec->branches
-                    ? "右の緑の出口は条件を満たす時、赤の出口はそれ以外の時に進む先です。"
-                    : "右上の黄色の出口は次に実行するノードにつなぎます。");
+                    ? "右の緑の出口は条件を満たす時、赤の出口はそれ以外の時に進む先です"
+                    : "右上の黄色の出口は次に実行するノードにつなぎます");
             if (selectedSpec->hasOutput) {
-                graphics::editorUI::BulletWrapped("右下の色付きピンから処理結果を別のノードの入力へ渡せます。");
+                graphics::editorUI::BulletWrapped("右下の色付きピンから処理結果を別のノードの入力へ渡せます");
             }
         }
     }
@@ -339,7 +339,7 @@ void GraphEditorInteraction::DrawGuidance(GraphEditor& editor) {
     }
     // 初めて使う人向けに、イベントを1本作る手順を番号付きで出す
     if (ImGui::CollapsingHeader("はじめてのイベント作成", ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::TextWrapped("例として、ステージのトリガーがONになったら1秒待ち、効果音を鳴らす流れを作ります。");
+        ImGui::TextWrapped("例として、ステージのトリガーがONになったら1秒待ち、効果音を鳴らす流れを作ります");
         graphics::editorUI::BulletWrapped("1  空白を右クリックし、フラグを待つ、待つ、効果音を鳴らすの3つを追加する");
         graphics::editorUI::BulletWrapped("2  フラグを待つのフラグ名へ、ステージエディタで設定したフラグ名を入力する");
         graphics::editorUI::BulletWrapped("3  黄色の実行ピンを、フラグを待つ、待つ、効果音を鳴らすの順につなぐ");
@@ -354,7 +354,7 @@ void GraphEditorInteraction::DrawGuidance(GraphEditor& editor) {
 void GraphEditorInteraction::DrawToolbar(GraphEditor& editor) {
     // 今どのグラフを編集しているか（保存はここへ書く）
     graphics::editorUI::TextDisabledWrapped("編集中: %s", editor.graphPath_.c_str());
-    // 開くグラフのパス（入力しただけでは保存先は変わらない。開くボタンで読み込んだ時に切り替わる）
+    // 開くグラフのパス（入力しただけでは保存先は変わらない、開くボタンで読み込んだ時に切り替わる）
     char pathBuf[textBufferCapacity::kPath];
     strncpy_s(pathBuf, editor.openPathInput_.c_str(), _TRUNCATE);
     ImGui::SetNextItemWidth(GraphEditorDrawingStyle::kGraphPathFieldWidth);
@@ -385,7 +385,7 @@ void GraphEditorInteraction::DrawToolbar(GraphEditor& editor) {
         ImGui::OpenPopup("グラフを開く確認");
         editor.requestConfirmOpen_ = false;
     }
-    // 確認で破棄を選んだ時だけ、予約したパスを開く
+    // 確認で破棄を選んだ時だけ予約したパスを開く
     if (graphics::editorUI::ConfirmModal("グラフを開く確認",
             "未保存の変更があります。\n変更を破棄して開き直しますか？",
             "破棄して開く")
@@ -400,7 +400,7 @@ void GraphEditorInteraction::DrawToolbar(GraphEditor& editor) {
     bool hasSelection = !editor.selectedNodeId_.empty() && editor.graph_.FindNode(editor.selectedNodeId_);
     ImGui::BeginDisabled(!hasSelection);
     if (ImGui::Button("開始ノードに設定")) {
-        // 元に戻せるよう、変える前に履歴を取る
+        // 元に戻せるよう変える前に履歴を取る
         editor.RecordUndoSnapshotNow();
         editor.graph_.startNodeId = editor.selectedNodeId_;
     }
@@ -445,7 +445,7 @@ void GraphEditorInteraction::DrawToolbar(GraphEditor& editor) {
         }
     } else {
         if (ImGui::Button("停止")) {
-            // 実行状態を作り直して、途中の待ちや変数も捨てる
+            // 実行状態を作り直して途中の待ちや変数も捨てる
             editor.testRuntime_ = GraphRuntime { };
         }
         ImGui::SameLine();
@@ -576,7 +576,7 @@ void GraphNodeRenderer::Draw(GraphEditor& editor, ImDrawList* dl, const ImVec2& 
     const ImVec2 interactionMin(nodeMin.x - boxPad, nodeMin.y - boxPad * GraphEditorDrawingStyle::kNodeTopPaddingRatio);
     const ImVec2 interactionMax(nodeMax.x + boxPad, nodeMax.y + boxPad);
 
-    // 背景（枠・塗り、開始ノードは緑枠で強調）
+    // 背景（枠・塗り開始ノードは緑枠で強調）
     dl->ChannelsSetCurrent(GraphEditorDrawingStyle::kNodeBackChannel);
     ImU32 bg = editor.IsNodeSelected(id) ? GraphEditorDrawingStyle::kSelectedBackgroundColor : GraphEditorDrawingStyle::kBackgroundColor;
     dl->AddRectFilled(interactionMin, interactionMax, bg, GraphEditorDrawingStyle::kNodeCornerRadius * editor.zoom_);
@@ -600,12 +600,12 @@ void GraphNodeRenderer::Draw(GraphEditor& editor, ImDrawList* dl, const ImVec2& 
     dl->ChannelsSetCurrent(GraphEditorDrawingStyle::kNodeFrontChannel);
 
     // ピンは描いて記録するだけにする（掴む・つなぐ判定は全ピンが出そろった後に近い物を選ぶ）
-    // 実行入力ピン（左上。タイトル行の高さに合わせる）
+    // 実行入力ピン（左上、タイトル行の高さに合わせる）
     ImVec2 inPin(nodeMin.x - pinPad, nodeMin.y + GraphEditorDrawingStyle::kPinRowOffset * editor.zoom_);
     dl->AddCircleFilled(inPin, pinR, GraphEditorDrawingStyle::kInputPinColor);
     state.pins.push_back({ GraphPinKind::kExecIn, id, GraphEditorDrawingStyle::kExecInPinName, inPin, pinR, GraphValueType::kAny });
 
-    // 実行出力ピン（右上。Ifのみtrue/falseの2つ、他は1つ）
+    // 実行出力ピン（右上、Ifのみtrue/falseの2つ、他は1つ）
     auto drawOutputPin = [&](const char* pinKind, ImVec2 pos, ImU32 col) {
         dl->AddCircleFilled(pos, pinR, col);
         state.pins.push_back({ GraphPinKind::kExecOut, id, pinKind, pos, pinR, GraphValueType::kAny });
@@ -618,7 +618,7 @@ void GraphNodeRenderer::Draw(GraphEditor& editor, ImDrawList* dl, const ImVec2& 
         drawOutputPin("next", ImVec2(nodeMax.x + pinPad, nodeMin.y + GraphEditorDrawingStyle::kPinRowOffset * editor.zoom_), GraphEditorDrawingStyle::kOutputPinColor);
     }
 
-    // データ出力ピン（右下。値を出力するノードだけ）
+    // データ出力ピン（右下、値を出力するノードだけ）
     if (spec && spec->hasOutput) {
         ImVec2 outPin(nodeMax.x + pinPad, nodeMax.y - GraphEditorDrawingStyle::kPinRowOffset * editor.zoom_);
 

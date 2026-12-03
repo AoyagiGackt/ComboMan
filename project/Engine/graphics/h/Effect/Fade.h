@@ -60,7 +60,7 @@ private:
     static const IState& FadingOut();
     /** @brief 旧状態の終了と次状態の開始を順に実行する */
     void ChangeState(const IState& next);
-    /** @brief 共通の経過時間を進め、完了したら待機へ戻す */
+    /** @brief 共通の経過時間を進め完了したら待機へ戻す */
     void Advance(bool coverWhenFinished);
     /** @brief 現在状態の補間値を帯と縁へ反映する */
     void UpdateSprites();

@@ -13,12 +13,12 @@ namespace engine {
 }
 namespace engine::game {
 class StageEditor;
-/** @brief ゲーム小窓用のコピー先とSRVを所有し、エディタへ表示だけを渡す。 */
+/** @brief ゲーム小窓用のコピー先とSRVを所有し、エディタへ表示だけを渡す */
 class EditorGamePreview {
 public:
     void Prepare(engine::DirectXCommon& graphics, StageEditor& editor);
     void Capture(engine::DirectXCommon& graphics, const StageEditor& editor);
-    // 呼び出し前にGPU完了を待つ。
+    // 呼び出し前にGPU完了を待つ
     void Finalize();
 private:
 #ifdef USE_IMGUI

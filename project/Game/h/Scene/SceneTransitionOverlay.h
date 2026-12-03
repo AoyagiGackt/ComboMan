@@ -12,7 +12,7 @@ namespace engine {
     class DirectXCommon;
 }
 namespace engine::game {
-/** @brief 遷移演出の資源と状態をまとめ、ロード画面を送信してから切り替えを許可する。 */
+/** @brief 遷移演出の資源と状態をまとめ、ロード画面を送信してから切り替えを許可する */
 class SceneTransitionOverlay {
 public:
     void Initialize(engine::DirectXCommon* graphics);

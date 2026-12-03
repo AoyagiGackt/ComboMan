@@ -176,13 +176,13 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateGraphicsPipeline(
 /** @brief 指定したCSとルートシグネチャからコンピュートPSOを作る */
 Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateComputePipeline(
     DirectXCommon* dxCommon, ID3D12RootSignature* rootSignature, const wchar_t* shaderPath) {
-    // シェーダーの生存期間をPSO生成が完了するまで保つ。
+    // シェーダーの生存期間をPSO生成が完了するまで保つ
     const auto shader = dxCommon->CompileShader(shaderPath, L"cs_6_0");
     ENGINE_ASSERT(shader);
     D3D12_COMPUTE_PIPELINE_STATE_DESC desc { };
     desc.pRootSignature = rootSignature;
     desc.CS = { shader->GetBufferPointer(), shader->GetBufferSize() };
-    // 保存した物があれば取り出し、無ければ作って保存する
+    // 保存した物があれば取り出し無ければ作って保存する
     Microsoft::WRL::ComPtr<ID3D12PipelineState> pipeline = PipelineCache::GetInstance()->CreateCompute(dxCommon->GetDevice(), desc);
     ENGINE_ASSERT(pipeline);
     return pipeline;
@@ -396,7 +396,7 @@ void CreateRenderTarget(ID3D12Device* device, SrvManager* srvManager, UINT width
     srvManager->CreateSrvForTexture2D(out.srvIndex, out.texture.Get(), formats.srv, 1);
 }
 
-/** @brief 一時記述を組み立て、共通のシリアライズ処理へ渡す */
+/** @brief 一時記述を組み立て共通のシリアライズ処理へ渡す */
 Microsoft::WRL::ComPtr<ID3D12RootSignature> CreateRootSignature(
     ID3D12Device* device, const D3D12_ROOT_PARAMETER* parameters, UINT parameterCount,
     const D3D12_STATIC_SAMPLER_DESC* samplers, UINT samplerCount,
@@ -593,7 +593,7 @@ void CreateBlendPipelines(ID3D12Device* device, const D3D12_GRAPHICS_PIPELINE_ST
 /** @brief 指定した記述と初期状態で既定ヒープのリソースを作る */
 Microsoft::WRL::ComPtr<ID3D12Resource> CreateDefaultResource(ID3D12Device* device,
     const D3D12_RESOURCE_DESC& desc, D3D12_RESOURCE_STATES state, const D3D12_CLEAR_VALUE* clearValue) {
-    // 記述と消去値をそのまま使い、既定ヒープに確保する
+    // 記述と消去値をそのまま使い既定ヒープに確保する
     const D3D12_HEAP_PROPERTIES heap = { D3D12_HEAP_TYPE_DEFAULT };
     Microsoft::WRL::ComPtr<ID3D12Resource> resource;
     const HRESULT hr = device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE,

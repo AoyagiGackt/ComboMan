@@ -49,7 +49,7 @@ struct WeaponAttachRequest {
 /**
  * @brief プレイヤーの手に持つ武器の見た目
  * @note 武器の種類が多いので、種類ごとのモデルを表（CharacterVisuals.h の kHeldWeaponVisuals / kGunVisuals）から全部作っておき、
- *       今持っている1つだけを手の骨へ付けて描く。合体の素材は土台と同じ種類でも描けるよう別に持つ。
+ *       今持っている1つだけを手の骨へ付けて描く、合体の素材は土台と同じ種類でも描けるよう別に持つ
  */
 class PlayerWeaponVisuals {
 public:
@@ -97,7 +97,7 @@ public:
      */
     void Draw(bool drawGun);
 
-    /** @brief 付ける骨が見つかり、持たせる銃が決まっているか */
+    /** @brief 付ける骨が見つかり持たせる銃が決まっているか */
     bool HasVisibleGun() const {
         return gunVisible_ && activeGunIndex_ >= 0;
     }
@@ -176,7 +176,7 @@ private:
     std::vector<MeleeSlot> fusedPartners_; ///< 合体の素材の武器（土台と同じ種類でも描けるよう別に持つ）
     std::vector<GunSlot> guns_; ///< 左手に持たせる銃（種類ごとに1つ）
     int activeMeleeIndex_ = -1; ///< 表示中の melee_ の番号（-1=持っていない）
-    int thrownIndex_ = -1; ///< 手元を離れて飛んでいる melee_ の番号（持ち替えた後も描き続ける。無ければ-1）
+    int thrownIndex_ = -1; ///< 手元を離れて飛んでいる melee_ の番号（持ち替えた後も描き続ける、無ければ-1）
     int fusedPartnerIndex_ = -1; ///< 表示中の fusedPartners_ の番号（-1=合体していない）
     int activeGunIndex_ = -1; ///< 表示中の guns_ の番号（-1=持っていない）
     bool gunVisible_ = true; ///< 銃を付ける骨が見つかったか

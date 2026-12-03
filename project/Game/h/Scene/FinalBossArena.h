@@ -1,5 +1,5 @@
 /** @file FinalBossArena.h
- * @brief 最終戦の円形闘技場を管理する。
+ * @brief 最終戦の円形闘技場を管理する
  */
 #pragma once
 #include "Object3d.h"
@@ -8,37 +8,37 @@
 #include <vector>
 namespace engine::graphics { class ParticleManager; }
 namespace engine::game {
-/** @brief 外部から中心と回転を受け取る闘技場。 */
+/** @brief 外部から中心と回転を受け取る闘技場 */
 class FinalBossArena {
 public:
-    /** @brief 初期化に使う共通の部品。 */
+    /** @brief 初期化に使う共通の部品 */
     struct Setup {
         engine::graphics::ModelCommon* modelCommon = nullptr;
         engine::graphics::ParticleManager* particles = nullptr;
     };
-    /** @brief モデルと設定を読み全装飾を生成する。 */
+    /** @brief モデルと設定を読み全装飾を生成する */
     void Initialize(const Setup& setup);
-    /** @brief 中心のシーン座標とY軸回転を設定する。 */
+    /** @brief 中心のシーン座標とY軸回転を設定する */
     void SetFrame(const Vector3& center, float yaw);
-    /** @brief 後半戦の発光色への補間量を設定する。 */
+    /** @brief 後半戦の発光色への補間量を設定する */
     void SetRage(float amount);
-    /** @brief 明滅と粒、全行列を更新する。 */
+    /** @brief 明滅と粒、全行列を更新する */
     void Update(float deltaTime);
-    /** @brief 共通描画設定済みのパスで描画する。 */
+    /** @brief 共通描画設定済みのパスで描画する */
     void Draw();
-    /** @brief 歩けるローカル半径を返す。 */
+    /** @brief 歩けるローカル半径を返す */
     float GetRadius() const;
-    /** @brief 中心の高さを加えた床上面のシーン座標を返す。 */
+    /** @brief 中心の高さを加えた床上面のシーン座標を返す */
     float GetFloorY() const;
 private:
-    /** @brief ローカル配置と発光の有無を持つ装飾。 */
+    /** @brief ローカル配置と発光の有無を持つ装飾 */
     struct Piece {
         std::unique_ptr<engine::graphics::Object3d> object;
         Vector3 position {};
         float yaw = 0.0f;
         bool glow = false;
     };
-    /** @brief 既存の回転行列でローカル座標を変換する。 */
+    /** @brief 既存の回転行列でローカル座標を変換する */
     Vector3 ToScene(const Vector3& local) const;
     std::vector<Piece> pieces_;
     engine::graphics::ParticleManager* particles_ = nullptr;

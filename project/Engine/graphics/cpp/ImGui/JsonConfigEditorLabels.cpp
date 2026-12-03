@@ -10,7 +10,7 @@
 
 namespace engine::graphics {
 namespace {
-/** @brief キーの終わり方と、その時に出す単位 */
+/** @brief キーの終わり方とその時に出す単位 */
 struct UnitBySuffix {
     const char* suffix;
     const char* unit;
@@ -34,7 +34,7 @@ std::string Lowered(const std::string& text) {
     return lower;
 }
 
-/** @brief 名前の表の項目（ファイルの表を先に、無ければどのファイルでも使う表から。どちらも無ければ nullptr） */
+/** @brief 名前の表の項目（ファイルの表を先に、無ければどのファイルでも使う表から、どちらも無ければ nullptr） */
 const nlohmann::json* FindLabelEntry(const nlohmann::json& labels, const std::string& file, const std::string& path, const std::string& key) {
     const auto fileTable = labels.find(file);
     if (fileTable != labels.end() && fileTable->is_object()) {
@@ -54,7 +54,7 @@ const nlohmann::json* FindLabelEntry(const nlohmann::json& labels, const std::st
 }
 } // namespace
 
-/** @brief 名前の表から単位を引く（無ければキーの終わり方から決める。例: ～Seconds は 秒） */
+/** @brief 名前の表から単位を引く（無ければキーの終わり方から決める、例: ～Seconds は 秒） */
 std::string JsonConfigEditor::UnitFor(const std::string& path, const std::string& key) const {
     const nlohmann::json* entry = FindLabelEntry(labels_, currentFile_, path, key);
     if (entry != nullptr && entry->contains("unit")) {

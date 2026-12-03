@@ -1,9 +1,12 @@
 /**
  * @file GamePlaySceneActionFeel.cpp
  * @brief GamePlayScene のうち、アクションの手応え（吹き飛んだ敵どうしの衝突・壁と床の跳ね返りの演出・部屋の最後の1体・ジャスト回避の後の遅さ）
- * @note 調整値は Resources/Config/action_feel.json（ActionFeelTuning）。演出の名前は hit_effects.json、音の名前は sounds.json
+ * @note 調整値は Resources/Config/action_feel.json（ActionFeelTuning）、演出の名前は hit_effects.json、音の名前は sounds.json
  */
 #include "GamePlayScene.h"
+#include "BossExecution.h"
+#include "FinalBossBattle.h"
+#include "ComboFeelDirector.h"
 #include "EngineContext.h"
 #include "TestCoverage.h"
 
@@ -20,7 +23,7 @@
 namespace engine::game {
 namespace {
 constexpr float kCollideHitstunSeconds = 0.3f; // 吹き飛んだ敵に当てられた敵ののけぞりの秒数
-constexpr float kBossCollideHitstunSeconds = 0.2f; // ボスは吹き飛ばさず、短くのけぞらせるだけ
+constexpr float kBossCollideHitstunSeconds = 0.2f; // ボスは吹き飛ばさず短くのけぞらせるだけ
 constexpr float kHalf = 0.5f;
 // 演出の名前（hit_effects.json）と音の名前（sounds.json）
 constexpr const char* kCollideEffect = "enemy_collide";
@@ -59,7 +62,7 @@ void GamePlayScene::UpdateFlyingEnemyCollisions() {
     if (!feel.collideEnabled || engine::Services().time->IsHitStopped()) {
         return;
     }
-    // 飛び終えた敵（と、もういない敵）の記録を消す。記録の鍵は比べるだけで、指す先には触らない
+    // 飛び終えた敵（と、もういない敵）の記録を消す、記録の鍵は比べるだけで、指す先には触らない
     std::vector<const EnemyEntity*> flying;
     for (const auto& entry : weaponEnemies_) {
         if (entry.enemy != nullptr && IsFlyingEnemy(*entry.enemy)) {
@@ -97,7 +100,7 @@ void GamePlayScene::UpdateFlyingEnemyCollisions() {
             styleMeter_ = std::clamp(styleMeter_ + feel.collideStyleGain, 0.0f, 1.0f);
             flyer->SetKnockVelX(flyer->GetKnockVelX() * feel.collideFlyerSpeedKeep);
         };
-        // ボスは吹き飛ばさず、ダメージとのけぞりだけ与える
+        // ボスは吹き飛ばさずダメージとのけぞりだけ与える
         if (enemy_ != nullptr && !enemy_->IsDefeated() && enemy_->IsVisible()
             && std::find(alreadyHit.begin(), alreadyHit.end(), enemy_) == alreadyHit.end()
             && Collision::CheckCollision(flyerBox, GetEnemyHitBox())) {
@@ -160,11 +163,11 @@ void GamePlayScene::UpdateEnemyBounceEffects() {
 void GamePlayScene::UpdateRoomClearFinale() {
     const ActionFeelTuning& feel = ActionFeel();
     // 演出を出さない間も様子は覚え続ける（演出が明けた後に、前に成立した条件で遅れて出さないように）
-    const bool canStart = feel.roomClearEnabled && !clearTriggered_ && !bossExecution_.IsActive() && !finalBoss_.IsActive();
+    const bool canStart = feel.roomClearEnabled && !clearTriggered_ && !bossExecution_->IsActive() && !finalBoss_->IsActive();
     const std::vector<EnemyGroupWatch> watches = GetStageEditor().CollectEnemyGroupWatches();
     for (const EnemyGroupWatch& watch : watches) {
         RoomClearWatch& state = roomClearWatches_[watch.conditionName];
-        // 倒れた瞬間の敵の位置を、最後に倒した敵として覚える
+        // 倒れた瞬間の敵の位置を最後に倒した敵として覚える
         for (const WatchedEnemyState& enemy : watch.enemies) {
             const auto found = state.defeated.find(enemy.name);
             const bool wasDefeated = found != state.defeated.end() && found->second;
@@ -185,7 +188,7 @@ void GamePlayScene::UpdateRoomClearFinale() {
         if (!justMet || !canStart || !state.hasLastDefeated) {
             continue;
         }
-        // ボスがいる部屋は、ボスのとどめの演出に任せる
+        // ボスがいる部屋はボスのとどめの演出に任せる
         const std::vector<CombatEnemyRef> combatEnemies = GetStageEditor().GetCombatEnemies();
         const bool bossRoom = std::any_of(combatEnemies.begin(), combatEnemies.end(), [&](const CombatEnemyRef& ref) {
             return ref.isStageBoss && std::any_of(watch.enemies.begin(), watch.enemies.end(), [&](const WatchedEnemyState& enemy) {
@@ -202,7 +205,7 @@ void GamePlayScene::UpdateRoomClearFinale() {
 void GamePlayScene::StartRoomClearFinale(const Vector3& position) {
     const ActionFeelTuning& feel = ActionFeel();
     // 締めの寄りとブラーを借り、そのスローより部屋の締めのスローを優先する（後から頼んだ遅さが使われる）
-    comboFeel_.TriggerFinisherImpact(position);
+    comboFeel_->TriggerFinisherImpact(position);
     engine::Services().time->RequestSlowMotion(feel.roomClearSlowSeconds, feel.roomClearSlowScale);
     const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
     fx.Impact(kRoomClearEffect);

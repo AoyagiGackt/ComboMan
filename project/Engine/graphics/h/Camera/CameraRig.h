@@ -1,7 +1,7 @@
 /**
  * @file CameraRig.h
  * @brief 見たい所と進む向きから、カメラの置き場所と向きを決める部品（横から・後ろから）
- * @note ゲームに依存しない。どの部品を使うかと距離などの値は、呼び出し側が設定ファイルから決める
+ * @note ゲームに依存しない、どの部品を使うかと距離などの値は、呼び出し側が設定ファイルから決める
  */
 #pragma once
 #include "Vector3.h"
@@ -11,7 +11,7 @@
 
 namespace engine::graphics {
 
-/** @brief カメラの目の位置と、見る点 */
+/** @brief カメラの目の位置と見る点 */
 struct CameraShotPose {
     Vector3 eye; ///< カメラの位置
     Vector3 target; ///< 見る点
@@ -53,7 +53,7 @@ public:
     virtual CameraShotPose Evaluate(const Vector3& focus, const Vector3& forward, const CameraRigSettings& settings) const = 0;
 
 protected:
-    /** @brief 上下を除いた進む向き（長さ1。ほぼ真上・真下なら +X） */
+    /** @brief 上下を除いた進む向き（長さ1、ほぼ真上・真下なら +X） */
     static Vector3 FlatForward(const Vector3& forward) {
         const Vector3 flat = { forward.x, 0.0f, forward.z };
         return Length(flat) > kMinFlatLength ? Normalize(flat) : Vector3 { 1.0f, 0.0f, 0.0f };
@@ -65,7 +65,7 @@ private:
     static constexpr float kMinFlatLength = 1.0e-4f; ///< これより短い向きは使わない
 };
 
-/** @brief 進む向きの横から映す（横スクロールの見え方。進む向きが +X なら手前の -Z から映す） */
+/** @brief 進む向きの横から映す（横スクロールの見え方、進む向きが +X なら手前の -Z から映す） */
 class SideCameraRig : public CameraRig {
 public:
     /** @brief 進む向きの左手側（+X に進むなら -Z）へ離して置く */
@@ -80,7 +80,7 @@ public:
 /** @brief 進む向きの後ろから映す（奥へ進む見え方） */
 class BehindCameraRig : public CameraRig {
 public:
-    /** @brief 進む向きの反対側へ離して置き、少し先を見る */
+    /** @brief 進む向きの反対側へ離して置き少し先を見る */
     CameraShotPose Evaluate(const Vector3& focus, const Vector3& forward, const CameraRigSettings& settings) const override {
         const Vector3 ahead = FlatForward(forward);
         return { focus + ahead * -settings.distance + kUp * settings.height,
@@ -90,7 +90,7 @@ public:
 
 /**
  * @brief 名前からカメラの部品を作る
- * @param type "side"（横から）か "behind"（後ろから）。知らない名前なら横から
+ * @param type "side"（横から）か "behind"（後ろから）、知らない名前なら横から
  */
 inline std::unique_ptr<CameraRig> CreateCameraRig(const std::string& type) {
     if (type == "behind") {

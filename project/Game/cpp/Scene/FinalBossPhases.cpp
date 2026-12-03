@@ -91,7 +91,7 @@ public:
         static const GatherPhase kInstance;
         return kInstance;
     }
-    /** @brief 武器を並べ、ボスを隠して始める */
+    /** @brief 武器を並べボスを隠して始める */
     void Enter(FinalBossBattle& battle) const override {
         battle.phaseTimer_ = 0.0f;
         battle.bossVanished_ = true;
@@ -119,7 +119,7 @@ public:
         battle.pose_ = { };
         battle.pose_.attack = KatanaStep(0);
     }
-    /** @brief 白い幕を引き、回るカメラで抜き放ちと名乗りを見せる */
+    /** @brief 白い幕を引き回るカメラで抜き放ちと名乗りを見せる */
     void Update(FinalBossBattle& battle, float deltaTime) const override;
 };
 
@@ -131,7 +131,7 @@ public:
         static const GuidePhase kInstance;
         return kInstance;
     }
-    /** @brief 後ろのカメラと体力バーを出し、操作説明を出し始める */
+    /** @brief 後ろのカメラと体力バーを出し操作説明を出し始める */
     void Enter(FinalBossBattle& battle) const override {
         battle.phaseTimer_ = 0.0f;
         battle.fightCamera_ = true;
@@ -139,7 +139,7 @@ public:
         battle.guideVisible_ = true;
         battle.pose_ = { };
     }
-    /** @brief 決定を待ち、押されたら操作説明を消して戦闘へ */
+    /** @brief 決定を待ち押されたら操作説明を消して戦闘へ */
     void Update(FinalBossBattle& battle, float deltaTime) const override;
 };
 
@@ -162,7 +162,7 @@ public:
     bool BlocksGameplay(const FinalBossBattle&) const override {
         return false;
     }
-    /** @brief ボスの技と撃ち出す剣を進め、体力で段階を切り替える */
+    /** @brief ボスの技と撃ち出す剣を進め体力で段階を切り替える */
     void Update(FinalBossBattle& battle, float deltaTime) const override;
 };
 
@@ -174,7 +174,7 @@ public:
         static const RagePhase kInstance;
         return kInstance;
     }
-    /** @brief 技を打ち切り、赤い閃光と台詞で始める */
+    /** @brief 技を打ち切り赤い閃光と台詞で始める */
     void Enter(FinalBossBattle& battle) const override {
         battle.CancelMoves();
         battle.phaseTimer_ = 0.0f;
@@ -185,7 +185,7 @@ public:
         fx.Impact("lastboss_rage");
         fx.Ring("lastboss_rage", { battle.bossX_, Tune().shadowBaseY, 0.0f });
     }
-    /** @brief ボスに寄って見せ、時間が来たら戦闘へ戻す */
+    /** @brief ボスに寄って見せ時間が来たら戦闘へ戻す */
     void Update(FinalBossBattle& battle, float deltaTime) const override;
 };
 
@@ -197,7 +197,7 @@ public:
         static const DefeatPhase kInstance;
         return kInstance;
     }
-    /** @brief 技を打ち切り、スローと閃光で始める */
+    /** @brief 技を打ち切りスローと閃光で始める */
     void Enter(FinalBossBattle& battle) const override {
         battle.CancelMoves();
         battle.phaseTimer_ = 0.0f;
@@ -269,7 +269,7 @@ void FinalBossBattle::GatherPhase::Update(FinalBossBattle& battle, float deltaTi
         weapon.object->SetPosition({ center.x + std::cos(angle) * radius, center.y + height, center.z + std::sin(angle) * radius });
         weapon.object->SetRotation({ 0.0f, angle, kGatherTilt });
     }
-    // 集まり切った瞬間に光って、武器は一振りの刀になる
+    // 集まり切った瞬間に光って武器は一振りの刀になる
     const HitEffectPlayer fx(battle.links_.particles, battle.links_.shaker, battle.links_.rng);
     if (Crossed(before, now, forgeAt)) {
         battle.gatherVisible_ = false;
@@ -278,7 +278,10 @@ void FinalBossBattle::GatherPhase::Update(FinalBossBattle& battle, float deltaTi
         fx.Impact("lastboss_forge");
         fx.Ring("lastboss_forge", { center.x, center.y + t.gatherHeight, center.z });
     }
-    // 刀は頭上で回り、時間が来たら手元へ降りる
+    // 何が起きているか分かるよう、集まっている間と刀になった後で台詞を出し続ける（空なら出さない）
+    battle.line_ = StringUtility::ConvertString(now < forgeAt ? t.gatherLine : t.forgeLine);
+    battle.lineAlpha_ = 1.0f;
+    // 刀は頭上で回り時間が来たら手元へ降りる
     const float descend = easing::Progress(now - descendAt, t.descendSeconds);
     const float katanaY = center.y + t.gatherHeight + (kKatanaHandHeight - t.gatherHeight) * easing::EaseInOutQuad(descend);
     battle.forgedKatana_->SetPosition({ center.x, katanaY, center.z });
@@ -296,7 +299,7 @@ void FinalBossBattle::GatherPhase::Update(FinalBossBattle& battle, float deltaTi
         { center.x, center.y + kGatherTargetHeight, center.z } };
 }
 
-/** @brief 白い幕を引き、回るカメラで抜き放ちと名乗りを見せる */
+/** @brief 白い幕を引き回るカメラで抜き放ちと名乗りを見せる */
 void FinalBossBattle::IntroPhase::Update(FinalBossBattle& battle, float deltaTime) const {
     const FinalBossTuning& t = Tune();
     const float before = battle.phaseTimer_;
@@ -339,7 +342,7 @@ void FinalBossBattle::IntroPhase::Update(FinalBossBattle& battle, float deltaTim
     }
 }
 
-/** @brief 決定を待ち、押されたら操作説明を消して戦闘へ */
+/** @brief 決定を待ち押されたら操作説明を消して戦闘へ */
 void FinalBossBattle::GuidePhase::Update(FinalBossBattle& battle, float deltaTime) const {
     battle.phaseTimer_ += deltaTime;
     Player& player = *battle.links_.player;
@@ -364,7 +367,7 @@ void FinalBossBattle::GuidePhase::Update(FinalBossBattle& battle, float deltaTim
     }
 }
 
-/** @brief ボスの技と撃ち出す剣を進め、体力で段階を切り替える */
+/** @brief ボスの技と撃ち出す剣を進め体力で段階を切り替える */
 void FinalBossBattle::FightPhase::Update(FinalBossBattle& battle, float deltaTime) const {
     battle.letterbox_ = Approach(battle.letterbox_, kLetterboxOut, deltaTime / Tune().letterboxSeconds);
     if (battle.boss_->IsDefeated()) {
@@ -381,7 +384,7 @@ void FinalBossBattle::FightPhase::Update(FinalBossBattle& battle, float deltaTim
     battle.UpdatePhantoms(deltaTime);
 }
 
-/** @brief ボスに寄って見せ、時間が来たら戦闘へ戻す */
+/** @brief ボスに寄って見せ時間が来たら戦闘へ戻す */
 void FinalBossBattle::RagePhase::Update(FinalBossBattle& battle, float deltaTime) const {
     battle.phaseTimer_ += deltaTime;
     Player& player = *battle.links_.player;

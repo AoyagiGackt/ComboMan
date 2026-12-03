@@ -16,7 +16,7 @@ namespace engine::graphics {
     class ShadowManager;
 }
 namespace engine::game {
-/** @brief 立体タイトルの専用描画範囲・漂い・マウス操作を所有する。 */
+/** @brief 立体タイトルの専用描画範囲・漂い・マウス操作を所有する */
 class FloatingTitle {
 public:
     void Initialize(engine::DirectXCommon* graphics, engine::Input* input,

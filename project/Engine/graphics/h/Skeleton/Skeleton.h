@@ -39,7 +39,7 @@ struct Node {
 
 // 1本の骨（ジョイント）
 /**
- * @brief スケルトン内の1ジョイント（骨）。ローカル変換と親子関係、累積行列を保持する
+ * @brief スケルトン内の1ジョイント（骨）、ローカル変換と親子関係、累積行列を保持する
  */
 struct Joint {
     QuaternionTransform transform; // ローカルのSRT
@@ -79,7 +79,7 @@ public:
     int32_t GetRoot() const {
         return root_;
     }
-    /** @brief 名前に一致するジョイント番号を返す。未登録なら値を持たない */
+    /** @brief 名前に一致するジョイント番号を返す、未登録なら値を持たない */
     std::optional<int32_t> FindJointIndex(const std::string& name) const {
         const auto found = jointMap_.find(name);
         return found != jointMap_.end() ? std::optional<int32_t>(found->second) : std::nullopt;

@@ -27,14 +27,14 @@ constexpr float kLumaB = 0.114f;
 /** @brief 結果画面の背景の調整値 */
 struct BackdropTuning {
     // 色（ランクの色の彩度をどこまで残すか、各部分の明るさ）
-    float saturation = 0.35f; ///< ランクの色の彩度を残す割合（0で灰色。上げすぎると帯がぎらつく）
+    float saturation = 0.35f; ///< ランクの色の彩度を残す割合（0で灰色、上げすぎると帯がぎらつく）
     float baseBrightness = 0.09f; ///< 下地の明るさ（ランクの色に掛ける）
     float stripeBrightness = 0.15f; ///< 帯の明るさ（下地との差が小さいほど落ち着く）
     float stripeAlpha = 0.9f; ///< 帯の不透明度
     float stripeWidth = 90.0f; ///< 帯の太さ（ピクセル）
     float stripeGap = 150.0f; ///< 帯と帯の間（ピクセル）
     float stripeAngleDegrees = -24.0f; ///< 帯の傾き（度）
-    float stripeSpeed = 18.0f; ///< 帯が流れる速さ（1秒あたりのピクセル。速いと目が疲れる）
+    float stripeSpeed = 18.0f; ///< 帯が流れる速さ（1秒あたりのピクセル、速いと目が疲れる）
     // ランクの文字の透かし
     float watermarkScale = 26.0f; ///< 透かしの文字の大きさ（文字の倍率）
     float watermarkBrightness = 0.45f;
@@ -51,7 +51,7 @@ struct BackdropTuning {
     float shardMinAlpha = 0.08f;
     float shardMaxAlpha = 0.22f;
     float shardWhiteness = 0.7f; ///< 破片の色を白へ寄せる割合（ランクの色を強く出しすぎない）
-    float twinkleSpeed = 1.0f; ///< きらめきの速さ（1秒あたりのラジアン。速くすると点滅に見えるので上げすぎない）
+    float twinkleSpeed = 1.0f; ///< きらめきの速さ（1秒あたりのラジアン、速くすると点滅に見えるので上げすぎない）
     float twinkleDepth = 0.25f; ///< きらめきで濃さが変わる割合
     // 結果の文字の後ろの暗い板
     float panelX = 360.0f; ///< 板の左上（画面の座標）
@@ -181,7 +181,7 @@ void ResultBackdrop::Update(float dt) {
         shard.position.x += shard.velocity.x * dt;
         shard.position.y += shard.velocity.y * dt;
         shard.rotation += shard.spin * dt;
-        // 下へ抜けたら上から、横へ抜けたら反対側から入れ直す
+        // 下へ抜けたら上から横へ抜けたら反対側から入れ直す
         if (shard.position.y > kScreenHeight + margin) {
             RespawnShard(shard, true);
         } else if (shard.position.x < -margin) {
@@ -220,7 +220,7 @@ void ResultBackdrop::Draw() {
         stripe->Draw();
     }
 
-    // 漂う破片（白っぽく薄く。濃さはゆっくり揺らすだけで、点滅はさせない）
+    // 漂う破片（白っぽく薄く、濃さはゆっくり揺らすだけで、点滅はさせない）
     const Vector4 shardTone = {
         1.0f + (tone_.x - 1.0f) * (1.0f - tune.shardWhiteness),
         1.0f + (tone_.y - 1.0f) * (1.0f - tune.shardWhiteness),

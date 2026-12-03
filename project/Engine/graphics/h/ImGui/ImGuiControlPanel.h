@@ -29,7 +29,7 @@ public:
     /** @brief ガラス割れエフェクトのテスト再生コールバックを登録する（シーン切替時は nullptr で解除する） */
     static void RegisterGlassShatterTrigger(std::function<void()> trigger);
 
-    /** @brief デバッグ点光源を順に参照する。処理中は一覧を変更しない */
+    /** @brief デバッグ点光源を順に参照する、処理中は一覧を変更しない */
     template<class Visitor>
     static void VisitEditorPointLights(const Visitor& visitor) {
         for (const auto& light : sEditorLights) {

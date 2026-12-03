@@ -1,5 +1,5 @@
 /** @file FinalBossHud.cpp
- * @brief 体力バー、黒帯、白い幕と日本語表示を構成する。
+ * @brief 体力バー、黒帯、白い幕と日本語表示を構成する
  */
 #include "FinalBossHud.h"
 #include "FontRenderer.h"
@@ -46,17 +46,17 @@ constexpr Vector4 kRageColor = { 0.95f, 0.12f, 0.2f, 1.0f };
 constexpr Vector4 kMarkColor = { 1.0f, 0.65f, 0.7f, 1.0f };
 constexpr Vector4 kBlack = { 0.0f, 0.0f, 0.0f, 1.0f };
 constexpr Vector4 kWhiteColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-/** @brief 不透明度を指定倍率にする。 */
+/** @brief 不透明度を指定倍率にする */
 Vector4 Fade(const Vector4& color, float alpha) {
     return { color.x, color.y, color.z, color.w * std::clamp(alpha, 0.0f, 1.0f) };
 }
-/** @brief 不正な割合をゼロにし、有効な値を単位区間へ収める。 */
+/** @brief 不正な割合をゼロにし有効な値を単位区間へ収める */
 float Unit(float value) {
     return std::isfinite(value) ? std::clamp(value, 0.0f, 1.0f) : 0.0f;
 }
 } // namespace
 
-/** @brief 白画像の全スプライトを初期化時に生成する。 */
+/** @brief 白画像の全スプライトを初期化時に生成する */
 void FinalBossHud::Initialize(engine::graphics::SpriteCommon* spriteCommon, FontRenderer* font) {
     font_ = font;
     if (initialized_ || !spriteCommon) {
@@ -70,7 +70,7 @@ void FinalBossHud::Initialize(engine::graphics::SpriteCommon* spriteCommon, Font
     Update(State {}, 0.0f);
 }
 
-/** @brief 既存スプライトの描画データだけを変更する。 */
+/** @brief 既存スプライトの描画データだけを変更する */
 void FinalBossHud::SetPanel(std::size_t index, const Vector2& position, const Vector2& size, const Vector4& color) {
     auto& sprite = sprites_[index];
     sprite->SetPosition(position);
@@ -79,7 +79,7 @@ void FinalBossHud::SetPanel(std::size_t index, const Vector2& position, const Ve
     sprite->Update();
 }
 
-/** @brief 遅延バーと画面配置を状態に追従させる。 */
+/** @brief 遅延バーと画面配置を状態に追従させる */
 void FinalBossHud::Update(const State& state, float deltaTime) {
     if (!initialized_) {
         return;
@@ -87,7 +87,7 @@ void FinalBossHud::Update(const State& state, float deltaTime) {
     auto& layout = UILayout::Get(kLayout);
     const float hp = Unit(state.hpRatio);
     const float dt = std::isfinite(deltaTime) ? (std::max)(deltaTime, 0.0f) : 0.0f;
-    // 初回表示と回復は即座に合わせ、減少後だけ追従を遅らせる。
+    // 初回表示と回復は即座に合わせ、減少後だけ追従を遅らせる
     if (!state.visibleBar || !state_.visibleBar || hp >= delayedHp_) {
         delayedHp_ = hp;
         delayLeft_ = 0.0f;
@@ -123,24 +123,24 @@ void FinalBossHud::Update(const State& state, float deltaTime) {
     const Vector2 markOffset = layout.Pos("mark.offset", { 0.0f, 0.0f });
     SetPanel(kMark, { bar.x - markWidth * 0.5f + markOffset.x, bar.y + (height - markHeight) * 0.5f + markOffset.y },
         { markWidth, markHeight }, Fade(layout.Color("mark.color", kMarkColor), state_.rage ? visible : 0.0f));
-    // 黒帯は画面外から上下対称に伸びる。
+    // 黒帯は画面外から上下対称に伸びる
     const float boxHeight = std::clamp(layout.Float("letterbox.height", kLetterboxHeight), 0.0f, kScreenHeight * 0.5f) * state_.letterbox;
     const Vector4 boxColor = layout.Color("letterbox.color", kBlack);
     SetPanel(kTop, layout.Pos("letterbox.top", { 0.0f, 0.0f }), { kScreenWidth, boxHeight }, boxColor);
     const Vector2 bottom = layout.Pos("letterbox.bottom", { 0.0f, kScreenHeight });
     SetPanel(kBottom, { bottom.x, bottom.y - boxHeight }, { kScreenWidth, boxHeight }, boxColor);
-    // 最後のスプライトとして画面全体に白い幕を描く。
+    // 最後のスプライトとして画面全体に白い幕を描く
     SetPanel(kVeil, { 0.0f, 0.0f }, { kScreenWidth, kScreenHeight }, Fade(kWhiteColor, state_.whiteVeil));
 }
 
-/** @brief 配置設定と白い幕を反映し文字を予約する。 */
+/** @brief 配置設定と白い幕を反映し文字を予約する */
 void FinalBossHud::QueueText(const std::string& key, const std::wstring& text, const Vector2& position,
     float scale, float alpha, float anchor) {
     auto& layout = UILayout::Get(kLayout);
     const Vector2 pos = layout.Pos(key + ".pos", position);
     const float textScale = (std::max)(layout.Float(key + ".scale", scale), 0.0f);
     Vector4 color = Fade(layout.Color(key + ".color", kWhiteColor), alpha);
-    // フォントは幕より後に描かれるため、文字色にも同じ白合成を適用する。
+    // フォントは幕より後に描かれるため、文字色にも同じ白合成を適用する
     color.x = std::lerp(color.x, 1.0f, state_.whiteVeil);
     color.y = std::lerp(color.y, 1.0f, state_.whiteVeil);
     color.z = std::lerp(color.z, 1.0f, state_.whiteVeil);
@@ -152,12 +152,12 @@ void FinalBossHud::QueueText(const std::string& key, const std::wstring& text, c
     uiDraw::ShadowText(*font_, text, pos.x - size.x * alignment, pos.y, textScale, color);
 }
 
-/** @brief 背景を描画し、表示する日本語文字を予約する。 */
+/** @brief 背景を描画し表示する日本語文字を予約する */
 void FinalBossHud::Draw() {
     if (!initialized_) {
         return;
     }
-    // 黒帯を先に描き、上中央の体力バーを隠さず、白い幕は最後に重ねる。
+    // 黒帯を先に描き、上中央の体力バーを隠さず、白い幕は最後に重ねる
     constexpr std::array<std::size_t, kSpriteCount> kDrawOrder = {
         kTop, kBottom, kBackground, kDelayed, kHealth, kMark, kVeil
     };
@@ -177,7 +177,7 @@ void FinalBossHud::Draw() {
     QueueGuide();
 }
 
-/** @brief 戦闘の前の操作説明（下敷きの板・見出し・本文・始め方）を予約する。 */
+/** @brief 戦闘の前の操作説明（下敷きの板・見出し・本文・始め方）を予約する */
 void FinalBossHud::QueueGuide() {
     // 板の描き方はステージの操作説明と共通（配置は lastboss の guide.*）
     if (font_ != nullptr) {

@@ -9,12 +9,12 @@
 
 namespace engine {
 namespace {
-// 記録の箱。プログラムの開始時に確保済みなので、落ちた時に読んでもヒープを触らない
+// 記録の箱、プログラムの開始時に確保済みなので、落ちた時に読んでもヒープを触らない
 std::array<CrashBreadcrumbs::Entry, CrashBreadcrumbs::kCapacity> sEntries {};
 std::atomic<uint64_t> sCount { 0 }; // これまでに記録した件数（次に書く通し番号）
 std::atomic<uint64_t> sFrame { 0 }; // 今のフレーム番号
 
-/** @brief 終端付きで、入る分だけ文字をコピーする */
+/** @brief 終端付きで入る分だけ文字をコピーする */
 template <size_t N>
 void CopyTruncated(char (&destination)[N], std::string_view source) {
     const size_t length = (std::min)(source.size(), N - 1);

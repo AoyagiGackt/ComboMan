@@ -40,12 +40,12 @@ void PlaytestLog::RecordRunResult(bool cleared, int floor, float elapsedSeconds,
     (void)position;
     return;
 #else
-    // ファイルが無いか空なら、最初に列名の行を書く
+    // ファイルが無いか空なら最初に列名の行を書く
     if (!headerWritten_) {
         // 開けない（無い）か、最初の1文字が終端なら空のファイル
         std::ifstream check(kLogFile);
         const bool needsHeader = !check.good() || check.peek() == std::ifstream::traits_type::eof();
-        // 書き込み用に開き直す前に、読み込み側を閉じておく
+        // 書き込み用に開き直す前に読み込み側を閉じておく
         check.close();
         if (needsHeader) {
             std::ofstream header(kLogFile);

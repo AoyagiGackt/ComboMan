@@ -22,7 +22,7 @@ namespace engine::game {
 
 /** @brief 味方のボスの調整値（Resources/Config/ally_boss.json） */
 struct AllyBossTuning {
-    bool enabled = false; ///< 分身を使うか（本編では使わない。後でエンドレスのステージなどで入れる時に true にする）
+    bool enabled = false; ///< 分身を使うか（本編では使わない、後でエンドレスのステージなどで入れる時に true にする）
     int maxHp = 24; ///< 体力
     float fusedHpMult = 1.5f; ///< ボスの武器どうしを合体させている時に体力へ掛ける倍率
     float fusedDamageMult = 1.6f; ///< ボスの武器どうしを合体させている時にダメージへ掛ける倍率
@@ -53,8 +53,8 @@ struct AllyBossTuning {
     float footOffset = 0.1f; ///< 床の上面から体の位置までの高さ
     float screenMargin = 1.0f; ///< 2P の時に画面の端から内側に止める幅
     Vector4 color = { 0.3f, 0.5f, 1.0f, 1.0f }; ///< 分身の体と武器に掛ける色（プレイヤーと見分けるため青く染める）
-    float cloneScale = 0.85f; ///< 分身の体の大きさ（プレイヤーに対する割合。見分けやすいよう一回り小さくする）
-    Vector3 rimColor = { 0.3f, 0.95f, 1.0f }; ///< 体のふちの光の色（敵には付けない、味方の目印）
+    float cloneScale = 0.85f; ///< 分身の体の大きさ（プレイヤーに対する割合、見分けやすいよう一回り小さくする）
+    Vector3 rimColor = { 0.3f, 0.95f, 1.0f }; ///< 体のふちの光の色（敵には付けない味方の目印）
     float rimPower = 2.0f; ///< ふちの光の鋭さ（大きいほど細い）
     float rimIntensity = 2.4f; ///< ふちの光の強さ
     float rimPulseSpeed = 4.0f; ///< ふちの光が強まったり弱まったりする速さ（ラジアン毎秒）
@@ -98,13 +98,13 @@ struct AllySurroundings {
 };
 
 /**
- * @brief 分身（ボスの武器を持ったプレイヤーの分身。呼ぶと現れて近接で戦う。体力が尽きると消え、しばらく呼べない）
- * @note 体の見た目はプレイヤーと同じモデルを青く染めた PlayerCloneBody。武器の種類ごとに一度だけ作り、ステージを出るまで消さない
+ * @brief 分身（ボスの武器を持ったプレイヤーの分身、呼ぶと現れて近接で戦う、体力が尽きると消え、しばらく呼べない）
+ * @note 体の見た目はプレイヤーと同じモデルを青く染めた PlayerCloneBody、武器の種類ごとに一度だけ作り、ステージを出るまで消さない
  */
 class AllyBoss {
 public:
     /**
-     * @brief 使う前の準備（モデルの共通設定を覚える。体はまだ作らない）
+     * @brief 使う前の準備（モデルの共通設定を覚える、体はまだ作らない）
      * @param modelCommon モデルの共通設定
      */
     void Initialize(engine::graphics::ModelCommon* modelCommon);
@@ -123,7 +123,7 @@ public:
     }
     /** @brief 今の体力の上限（合体していれば上がる） */
     int MaxHp() const;
-    /** @brief 引っ込める（体を隠す。体力はそのまま次に呼んだ時に満タンへ戻す） */
+    /** @brief 引っ込める（体を隠す、体力はそのまま次に呼んだ時に満タンへ戻す） */
     void Dismiss();
     /** @brief 呼び出しているか */
     bool IsActive() const {
@@ -169,15 +169,15 @@ public:
      * @param facing 向き（右=+1、左=-1）
      */
     void StartArenaAssist(WeaponType weapon, const Vector4& color, const Vector3& position, float facing);
-    /** @brief ラスボス戦の援護を1フレーム進める（斬る瞬間なら true。終わったら体を隠す） */
+    /** @brief ラスボス戦の援護を1フレーム進める（斬る瞬間なら true、終わったら体を隠す） */
     bool UpdateArenaAssist();
     /** @brief ラスボス戦の援護で姿を見せている最中か */
     bool IsAssisting() const {
         return assistTimer_ >= 0.0f;
     }
-    /** @brief 次に援護できるまでの残り秒数を進め、残りを返す */
+    /** @brief 次に援護できるまでの残り秒数を進め残りを返す */
     float TickAssistCooldown(float dt);
-    /** @brief 援護の待ちを決める（援護した直後と、自動の間隔） */
+    /** @brief 援護の待ちを決める（援護した直後と自動の間隔） */
     void SetAssistCooldown(float seconds) {
         assistCooldown_ = seconds;
     }
@@ -200,7 +200,7 @@ public:
     }
 
 private:
-    /** @brief 主軸の武器の体を返す（まだ無ければ作る。作った体はステージを出るまで残す） */
+    /** @brief 主軸の武器の体を返す（まだ無ければ作る、作った体はステージを出るまで残す） */
     PlayerCloneBody* BodyFor(WeaponType weapon);
     /** @brief 自動の時の左右の動きを決める（狙う敵へ近づくか、プレイヤーの後ろへ戻る） */
     float ThinkMoveX(const AllySurroundings& around, bool& wantsAttack) const;
@@ -210,7 +210,7 @@ private:
     void ApplyGravity(const std::vector<engine::AABB>& terrain);
     /** @brief 攻撃の段を始める */
     void StartAttack();
-    /** @brief 体のふちの光を進める（味方の目印。ゆっくり強まったり弱まったりさせる） */
+    /** @brief 体のふちの光を進める（味方の目印、ゆっくり強まったり弱まったりさせる） */
     void UpdateRimGlow();
 
     engine::graphics::ModelCommon* modelCommon_ = nullptr;

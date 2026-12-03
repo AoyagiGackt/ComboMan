@@ -3,6 +3,27 @@
  * @brief メインステージ（GamePlayScene）の初期化と基本更新フローの実装
  */
 #include "GamePlayScene.h"
+#include "BossBattleDirector.h"
+#include "ScreenBanner.h"
+#include "HitEscalation.h"
+#include "ThrownWeaponPool.h"
+#include "MeleeBladeSweep.h"
+#include "ShotTargetPicker.h"
+#include "StageIntro.h"
+#include "PlayerDefeat.h"
+#include "GamePlayBugWatcher.h"
+#include "GuidePanel.h"
+#include "BossExecution.h"
+#include "FinalBossBattle.h"
+#include "WeaponFatigueTracker.h"
+#include "ClearFinish.h"
+#include "ResultBackdrop.h"
+#include "PauseMenu.h"
+#include "ComboMotionEditor.h"
+#include "KickedBombPool.h"
+#include "ScriptEffectReceiver.h"
+#include "ComboFeelDirector.h"
+#include "StyleMeter.h"
 #include "FeelTier.h"
 #include "EngineContext.h"
 #include "CombatDepth.h"
@@ -75,9 +96,37 @@ std::string GamePlayScene::GetEditorLevelPath() const {
 // シーン初期化
 // ══════════════════════════════════════════════════════
 
+/** @brief 中身を隠した部品を作る（GamePlayScene.h は部品のヘッダーを読まないので、ここで作る） */
+GamePlayScene::GamePlayScene() {
+    bugWatcher_ = std::make_unique<GamePlayBugWatcher>();
+    bossDirector_ = std::make_unique<BossBattleDirector>();
+    banner_ = std::make_unique<ScreenBanner>();
+    stageIntro_ = std::make_unique<StageIntro>();
+    stageGuide_ = std::make_unique<StageControlsGuide>();
+    playerDefeat_ = std::make_unique<PlayerDefeat>();
+    bossExecution_ = std::make_unique<BossExecution>();
+    finalBoss_ = std::make_unique<FinalBossBattle>();
+    weaponFatigue_ = std::make_unique<WeaponFatigueTracker>();
+    hitEscalation_ = std::make_unique<HitEscalation>();
+    clearFinish_ = std::make_unique<ClearFinish>();
+    resultBackdrop_ = std::make_unique<ResultBackdrop>();
+    pauseMenu_ = std::make_unique<PauseMenu>();
+    motionEditor_ = std::make_unique<ComboMotionEditor>();
+    kickedBombs_ = std::make_unique<KickedBombPool>();
+    thrownWeapons_ = std::make_unique<ThrownWeaponPool>();
+    scriptEffects_ = std::make_unique<ScriptEffectReceiver>();
+    bladeSweep_ = std::make_unique<MeleeBladeSweep>();
+    gunShotPicker_ = std::make_unique<ShotTargetPicker>();
+    comboFeel_ = std::make_unique<ComboFeelDirector>();
+    styleRankHud_ = std::make_unique<StyleMeter>();
+}
+
+/** @brief 中身を隠した部品を片付ける（部品の中身を知っているここで消す） */
+GamePlayScene::~GamePlayScene() = default;
+
 /** @brief 共通の依存を受け取り、シーンが使うゲーム実体と描画資源を初期化する */
 void GamePlayScene::Initialize(DirectXCommon* dxCommon, Input* input, Audio* audio) {
-    // ステージの一覧と入場を記録する。
+    // ステージの一覧と入場を記録する
     if (testCoverage::IsEnabled()) {
         // 自動テストの網羅のまとめに数える
         for (const auto& [name, style] : BossExecutionTuningStore::Get().styles) {
@@ -140,26 +189,26 @@ void GamePlayScene::InitializeRenderTargetsAndOverlays() {
     renderTextureSprite_->SetSize({ static_cast<float>(WinApp::kClientWidth),
         static_cast<float>(WinApp::kClientHeight) });
 
-    resultBackdrop_.Initialize(spriteCommon_.get());
+    resultBackdrop_->Initialize(spriteCommon_.get());
 
     finisherOverlay_ = sceneShared::CreateFinisherOverlay(spriteCommon_.get());
 }
 
 /** @brief InitializeCoreSystems()の下請け パーティクル・武器スロットHUDを初期化する */
 void GamePlayScene::InitializeParticlesAndHud() {
-    // パーティクルの設定（水場はこのゲームでは使わない。水面の描画はエンジン層の WaterSurfaceEffect に残してある）
+    // パーティクルの設定（水場はこのゲームでは使わない、水面の描画はエンジン層の WaterSurfaceEffect に残してある）
     hudReady_ = false;
     pm_ = engine::Services().particles;
     sceneShared::CreateParticleGroupsFromJson(pm_, "Resources/particles/gameplay.json");
 
     // 文字・開始演出・斬撃線・スタイルランクの表示
     fontRenderer_.Initialize(spriteCommon_.get());
-    stageIntro_.Initialize(spriteCommon_.get());
-    playerDefeat_.Initialize(spriteCommon_.get(), &fontRenderer_, audio_);
-    clearFinish_.Initialize(spriteCommon_.get());
+    stageIntro_->Initialize(spriteCommon_.get());
+    playerDefeat_->Initialize(spriteCommon_.get(), &fontRenderer_, audio_);
+    clearFinish_->Initialize(spriteCommon_.get());
     SlashMark::GetInstance()->Initialize(spriteCommon_.get());
 
-    styleRankHud_.Initialize(spriteCommon_.get());
+    styleRankHud_->Initialize(spriteCommon_.get());
 
     // ボス頭上のHPバー（道中の武器敵ぶんはOnEditorLevelLoaded()でレベル読込のたびに生成する）
     const Vector4& hpBarBackground = SceneVisualTuning::Gameplay().hpBarBackgroundColor;
@@ -183,7 +232,7 @@ void GamePlayScene::InitializeGhostEditorAndEffects() {
     ghostObject_->Initialize(modelCommon_.get());
     ghostObject_->SetModel(player_->GetModel());
     ghostObject_->SetEnableLighting(false);
-    kickedBombs_.Initialize(modelCommon_.get());
+    kickedBombs_->Initialize(modelCommon_.get());
     InitializeThrownWeapons();
 
     sceneEditor_.LoadAll(BuildEditContext());
@@ -195,10 +244,10 @@ void GamePlayScene::InitializeGhostEditorAndEffects() {
     glassShatter_.Initialize(dxCommon_, srvManager_);
     enemySlice_.Initialize(dxCommon_);
     bladeFlash_.Initialize(dxCommon_);
-    comboFeel_.Initialize(dxCommon_, srvManager_);
+    comboFeel_->Initialize(dxCommon_, srvManager_);
     spaceWarp_.Initialize(dxCommon_, srvManager_);
     // 3D の後・UI の前に掛ける画面全体のエフェクト（順番は post_process.json の gameplay）
-    sceneShared::SetupScenePostProcess(postProcess_, "gameplay", "本編", srvManager_, spaceWarp_, comboFeel_);
+    sceneShared::SetupScenePostProcess(postProcess_, "gameplay", "本編", srvManager_, spaceWarp_, *comboFeel_);
     finisherShatter_.Initialize(dxCommon_, srvManager_);
     finisherShatter_.SetDuration(SceneVisualTuning::Gameplay().finisherShatterSeconds);
 
@@ -210,7 +259,7 @@ void GamePlayScene::InitializeGhostEditorAndEffects() {
         [this](float amount, float seconds) {
             cameraShaker_.Request(amount, seconds);
         });
-    scriptEffects_.Register(input_);
+    scriptEffects_->Register(input_);
 }
 
 /** @brief 編集中にプレイヤーの表示座標を現在位置へ同期する */
@@ -220,7 +269,7 @@ void GamePlayScene::RefreshVisualTransformsForEditor() {
     }
     RefreshEnemyVisualTransforms();
 
-    // ゲーム更新停止中も、編集カメラで描画する全3D実体のWVPだけは更新する。
+    // ゲーム更新停止中も、編集カメラで描画する全3D実体のWVPだけは更新する
     // （収集物・壊せる物はStageEditor所有の配置物なのでStageEditor::UpdateObjects()側が追従させる）
     if (skydome_) {
         skydome_->Update(camera_.get());
@@ -271,7 +320,7 @@ bool GamePlayScene::IsCombatEnemy(const EnemyEntity* enemy) const {
     });
 }
 
-/** @brief 乱舞の相手に向いた敵を選ぶ（ロック中の敵、いなければ近くで一番近い敵。届く所に誰もいなければ nullptr） */
+/** @brief 乱舞の相手に向いた敵を選ぶ（ロック中の敵、いなければ近くで一番近い敵、届く所に誰もいなければ nullptr） */
 EnemyEntity* GamePlayScene::PickRampageEnemy() const {
     const Vector3& playerPos = player_->GetPosition();
     const PlayerTuning& tuning = PlayerTuning::Get();
@@ -311,7 +360,7 @@ Vector3 GamePlayScene::UpdateRampageEnemy() {
     if (!player_->IsRampaging() || !IsCombatEnemy(rampageEnemy_)) {
         rampageEnemy_ = PickRampageEnemy();
     }
-    // 届く所に誰もいなければ、その場で打ち上げる
+    // 届く所に誰もいなければその場で打ち上げる
     return rampageEnemy_ != nullptr ? rampageEnemy_->GetPosition() : player_->GetPosition();
 }
 
@@ -376,36 +425,36 @@ void GamePlayScene::UpdateCameraSmoothing() {
 /** @brief ゲーム進行・戦闘・カメラ・演出を更新する（ポーズ中は止める） */
 void GamePlayScene::Update() {
     // ラスボス戦の入力の差し替えは、プレイヤーを動かす間だけ使う
-    if (clearTriggered_ || playerDefeat_.IsActive()) {
-        finalBoss_.ReleaseInput();
+    if (clearTriggered_ || playerDefeat_->IsActive()) {
+        finalBoss_->ReleaseInput();
     }
     if (UpdateClearState()) {
         return;
     }
-    // やられ演出の間はポーズも開かせず、演出だけを進める
-    if (playerDefeat_.IsActive()) {
+    // やられ演出の間はポーズも開かせず演出だけを進める
+    if (playerDefeat_->IsActive()) {
         UpdatePlayerDefeat();
         return;
     }
 
     // 一時停止中はHUDを出さないが、文字コマンドの破棄だけは毎フレーム行う
     // （破棄はふだんDrawStyleUI()が行うため、飛ばすとポーズ画面の文字が溜まり続けて上限を超えた分から消える）
-    pauseMenu_.SetPreviewActor(player_.get()); // コマンド表の技の見本はこのプレイヤーが演じる
-    const bool choosingWeapon = WeaponManager::GetInstance()->HasPendingWeapon() || WeaponManager::GetInstance()->HasPendingBossChoice();
-    const bool paused = pauseMenu_.Update(input_, !choosingWeapon);
+    pauseMenu_->SetPreviewActor(player_.get()); // コマンド表の技の見本はこのプレイヤーが演じる
+    const bool choosingWeapon = IsWeaponChoiceOpen();
+    const bool paused = pauseMenu_->Update(input_, !choosingWeapon);
     // ポーズ中と開始演出の間は、配置物・敵の進行も止める（BaseScene が Update の後に配置物を更新するため）
-    GetStageEditor().SetGameplayHeld(paused || stageIntro_.IsPlaying());
+    GetStageEditor().SetGameplayHeld(paused || stageIntro_->IsPlaying());
     if (paused) {
         fontRenderer_.Reset();
         return;
     }
 
-    if (stageIntro_.IsPlaying()) {
+    if (stageIntro_->IsPlaying()) {
         UpdateStageIntro();
         return;
     }
     // ステージの最初の操作説明を出している間は、閉じるまでゲームと敵を止める
-    if (stageGuide_.Update(*input_, true)) {
+    if (stageGuide_->Update(*input_, true)) {
         GetStageEditor().SetGameplayHeld(true);
         fontRenderer_.Reset();
         UpdateCamera();
@@ -413,33 +462,35 @@ void GamePlayScene::Update() {
         return;
     }
     // モーションエディタでプレビューしている間はゲームを止め、見た目だけ追従させる
-    if (motionEditor_.Update(input_, *player_, WeaponManager::GetInstance()->GetCurrent().type)) {
+    if (motionEditor_->Update(input_, *player_, WeaponManager::GetInstance()->GetCurrent().type)) {
         GetStageEditor().SetGameplayHeld(true);
         fontRenderer_.Reset();
         RefreshVisualTransformsForEditor();
         return;
     }
     // GO! を出した瞬間から操作できるので、残っている文字の表示時間だけここで進める
-    stageIntro_.Update(input_);
+    stageIntro_->Update(input_);
 
     // 自動テストプレイの間だけ、遊んでいる様子からおかしな所を探して記録する（ふだんは何もしない）
     // クリアの演出とやられ演出の間は、止まって当然なので調べない
-    // 自動テストの頼みがあれば、見張りより先にボスと向き合う準備をする（移した位置を見張りが壁抜けと間違えないように）。
+    // 自動テストの頼みがあれば、見張りより先にボスと向き合う準備をする（移した位置を見張りが壁抜けと間違えないように）
     // ボスがまだ出ていない間は頼みを残し、出てきた所で受け取る
     if (CanPrepareBossDuelForTest() && GameSmokeTest::ConsumeBossDuelRequest()) {
         PrepareBossDuelForTest();
     }
-    if (!clearTriggered_ && !playerDefeat_.IsActive()) {
-        bugWatcher_.Run({
+    if (!clearTriggered_ && !playerDefeat_->IsActive()) {
+        bugWatcher_->Run({
             .player = player_.get(),
             .boss = enemy_,
             .ally = &ally_,
             .editor = &GetStageEditor(),
-            .executionActive = bossExecution_.IsActive(),
+            .executionActive = bossExecution_->IsActive(),
             .finalBossMode = IsFinalBossMode(),
+            .camera = camera_.get(),
+            .weaponChoiceOpen = IsWeaponChoiceOpen(),
         });
     }
-    // 自動テストプレイの間だけ、F9 でやられ演出、F5 ですぐクリアできる（手順の表がステージを先へ進めるのに使う。ふだんは効かない）
+    // 自動テストプレイの間だけ、F9 でやられ演出、F5 ですぐクリアできる（手順の表がステージを先へ進めるのに使う、ふだんは効かない）
     if (SmokeTestRunner::IsActive() && input_->TriggerKey(DIK_F9)) {
         StartPlayerDefeat();
         return;
@@ -453,24 +504,26 @@ void GamePlayScene::Update() {
         return;
     }
     // ボスへのとどめの間は、操作と敵を止めて演出だけを進める
-    if (bossExecution_.IsActive()) {
+    if (bossExecution_->IsActive()) {
         UpdateBossExecution();
         return;
     }
 
     UpdateWeaponExchange();
     UpdateBossMainChoice();
-    if (WeaponManager::GetInstance()->HasPendingWeapon() || WeaponManager::GetInstance()->HasPendingBossChoice()) {
+    if (IsWeaponChoiceOpen()) {
         // 武器の入れ替えを選んでいる間もゲームは止まっているので、敵と仕掛けも待たせる
         GetStageEditor().SetGameplayHeld(true);
         UpdateCamera();
         UpdateStyleAndUI(0.0f);
+        // 倒した瞬間の締めのぼかし・寄り・斬り跡などは、戦闘の更新を通らないと一番強いまま止まるので、選んでいる間も消えるまで進める
+        FadeOutLingeringEffects(gameConstants::kFrameDeltaTime);
         return;
     }
 
     auto* tm = engine::Services().time;
     const float dt = tm->GetDeltaTime(); // ヒットストップ中 = 0、スロー時は比例値
-    floorElapsedSeconds_ += gameConstants::kFrameDeltaTime; // プレイログ用。ヒットストップの影響を受けない実時間換算
+    floorElapsedSeconds_ += gameConstants::kFrameDeltaTime; // プレイログ用、ヒットストップの影響を受けない実時間換算
 
     // 奥行きにも動く型なら、前後左右のキーを横スクロールの操作へ置き換えてからプレイヤーを動かす
     PrepareDepthInput();
@@ -485,8 +538,8 @@ void GamePlayScene::Update() {
         return;
     }
     // ラスボス戦はプレイヤーの更新と攻撃の判定の後に、ボスの技と闘技場を進める
-    if (finalBoss_.IsActive()) {
-        finalBoss_.UpdateFight(dt);
+    if (finalBoss_->IsActive()) {
+        finalBoss_->UpdateFight(dt);
     }
     UpdateCamera();
     player_->RefreshVisualTransforms();
@@ -520,7 +573,7 @@ void GamePlayScene::Update() {
     if (GameRules::GetInstance()->Get().gameOverOnHpZero
         && runData->IsRunActive() && runData->GetHp() <= 0 && !clearTriggered_) {
         PlaytestLog::GetInstance()->RecordRunResult(false, runData->GetPlayFloor(), floorElapsedSeconds_,
-            peakStyle_, styleRankHud_.GetBestChain(), player_->GetPosition());
+            peakStyle_, styleRankHud_->GetBestChain(), player_->GetPosition());
         StartPlayerDefeat();
         return;
     }
@@ -535,7 +588,7 @@ void GamePlayScene::StartStageIntro() {
     // 開始位置は床より少し上に置かれていることがあるので、真下の床に立った位置へ降ろす
     setup.landing = player_->FindStandingPosition(player_->GetPosition(), GetStageEditor().GetSolidColliders());
     setup.hasBoss = enemy_ != nullptr;
-    // ステージ全体を見渡す時に収める範囲。高さはステージの上下の中央を映す（カメラ側で追従の高さ分を足すので引いておく）
+    // ステージ全体を見渡す時に収める範囲、高さはステージの上下の中央を映す（カメラ側で追従の高さ分を足すので引いておく）
     const StageBounds bounds = GetStageBounds();
     setup.stageLeft = bounds.left;
     setup.stageRight = bounds.right;
@@ -555,25 +608,25 @@ void GamePlayScene::StartStageIntro() {
             setup.weaponColor = { weapon->styleColor[0], weapon->styleColor[1], weapon->styleColor[2], 1.0f };
         }
     }
-    stageIntro_.Start(setup, { player_.get(), pm_, &cameraShaker_, &rng_ });
+    stageIntro_->Start(setup, { player_.get(), pm_, &cameraShaker_, &rng_ });
     // 決めたステージなら、開始演出が終わった後に操作説明を出す
-    stageGuide_.Arm(GetEditorLevelPath());
+    stageGuide_->Arm(GetEditorLevelPath());
     // ゲームの型に操作の表があれば、その型を初めて遊ぶ時に操作説明として出す
     ArmModeControlsGuide();
-    GetStageEditor().SetGameplayHeld(stageIntro_.IsPlaying());
+    GetStageEditor().SetGameplayHeld(stageIntro_->IsPlaying());
 }
 
 /** @brief 開始演出の間の1フレーム（操作・HUD・敵を止め、カメラだけ演出に合わせて動かす） */
 void GamePlayScene::UpdateStageIntro() {
     // HUDは出さず、演出の文字だけを積む（文字コマンドの破棄はふだんDrawStyleUI()が行うのでここで代わりに行う）
     fontRenderer_.Reset();
-    stageIntro_.Update(input_);
+    stageIntro_->Update(input_);
     UpdateCamera();
     // 戦闘の更新を通らないので、カメラに付いていく空とプレイヤーの見た目はここで追従させる
     skydome_->Update(camera_.get());
     player_->RefreshVisualTransforms();
-    stageIntro_.QueueText(fontRenderer_);
-    if (!stageIntro_.IsPlaying()) {
+    stageIntro_->QueueText(fontRenderer_);
+    if (!stageIntro_->IsPlaying()) {
         GetStageEditor().SetGameplayHeld(false);
     }
 }
@@ -581,7 +634,7 @@ void GamePlayScene::UpdateStageIntro() {
 /** @brief プレイヤーのやられ演出を始める（ラン中にHPが尽きた時に1回） */
 void GamePlayScene::StartPlayerDefeat() {
     // ロック中の対象へカメラを寄せないよう外し、敵と仕掛けも止める（とどめの途中なら閉じて技の姿勢から戻す）
-    bossExecution_.End();
+    bossExecution_->End();
     SetWeaponEnemyWeaponsHidden(false);
     lockedEnemy_ = nullptr;
     const StageBounds bounds = GetStageBounds();
@@ -589,9 +642,9 @@ void GamePlayScene::StartPlayerDefeat() {
     setup.stageLeft = bounds.left;
     setup.stageRight = bounds.right;
     setup.solids = GetStageEditor().GetSolidColliders();
-    // 倒れた体が埋まらないよう、立っている敵を避けさせる
+    // 倒れた体が埋まらないよう立っている敵を避けさせる
     setup.enemyPositions = CollectStandingEnemyPositions();
-    playerDefeat_.Start(setup, { player_.get(), pm_, &cameraShaker_, &rng_ });
+    playerDefeat_->Start(setup, { player_.get(), pm_, &cameraShaker_, &rng_ });
     // やられた瞬間に曲を止め、GAME OVER が出た所でゲームオーバーの曲を流す
     audio_->StopBGM();
     GetStageEditor().SetGameplayHeld(true);
@@ -602,19 +655,19 @@ void GamePlayScene::UpdatePlayerDefeat() {
     // HUDは出さず、演出の文字だけを積む（文字コマンドの破棄はふだんDrawStyleUI()が行うのでここで代わりに行う）
     fontRenderer_.Reset();
     GetStageEditor().SetGameplayHeld(true);
-    playerDefeat_.Update(input_);
+    playerDefeat_->Update(input_);
     UpdateCamera();
     // 戦闘の更新を通らないので、カメラに付いていく空・プレイヤー・敵の見た目はここで追従させる
     skydome_->Update(camera_.get());
-    playerDefeat_.UpdatePlayerPose();
+    playerDefeat_->UpdatePlayerPose();
     RefreshEnemyVisualTransforms();
     // やられる直前に出ていた残像・刃の軌跡・斬撃の光などは、戦闘の更新を通らないとその場に止まって残るので、ここで消えるまで進める
     FadeOutLingeringEffects(engine::Services().time->GetDeltaTime());
-    playerDefeat_.QueueText(fontRenderer_);
-    if (playerDefeat_.ConsumeGameOverShown()) {
+    playerDefeat_->QueueText(fontRenderer_);
+    if (playerDefeat_->ConsumeGameOverShown()) {
         audio_->PlaySceneBGM(bgmKey::kGameOver, false);
     }
-    const PlayerDefeat::Choice choice = playerDefeat_.ConsumeChoice();
+    const PlayerDefeat::Choice choice = playerDefeat_->ConsumeChoice();
     if (choice == PlayerDefeat::Choice::kNone) {
         return;
     }
@@ -634,7 +687,7 @@ void GamePlayScene::UpdatePlayerDefeat() {
 // ══════════════════════════════════════════════════════
 void GamePlayScene::UpdateCombatEvents() {
     auto* tm = engine::Services().time;
-    // 乱舞の打ち上げ・連撃・締めは乱舞の相手に向ける（道中の敵にも、ボスにも）。相手がいなければ演出だけその場に出す
+    // 乱舞の打ち上げ・連撃・締めは乱舞の相手に向ける（道中の敵にも、ボスにも）、相手がいなければ演出だけその場に出す
     EnemyEntity* const rampageTarget = RampageTargetEnemy();
     const Vector3 rampagePos = rampageTarget != nullptr ? rampageTarget->GetPosition() : player_->GetPosition();
     const HitEffectPlayer rampageFx(pm_, &cameraShaker_, &rng_);
@@ -647,7 +700,7 @@ void GamePlayScene::UpdateCombatEvents() {
     // 乱舞 打ち上げヒット
     // 打ち上げ: 敵を浮かせ、止めと揺れと輪と火花を出す
     if (player_->JustLaunched()) {
-        // 道中の敵は必ず浮き、ボスはひるんでいる間だけ浮く
+        // 道中の敵は必ず浮きボスはひるんでいる間だけ浮く
         if (rampageTarget != nullptr && (rampageTarget != enemy_ || BossReactsToHits())) {
             rampageTarget->Launch(CombatTune().launchSpeed);
         }
@@ -680,16 +733,16 @@ void GamePlayScene::UpdateCombatEvents() {
         tm->RequestHitStop(feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopJuggle));
         cameraShaker_.Request(SceneVisualTuning::Gameplay().juggleShakeBase + cnt * SceneVisualTuning::Gameplay().juggleShakeStep, SceneVisualTuning::Gameplay().juggleShakeSeconds);
         rampageFx.Star("rampage_slash", epos);
-        // 近接の当たりと同じ画面の斬撃線を引く（覚醒中は扇状に重なる）。最後の一撃はブラー・ズーム・スローの締め演出も出す
+        // 近接の当たりと同じ画面の斬撃線を引く（覚醒中は扇状に重なる）、最後の一撃はブラー・ズーム・スローの締め演出も出す
         const auto* wm = WeaponManager::GetInstance();
         const Vector4 slashColor = wm->HasEquippedWeapon()
             ? ColorFromArray(wm->GetCurrent().effectColor)
             : HitEffectLibrary::GetInstance()->Color("unarmed_trail");
-        comboFeel_.OnMeleeHit(nullptr, player_->JustRampageFinish(), epos, slashColor, dir, camera_.get());
+        comboFeel_->OnMeleeHit(nullptr, player_->JustRampageFinish(), epos, slashColor, dir, camera_.get());
     }
     // 乱舞 フィニッシュ
     if (player_->JustRampageFinish()) {
-        // 乱舞の締め: 大きな止めと揺れ、内外2重の輪と火花
+        // 乱舞の締め: 大きな止めと揺れ内外2重の輪と火花
         const Vector3& epos = rampagePos;
         rampageFx.Flash("rampage_finish");
         rampageFx.Impact("rampage_finish");
@@ -742,22 +795,21 @@ void GamePlayScene::UpdateCombat() {
         SyncCombatEnemies(); // spawn_pointが出した敵をこのフレームから戦闘対象に含める
         UpdateTargetLock();
         std::vector<AABB> activeColliders = GetStageEditor().GetSolidColliders();
-        scriptEffects_.ApplyControlLock();
+        scriptEffects_->ApplyControlLock();
         // 闘技場では前後左右の入力を、ボスへ向かう線の上の左右の操作と回り込みへ置き換える
-        if (finalBoss_.IsActive()) {
-            finalBoss_.PrepareInput();
+        if (finalBoss_->IsActive()) {
+            finalBoss_->PrepareInput();
         }
         player_->SetRampageTarget(UpdateRampageEnemy());
         const Vector3 positionBeforeUpdate = player_->GetPosition();
-        if (player_->HasWeaponInFlight() || input_->TriggerAction(GameAction::kThrowWeapon)) {
-            player_->UpdateWeaponThrow(input_, GetStageEditor().GetTerrainColliders());
-        }
+        // 大剣と斧の投げも同じ地形で止めるので、投げていないフレームも地形を渡す
+        player_->UpdateWeaponThrow(input_, GetStageEditor().GetTerrainColliders());
         player_->Update(input_, enemy_ ? enemy_->GetPosition() : player_->GetPosition(), enemy_ && !enemy_->IsDefeated() && enemy_->IsVisible(), !activeColliders.empty());
         gameSounds::PlayPlayerActions(*player_);
         // ボスだけでなく道中の敵の手前でも止め、プレイヤーが歩いて敵を押しのけないようにする
         player_->ResolveEnemyOverlaps(CollectStandingEnemyPositions());
         // 乱舞の連撃や踏み込みなど一気に動く技と、敵と重なった時に敵の向こうへずらす分で、壁や閉じた扉の真ん中を横切ったら横の位置を戻す
-        // （壁際の敵に重なると壁の向こうへ置かれてしまう。ふつうに歩いてぶつかるだけなら真ん中までは入らないので、この後の地形との当たり判定に任せる）
+        // （壁際の敵に重なると壁の向こうへ置かれてしまう、ふつうに歩いてぶつかるだけなら真ん中までは入らないので、この後の地形との当たり判定に任せる）
         if (DidPlayerCrossWall(positionBeforeUpdate, player_->GetPosition())) {
             Vector3 kept = player_->GetPosition();
             kept.x = positionBeforeUpdate.x;
@@ -776,7 +828,7 @@ void GamePlayScene::UpdateCombat() {
         UpdateFallRescue();
         UpdateAlly();
         player_->RefreshVisualTransforms();
-        // 敵が自分から食い込んできた分は、敵が動いた後（StageEditor::UpdateObjects）に押し戻させる。乱舞はわざと密着させるので外す
+        // 敵が自分から食い込んできた分は、敵が動いた後（StageEditor::UpdateObjects）に押し戻させる、乱舞はわざと密着させるので外す
         GetStageEditor().SetEnemiesAvoidPlayer(!player_->IsRampaging());
         UpdateWeaponTrail();
         UpdateComboFeel(true);
@@ -791,7 +843,7 @@ void GamePlayScene::UpdateCombat() {
         UpdateWeaponFinisher();
         UpdateThrownWeapons();
         // 雑魚へのヒットは直前のUpdateWeaponEnemies()、ボスへのヒットは前フレームのUpdateStyleAndUI()で記録済み
-        weaponFatigue_.Update();
+        weaponFatigue_->Update();
         UpdateExplosiveBarrels();
         // 配置物の更新で集めた扉の開始通知を一度だけ演出へ渡す
         const HitEffectPlayer gateFx(pm_, &cameraShaker_, &rng_);
@@ -800,7 +852,7 @@ void GamePlayScene::UpdateCombat() {
             gateFx.Impact("gate_open");
         }
         // enemy_の物理/アニメーション更新自体はStageEditor所有のためGetStageEditor().UpdateObjects()
-        // （BaseScene::Tick()がUpdate()の直後に呼ぶ）が担う。ここでは前フレーム分の着地判定だけ読む
+        // （BaseScene::Tick()がUpdate()の直後に呼ぶ）が担う、ここでは前フレーム分の着地判定だけ読む
         // （1フレーム遅延するが60fps下では実用上無視できる差）
         // 乱舞の相手が着地したらジャグル強制終了
         if (const EnemyEntity* rampageTarget = RampageTargetEnemy(); rampageTarget != nullptr && rampageTarget->JustLanded()) {
@@ -808,7 +860,6 @@ void GamePlayScene::UpdateCombat() {
         }
         // 地形との当たり判定の後でも、戦闘の処理（被弾の吹き飛び・技の動き・とどめなど）で位置が動くので、
         // フレームの最後にもう一度、このフレームの間に壁や閉じた扉の真ん中を横切っていないか確かめる
-        // （壁際のボスに重なった時に、壁の向こうへ出て落ちていた）
         if (DidPlayerCrossWall(positionBeforeUpdate, player_->GetPosition())) {
             Vector3 kept = player_->GetPosition();
             kept.x = positionBeforeUpdate.x;
@@ -824,7 +875,7 @@ void GamePlayScene::UpdateCombat() {
 /** @brief 切断演出が飛散に移ったら、隠していた敵本体を再表示する */
 void GamePlayScene::RestoreEnemyAfterSlice() {
     // 撃破済みでもJの武器吸収で本体を消費するまでは戻す（フィニッシャーで倒した場合に
-    // 透明な敵へJを当てる状態にならないように）。吸収完了後はweaponStealTriggered_が立つので戻さない
+    // 透明な敵へJを当てる状態にならないように）、吸収完了後はweaponStealTriggered_が立つので戻さない
     if (enemy_ && !enemy_->IsVisible() && !weaponStealTriggered_
         && (enemySlice_.IsBursting() || !enemySlice_.IsActive())) {
         enemy_->SetVisible(true);
@@ -833,7 +884,7 @@ void GamePlayScene::RestoreEnemyAfterSlice() {
 
 /** @brief シーン固有の演出資源と登録済みコールバックを破棄する */
 void GamePlayScene::Finalize() {
-    motionEditor_.Close(*player_);
+    motionEditor_->Close(*player_);
     // 奥行きの当たりの切り替えは、ほかのシーンへ持ち越さない
     combatDepth::SetBand(0.0f);
     // このシーンのプレイヤーはこの後消えるので、ほかの所から指したままにしない（消えた後に読まれると落ちる）
@@ -843,20 +894,20 @@ void GamePlayScene::Finalize() {
     // 2P に渡していた機器を 1P の操作へ戻す（次のシーンで 1P の機器が外れたままにならないように）
     LeaveTwoPlayer(nullptr);
     // ラスボス戦で刀だけにした武器と、闘技場の入力の差し替えを元へ戻す
-    finalBoss_.Finalize();
+    finalBoss_->Finalize();
     // enemy_/weaponEnemies_はStageEditor所有（非所有ポインタ）のため、EnemyRegistryへの
-    // 登録解除もStageEditor自身のReleaseLevelResources()が行う。ここでは何もしない
+    // 登録解除もStageEditor自身のReleaseLevelResources()が行う、ここでは何もしない
     // デバッグパネルとカメラ揺れの受け口から、このシーンの登録を外す
     ImGuiControlPanel::RegisterGlassShatterTrigger(nullptr);
     SceneEffectBridge::GetInstance()->SetCameraShakeHandler({ });
     // ノードグラフの受け口を外す（操作を止めたままなら戻す）
-    scriptEffects_.Unregister();
+    scriptEffects_->Unregister();
     // 描画先と演出の資源を片付ける
     renderTexture_->Finalize(srvManager_);
     pm_->ClearAllGroups();
     pm_->ClearFields();
     finisherEffects::FinalizeAll(glassShatter_, finisherShatter_, spaceWarp_, bladeFlash_);
-    comboFeel_.Finalize();
+    comboFeel_->Finalize();
     // 音を全部止める（BGM・SE どちらも）
     if (audio_) {
         audio_->StopBGM();

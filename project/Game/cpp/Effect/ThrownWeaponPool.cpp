@@ -76,13 +76,14 @@ bool ThrownWeaponPool::Launch(const Vector3& position, float dirX, const ThrownW
         UpdateVisual(index);
         return true;
     }
-    // 利用できる枠がない依頼を数える。
+    // 利用できる枠がない依頼を数える
     engine::poolOverflowCounter::Count("thrown_weapon_pool");
     return false;
 }
 
 /** @brief 細かい時間刻みで往復移動し、各方向につき敵1体あたり1回の命中を返す */
-std::vector<ThrownWeaponHit> ThrownWeaponPool::Update(float dt, const Vector3& returnTarget, const EnemyQuery& query) {
+std::vector<ThrownWeaponHit> ThrownWeaponPool::Update(float dt, const Vector3& returnTarget, const EnemyQuery& query,
+    const TerrainQuery& terrain) {
     std::vector<ThrownWeaponHit> hits;
     if (!std::isfinite(dt) || dt <= kZero || !std::isfinite(returnTarget.x) || !std::isfinite(returnTarget.y)) {
         return hits;
@@ -106,13 +107,19 @@ std::vector<ThrownWeaponHit> ThrownWeaponPool::Update(float dt, const Vector3& r
                 // 行きの高さと奥行きを固定し、終点手前では残り距離に応じて減速する
                 const float remainingDistance = (std::max)(kZero, weapon.params.distance - weapon.traveled);
                 const float movement = ThrownWeaponParams::OutwardStep(weapon.params.speed, weapon.params.distance, remainingDistance, step);
-                weapon.position.x += weapon.direction * movement;
+                const float wantX = weapon.position.x + weapon.direction * movement;
+                const float stopX = terrain ? terrain(weapon.position, wantX) : wantX;
+                weapon.position.x = stopX;
                 weapon.traveled += movement;
-                if (movement >= remainingDistance) {
+                if (stopX != wantX) {
+                    // 壁の手前で跳ね返して帰り始める（抜けて向こうへ行かないように）
+                    weapon.returning = true;
+                    hits.push_back({ nullptr, weapon.position, false, true });
+                } else if (movement >= remainingDistance) {
                     weapon.returning = true;
                 }
             } else {
-                // 折り返しでは加速し、最新の戻り先へ高さを含めて追従する。奥行きは変えない
+                // 折り返しでは加速し、最新の戻り先へ高さを含めて追従する、奥行きは変えない
                 const float dx = returnTarget.x - weapon.position.x;
                 const float dy = returnTarget.y - weapon.position.y;
                 const float distance = std::sqrt(dx * dx + dy * dy);
@@ -129,7 +136,7 @@ std::vector<ThrownWeaponHit> ThrownWeaponPool::Update(float dt, const Vector3& r
             weapon.age += step;
             remainingTime -= step;
 
-            // 敵は貫通し、同じ更新内でも往復の履歴を混ぜない。ポインタは比較にだけ使う
+            // 敵は貫通し、同じ更新内でも往復の履歴を混ぜない、ポインタは比較にだけ使う
             if (query) {
                 auto& history = returning ? weapon.returnHits : weapon.outwardHits;
                 for (EnemyEntity* target : query(weapon.position, weapon.params.hitRadius)) {

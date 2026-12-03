@@ -12,7 +12,7 @@ namespace engine::graphics {
     class Model;
 }
 namespace engine::game {
-/** @brief 配置武器の見た目と接触を管理し、装備した事実だけをシーンへ返す。 */
+/** @brief 配置武器の見た目と接触を管理し、装備した事実だけをシーンへ返す */
 class TrainingWeaponPickups {
 public:
     void Initialize(engine::graphics::ModelCommon* models);

@@ -8,7 +8,7 @@
 
 namespace engine::graphics {
 namespace {
-/** @brief このテクスチャを消去する色（描いていない所が分かるよう赤にする。作成時の最適化用の消去値と共通） */
+/** @brief このテクスチャを消去する色（描いていない所が分かるよう赤にする、作成時の最適化用の消去値と共通） */
 constexpr float kClearColor[4] = { 1.0f, 0.0f, 0.0f, 1.0f };
 } // namespace
 

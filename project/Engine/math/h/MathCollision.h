@@ -16,14 +16,14 @@ namespace engine {
  * @return bool 接触していれば true
  */
 inline bool IsCollisionSphereAABB(const Vector3& spherePos, float radius, const Vector3& aabbMin, const Vector3& aabbMax) {
-    // AABB上で、球の中心に最も近い点を探す
+    // AABB上で球の中心に最も近い点を探す
     Vector3 closestPoint = {
         Clamp(spherePos.x, aabbMin.x, aabbMax.x),
         Clamp(spherePos.y, aabbMin.y, aabbMax.y),
         Clamp(spherePos.z, aabbMin.z, aabbMax.z)
     };
 
-    // その最も近い点と、球の中心との距離を測る
+    // その最も近い点と球の中心との距離を測る
     float dist = Distance(spherePos, closestPoint);
 
     // 距離が半径以下なら当たっている

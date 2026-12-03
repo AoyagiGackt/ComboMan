@@ -1,8 +1,8 @@
 /**
  * @file SmokeTestRunnerMonkey.cpp
  * @brief 自動テストプレイのでたらめ操作（monkey の手順）を実装するファイル
- * @note 手順の表の monkeyMoves に書いた技（キーの組を順に押す並び）から、重みつきでいくつも選んでつなげて押す。
- *       ふつうに遊ぶ時には起きにくい組み合わせ（技の途中の持ち替え・回避の連打・ポーズの開け閉め など）を試すため。
+ * @note 手順の表の monkeyMoves に書いた技（キーの組を順に押す並び）から、重みつきでいくつも選んでつなげて押す
+ *       ふつうに遊ぶ時には起きにくい組み合わせ（技の途中の持ち替え・回避の連打・ポーズの開け閉め など）を試すため
  *       乱数は自動テストの種から作るので、同じ種なら同じ順に押す
  *       SmokeTestRunner のでたらめ操作だけを SmokeTestRunner.cpp から分けて置いている（クラスは SmokeTestRunner のまま）
  */
@@ -17,7 +17,7 @@
 namespace engine {
 
 namespace {
-constexpr const char* kMonkeyCoverageCategory = "monkey_move"; // 網羅のまとめに出す、でたらめ操作の技の種類の名前
+constexpr const char* kMonkeyCoverageCategory = "monkey_move"; // 網羅のまとめに出すでたらめ操作の技の種類の名前
 constexpr int kDefaultDownFrames = 2; // 技の1組を押しておくフレーム数の既定値
 constexpr int kDefaultGapFrames = 3; // 技の組と組の間に離しておくフレーム数の既定値
 constexpr float kDirectionMinSeconds = 0.5f; // 左右の向きを変えるまでの短い方の秒数
@@ -60,7 +60,7 @@ void SmokeTestRunner::PickMonkeyMove(const SmokeTestStep& step) {
     monkeyMoveIndex_ = -1;
     monkeySequenceIndex_ = 0;
     monkeySequenceFrame_ = 0;
-    // 手順が技の名前を挙げていれば、その技だけから選ぶ
+    // 手順が技の名前を挙げていればその技だけから選ぶ
     std::vector<int> candidates;
     std::vector<double> weights;
     for (int i = 0; i < static_cast<int>(monkeyMoves_.size()); ++i) {
@@ -81,7 +81,7 @@ void SmokeTestRunner::PickMonkeyMove(const SmokeTestStep& step) {
     testCoverage::Cover(kMonkeyCoverageCategory, monkeyMoves_[static_cast<size_t>(monkeyMoveIndex_)].name);
 }
 
-/** @brief 技を重みつきで選んで押し、左右の向きも時々変える */
+/** @brief 技を重みつきで選んで押し左右の向きも時々変える */
 void SmokeTestRunner::AdvanceMonkey(const SmokeTestStep& step) {
     // 押し続けるキー（右へ進みながら暴れる、など）は毎フレーム押す
     for (const uint8_t key : step.holdKeys) {

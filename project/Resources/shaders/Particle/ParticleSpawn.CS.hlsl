@@ -26,7 +26,7 @@ void main(uint3 DTid : SV_DispatchThreadID)
     {
         return;
     }
-    // 経過時間は頼まれたまま使う（ふつうは 0。最初から寿命の途中にいる粒をばらまく時だけ途中の値）
+    // 経過時間は頼まれたまま使う（ふつうは 0、最初から寿命の途中にいる粒をばらまく時だけ途中の値）
     GPUParticleState p = gRequests[idx];
     p.alive = 1u;
     gParticles[slot] = p;

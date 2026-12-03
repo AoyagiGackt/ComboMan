@@ -46,7 +46,7 @@ void Skydome::SetTexture(const std::string& texturePath) {
     object_->SetModel(ModelManager::GetInstance()->GetOrLoad(modelCommon_, kDefaultModelPath, texture));
 }
 
-/** @brief カメラの位置を取得し、天球をその場所に移動させる */
+/** @brief カメラの位置を取得し天球をその場所に移動させる */
 void Skydome::Update(Camera* camera) {
     if (camera != nullptr) {
         Vector3 camPos = camera->GetTransform().translate;

@@ -1,9 +1,13 @@
 /**
  * @file GamePlaySceneGameMode.cpp
  * @brief ゲームの型に合わせたカメラの付き方と、道に沿って自動で進む処理
- * @note 分割ファイル。クラスは GamePlayScene のまま。横スクロールの型では何もせず、今までの処理がそのまま動く
+ * @note 分割ファイル、クラスは GamePlayScene のまま、横スクロールの型では何もせず、今までの処理がそのまま動く
  */
 #include "GamePlayScene.h"
+#include "StageIntro.h"
+#include "GuidePanel.h"
+#include "PlayerDefeat.h"
+#include "BossExecution.h"
 #include "CombatDepth.h"
 #include "EnemyEntity.h"
 #include "GameActions.h"
@@ -67,7 +71,7 @@ void GamePlayScene::UpdatePathScroll(float dt) {
     pathDistance_ = (std::min)(pathDistance_ + pathTrack_.SpeedAt(pathDistance_) * dt, pathTrack_.TotalLength());
     const Vector3 anchor = pathTrack_.PositionAt(pathDistance_);
 
-    // プレイヤーを、道の上の今の位置から決まった幅の中に収める（横は両側、縦は上だけ。足元は床に任せる）
+    // プレイヤーを、道の上の今の位置から決まった幅の中に収める（横は両側、縦は上だけ、足元は床に任せる）
     Vector3 position = player_->GetPosition();
     const Vector3 before = position;
     position.x = std::clamp(position.x, anchor.x - mode.path.playerHalfWidth, anchor.x + mode.path.playerHalfWidth);
@@ -118,7 +122,7 @@ void GamePlayScene::ApplyDepthMovement(float dt) {
     const GameModeDesc& mode = GameModeLibrary::GetInstance()->Find(GetStageEditor().GetGameMode());
     const GameModePlayerRules& rules = mode.player;
 
-    // カメラから見た右へ動く（進む向きが +X なら右は -Z。道があれば道の向きから求める）
+    // カメラから見た右へ動く（進む向きが +X なら右は -Z、道があれば道の向きから求める）
     const bool pathActive = mode.path.follow && pathTrack_.IsValid();
     const Vector3 forward = pathActive ? pathTrack_.DirectionAt(pathDistance_) : kStageForward;
     const Vector3 right = { forward.z, 0.0f, -forward.x };
@@ -129,7 +133,7 @@ void GamePlayScene::ApplyDepthMovement(float dt) {
         position.z = std::clamp(position.z + right.z * step, rules.depthMin, rules.depthMax);
         player_->SetPosition(position);
     }
-    // 横だけに動いている間は、向きを変えずに横歩きにする
+    // 横だけに動いている間は向きを変えずに横歩きにする
     player_->SetStrafeMoving(depthSide_ != 0.0f && depthForward_ == 0.0f);
 
     // 敵はプレイヤーと同じ奥行きへ少しずつ寄ってくる（当たりは今までどおり横と縦で決まるので、並んで戦える）
@@ -153,7 +157,7 @@ void GamePlayScene::ApplyDepthMovement(float dt) {
 /** @brief ゲームの型に操作の表があれば、その型を初めて遊ぶ時に操作説明の板で出す準備をする */
 void GamePlayScene::ArmModeControlsGuide() {
     const GameModeDesc& mode = GameModeLibrary::GetInstance()->Find(GetStageEditor().GetGameMode());
-    // アプリを起動している間に、型ごとに一度だけ出す
+    // アプリを起動している間に型ごとに一度だけ出す
     static std::set<std::string> sShownModes;
     if (mode.controls.empty() || sShownModes.contains(mode.id)) {
         return;
@@ -163,7 +167,7 @@ void GamePlayScene::ArmModeControlsGuide() {
     for (const GameModeControl& control : mode.controls) {
         lines += control.keys + "  " + control.label + "\n";
     }
-    stageGuide_.ArmCustom(mode.name + " の操作", lines);
+    stageGuide_->ArmCustom(mode.name + " の操作", lines);
 }
 
 /** @brief ノードからのゲームオーバーの頼みを受け取り、やられ演出を始める */
@@ -172,9 +176,9 @@ bool GamePlayScene::UpdateRuleRequests() {
     if (!flags->GetFlag(GameModeLibrary::kGameOverRequestFlag)) {
         return false;
     }
-    // 頼みは1回で消す。クリアの演出ややられ演出の最中なら受け取らない
+    // 頼みは1回で消す、クリアの演出ややられ演出の最中なら受け取らない
     flags->SetFlag(GameModeLibrary::kGameOverRequestFlag, false);
-    if (clearTriggered_ || playerDefeat_.IsActive()) {
+    if (clearTriggered_ || playerDefeat_->IsActive()) {
         return false;
     }
     StartPlayerDefeat();
@@ -187,7 +191,7 @@ bool GamePlayScene::UpdateModeCamera() {
     const bool pathActive = mode.path.follow && pathTrack_.IsValid();
     // 横からでステージの端で止める型と、演出がカメラを決めている間は、今までのカメラに任せる
     const bool defaultCamera = mode.cameraType == "side" && mode.useStageBoundsCamera && !pathActive;
-    const bool cinematic = stageIntro_.IsPlaying() || playerDefeat_.IsActive() || bossExecution_.IsActive();
+    const bool cinematic = stageIntro_->IsPlaying() || playerDefeat_->IsActive() || bossExecution_->IsActive();
     if (defaultCamera || cinematic) {
         // 型のカメラから戻ったら、型のカメラを使う前の向きに戻す
         if (modeCameraActive_) {

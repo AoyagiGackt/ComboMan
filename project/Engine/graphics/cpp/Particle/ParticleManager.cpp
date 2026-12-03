@@ -7,6 +7,7 @@
  */
 #include "ParticleManager.h"
 #include "PoolOverflowCounter.h"
+#include "CrashBreadcrumbs.h"
 #include "EngineAssert.h"
 #include "EngineConstants.h"
 #include "GraphicsTuning.h"
@@ -24,7 +25,7 @@ namespace {
 // GPUパーティクルの処理単位と四角形インデックス
 constexpr unsigned int kComputeThreadsPerGroup = 64;
 constexpr unsigned int kQuadIndexCount = 6;
-// 空き一覧の数え上げのバッファの要素数（0 番が空きの数。残りは予備）
+// 空き一覧の数え上げのバッファの要素数（0 番が空きの数、残りは予備）
 constexpr uint32_t kCounterElementCount = 4;
 // 寿命の見込みに足す余裕（GPU が寿命を判定して枠を返し終えるまで更新を続ける）
 constexpr float kAliveMargin = 0.1f;
@@ -228,7 +229,7 @@ void ParticleManager::UavBarrier(ID3D12GraphicsCommandList* cmd) {
     cmd->ResourceBarrier(1, &barrier);
 }
 
-/** @brief 全部の粒を消し、空き一覧に全部の枠を積む */
+/** @brief 全部の粒を消し空き一覧に全部の枠を積む */
 void ParticleManager::DispatchInitCS(ParticleGroup& group, ID3D12GraphicsCommandList* cmd) {
     namespace slot = pipelineHelper::particleComputeSlot::init;
     CountConstants constants {};
@@ -362,7 +363,7 @@ void ParticleManager::DispatchBuildDrawArgsCS(ParticleGroup& group, ID3D12Graphi
         offsetof(D3D12_DRAW_INDEXED_ARGUMENTS, InstanceCount), sizeof(uint32_t));
 }
 
-/** @brief GPU が数えた、全グループの生きている粒の数 */
+/** @brief GPU が数えた全グループの生きている粒の数 */
 uint32_t ParticleManager::GetGpuAliveParticleCount() const {
     uint32_t total = 0;
     for (const auto& [name, group] : particleGroups_) {
@@ -393,7 +394,7 @@ void ParticleManager::Update(Camera* camera) {
 
     auto* cmd = dxCommon_->GetCommandList();
     // 場はこのフレームに効かせる分をまとめて1回だけ送り、全グループで同じものを使う
-    const D3D12_GPU_VIRTUAL_ADDRESS fields = UploadFields(deltaSeconds);
+    const D3D12_GPU_VIRTUAL_ADDRESS fields = UploadFields();
     D3D12_GPU_VIRTUAL_ADDRESS constants = 0;
     for (auto& [name, group] : particleGroups_) {
         group.groupTime += deltaSeconds;
@@ -422,9 +423,15 @@ void ParticleManager::Update(Camera* camera) {
 
 /** @brief 粒に力を掛ける場を置く */
 void ParticleManager::AddField(const ParticleField& field, float seconds) {
+    const uint64_t frame = CrashBreadcrumbs::Frame();
     if (seconds > 0.0f) {
-        timedFields_.push_back({ field, seconds, seconds });
+        timedFields_.push_back({ field, seconds, frame });
         return;
+    }
+    // このフレームだけの場は毎回置き直されるので、前の更新で置いた分は捨てる（描く前に何回進めても1回分だけ効かせる）
+    if (frame != frameFieldsFrame_) {
+        frameFields_.clear();
+        frameFieldsFrame_ = frame;
     }
     frameFields_.push_back(field);
 }
@@ -437,14 +444,20 @@ void ParticleManager::SetFieldScale(const std::string& name, float scale) {
     }
 }
 
-/** @brief このフレームに効かせる場を集めて今のフレームの領域へ書き、秒数を決めた場の時間を進める */
-D3D12_GPU_VIRTUAL_ADDRESS ParticleManager::UploadFields(float dt) {
+/** @brief このフレームに効かせる場を集めて今のフレームの領域へ書き、時間の切れた場を消す */
+D3D12_GPU_VIRTUAL_ADDRESS ParticleManager::UploadFields() {
+    // 置いてからゲームを進めた時間（描いた回数ではなく、ゲームの更新の回数で数える）
+    const uint64_t frame = CrashBreadcrumbs::Frame();
+    const auto elapsed = [frame](const TimedField& timed) {
+        return static_cast<float>(frame - timed.placedFrame) * engineConstants::kFrameDeltaTime;
+    };
+    std::erase_if(timedFields_, [&elapsed](const TimedField& timed) { return elapsed(timed) >= timed.total; });
     FieldConstants constants {};
     const auto push = [&constants](const ParticleField& field) {
         if (constants.count < kMaxFields) {
             constants.fields[constants.count++] = field;
         } else {
-            // 場の上限超過を数える。
+            // 場の上限超過を数える
             engine::poolOverflowCounter::Count("particle_fields");
         }
     };
@@ -454,17 +467,13 @@ D3D12_GPU_VIRTUAL_ADDRESS ParticleManager::UploadFields(float dt) {
     }
     for (const TimedField& timed : timedFields_) {
         // 残りの秒数に合わせて弱める（いきなり消えないように）
-        const float fade = timed.total > 0.0f ? timed.remaining / timed.total : 0.0f;
+        const float fade = 1.0f - elapsed(timed) / timed.total;
         ParticleField faded = timed.field;
         faded.strength *= fade;
         faded.swirl *= fade;
         push(faded);
     }
     frameFields_.clear();
-    for (TimedField& timed : timedFields_) {
-        timed.remaining -= dt;
-    }
-    std::erase_if(timedFields_, [](const TimedField& timed) { return timed.remaining <= 0.0f; });
     return UploadFrameData(&constants, sizeof(constants));
 }
 
@@ -564,7 +573,7 @@ ParticleManager::SceneDepthCopy* ParticleManager::PrepareSceneDepthCopy(ID3D12Re
     return &copy;
 }
 
-/** @brief 今描画先にしている深度を写し取り、写しを返す */
+/** @brief 今描画先にしている深度を写し取り写しを返す */
 const ParticleManager::SceneDepthCopy* ParticleManager::CopySceneDepth(ID3D12GraphicsCommandList* cmd) {
     ID3D12Resource* source = dxCommon_->GetActiveDepthResource();
     if (source == nullptr) {

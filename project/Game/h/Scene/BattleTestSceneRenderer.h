@@ -12,7 +12,7 @@ class BattleTestScene;
  * @brief 訓練シーンの3D描画、HUD、キャプチャ型画面演出を統括する
  *
  * BattleTestSceneから描画パスの責務を分離し、更新処理がレンダーターゲットの
- * 遷移順序へ依存しない構造を保つ。
+ * 遷移順序へ依存しない構造を保つ
  */
 class BattleTestSceneRenderer {
 public:

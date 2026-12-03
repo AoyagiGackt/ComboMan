@@ -1,7 +1,7 @@
 /**
  * @file LevelGraphRunner.h
  * @brief レベルJSONに紐付いたノードグラフ（常駐グラフ＋フラグ起動グラフ）を実行する
- * @note StageEditorがレベルを開いた時にStart()し、毎フレームUpdate()する。
+ * @note StageEditorがレベルを開いた時にStart()し、毎フレームUpdate()する
  * ステージのトリガーや条件がGameFlagsを立てると、その立ち上がりで対応するグラフが起動する
  */
 #pragma once
@@ -16,7 +16,7 @@ namespace engine::game {
 
 /**
  * @brief レベル1つぶんのグラフ実行を束ねる
- * @details 常駐グラフはレベル読込直後から1回だけ走る。フラグ起動グラフはフラグがfalse→trueになるたびに
+ * @details 常駐グラフはレベル読込直後から1回だけ走る、フラグ起動グラフはフラグがfalse→trueになるたびに
  * 新しいインスタンスとして起動し、Haltしたら破棄する（同じグラフの多重起動も許容する）
  */
 class LevelGraphRunner {
@@ -31,7 +31,7 @@ public:
     void Stop();
 
     /**
-     * @brief 毎フレーム呼ぶ。常駐グラフを進め、フラグの立ち上がりで起動グラフを開始する
+     * @brief 毎フレーム呼ぶ、常駐グラフを進め、フラグの立ち上がりで起動グラフを開始する
      * @param dt 経過秒数
      */
     void Update(float dt);
@@ -48,7 +48,7 @@ private:
         std::unique_ptr<GraphRuntime> runtime;
     };
 
-    /** @brief パスのグラフを読み込んで起動する。読み込み失敗や開始ノード未設定なら何もしない */
+    /** @brief パスのグラフを読み込んで起動する、読み込み失敗や開始ノード未設定なら何もしない */
     void Launch(const std::string& path);
 
     std::string mainPath_;

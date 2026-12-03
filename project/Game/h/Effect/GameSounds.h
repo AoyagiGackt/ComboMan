@@ -32,11 +32,14 @@ namespace gameSounds {
 /** @brief 効果音の割り当てを読み直す */
 void Reload();
 
+/** @brief sounds.json に書いた音を全部読み込んでおく（ステージの読み込み中に呼ぶ、読み込み済みの音は読み直さない） */
+void PreloadAll();
+
 /** @brief 場面に割り当てた効果音を鳴らす（パスが空なら何もしない） */
 void Play(SoundCue cue);
 
 /**
- * @brief sounds.json の 名前_style の音を鳴らす（無いか空なら 名前 の音。それも空なら何もしない）
+ * @brief sounds.json の 名前_style の音を鳴らす（無いか空なら 名前 の音、それも空なら何もしない）
  * @note 武器ごとに当たった時の音を変える時に使う（style は weapons.json の hitStyle）
  */
 void PlayStyled(const std::string& name, const std::string& style);

@@ -371,7 +371,7 @@ private:
         virtual ~IFilterMode() = default;
         virtual void Apply(ImageFilter& filter, ID3D12GraphicsCommandList* cmd, SrvManager* srvManager,
             const D3D12_VIEWPORT& vp, const D3D12_RECT& scissor, D3D12_CPU_DESCRIPTOR_HANDLE backRtv) const = 0;
-        /** @brief ぼかしの重みを書き込み、使う半径を返す */
+        /** @brief ぼかしの重みを書き込み使う半径を返す */
         virtual int BuildKernel(const ImageFilter&, float*) const {
             return 0;
         }
@@ -401,7 +401,7 @@ private:
         ID3D12PipelineState* GetPipeline(const ImageFilter& filter) const override {
             return filter.boxPso_.Get();
         }
-        /** @brief 均等な重みを書き込み、半径を返す */
+        /** @brief 均等な重みを書き込み半径を返す */
         int BuildKernel(const ImageFilter& filter, float* weights) const override;
     };
     /** @brief 正規分布の重みとガウス用パイプラインでぼかす */
@@ -411,7 +411,7 @@ private:
         ID3D12PipelineState* GetPipeline(const ImageFilter& filter) const override {
             return filter.gaussianPso_.Get();
         }
-        /** @brief 合計1の正規分布の重みを書き込み、半径を返す */
+        /** @brief 合計1の正規分布の重みを書き込み半径を返す */
         int BuildKernel(const ImageFilter& filter, float* weights) const override;
     };
     /**

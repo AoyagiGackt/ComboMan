@@ -38,8 +38,8 @@ private:
 
 /**
  * @brief ゲーム全体の時間倍率とヒットストップ残量を一元管理する
- * @note ゲーム全体の流れのほかに、番号で分けた時間の通り道を持てる。通り道が何を表すか（敵だけ・演出だけなど）はゲームが決め、
- *       その物の更新で IsChannelStopped を見る。通り道の止めと遅さは、全体のヒットストップが明けてから進む
+ * @note ゲーム全体の流れのほかに、番号で分けた時間の通り道を持てる、通り道が何を表すか（敵だけ・演出だけなど）はゲームが決め、
+ *       その物の更新で IsChannelStopped を見る、通り道の止めと遅さは、全体のヒットストップが明けてから進む
  */
 class TimeManager {
 public:
@@ -86,7 +86,7 @@ public:
 
     /**
      * @brief 時間の通り道を指定フレーム数止める（全体のヒットストップが明けてから数える）
-     * @param channel 通り道の番号（0〜kMaxChannels-1。範囲の外は何もしない）
+     * @param channel 通り道の番号（0〜kMaxChannels-1、範囲の外は何もしない）
      */
     void RequestChannelStop(int channel, int frames);
     /** @brief 時間の通り道を、止めが明けた後に指定した実時間だけ遅くする（scale はゲームを進める割合） */

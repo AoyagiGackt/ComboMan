@@ -1,7 +1,7 @@
 /**
  * @file SmokeTestFingerprint.h
  * @brief 再生の照合に使う、ゲームの状態の指紋を作る部品
- * @note SmokeTestGame::Capture の中で、画面の名前・体力・位置などを順に混ぜて使う。
+ * @note SmokeTestGame::Capture の中で、画面の名前・体力・位置などを順に混ぜて使う
  *       同じ順で同じ値を混ぜれば同じ指紋になるので、再生した時に動きがずれたフレームを見つけられる
  */
 #pragma once
@@ -12,7 +12,7 @@
 
 namespace engine {
 
-/** @brief 値を順に混ぜて、状態の指紋を作る */
+/** @brief 値を順に混ぜて状態の指紋を作る */
 class SmokeTestFingerprint {
 public:
     /** @brief バイト列を混ぜる */

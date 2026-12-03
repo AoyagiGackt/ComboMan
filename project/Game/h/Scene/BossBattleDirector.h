@@ -15,14 +15,14 @@ namespace engine::game {
 
 class EnemyEntity;
 
-/** @brief ボス1体ぶんの名前と技（boss_battle.json の bosses。武器種別名ごと） */
+/** @brief ボス1体ぶんの名前と技（boss_battle.json の bosses、武器種別名ごと） */
 struct BossProfile {
     std::string name = "ボス"; ///< 体力バーの上に出す名前
     std::vector<std::string> attacks = { "slam" }; ///< ふだん使う技（slam / charge / dash を順に回す）
     std::vector<std::string> rageAttacks = { "slam" }; ///< 第2段階で使う技
 };
 
-/** @brief 投げる技1種類ぶんの調整値（boss_battle.json の volleys。槍・斧・鎌などボスごとに中身が違う） */
+/** @brief 投げる技1種類ぶんの調整値（boss_battle.json の volleys、槍・斧・鎌などボスごとに中身が違う） */
 struct BossVolleyData {
     float telegraphSeconds = 0.6f; ///< 投げる前に身構える秒数
     int count = 3; ///< 一度に投げる数
@@ -37,7 +37,7 @@ struct BossVolleyData {
     std::string warningRing = "boss_charge_warning"; ///< 身構えている間に出す輪
 };
 
-/** @brief ボス戦の調整値（boss_battle.json。初期値はJSONに項目が無い時の既定値） */
+/** @brief ボス戦の調整値（boss_battle.json、初期値はJSONに項目が無い時の既定値） */
 struct BossBattleTuning {
     // 戦い始め
     float engageRange = 9.0f; ///< プレイヤーがこれより近づいたら戦い始める
@@ -76,7 +76,7 @@ struct BossBattleTuning {
     int dashDamage = 2;
     std::string dashWarningRing = "boss_dash_warning";
     std::string dashTrailSparks = "boss_dash_trail";
-    // 地面を走る衝撃波（左右へ1つずつ。ジャンプでかわせる）
+    // 地面を走る衝撃波（左右へ1つずつ、ジャンプでかわせる）
     float waveTelegraphSeconds = 0.7f; ///< 叩く前に身構える秒数
     float waveSpeed = 7.0f; ///< 衝撃波が走る速さ
     float waveDistance = 9.0f; ///< 衝撃波が走る最大の距離
@@ -94,12 +94,12 @@ struct BossBattleTuning {
     int leapDamage = 3;
     float leapRecoverSeconds = 0.8f; ///< 着地した後の隙
     std::string leapWarningRing = "boss_dash_warning";
-    // 渦（周りの粒とプレイヤーを引き寄せてから、中心で弾けさせる。引き寄せる間に離れるか、弾ける瞬間にかわせばよい）
+    // 渦（周りの粒とプレイヤーを引き寄せてから、中心で弾けさせる、引き寄せる間に離れるか、弾ける瞬間にかわせばよい）
     float vortexTelegraphSeconds = 0.8f; ///< 渦を作る前に身構える秒数
     float vortexPullSeconds = 1.8f; ///< 引き寄せている秒数
     float vortexPullRadius = 7.0f; ///< これより近いプレイヤーを引き寄せる
-    float vortexPullSpeed = 3.2f; ///< 引き寄せる速さ（中心に近いほど強い。歩いて逆らえる程度にする）
-    float vortexHeight = 0.8f; ///< 渦の中心の、足元からの高さ
+    float vortexPullSpeed = 3.2f; ///< 引き寄せる速さ（中心に近いほど強い、歩いて逆らえる程度にする）
+    float vortexHeight = 0.8f; ///< 渦の中心の足元からの高さ
     float vortexBurstRadius = 2.0f; ///< 弾けた時にダメージを受ける半径
     int vortexDamage = 3;
     float vortexRecoverSeconds = 1.0f; ///< 弾けた後の隙
@@ -130,6 +130,7 @@ private:
 struct BossFrameInput {
     Vector3 playerPosition; ///< プレイヤーの位置
     std::function<bool(const Vector3&)> isBlocked; ///< その位置へボスを動かすと壁にめり込むか
+    std::function<float(float fromX, float toX, float footY)> headroom; ///< 足元の高さ footY で fromX〜toX を通る時、頭が天井に当たるまでに上がれる高さ（無ければ大きな値）
     bool canSeePlayer = true; ///< ボスとプレイヤーの間に壁や閉じた扉が無いか（無い間だけ動いて技を出す）
 };
 
@@ -147,7 +148,7 @@ struct BossFrameOutput {
     const BossVolleyData* volley = nullptr; ///< このフレームに投げる技（投げないなら nullptr）
     bool waveStarted = false; ///< 地面を叩いて衝撃波を出した
     bool leapLanded = false; ///< 跳びかかりで着地した
-    float rushDirX = 0.0f; ///< 動いている最中の向き（+1 で +X。突進とダッシュの間だけ）
+    float rushDirX = 0.0f; ///< 動いている最中の向き（+1 で +X、突進とダッシュの間だけ）
     bool vortexPulling = false; ///< 渦で引き寄せている最中
     float vortexProgress = 0.0f; ///< 引き寄せの経過割合（0〜1）
     bool vortexBurst = false; ///< 渦が弾けた
@@ -160,7 +161,7 @@ struct BossFrameOutput {
  */
 class BossBattleDirector {
 public:
-    /** @brief 戦うボスを設定し、名乗る前の状態に戻す */
+    /** @brief 戦うボスを設定し名乗る前の状態に戻す */
     void Bind(EnemyEntity* boss, const std::string& weaponName);
     /** @brief 1フレーム進める */
     void Update(float dt, const BossFrameInput& input, BossFrameOutput& output);
@@ -182,7 +183,7 @@ public:
     }
     /** @brief 叩きつけの範囲の倍率（第2段階で広がる） */
     float SlamRadiusMult() const;
-    /** @brief ボスの種類の名前（武器種別名。技ごとの動きを引く） */
+    /** @brief ボスの種類の名前（武器種別名、技ごとの動きを引く） */
     const std::string& BossKey() const {
         return bossKey_;
     }
@@ -203,17 +204,17 @@ private:
     bool UpdateStagger(float dt, const BossFrameInput& input, BossFrameOutput& output);
     /** @brief 戦闘中: ひるみ値と体力を見て、ひるむか咆哮へ移るか、技を進める */
     void UpdateFight(float dt, const BossFrameInput& input, BossFrameOutput& output);
-    /** @brief 技の間隔を数え、次の技を選んで始める */
+    /** @brief 技の間隔を数え次の技を選んで始める */
     void StartNextAttack(const BossFrameInput& input, BossFrameOutput& output);
     /** @brief 投げ・衝撃波・跳びかかりの身構えと跳んでいる間を進める（扱った時は true） */
     bool UpdateRangedMove(float dt, const BossFrameInput& input, BossFrameOutput& output);
     /** @brief 突進・ダッシュ・隙を1フレーム進める */
     void UpdateMove(float dt, const BossFrameInput& input, BossFrameOutput& output);
-    /** @brief 台本モードを切り替え、向きをプレイヤーへ合わせる */
+    /** @brief 台本モードを切り替え向きをプレイヤーへ合わせる */
     void SetScripted(bool scripted, const Vector3& playerPosition);
     /** @brief 技の後の隙に入る */
     void BeginRecover(float seconds);
-    /** @brief 時間で区切る段階に入る（身構え・隙。経過割合を出せるよう長さも覚える） */
+    /** @brief 時間で区切る段階に入る（身構え・隙、経過割合を出せるよう長さも覚える） */
     void BeginTimedMove(Move move, float seconds);
     /** @brief 今ボスが何をしているか（技・区切り・経過割合） */
     BossMotionCue CurrentMotionCue() const;
@@ -239,6 +240,7 @@ private:
     BossVolleyData volley_ {}; ///< 身構えている投げる技（調整値を読み直しても壊れないよう写して持つ）
     Vector3 leapFrom_ = {}; ///< 跳びかかりの踏み切り位置
     Vector3 leapTo_ = {}; ///< 跳びかかりの着地位置
+    float leapHeight_ = 0.0f; ///< 今の跳びかかりの頂点の高さ（天井に頭が当たらないように調整値から下げた値）
     bool staggered_ = false; ///< ひるんでいる最中か
     float staggerTimer_ = 0.0f; ///< ひるみの残り秒数
     float poise_ = 0.0f; ///< たまったダメージ

@@ -35,6 +35,8 @@ bool OverlapsWall(const engine::AABB& body, const engine::AABB& wall) {
 
 /** @brief 壁と体のすき間（押し出した直後に計算の誤差で触れたままにならないように） */
 constexpr float kWallClearance = 0.001f;
+// 地形全体の端をこれ以内だけ越えた敵は端の内側へ止める（天井まで打ち上げられた敵は端の壁の上を越えて吹き飛ぶので）、これより遠くは抜けた不具合として持ち場へ戻す
+constexpr float kEdgeSlipMargin = 2.0f;
 
 /**
  * @brief 体が横から壁にめり込んでいるか（上下に浅く掛かっているだけの物は横の押し出しの相手にしない）
@@ -74,16 +76,16 @@ float PushOutOfWalls(const Vector3& pos, const WallBodyShape& shape, const std::
     if (!OverlapsAnyWall(pos.x, pos, shape, walls, grid, candidates, tuning)) {
         return pos.x;
     }
-    // 並べた壁は1マスずつのブロックなので、1個ずつ浅い側へ押すと隣のブロックへ押し込んで行き来する。
+    // 並べた壁は1マスずつのブロックなので、1個ずつ浅い側へ押すと隣のブロックへ押し込んで行き来する
     // 体が掛かる高さの壁の左右の端を候補にして、どの壁にも掛からない一番近い所を選ぶ
     const engine::AABB body = EnemyWallBody(pos, shape, tuning);
     std::optional<float> best;
-    std::optional<float> bestOutside; // 真下に何も無い所（ステージの外）。ほかに無い時だけ使う
+    std::optional<float> bestOutside; // 真下に何も無い所（ステージの外）、ほかに無い時だけ使う
     for (const engine::AABB& wall : walls) {
         if (body.max.y <= wall.min.y || body.min.y >= wall.max.y || body.min.z < wall.min.z || body.max.z > wall.max.z) {
             continue;
         }
-        // 上下に浅く掛かっているだけの物（天井・床）の端は候補にしない。
+        // 上下に浅く掛かっているだけの物（天井・床）の端は候補にしない
         // ただし、めり込みの判定（OverlapsSideWall）で横からめり込んでいるとみなした物は、薄い足場でもその端を候補にする
         // （候補に入れないと、近くの端へ出せずに遠くの壁の端まで一気に飛ばしてしまう）
         const float verticalDepth = (std::min)(body.max.y, wall.max.y) - (std::max)(body.min.y, wall.min.y);
@@ -195,7 +197,7 @@ std::vector<IEnemyEntity*> EnemySeparation::Resolve(const std::vector<Target>& t
             return !anchored && CanSlide(side);
         }
     };
-    // 敵ごとに、動かせるか・左右に壁があるかを持つ
+    // 敵ごとに動かせるか・左右に壁があるかを持つ
     std::vector<Body> bodies;
     for (const auto& [enemy, anchored] : targets) {
         bodies.push_back({ enemy, anchored, { enemy->WallBodyHalfWidth(tuning.bodyHalfWidth), enemy->WallBodyHeight(tuning.wallBandTop) } });
@@ -209,10 +211,14 @@ std::vector<IEnemyEntity*> EnemySeparation::Resolve(const std::vector<Target>& t
         Vector3 pos = body.enemy->GetPosition();
         const float startX = pos.x;
         // 地形全体の端より外（端の壁の向こう）へ出てしまった敵は、どの道で出たかに関係なく、持ち場へ戻してから押し出す
-        // （端に置くと、部屋から遠いステージの端に敵が現れてしまう。持ち場を持たない種類だけ端の内側へ寄せる）
+        // （端に置くと、部屋から遠いステージの端に敵が現れてしまう、持ち場を持たない種類だけ端の内側へ寄せる）
         if (extent && (pos.x - body.shape.halfWidth < extent->first || pos.x + body.shape.halfWidth > extent->second)) {
-            ReportEscapedEnemy(pos);
-            if (body.enemy->ReturnHome()) {
+            const float overshoot = (std::max)(extent->first - (pos.x - body.shape.halfWidth), (pos.x + body.shape.halfWidth) - extent->second);
+            const bool slipped = overshoot <= kEdgeSlipMargin;
+            if (!slipped) {
+                ReportEscapedEnemy(pos);
+            }
+            if (!slipped && body.enemy->ReturnHome()) {
                 pos = body.enemy->GetPosition();
             } else {
                 pos.x = std::clamp(pos.x, extent->first + body.shape.halfWidth, (std::max)(extent->first + body.shape.halfWidth, extent->second - body.shape.halfWidth));
@@ -227,7 +233,7 @@ std::vector<IEnemyEntity*> EnemySeparation::Resolve(const std::vector<Target>& t
         body.wallRight = WallOnSide(pos, body.shape, kRight, walls, grid, candidates, tuning);
     }
 
-    // 近すぎる2体の組ごとに、横へ押し離す
+    // 近すぎる2体の組ごとに横へ押し離す
     std::vector<size_t> order(bodies.size());
     std::iota(order.begin(), order.end(), 0);
     std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) {
@@ -250,7 +256,7 @@ std::vector<IEnemyEntity*> EnemySeparation::Resolve(const std::vector<Target>& t
             // 真上に重なっている時は並び順で向きを決め、2体が同じ側へ逃げないようにする
             const float direction = distanceX > 0.0f ? (dx > 0.0f ? 1.0f : -1.0f) : 1.0f;
             const float push = (tuning.minDistanceX - distanceX) * pushRate;
-            // A は -direction、B は +direction へずれる。片方が動けない時はもう片方が全部ずれ、両方動ける時は半分ずつ
+            // A は -direction、B は +direction へずれる、片方が動けない時はもう片方が全部ずれ、両方動ける時は半分ずつ
             const bool canMoveA = a.CanMove(-direction);
             const bool canMoveB = b.CanMove(direction);
             if (!canMoveA && !canMoveB) {
@@ -289,12 +295,12 @@ std::vector<IEnemyEntity*> EnemySeparation::Resolve(const std::vector<Target>& t
         }
     }
 
-    // 動いた敵だけを後始末して、呼び出し側へ返す
+    // 動いた敵だけを後始末して呼び出し側へ返す
     for (Body& body : bodies) {
         if (!body.moved) {
             continue;
         }
-        // 押し離しで壁へ入った分も戻してから見た目へ反映する。何度も押されて壁の真ん中を越えると、
+        // 押し離しで壁へ入った分も戻してから見た目へ反映する、何度も押されて壁の真ん中を越えると、
         // 一番近い外側が壁の向こう側になるので、まず押される前の位置から押された向きへ進めて最初の壁で止める
         Vector3 pos = body.enemy->GetPosition();
         pos.x = StopAtFirstWall(body.startX, pos.x, pos, body.shape, walls, grid, candidates, tuning);

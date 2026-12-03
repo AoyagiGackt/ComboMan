@@ -1,7 +1,7 @@
 /**
  * @file FinalBossBattle.h
  * @brief ラスボス戦（3面クリアの後に続く円形闘技場の戦い）の進行・ボスの技・闘技場のカメラ
- * @note プレイヤーとボスは横スクロールと同じ X 軸の上（z=0）で動かし、既存の戦闘の判定をそのまま使う。
+ * @note プレイヤーとボスは横スクロールと同じ X 軸の上（z=0）で動かし、既存の戦闘の判定をそのまま使う
  *       横への回り込みは、闘技場（床・柱・空）の方をボスやプレイヤーの周りに回して見せる
  */
 #pragma once
@@ -49,7 +49,7 @@ public:
         Player* player = nullptr;
         CameraShaker* shaker = nullptr;
         std::mt19937* rng = nullptr;
-        /** @brief ボスの攻撃の判定をプレイヤーへ当てる（範囲・演出の位置・ダメージ。当たったら true） */
+        /** @brief ボスの攻撃の判定をプレイヤーへ当てる（範囲・演出の位置・ダメージ、当たったら true） */
         std::function<bool(const AABB&, const Vector3&, int)> strikePlayer;
     };
 
@@ -115,7 +115,7 @@ public:
 
     /** @brief 闘技場・分身・撃ち出す剣・集まる武器を描く（3D の描画の途中で呼ぶ） */
     void Draw3D();
-    /** @brief ボス戦の HUD を描く（スプライトの描画の途中で呼ぶ。文字はシーンの FontRenderer へ積む） */
+    /** @brief ボス戦の HUD を描く（スプライトの描画の途中で呼ぶ、文字はシーンの FontRenderer へ積む） */
     void DrawHud();
 
 private:
@@ -195,7 +195,7 @@ private:
     void RestoreWeapons();
 
     // ── ボスの体（FinalBossMoves.cpp） ──
-    /** @brief 分身に取らせる刀の地上コンボの段（段数を超えたら最後の段。表が空なら nullptr） */
+    /** @brief 分身に取らせる刀の地上コンボの段（段数を超えたら最後の段、表が空なら nullptr） */
     static const MeleeAttackDef* KatanaStep(int index);
     /** @brief 技の一覧を作る（Initialize から1回） */
     void BuildMoves();
@@ -207,7 +207,7 @@ private:
     void ChooseNextMove();
     /** @brief 技を始める */
     void BeginMove(IMove& move);
-    /** @brief 一定時間に受けたダメージを数え、溜まったら怯ませる */
+    /** @brief 一定時間に受けたダメージを数え溜まったら怯ませる */
     void UpdateStagger(float deltaTime);
     /** @brief ボスの X をプレイヤーとの重なりと闘技場の端で止める */
     float ClampBossX(float x) const;
@@ -221,7 +221,7 @@ private:
     bool StrikeAlong(float fromX, float toX, float centerY, int damage);
     /** @brief 撃ち出す剣を並べる（count 本、後ろの位置から） */
     void SummonPhantoms(int count);
-    /** @brief 並べた剣を進め、撃ち出し、プレイヤーへ当てる */
+    /** @brief 並べた剣を進め撃ち出しプレイヤーへ当てる */
     void UpdatePhantoms(float deltaTime);
     /** @brief 予兆の印の色（調整値の色を時計で明滅させる） */
     Vector4 TelegraphColor() const;
@@ -268,10 +268,10 @@ private:
     float staggerTimer_ = 0.0f; ///< ダメージを数えている残り秒数
     int staggerAccum_ = 0; ///< 数えているダメージ
 
-    // 撃ち出す剣と、集まって刀になる武器
+    // 撃ち出す剣と集まって刀になる武器
     std::vector<PhantomBlade> phantoms_;
     std::vector<GatherWeapon> gatherWeapons_;
-    std::unique_ptr<engine::graphics::Object3d> forgedKatana_; ///< 光って生まれ、手元へ降りる刀
+    std::unique_ptr<engine::graphics::Object3d> forgedKatana_; ///< 光って生まれ手元へ降りる刀
     bool gatherVisible_ = false; ///< 集まる武器を描くか
     bool katanaVisible_ = false; ///< 生まれた刀を描くか
     bool shadowPreviewing_ = false; ///< 分身に斬る段の姿勢を取らせているか

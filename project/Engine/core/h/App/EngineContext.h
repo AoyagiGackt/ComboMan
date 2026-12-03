@@ -19,7 +19,7 @@ class TextureManager;
 
 /**
  * @brief エンジンの主な仕組みへのポインタの組
- * @note どれも持ち主ではない（作って消すのは Framework）。テストでは一部を差し替えた組を Set できる
+ * @note どれも持ち主ではない（作って消すのは Framework）、テストでは一部を差し替えた組を Set できる
  */
 struct EngineServices {
     DirectXCommon* dxCommon = nullptr; ///< デバイス・コマンド・画面
@@ -37,7 +37,7 @@ struct EngineServices {
 /**
  * @brief エンジンの主な仕組みを取り出す入口
  * @note それぞれの GetInstance を直接呼ぶ代わりにここから取ると、テストや別のゲームで
- *       中身を差し替えられる（呼ぶ側を書き換えずに済む）。今ある GetInstance の呼び出しは、
+ *       中身を差し替えられる（呼ぶ側を書き換えずに済む）、今ある GetInstance の呼び出しは、
  *       触った所から少しずつここへ移す
  */
 class EngineContext {
@@ -47,7 +47,7 @@ public:
         return sServices;
     }
 
-    /** @brief 組を入れ替える（Framework が初期化の最後に呼ぶ。テストでは差し替えに使う） */
+    /** @brief 組を入れ替える（Framework が初期化の最後に呼ぶ、テストでは差し替えに使う） */
     static void Set(const EngineServices& services) {
         sServices = services;
     }
@@ -57,7 +57,7 @@ public:
      */
     class ScopedOverride {
     public:
-        /** @brief 今の組を覚えて、渡された組に差し替える */
+        /** @brief 今の組を覚えて渡された組に差し替える */
         explicit ScopedOverride(const EngineServices& services)
             : previous_(sServices) {
             sServices = services;

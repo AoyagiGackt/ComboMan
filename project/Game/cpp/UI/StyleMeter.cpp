@@ -133,7 +133,7 @@ const StyleTuning& StyleTune() {
     return MutableStyleTune();
 }
 
-// HUD レイアウト（既定値。全シーン共通のHUDレイアウト Resources/Config/UI/hud.json で上書きできる）
+// HUD レイアウト（既定値、全シーン共通のHUDレイアウト Resources/Config/UI/hud.json で上書きできる）
 constexpr const char* kLayoutName = "hud";
 constexpr Vector2 kRankAnchor = { 1256.0f, 56.0f }; // ランク文字の右端X・上端Y
 constexpr float kRankScale = 5.0f;
@@ -250,7 +250,7 @@ void StyleMeter::Update(float dt) {
         heat = (std::max)(heat - tune.heatCool * dt, 0.0f);
     }
 
-    // ポイント減衰（攻撃をやめて少し経ってから。高ランクほど維持が難しい）
+    // ポイント減衰（攻撃をやめて少し経ってから、高ランクほど維持が難しい）
     noHitTimer_ += dt;
     if (noHitTimer_ > tune.decayGrace && points_ > 0.0f) {
         points_ = (std::max)(points_ - dt * (tune.decayBase + points_ * tune.decayPointScale), 0.0f);
@@ -327,7 +327,8 @@ void StyleMeter::UpdateHud(FontRenderer& font) {
     rc = { rc.x + (1.0f - rc.x) * flash, rc.y + (1.0f - rc.y) * flash, rc.z + (1.0f - rc.z) * flash, rc.w * hudAlpha_ };
 
     float rankW = FontRenderer::kCharW * scale * static_cast<float>(std::strlen(def.letter));
-    uiDraw::ShadowText(font, std::wstring(def.letter, def.letter + std::strlen(def.letter)), anchor.x - rankW, anchor.y, scale, rc);
+    // ランクの文字は板に乗っていないので、明るい空の上でも読めるよう下敷きを敷く
+    uiDraw::BackedText(font, std::wstring(def.letter, def.letter + std::strlen(def.letter)), anchor.x - rankW, anchor.y, scale, rc);
 
     // ヒットチェーン数（加算の瞬間だけ少し大きく）
     float bestChainY = anchor.y + bestChainOffsetY;
@@ -381,7 +382,8 @@ void StyleMeter::UpdateHud(FontRenderer& font) {
     if (bestChain_ > 0) {
         const std::wstring bestText = L"最高 " + std::to_wstring(bestChain_) + L" 連続";
         const float bw = FontRenderer::MeasureStringW(bestText, bestChainScale).x;
-        uiDraw::ShadowText(font, bestText, anchor.x - bw, bestChainY, bestChainScale,
+        // 小さく薄い色の文字なので、演出の光や明るい空の上でも読めるよう下敷きを敷く
+        uiDraw::BackedText(font, bestText, anchor.x - bw, bestChainY, bestChainScale,
             uiDraw::Faded(bestChainColor, hudAlpha_ * bestChainAlpha));
     }
 

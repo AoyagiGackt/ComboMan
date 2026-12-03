@@ -49,7 +49,7 @@ void* PostEffectFullscreenPass::InitializeCommon(DirectXCommon* dxCommon, SrvMan
     return cbData_;
 }
 
-/** @brief GPUが使用していない共通資源を解放する。呼び出し側で使用完了を保証する */
+/** @brief GPUが使用していない共通資源を解放する、呼び出し側で使用完了を保証する */
 void PostEffectFullscreenPass::FinalizeCommon() {
     pipelineHelper::ReleaseEffectResources(cbResource_, cbData_, pipelineState_, rootSignature_);
     rtvHeap_.Reset();

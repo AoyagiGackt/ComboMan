@@ -122,7 +122,7 @@ constexpr std::pair<const char*, BYTE> kExtraKeyNames[] = {
     { "F1", DIK_F1 }, { "F2", DIK_F2 }, { "F3", DIK_F3 }, { "F4", DIK_F4 }, { "F5", DIK_F5 }, { "F6", DIK_F6 },
     { "F7", DIK_F7 }, { "F8", DIK_F8 }, { "F9", DIK_F9 }, { "F10", DIK_F10 }, { "F11", DIK_F11 }, { "F12", DIK_F12 },
     { "T", DIK_T }, { "Backspace", DIK_BACK }, { "Tab", DIK_TAB },
-    { "1", DIK_1 }, { "2", DIK_2 }, { "3", DIK_3 },
+    { "1", DIK_1 }, { "2", DIK_2 }, { "3", DIK_3 }, { "4", DIK_4 },
 };
 
 /** @brief 設定ファイルのキー名を仮想キーコードへ変換する */
@@ -319,15 +319,12 @@ void Input::Update() {
 
     // 前回のキー入力を保存
     memcpy(keyPre_, key_, sizeof(key_));
-    memcpy(physicalKeyPre_, physicalKey_, sizeof(physicalKey_));
     // キーボード情報の取得開始
     keyboard_->Acquire();
     // 全キーの入力情報を取得するフォーカス喪失などで失敗したらバッファをクリアして刺さり防止
     if (FAILED(keyboard_->GetDeviceState(sizeof(key_), key_))) {
         ZeroMemory(key_, sizeof(key_));
     }
-    // 本物のキーボードの状態は、切る前に写しておく（道具が人の操作を読めるように）
-    memcpy(physicalKey_, key_, sizeof(key_));
     // 本物の入力を切っている時は、Esc 以外のキーを押していない扱いにする（自動テストの再現で人の操作が混ざらないように）
     if (!physicalInputEnabled_) {
         const BYTE escape = key_[DIK_ESCAPE];
@@ -355,7 +352,7 @@ void Input::Update() {
     RecordInputBreadcrumbs();
 }
 
-/** @brief 自動テスト用に、キーを押したことにする */
+/** @brief 自動テスト用にキーを押したことにする */
 void Input::InjectKey(BYTE keyNumber, bool pressed) {
     injectedKeys_[keyNumber] = pressed;
 }
@@ -399,7 +396,7 @@ void Input::RecordInputBreadcrumbs() const {
     }
 }
 
-/** @brief このフレームの入力から、最後に使った機器を更新する */
+/** @brief このフレームの入力から最後に使った機器を更新する */
 void Input::UpdateLastDevice() {
     if (WasGamepadDisconnected()) {
         usingGamepad_ = false;
@@ -459,7 +456,7 @@ bool Input::TriggerMenuConfirm() const {
         || PadTriggered(0, XINPUT_GAMEPAD_A);
 }
 
-/** @brief 戻る（Backspace/Bボタン。Escはアプリ終了なので含めない） */
+/** @brief 戻る（Backspace/Bボタン、Escはアプリ終了なので含めない） */
 bool Input::TriggerMenuCancel() const {
     return (key_[DIK_BACK] && !keyPre_[DIK_BACK]) || PadTriggered(0, XINPUT_GAMEPAD_B);
 }
@@ -482,7 +479,7 @@ std::wstring Input::GetActionLabel(int action) const {
 
 /** @brief 文章中の {操作名} を、最後に使った機器のボタン名へ置き換える */
 std::wstring Input::ExpandPrompts(const std::wstring& text) const {
-    // {名前} の名前を表示用の文字に置き換える。追加の案内→固定の案内→アクション名の順に探す
+    // {名前} の名前を表示用の文字に置き換える、追加の案内→固定の案内→アクション名の順に探す
     auto resolve = [&](const std::wstring& name, std::wstring& out) {
         if (promptResolver_) {
             out = promptResolver_(*this, name);
@@ -649,7 +646,7 @@ Input::Stick Input::PadLeftStick(int pad) const {
 
 /** @brief マウスボタンがこのフレームで押されたかを返す */
 bool Input::TriggerMouseButton(int32_t buttonNumber) {
-    // 今回押されていて、前回押されていないかチェック
+    // 今回押されていて前回押されていないかチェック
     if (mouseState_.rgbButtons[buttonNumber] && !mouseStatePre_.rgbButtons[buttonNumber]) {
         return true;
     }

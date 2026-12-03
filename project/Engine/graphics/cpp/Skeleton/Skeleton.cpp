@@ -73,7 +73,7 @@ static Node ConvertAiNode(const aiNode* ainode) {
     return node;
 }
 
-/** @brief pakへ入れるため、ノード階層を親→子の順に並べる */
+/** @brief pakへ入れるためノード階層を親→子の順に並べる */
 static void SerializeNode(const Node& node, BinaryWriter& writer) {
     writer.WriteString(node.name);
     writer.Write(node.transform);

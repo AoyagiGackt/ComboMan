@@ -1,7 +1,7 @@
 /**
  * @file StageEditorGameModeMaker.cpp
  * @brief ステージエディタで、今のゲームの型を写して新しい型を作る・直す欄
- * @note クラスは StageEditor のまま。JSON を手で書かずに、カメラ・道・奥行きの値をスライダーで決めて保存する
+ * @note クラスは StageEditor のまま、JSON を手で書かずに、カメラ・道・奥行きの値をスライダーで決めて保存する
  */
 #include "StageEditor.h"
 #ifdef USE_IMGUI

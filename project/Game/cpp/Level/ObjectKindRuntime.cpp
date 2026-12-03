@@ -2,7 +2,7 @@
  * @brief 配置物の種類からランタイム実体へアクセスする操作
  */
 #include "ObjectKind.h"
-// 乱数の種を共通の窓口から取得する。
+// 乱数の種を共通の窓口から取得する
 #include "RandomSeed.h"
 #include "Camera.h"
 #include "EnemyEntity.h"
@@ -110,14 +110,14 @@ void ObjectKind::EnsureKnightInstance(StageEditor& editor, int index) {
     }
     entry.enemyInstanceId = editor.AllocateEnemyInstanceId();
     entry.knight = std::make_unique<KnightEnemy>();
-    entry.knight->Initialize(editor.modelCommon_, editor.WorldPositionOf(entry.desc));
+    entry.knight->Initialize(editor.modelCommon_, editor.WorldPositionOf(entry.desc), entry.desc.isStageBoss);
     // 出現したフレームは更新を通らずに描かれるので、先に見た目の行列を作っておく
     entry.knight->RefreshVisualTransforms();
 }
 
 namespace {
 /**
- * @brief 敵に持たせる武器を決める（ラン中の道中の武器持ちは、プレイヤーがまだ持っていない候補から抽選。ボスと武器なしは配置どおり）
+ * @brief 敵に持たせる武器を決める（ラン中の道中の武器持ちは、プレイヤーがまだ持っていない候補から抽選、ボスと武器なしは配置どおり）
  * @note 持っている武器ばかり落ちると持ち替えが促せないので、まだ持っていない物を優先する（全部持っていれば候補全体から）
  */
 WeaponType ChooseEnemyWeapon(const ObjectDesc& desc) {
@@ -155,13 +155,14 @@ void ObjectKind::EnsureBasicEnemyInstance(StageEditor& editor, int index) {
     entry.enemyWeapon = ChooseEnemyWeapon(desc);
     entry.enemyInstanceId = editor.AllocateEnemyInstanceId();
     entry.enemy = std::make_unique<EnemyEntity>();
-    entry.enemy->Initialize(editor.modelCommon_, editor.WorldPositionOf(desc), entry.enemyWeapon);
+    entry.enemy->Initialize(editor.modelCommon_, editor.WorldPositionOf(desc), entry.enemyWeapon, desc.isStageBoss);
     entry.enemy->SetArchetype(desc.spawnType);
     entry.enemy->SetStatScales(desc.enemyHpScale, desc.enemyDamageScale, desc.enemySpeedScale);
     if (!desc.enemyModel.empty()) {
         entry.enemy->SetMonsterVisual(editor.modelCommon_, desc.enemyModel);
     }
     // 出現したフレームは更新を通らずに描かれるので、先に見た目の行列を作っておく（作らないと画面の右上に白い四角が一瞬映る）
+    entry.enemy->ApplySpawnLook(!desc.weaponType.empty(), desc.isStageBoss);
     entry.enemy->RefreshVisualTransforms();
     EnemyRegistry::GetInstance()->Register(desc.name, entry.enemy.get());
 }

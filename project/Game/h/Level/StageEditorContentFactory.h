@@ -49,13 +49,13 @@ public:
     /**
      * @brief 条件フラグが立つとせり上がって消えるスライド扉を生成する
      * @param center 扉の中心位置（縦5ブロックぶんの壁）
-     * @param conditionFlag 開く条件のフラグ名（例: "condition_room_clear"）。空なら常時閉じたまま
+     * @param conditionFlag 開く条件のフラグ名（例: "condition_room_clear"）、空なら常時閉じたまま
      * @param nextSerial 一意な名前の生成に使用して更新する連番
      */
     static StageEditorGeneratedContent CreateSlidingDoor(const Vector3& center, const std::string& conditionFlag, int& nextSerial);
 
     /**
-     * @brief どの武器でも壊せる壁を生成する（solid、爆風なし。壊すと敵を巻き込みながら吹き飛ぶ）
+     * @brief どの武器でも壊せる壁を生成する（solid、爆風なし、壊すと敵を巻き込みながら吹き飛ぶ）
      * @param center 壁の中心位置
      * @param nextSerial 一意な名前の生成に使用して更新する連番
      */

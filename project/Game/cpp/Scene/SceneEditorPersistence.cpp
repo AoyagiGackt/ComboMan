@@ -21,7 +21,7 @@ constexpr float kGizmoThickness = 2.0f;
 constexpr ImU32 kGizmoColor = IM_COL32(255, 200, 80, 255);
 constexpr ImU32 kGizmoHandleColor = IM_COL32(255, 255, 255, 255);
 
-/** @brief 掴みの位置（辺の向き）と、その時のカーソルの形 */
+/** @brief 掴みの位置（辺の向き）とその時のカーソルの形 */
 struct GizmoHandle {
     int x;
     int y;
@@ -94,7 +94,7 @@ float SnapToGrid(float value, float step) {
 } // namespace
 #endif
 
-/** @brief UI要素を選択し、インスペクタを切り替える */
+/** @brief UI要素を選択しインスペクタを切り替える */
 void SceneEditor::SelectUIElement(int index) {
     selection_ = Selection::kUIElement;
     selectionIndex_ = index;

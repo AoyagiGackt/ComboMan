@@ -77,7 +77,7 @@ struct CombatTuningData {
     float justDodgeDamageMult = 1.3f; ///< 強化窓中のダメージ倍率
     float airborneHitStyleBonus = 0.03f; ///< 空中で近接ヒットを当てた時の追加スタイル加点
     float duplicateWeaponAwakenBonus = 0.15f; ///< 所持済み武器タイプを再度奪った時に覚醒ゲージへ転用する量
-    // 武器の合体（枠が満杯の時に奪った武器を今の武器に合体させる。強いが、耐久が尽きると武器ごと砕ける）
+    // 武器の合体（枠が満杯の時に奪った武器を今の武器に合体させる、強いが、耐久が尽きると武器ごと砕ける）
     int fusionDurability = 30; ///< 合体の耐久（近接・固有技を当てるたびに1減る）
     float fusionDamageMult = 1.5f; ///< 合体している武器の近接・固有技のダメージ倍率
     // ボスの枠の武器（入れ替わらず砕けない代わりに、当て続けると効きが早く落ちる）
@@ -122,6 +122,7 @@ struct CombatTuningData {
 
     // 拘束と吹き飛び
     float knockbackScale = 0.72f; ///< 武器のノックバック倍率に掛ける全体の倍率
+    float meleeKnockXScale = 0.5f; ///< 近接で敵を横へ押す強さだけに掛ける倍率（上への浮かせは変えない）
     float defaultKnockY = 0.05f; ///< 段定義がない時の打ち上げ量
     float skillKnockY = 0.18f; ///< 固有技は浮かせて吹き飛ばし、通常段との格の違いを見せる
     float bossHitstunScale = 0.6f; ///< ボスは長く拘束しすぎると一方的になるため硬直を短くする

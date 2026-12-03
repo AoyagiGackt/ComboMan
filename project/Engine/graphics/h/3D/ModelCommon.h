@@ -55,7 +55,7 @@ private:
     // 通常描画用
     Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineStates_[static_cast<size_t>(BlendMode::kCount)];
-    /** @brief まとめ描き用 PSO（ブレンドモード別。1体ごとの行列を頂点バッファの2本目から読む） */
+    /** @brief まとめ描き用 PSO（ブレンドモード別、1体ごとの行列を頂点バッファの2本目から読む） */
     Microsoft::WRL::ComPtr<ID3D12PipelineState> instancedPipelineStates_[static_cast<size_t>(BlendMode::kCount)];
     /** @brief 直前の CommonDrawSettings で選んだブレンドモード（バンドルを別のスレッドで記録するので atomic） */
     std::atomic<BlendMode> currentBlendMode_ = BlendMode::kAlpha;

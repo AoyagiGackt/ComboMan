@@ -6,7 +6,7 @@
 #include "EngineContext.h"
 #include "CombatDepth.h"
 #include "GameActions.h"
-// 乱数の種を共通の窓口から取得する。
+// 乱数の種を共通の窓口から取得する
 #include "RandomSeed.h"
 #include "GameRules.h"
 #include "PlayerBridge.h"
@@ -59,7 +59,7 @@ using namespace engine::graphics;
 
 namespace engine::game::sceneShared {
 
-/** @brief レベルに対応する空の画像を設定する（レベルの JSON の sky。毎回読み直すので、書き換えはステージを読み直せば効く） */
+/** @brief レベルに対応する空の画像を設定する（レベルの JSON の sky、毎回読み直すので、書き換えはステージを読み直せば効く） */
 void ApplyStageSky(Skydome* skydome, const std::string& levelPath) {
     if (skydome == nullptr) {
         return;
@@ -88,7 +88,7 @@ void InitializePlayerAndBullets(std::unique_ptr<Player>& player, BulletPool& bul
     ModelCommon* modelCommon, Model* bulletModel, engine::Audio* audio) {
     player = std::make_unique<Player>();
     player->Initialize(modelCommon);
-    // 生成済みのプレイヤーを登録してから、同じモデル基盤で弾丸を準備する。
+    // 生成済みのプレイヤーを登録してから、同じモデル基盤で弾丸を準備する
     PlayerBridge::GetInstance()->SetPlayer(player.get());
     AudioBridge::GetInstance()->SetAudio(audio);
     bullets.Initialize(modelCommon, bulletModel);
@@ -195,7 +195,7 @@ void CreateParticleGroupsFromJson(ParticleManager* pm, const std::string& jsonPa
         }
         pm->CreateParticleGroup(name, group.value("texture", ""));
         pm->SetAdditiveBlend(name, group.value("additive", false));
-        // 場（衝撃・渦・引きずり）の効き方。斬撃の線や武器の軌跡のように形を崩したくない物は 0 にする
+        // 場（衝撃・渦・引きずり）の効き方、斬撃の線や武器の軌跡のように形を崩したくない物は 0 にする
         pm->SetFieldScale(name, group.value("fields", 1.0f));
     }
 }
@@ -260,7 +260,7 @@ void UpdateSpinShotFire(Player* player, BulletPool& bulletPool) {
 
 /** @brief 向いている方向に厚く、背後は控えめな攻撃判定AABBを作る（近接・射撃共通） */
 engine::AABB MakeDirectionalRange(const Vector3& playerPos, float dirX, float frontRange, float backRange) {
-    // 縦方向の許容量。大きすぎると足場の上下に離れた（＝見た目では当たっていない）敵まで
+    // 縦方向の許容量、大きすぎると足場の上下に離れた（＝見た目では当たっていない）敵まで
     // 判定に巻き込んでしまう（高低差のあるステージで顕在化する）
     constexpr float kVerticalHalfHeight = 0.8f;
     return MakeFacingBox(playerPos, dirX, frontRange, backRange, kVerticalHalfHeight);
@@ -431,16 +431,16 @@ constexpr float kTwoSides = 2.0f; ///< 板の左右・上下の両側に余白�
 
 /** @brief 武器一覧HUDと同じ体裁でシーン名の見出しだけを描画し、次に描画すべきY座標を返す */
 float DrawHudHeader(FontRenderer& fontRenderer, const wchar_t* headerText, const Vector2& anchor) {
-    // 見出しは全画面で同じ金色の影付き文字にする（色と大きさの既定は ui_theme.json）
+    // 見出しは全画面で同じ金色の文字にし、明るい空の上でも読めるよう下敷きを敷く（色と大きさの既定は ui_theme.json）
     const UiTheme& theme = Theme();
     UILayout& layout = UILayout::Get(kSharedHudLayoutName);
     const float scale = layout.Float("weapon_list.scale", theme.scaleBody);
     const Vector4 headerColor = layout.Color("weapon_list.header_color", theme.accent);
-    uiDraw::ShadowText(fontRenderer, headerText, anchor.x, anchor.y, scale, headerColor);
+    uiDraw::BackedText(fontRenderer, headerText, anchor.x, anchor.y, scale, headerColor);
     return anchor.y + FontRenderer::kCharH * scale + kHudSectionGap;
 }
 
-/** @brief 右側の操作説明パネルを描画する（見出しと、1行ずつの説明。右端からはみ出さないよう左へ寄せる） */
+/** @brief 右側の操作説明パネルを描画する（見出しと、1行ずつの説明、右端からはみ出さないよう左へ寄せる） */
 void DrawControlsPanel(FontRenderer& fontRenderer, const Vector2& anchor, const std::wstring& header, const std::vector<std::wstring>& rows) {
     // 板を敷いて、見出しは金色、本文はふつうの文字の色で並べる（明るい背景の上でも読めるように）
     const UiTheme& theme = Theme();
@@ -468,7 +468,7 @@ void DrawControlsPanel(FontRenderer& fontRenderer, const Vector2& anchor, const 
     }
 }
 
-/** @brief 右側の操作説明パネルを、本編の操作の一覧で描画する */
+/** @brief 右側の操作説明パネルを本編の操作の一覧で描画する */
 void DrawControlsHud(FontRenderer& fontRenderer, const Vector2& anchor, const wchar_t* portalActionLabel, const std::wstring& header) {
     std::vector<std::wstring> rows;
 

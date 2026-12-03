@@ -1,9 +1,12 @@
 /**
  * @file GamePlaySceneExecution.cpp
  * @brief GamePlayScene のうち、膝をついたボスへのとどめの演出（BossExecution）と、ボスの武器を手に入れる所
- * @note 分割ファイル。クラスは GamePlayScene のまま、とどめまわりの定義だけをここに置く
+ * @note 分割ファイル、クラスは GamePlayScene のまま、とどめまわりの定義だけをここに置く
  */
 #include "GamePlayScene.h"
+#include "BossExecution.h"
+#include "ThrownWeaponPool.h"
+#include "ComboFeelDirector.h"
 #include "EngineContext.h"
 #include "BossExecutionTuning.h"
 #include "FinisherEffects.h"
@@ -19,16 +22,15 @@
 
 namespace engine::game {
 namespace {
-constexpr Vector3 kSliceScale = { 1.0f, 1.0f, 1.0f }; ///< ボスを切り分ける時の破片の倍率
 constexpr float kHalf = 0.5f;
 constexpr float kFallbackBombRadius = 2.5f; ///< めり込んだ爆弾が見つからない時に、ボスの所で出す爆発の大きさ
 constexpr float kTestDuelDistance = 1.5f; ///< 自動テストでボスと向き合う時に、プレイヤーを置くボスの手前の距離
 constexpr float kTestDuelLift = 1.0f; ///< 自動テストでプレイヤーを置く時に、床を探し始める高さ（床にめり込ませないため）
 } // namespace
 
-/** @brief 自動テストでボスと向き合う準備ができるか（まだ倒していないステージのボスだけ。ラスボス戦ととどめの途中は除く） */
+/** @brief 自動テストでボスと向き合う準備ができるか（まだ倒していないステージのボスだけ、ラスボス戦ととどめの途中は除く） */
 bool GamePlayScene::CanPrepareBossDuelForTest() const {
-    return enemy_ != nullptr && !enemy_->IsDefeated() && !IsFinalBossMode() && !bossExecution_.IsActive();
+    return enemy_ != nullptr && !enemy_->IsDefeated() && !IsFinalBossMode() && !bossExecution_->IsActive();
 }
 
 /** @brief 自動テストの頼みで、ステージのボスの体力を1にしてプレイヤーをボスの手前へ移す */
@@ -50,12 +52,12 @@ bool GamePlayScene::TryStartBossExecution() {
     if (enemy_ == nullptr || !enemy_->IsKneeling() || !enemy_->IsVisible() || IsFinalBossMode()) {
         return false;
     }
-    // 壁や閉じた扉の向こうで膝をついたボスには歩み寄らない（演出の歩み寄りは地形の当たり判定を通らないので、壁をすり抜けてしまう）。
+    // 壁や閉じた扉の向こうで膝をついたボスには歩み寄らない（演出の歩み寄りは地形の当たり判定を通らないので、壁をすり抜けてしまう）
     // その時は従来の吸い寄せで、壁のこちら側から武器を奪う
     if (DidPlayerCrossWall(player_->GetPosition(), enemy_->GetPosition())) {
         return false;
     }
-    // 銃で倒した時は銃で撃ち抜く型にする（クリアの決め演出も弾痕のまま）。
+    // 銃で倒した時は銃で撃ち抜く型にする（クリアの決め演出も弾痕のまま）
     // 銃の型が無ければ抜き取った武器で斬る型にするので、クリアの決め演出も斬撃の方にする
     const BossExecutionTuning& tuning = BossExecutionTuningStore::Get();
     const ExecutionStyle* style = bossFinishedByGun_ ? tuning.FindGunStyle(GetEditorLevelPath()) : nullptr;
@@ -95,6 +97,7 @@ bool GamePlayScene::TryStartBossExecution() {
     setup.ownWeapon = bossLastMeleeWeapon_;
     setup.gun = gun.type;
     setup.gunColor = ColorFromArray(gun.color);
+    setup.visualScale = enemy_->GetVisualScale();
     setup.bossPosition = enemy_->GetPosition();
     // ジャンプや落下の途中で始めても、真下の床に立たせた高さから演出を始める
     const std::vector<AABB> terrain = GetStageEditor().GetTerrainColliders();
@@ -106,15 +109,15 @@ bool GamePlayScene::TryStartBossExecution() {
     services.shaker = &cameraShaker_;
     services.rng = &rng_;
     services.camera = camera_.get();
-    services.comboFeel = &comboFeel_;
+    services.comboFeel = comboFeel_.get();
     // ロックオンでカメラが片寄らないように外してから映す
     lockedEnemy_ = nullptr;
-    // とどめの演出中に空中に残らないよう、飛行中の斧の投擲を終える。
-    thrownWeapons_.Clear();
+    // とどめの演出中に空中に残らないよう、飛行中の斧の投擲を終える
+    thrownWeapons_->Clear();
     player_->ClearWeaponThrow();
-    bossExecution_.Start(setup, services);
+    bossExecution_->Start(setup, services);
     // 壁際で倒した時に演出がずらしたボスの位置へ、ボスの体も合わせる
-    GetStageEditor().PlaceEnemyAt(enemy_, bossExecution_.GetBossPosition());
+    GetStageEditor().PlaceEnemyAt(enemy_, bossExecution_->GetBossPosition());
     GetStageEditor().SetGameplayHeld(true);
     // 落ちている武器が演出のカメラに映り込まないよう、終わるまで隠す
     SetWeaponEnemyWeaponsHidden(true);
@@ -168,8 +171,8 @@ void GamePlayScene::DetonateExecutionBomb() {
     }
     // 演出の途中で爆弾がもう壊れていて見つからない時も、ボスの体の所で爆発させる（爆発しないまま砕けると斬ったように見える）
     if (!detonated && enemy_ != nullptr) {
-        const Vector3 foot = bossExecution_.GetBossPosition();
-        const Vector3 center = { foot.x, foot.y + BossExecutionTuningStore::Get().bossCenterHeight, foot.z };
+        const Vector3 foot = bossExecution_->GetBossPosition();
+        const Vector3 center = bossExecution_->BossCenter();
         EmitBreakableDestructionEffect(center, foot, kFallbackBombRadius);
     }
     executionBombName_.clear();
@@ -190,26 +193,27 @@ void GamePlayScene::UpdateBossExecution() {
     fontRenderer_.Reset();
     GetStageEditor().SetGameplayHeld(true);
     const float dt = engine::Services().time->GetDeltaTime();
-    bossExecution_.Update(dt);
+    bossExecution_->Update(dt);
     if (enemy_ != nullptr) {
-        // 武器を抜き取ったら、ボスが突き立てていた武器を消す
-        if (bossExecution_.ConsumeGrab()) {
+        enemy_->UpdateRimPulse(dt);
+        // 武器を抜き取ったらボスが突き立てていた武器を消す
+        if (bossExecution_->ConsumeGrab()) {
             enemy_->SetWeaponHidden(true);
         }
         // 爆弾を爆発させる拍で、めり込んでいた爆弾を壊して爆発を出す（切り分けと同じ拍に置くと、爆発で砕けたように見える）
-        if (bossExecution_.ConsumeBomb()) {
+        if (bossExecution_->ConsumeBomb()) {
             DetonateExecutionBomb();
         }
         // 切り分ける拍で、ボスを破片に差し替えて刃を一斉に放つ
-        if (bossExecution_.ConsumeSlice()) {
+        if (bossExecution_->ConsumeSlice()) {
             const Vector3 epos = enemy_->GetPosition();
             // 爆弾で吹き飛ばした時は、斬った見せ方（止まって断面がずれる）にせず、すぐ炎の色で砕け散らせる
-            enemySlice_.Start(enemy_->GetModel(), epos, kSliceScale, rng_(), bossExecution_.IsByBomb());
-            if (bossExecution_.IsByGun()) {
-                // 銃で撃ち砕いた時は刃を放たず、空間のゆがみだけを掛ける。突き立った武器は後で抜き取るので本体だけを消す
+            enemy_->StartSlice(enemySlice_, rng_(), bossExecution_->IsByBomb());
+            if (bossExecution_->IsByGun()) {
+                // 銃で撃ち砕いた時は刃を放たず、空間のゆがみだけを掛ける、突き立った武器は後で抜き取るので本体だけを消す
                 enemy_->SetBodyHidden(true);
                 spaceWarp_.AddImpulse(HitEffectLibrary::GetInstance()->FinisherVisuals().releaseWarpImpulse);
-            } else if (bossExecution_.IsByBomb()) {
+            } else if (bossExecution_->IsByBomb()) {
                 // 爆弾で吹き飛ばした時は、突き立った武器ごと吹き飛ぶ（抜き取りには戻らない）
                 enemy_->SetVisible(false);
                 spaceWarp_.AddImpulse(HitEffectLibrary::GetInstance()->FinisherVisuals().releaseWarpImpulse);
@@ -231,15 +235,15 @@ void GamePlayScene::UpdateBossExecution() {
     spaceWarp_.Update(dt);
     SlashMark::GetInstance()->Update(dt);
     // 見せ終えて破片も消えたら、プレイヤーを戻して武器を渡す（次のフレームのクリア判定でクリアへ進む）
-    if (bossExecution_.IsFinished() && !enemySlice_.IsActive()) {
-        bossExecution_.End();
+    if (bossExecution_->IsFinished() && !enemySlice_.IsActive()) {
+        bossExecution_->End();
         SetWeaponEnemyWeaponsHidden(false);
         // 倒した武器のままとどめを刺した時と、爆弾で吹き飛ばした時は、今の武器を持ったまま終える
-        CompleteBossWeaponSteal(bossExecution_.IsByOwnWeapon() || bossExecution_.IsByBomb());
+        CompleteBossWeaponSteal(bossExecution_->IsByOwnWeapon() || bossExecution_->IsByBomb());
     }
 }
 
-/** @brief ボスの武器を手に入れ、ボス技を覚える */
+/** @brief ボスの武器を手に入れボス技を覚える */
 void GamePlayScene::CompleteBossWeaponSteal(bool keepHeldWeapon) {
     // ボスの枠へ入れると持ち替えるので、持ったままにする時は今の枠を覚えておいて選び直す
     WeaponManager* wm = WeaponManager::GetInstance();
@@ -249,8 +253,8 @@ void GamePlayScene::CompleteBossWeaponSteal(bool keepHeldWeapon) {
     enemy_->SetVisible(false);
     // 銃で撃ち砕いた時に本体だけ消していた分を戻す（全体を消したので、見た目は変わらない）
     enemy_->SetBodyHidden(false);
-    // ボスの配置物に設定された武器を奪う（未設定ならgame_rules.jsonの既定）。あわせてボス技を習得する
-    // ボスの武器はふつうの枠とは別のボスの枠へ入れる（入れ替わらない。別の種類なら主軸を選んで合体）
+    // ボスの配置物に設定された武器を奪う（未設定ならgame_rules.jsonの既定）、あわせてボス技を習得する
+    // ボスの武器はふつうの枠とは別のボスの枠へ入れる（入れ替わらない、別の種類なら主軸を選んで合体）
     AcquireBossWeapon(bossWeaponType_);
     if (keepHeldWeapon && wm->GetSelectedSlot() != heldSlot) {
         wm->SelectSlot(heldSlot);

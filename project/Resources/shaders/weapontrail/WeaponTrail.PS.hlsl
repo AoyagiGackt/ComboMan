@@ -25,7 +25,7 @@ static const float kCoreWhiteStart = 0.6f; ///< 筋の濃さがこれを超え�
 
 float4 main(PSInput input) : SV_TARGET
 {
-    // 筋の画像は白黒。白いほど濃く、濃い所ほど白い芯に寄せて光らせる
+    // 筋の画像は白黒、白いほど濃く、濃い所ほど白い芯に寄せて光らせる
     float streak = gStreak.Sample(gSampler, input.uv).r;
     float alpha = input.color.a * streak;
     if (alpha <= kDiscardAlpha)

@@ -19,7 +19,7 @@ constexpr float kBoundsMinY = -1.0f;
 constexpr float kBoundsMaxY = 14.0f;
 }
 
-/** @brief 弾のモデルを受け取り、弾を必要な数だけ用意する */
+/** @brief 弾のモデルを受け取り弾を必要な数だけ用意する */
 void BulletPool::Initialize(ModelCommon* modelCommon, Model* model) {
     for (auto& s : slots_) {
         s.obj = std::make_unique<Object3d>();
@@ -46,7 +46,7 @@ void BulletPool::Spawn(const Vector3& pos, const Vector3& vel) {
             return;
         }
     }
-    // 空きがない発射依頼を数える。
+    // 空きがない発射依頼を数える
     engine::poolOverflowCounter::Count("bullet_pool");
 }
 

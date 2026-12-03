@@ -6,7 +6,7 @@
 
 namespace engine::graphics {
 
-/** @brief 項目の並びを保存し、先頭から有効な項目を探す */
+/** @brief 項目の並びを保存し先頭から有効な項目を探す */
 void MenuSelection::SetItems(const std::vector<UIButton>& items) {
     items_ = items;
     cursor_ = 0;

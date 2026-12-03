@@ -31,7 +31,7 @@ public:
 
     /**
      * @brief 既定の空の球のまま、貼る画像だけを差し替える（ステージごとに空を変える時に使う）
-     * @param texturePath 空の画像（正距円筒。空なら既定の画像）
+     * @param texturePath 空の画像（正距円筒、空なら既定の画像）
      */
     void SetTexture(const std::string& texturePath);
 

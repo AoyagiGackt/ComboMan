@@ -1,0 +1,63 @@
+{
+  "_comment": "F の技（覚醒ゲージを使い切る斬り刻み）で、武器ごとに斬撃線をどう刻むか。当たりとダメージはどの武器も同じで、見た目の刻み方だけが変わる。解放の時は刻んだ線に沿って画面が割れる。pattern=刻み方（scatter=画面中にばらばら pierce=敵を貫く横一文字を高さを変えて重ねる cleave=画面を縦に断ち割る太い線 quake=敵から外へ伸びる地割れ flurry=敵のまわりに短い線を細かく crescent=敵を囲む三日月の弧 cross=十字の斬り跡を散らす bounce=画面の上下を跳ね返りながら横切る折れ線） lengthScale=線の長さの倍率 thicknessScale=太さの倍率 tint=線の色を武器の色へ寄せる割合（0〜1） radius=敵のまわりに集める形の広さ jitterDegrees=向きのぶれ（度）",
+  "weapons": {
+    "Sword": {
+      "pattern": "scatter",
+      "lengthScale": 1,
+      "thicknessScale": 1,
+      "tint": 0,
+      "jitterDegrees": 0
+    },
+    "Spear": {
+      "pattern": "pierce",
+      "lengthScale": 1.8,
+      "thicknessScale": 0.7,
+      "tint": 0.35,
+      "jitterDegrees": 3
+    },
+    "Greatsword": {
+      "pattern": "cleave",
+      "lengthScale": 2.2,
+      "thicknessScale": 1.8,
+      "tint": 0.3,
+      "jitterDegrees": 12
+    },
+    "Hammer": {
+      "pattern": "quake",
+      "lengthScale": 1.2,
+      "thicknessScale": 1.4,
+      "tint": 0.4,
+      "jitterDegrees": 8
+    },
+    "Dagger": {
+      "pattern": "flurry",
+      "lengthScale": 0.45,
+      "thicknessScale": 0.6,
+      "tint": 0.3,
+      "radius": 2.6,
+      "jitterDegrees": 0
+    },
+    "Scythe": {
+      "pattern": "crescent",
+      "lengthScale": 0.9,
+      "thicknessScale": 1,
+      "tint": 0.45,
+      "radius": 3.2,
+      "jitterDegrees": 4
+    },
+    "Axe": {
+      "pattern": "cross",
+      "lengthScale": 0.9,
+      "thicknessScale": 1.3,
+      "tint": 0.35,
+      "jitterDegrees": 6
+    },
+    "Ball": {
+      "pattern": "bounce",
+      "lengthScale": 1,
+      "thicknessScale": 1.1,
+      "tint": 0.5,
+      "jitterDegrees": 0
+    }
+  }
+}

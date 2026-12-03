@@ -30,7 +30,7 @@ bool ClearDataLinksFrom(GraphDesc& graph, const std::string& nodeId);
 
 /**
  * @brief ノード名とパラメータ名の日本語表示を引く（Resources/Config/UI/node_labels.json）
- * @details 表示だけを置き換え、グラフJSONに保存する type 名とパラメータ名は変えない。表に無いものは元の名前を返す
+ * @details 表示だけを置き換え、グラフJSONに保存する type 名とパラメータ名は変えない、表に無いものは元の名前を返す
  */
 class GraphNodeLabels {
 public:
@@ -40,7 +40,7 @@ public:
     static std::string ParamName(const std::string& type, const std::string& param);
     /** @brief パラメーターの意味の説明を返す（表に無ければ汎用の説明） */
     static std::string ParamHelp(const std::string& type, const std::string& param);
-    /** @brief ノードの流れの文の型を返す（_summary。{パラメータ名} を値に置き換えて使う。無ければ空） */
+    /** @brief ノードの流れの文の型を返す（_summary、{パラメータ名} を値に置き換えて使う、無ければ空） */
     static std::string SummaryTemplate(const std::string& type);
     /** @brief 表を読み直す（JSONを書き換えた後にエディタから呼ぶ） */
     static void Reload();
@@ -160,7 +160,7 @@ public:
     /**
      * @brief 1フレーム分の編集入力を処理する
      * @param editor 編集状態
-     * @param input 入力管理。未指定の場合はキーボード入力を省略する
+     * @param input 入力管理、未指定の場合はキーボード入力を省略する
      * @return なし
      */
     static void Update(GraphEditor& editor, engine::Input* input);

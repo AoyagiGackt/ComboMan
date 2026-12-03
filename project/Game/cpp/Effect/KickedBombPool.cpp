@@ -104,11 +104,11 @@ bool KickedBombPool::Launch(const Vector3& position, float dirX, const Vector3& 
         return !bomb.active;
     });
     if (freeSlot == bombs_.end()) {
-        // 空きがない依頼を数える。
+        // 空きがない依頼を数える
         engine::poolOverflowCounter::Count("kicked_bomb_pool");
         return false;
     }
-    // 向きだけを残し、速さは種類ごとの調整値で決める
+    // 向きだけを残し速さは種類ごとの調整値で決める
     const bool isWall = kind == KickedObjectKind::kWall;
     const float direction = dirX >= 0.0f ? 1.0f : -1.0f;
     const float speedX = isWall ? tuning.wallSpeedX : tuning.speedX;
@@ -125,7 +125,7 @@ bool KickedBombPool::Launch(const Vector3& position, float dirX, const Vector3& 
     bomb.payload = payload;
     bomb.kind = kind;
     bomb.sweptTargets.clear();
-    // 同じ番号の見た目を、飛ばす物のモデルへ差し替える
+    // 同じ番号の見た目を飛ばす物のモデルへ差し替える
     engine::graphics::Object3d* object = objects_[static_cast<size_t>(freeSlot - bombs_.begin())].get();
     if (object != nullptr) {
         object->SetModel(isWall ? wallModel_ : bombModel_);
@@ -144,7 +144,7 @@ engine::AABB KickedBombPool::WallBounds(const Bomb& wall) {
     };
 }
 
-/** @brief 壁・床の箱のどれかに、球がめり込んだか */
+/** @brief 壁・床の箱のどれかに球がめり込んだか */
 bool KickedBombPool::TouchesSolid(const Vector3& position, float radius, const std::vector<engine::AABB>& solids) {
     // 箱の中で球の中心に一番近い点までの距離で調べる（奥行きは2.5Dなので見ない）
     for (const engine::AABB& box : solids) {
@@ -171,7 +171,7 @@ std::vector<BombDetonation> KickedBombPool::Update(float dt, const std::vector<e
             continue;
         }
         const bool isWall = bomb.kind == KickedObjectKind::kWall;
-        // 放物線で進め、飛ぶ向きへ転がるように回す
+        // 放物線で進め飛ぶ向きへ転がるように回す
         bomb.age += dt;
         bomb.velocity.y -= tuning.gravity * dt;
         bomb.position = bomb.position + bomb.velocity * dt;

@@ -1,7 +1,7 @@
 /**
  * @file ParticleManager.h
  * @brief GPU パーティクル（粒の生き死にと空き枠の管理まで GPU で完結）をインスタンシング描画するファイル
- * @note CPU はどこに何粒出してほしいかの一覧だけをフレームごとに送る。
+ * @note CPU はどこに何粒出してほしいかの一覧だけをフレームごとに送る
  *       空き枠は GPU 上の空き一覧（InterlockedAdd で取り出し・返却）で管理し、寿命の判定も GPU が行う
  */
 #pragma once
@@ -28,11 +28,11 @@ enum class ParticleMotion : uint32_t {
     kGravity = 3, ///< 重力で落ちる
     kShrinkFade = 4, ///< 縮みながら消える（残像）
     kFlame = 5, ///< 浮力で昇りながら揺れ、白く熱い芯から指定色を経て暗く燃え尽きる
-    kEmber = 6, ///< 小さく揺れながら昇り、瞬きながら縮む
-    kMist = 7, ///< 速さが抜けながら膨らみ、ふわっと現れて消える
+    kEmber = 6, ///< 小さく揺れながら昇り瞬きながら縮む
+    kMist = 7, ///< 速さが抜けながら膨らみふわっと現れて消える
     kCrackle = 8, ///< その場で小刻みに跳ねて明滅する（放電）
     kSoul = 9, ///< 加速しながら揺れて昇り、白く抜け出してふわっと消える（倒れた敵から抜ける魂）
-    kGoo = 10, ///< 重く落ち、飛ぶ向きへ伸びて細る（粘液のしぶき）
+    kGoo = 10, ///< 重く落ち飛ぶ向きへ伸びて細る（粘液のしぶき）
     kFlutter = 11, ///< ゆっくり落ちながら左右に揺れ、くるくる裏返る（羽や骨のかけら）
 };
 
@@ -110,18 +110,18 @@ struct ParticleLoopConfig {
     float riseMin = 0.0f; ///< 昇る速さの幅
     float riseMax = 0.0f;
     uint32_t seed = 0; ///< グループごとの乱数の種
-    float fieldScale = 1.0f; ///< 場（ParticleField）の効き方の倍率（0 で効かない。斬撃の線や武器の軌跡は 0 にする）
+    float fieldScale = 1.0f; ///< 場（ParticleField）の効き方の倍率（0 で効かない、斬撃の線や武器の軌跡は 0 にする）
     float pad[2] = {};
 };
 
 /** @brief 場の種類（ParticleUpdate.CS.hlsl と同じ番号） */
 enum class ParticleFieldType : uint32_t {
-    kRadial = 0, ///< 中心から押し広げる・引き寄せる（strength が正で押す、負で引く。swirl で渦を巻かせる）
+    kRadial = 0, ///< 中心から押し広げる・引き寄せる（strength が正で押す、負で引く、swirl で渦を巻かせる）
     kDirectional = 1, ///< 決まった向きへ流す（風・引きずり）
 };
 
 /**
- * @brief 範囲の中の粒に力を掛ける場（ParticleUpdate.CS.hlsl の ParticleField と同じ並び。48 バイト）
+ * @brief 範囲の中の粒に力を掛ける場（ParticleUpdate.CS.hlsl の ParticleField と同じ並び、48 バイト）
  * @note 中心から離れるほど弱まり、半径の外では効かない
  */
 struct ParticleField {
@@ -129,7 +129,7 @@ struct ParticleField {
     float radius = 1.0f; ///< 効く半径
     Vector3 direction = { 1.0f, 0.0f, 0.0f }; ///< kDirectional の流す向き（長さ1）
     float strength = 0.0f; ///< 加速度（kRadial は正で押し広げ、負で引き寄せる）
-    float swirl = 0.0f; ///< 中心のまわりを回す加速度（画面の奥行きの軸まわり。正で反時計回り）
+    float swirl = 0.0f; ///< 中心のまわりを回す加速度（画面の奥行きの軸まわり、正で反時計回り）
     float drag = 0.0f; ///< 範囲の中で速さを抜く強さ（引き寄せた粒が中心を行き過ぎないように）
     ParticleFieldType type = ParticleFieldType::kRadial;
     float pad = 0.0f;
@@ -174,7 +174,7 @@ struct ParticleGroup {
     // 生きている粒の番号の一覧と、その数だけ描く間接描画の引数（ParticleUpdate.CS が一覧を、ParticleBuildArgs.CS が引数を書く）
     Microsoft::WRL::ComPtr<ID3D12Resource> drawListBuffer;
     Microsoft::WRL::ComPtr<ID3D12Resource> drawArgsBuffer;
-    // GPU が数えた生きている粒の数を CPU へ写す先（画像の番号ごとに1つ。数フレーム遅れの値を表示だけに使う）
+    // GPU が数えた生きている粒の数を CPU へ写す先（画像の番号ごとに1つ、数フレーム遅れの値を表示だけに使う）
     Microsoft::WRL::ComPtr<ID3D12Resource> aliveCountReadback;
     const uint32_t* aliveCountMapped = nullptr; ///< 写す先を開いたままにした場所
     uint32_t gpuAliveCount = 0; ///< 読み戻した生きている粒の数
@@ -350,15 +350,15 @@ public:
         softParticlesEnabled_ = enabled;
     }
 
-    /** @brief GPU が数えた、全グループの生きている粒の数（数フレーム前の値。診断の表示用） */
+    /** @brief GPU が数えた、全グループの生きている粒の数（数フレーム前の値、診断の表示用） */
     uint32_t GetGpuAliveParticleCount() const;
 
     /** @brief 1フレームに効かせられる場の数 */
     static constexpr uint32_t kMaxFields = 16;
     /**
-     * @brief 粒に力を掛ける場を置く（全グループの粒に効く。グループごとの効き方は SetFieldScale で変える）
+     * @brief 粒に力を掛ける場を置く（全グループの粒に効く、グループごとの効き方は SetFieldScale で変える）
      * @param field   場
-     * @param seconds 0 ならこのフレームだけ（続けて効かせる時は毎フレーム置く）。正ならその秒数だけ残り、だんだん弱まる
+     * @param seconds 0 ならこのフレームだけ（続けて効かせる時は毎フレーム置く）、正ならその秒数だけ残り、だんだん弱まる
      */
     void AddField(const ParticleField& field, float seconds = 0.0f);
     /** @brief グループの粒への場の効き方の倍率を決める（0 で効かない） */
@@ -380,11 +380,15 @@ private:
     /** @brief 秒数を決めて置いた場 */
     struct TimedField {
         ParticleField field;
-        float remaining = 0.0f; ///< 残りの秒数
         float total = 0.0f; ///< 置いた時の秒数（弱まり方に使う）
+        uint64_t placedFrame = 0; ///< 置いた時のゲームの更新の番号（残りの秒数をゲームを進めた回数で数える）
     };
-    /** @brief このフレームに効かせる場を集めて今のフレームの領域へ書き、秒数を決めた場の時間を進める */
-    D3D12_GPU_VIRTUAL_ADDRESS UploadFields(float dt);
+    /**
+     * @brief このフレームに効かせる場を集めて今のフレームの領域へ書き、時間の切れた場を消す
+     * @note 粒は描くたびに1回、場はゲームを進めるたびに置かれるので、時間はゲームの更新の番号で数える
+     *       （速回しや遅れの取り戻しで描く1回にゲームを何回も進めても、場が重なったり長く残ったりしない）
+     */
+    D3D12_GPU_VIRTUAL_ADDRESS UploadFields();
 
     // 放出APIの既定値
     static constexpr float kDefaultBurstLifetime = 100000.0f;
@@ -453,7 +457,7 @@ private:
     void TransitionInstancingToUAV(ParticleGroup& group, ID3D12GraphicsCommandList* cmd);
     /** @brief 作成直後のバッファを UAV の状態へ移す */
     static void TransitionBuffersToUAV(ParticleGroup& group, ID3D12GraphicsCommandList* cmd);
-    /** @brief 全部の粒を消し、空き一覧に全部の枠を積む */
+    /** @brief 全部の粒を消し空き一覧に全部の枠を積む */
     void DispatchInitCS(ParticleGroup& group, ID3D12GraphicsCommandList* cmd);
     /** @brief 出してほしい粒の一覧を送り、空き一覧から枠を取って書き込む */
     void DispatchSpawnCS(ParticleGroup& group, ID3D12GraphicsCommandList* cmd);
@@ -521,7 +525,7 @@ private:
     ComputePass emitPass_; ///< EmitParticle.CS（エミッター）
     ComputePass updatePass_; ///< ParticleUpdate.CS（動かす・寿命の判定・空き一覧へ返す）
     ComputePass buildArgsPass_; ///< ParticleBuildArgs.CS（生きている粒の数から間接描画の引数を作る）
-    /** @brief 間接描画の命令の形（インデックス付きの描画1回だけ。ルートの値は変えない） */
+    /** @brief 間接描画の命令の形（インデックス付きの描画1回だけ、ルートの値は変えない） */
     Microsoft::WRL::ComPtr<ID3D12CommandSignature> drawCommandSignature_;
 
     std::unordered_map<std::string, ParticleGroup> particleGroups_;
@@ -531,7 +535,8 @@ private:
     bool softParticlesEnabled_ = true;
 
     std::vector<TimedField> timedFields_; ///< 秒数を決めて置いた場
-    std::vector<ParticleField> frameFields_; ///< このフレームだけ効かせる場
+    std::vector<ParticleField> frameFields_; ///< このフレームだけ効かせる場（最後に置いたゲームの更新の分だけ）
+    uint64_t frameFieldsFrame_ = 0; ///< frameFields_ を置いたゲームの更新の番号
 };
 
 } // namespace engine::graphics

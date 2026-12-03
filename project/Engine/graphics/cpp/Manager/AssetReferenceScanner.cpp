@@ -35,7 +35,7 @@ constexpr char kModelTexture[] = "Resources/white.png";
 /** @brief 素材の種類（pak に入る時の名前の付け方が違う） */
 enum class Kind { kTexture, kModel, kShader, kRaw };
 
-/** @brief 素材の種類と、参照が書かれた設定の位置 */
+/** @brief 素材の種類と参照が書かれた設定の位置 */
 struct Reference {
     Kind kind = Kind::kRaw;
     std::set<std::string> locations;
@@ -125,7 +125,7 @@ fs::path Resolve(const fs::path& path, const fs::path& json, const Rules& rules)
             return candidate;
         }
     }
-    // 未配置の参照にも除外フォルダを適用する。
+    // 未配置の参照にも除外フォルダを適用する
     if (IsExcluded(rootCandidate, rules)) {
         return rootCandidate;
     }

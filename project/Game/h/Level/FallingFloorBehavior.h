@@ -8,7 +8,7 @@ namespace engine::graphics {
     class ParticleManager;
 }
 namespace engine::game {
-/** @brief 崩れる床の表示・衝突・予告演出を同じ周期で評価する。 */
+/** @brief 崩れる床の表示・衝突・予告演出を同じ周期で評価する */
 class FallingFloorBehavior {
 public:
     /** @brief 落下床の動作段階と当たり判定の状態を表すスナップショット */

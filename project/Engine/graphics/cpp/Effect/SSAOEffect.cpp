@@ -76,7 +76,7 @@ void SSAOEffect::CreateRT(ID3D12Device* device, SrvManager* srvManager,
     D3D12_CPU_DESCRIPTOR_HANDLE& rtvHandle,
     uint32_t& srvIndex,
     const float (&clearColor)[4]) {
-    // 生成直後からシェーダで読める状態(PIXEL_SHADER_RESOURCE)にしておく。描画時はここからRTV用に遷移する
+    // 生成直後からシェーダで読める状態(PIXEL_SHADER_RESOURCE)にしておく、描画時はここからRTV用に遷移する
     // 消去値は実際に消去で使う色を登録し、ドライバ側のクリア最適化を効かせる
     pipelineHelper::CreateRenderTarget(device, srvManager, w, h, { fmt, fmt, fmt }, clearColor,
         { res, rtvHeap, rtvHandle, srvIndex }, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);

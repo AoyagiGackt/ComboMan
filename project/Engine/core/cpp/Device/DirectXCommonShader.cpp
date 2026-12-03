@@ -4,6 +4,7 @@
  * @note クラスは DirectXCommon のまま、シェーダーの処理だけをこのファイルに分けている
  */
 #include "DirectXCommon.h"
+#include "LoadTrace.h"
 #include "AssetPack.h"
 #include "EngineAssert.h"
 #include "Logger.h"
@@ -97,6 +98,7 @@ void DirectXCommon::RememberShader(const std::wstring& cacheKey, const std::wstr
 
 /** @brief ファイルを読んでコンパイルする（読めない・エラーや警告が出た時はログに出して nullptr を返す） */
 Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::CompileShaderSource(const std::wstring& filePath, const wchar_t* profile) {
+    loadTrace::Scope trace("シェーダー", filePath);
     // hlslファイルを読む
     Logger::Log(StringUtility::ConvertString(std::format(L"Begin CompileShader, path:{}, profile:{}", filePath, profile)));
 
@@ -114,7 +116,7 @@ Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::CompileShaderSource(const std::w
     shaderSourceBuffer.Encoding = DXC_CP_UTF8;
 
     // Compileする
-    // 入口は main、行優先の行列で出す。
+    // 入口は main、行優先の行列で出す
     // デバッグ版はシェーダーの中を追えるようデバッグ情報を埋め込んで最適化なし、
     // それ以外の版はデバッグ情報を付けず一番強い最適化をかける
 #ifdef _DEBUG

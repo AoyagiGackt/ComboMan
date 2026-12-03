@@ -91,7 +91,7 @@ void Player::HandleRangedCombat(Input* input) {
     }
 
     // ── 射撃コンボ（K キー、水上のみ）────────────────────────────────
-    // 押下の瞬間ではなく段の shotTime で発砲する。段数・弾数・リコイルは銃種別の GunShotDef が持つ
+    // 押下の瞬間ではなく段の shotTime で発砲する、段数・弾数・リコイルは銃種別の GunShotDef が持つ
     if (!inWater_ && !finisher_.charging && input->TriggerAction(GameAction::kShoot)) {
         gunCombo_.TryShoot(wm->GetRanged().type);
     }
@@ -99,7 +99,7 @@ void Player::HandleRangedCombat(Input* input) {
     if (gunCombo_.JustShot()) {
         SetFrameEvent(FrameEvent::kFired);
     }
-    // 前後移動（踏み込み / 反動バックステップ）。空中では暴れるので地上のみ
+    // 前後移動（踏み込み / 反動バックステップ）、空中では暴れるので地上のみ
     if (onGround_ && gunCombo_.GetMoveDelta() != 0.0f) {
         pos_.x = std::clamp(pos_.x + lastDirX_ * gunCombo_.GetMoveDelta(), minX_, maxX_);
     }
@@ -124,7 +124,7 @@ void Player::HandleMeleeCombat(Input* input, const Vector3& enemyPos) {
     autoCombo_.Update(gameConstants::kFrameDeltaTime, input->PushAction(GameAction::kAttack));
 
     // ── 格闘コンボ / 打ち上げ / 乱舞（L キー、水上のみ）─────────────
-    // S(↓)+L は打ち上げ技。覚醒ソードの L は従来どおり乱舞へ
+    // S(↓)+L は打ち上げ技、覚醒ソードの L は従来どおり乱舞へ
     // 乱舞は押した瞬間の入力で段を進めるため、オートコンボの長押し連続入力は通常コンボにだけ使う
     const bool attackTriggered = input->TriggerAction(GameAction::kAttack);
     const bool startsRampage = BehaviorFor(wm->GetCurrent().type).StartsRampage(*this);
@@ -166,7 +166,10 @@ void Player::HandleMeleeCombat(Input* input, const Vector3& enemyPos) {
     // ── 近接コンボ進行（段の開始・ヒット発火・前進・打ち上げ追撃猶予）──
     // 覚醒中は1段の振りで多段ヒットさせる
     meleeCombo_.SetExtraHits(awaken_.isAwakened ? Tuning().awakenExtraHits : 0, Tuning().awakenExtraHitInterval);
-    meleeCombo_.Update(gameConstants::kFrameDeltaTime);
+    if (inWater_ && meleeCombo_.GetActive() && meleeCombo_.GetActive()->airControlled) {
+        meleeCombo_.Reset();
+    }
+    meleeCombo_.Update(gameConstants::kFrameDeltaTime, onGround_);
     if (const MeleeAttackDef* atk = meleeCombo_.GetActive()) {
         if (meleeCombo_.JustStartedStep()) {
             // 段ごとに土台を頭から流し直す（武器ごとの振りは加算モーションが付ける）
@@ -177,6 +180,7 @@ void Player::HandleMeleeCombat(Input* input, const Vector3& enemyPos) {
         if (meleeCombo_.JustHit()) {
             SetFrameEvent(FrameEvent::kComboHit);
             SetFrameEvent(FrameEvent::kComboExtraHit, meleeCombo_.JustExtraHit());
+            SetFrameEvent(FrameEvent::kComboFlurryHit, meleeCombo_.JustFlurryHit());
             SetFrameEvent(FrameEvent::kWeaponSwitchHit, weaponSwitchAttackActive_);
             weaponSwitchAttackActive_ = false;
             comboStep_ = meleeCombo_.GetStep();
@@ -197,7 +201,7 @@ void Player::HandleMeleeCombat(Input* input, const Vector3& enemyPos) {
             pos_.x = std::clamp(pos_.x + lastDirX_ * meleeCombo_.GetLungeDelta(), minX_, maxX_);
         }
         // 空中攻撃中は滞空（落下を弱めてエアコンボを繋ぎやすくする）
-        if (!onGround_ && velocityY_ < 0.0f && gunCombo_.GetActive() == nullptr) {
+        if (!atk->airControlled && !onGround_ && velocityY_ < 0.0f && gunCombo_.GetActive() == nullptr) {
             velocityY_ *= Tuning().airAttackFallDamping;
         }
     }
@@ -309,7 +313,7 @@ void Player::UpdateAwakenState(Input* input) {
     }
 
     // ── 覚醒フォーム切り替え（覚醒中はメカモデルへ丸ごと差し替え）──────
-    // visualPreset_（-1=自動 0=通常 1=覚醒）の順。自動は覚醒しているかで決める
+    // visualPreset_（-1=自動 0=通常 1=覚醒）の順、自動は覚醒しているかで決める
     CharacterRig* const presetRigs[] = { awaken_.isAwakened ? &awakenedRig_ : &normalRig_, &normalRig_, &awakenedRig_ };
     CharacterRig* desiredRig = presetRigs[visualPreset_ + 1];
     if (rig_ != desiredRig) {

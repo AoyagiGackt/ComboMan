@@ -29,7 +29,7 @@ void LevelGraphRunner::Stop() {
     mainPath_.clear();
 }
 
-/** @brief パスのグラフを読み込んで起動する。読み込み失敗や開始ノード未設定なら何もしない */
+/** @brief パスのグラフを読み込んで起動する、読み込み失敗や開始ノード未設定なら何もしない */
 void LevelGraphRunner::Launch(const std::string& path) {
     RunningGraph graph;
     graph.path = path;
@@ -43,7 +43,7 @@ void LevelGraphRunner::Launch(const std::string& path) {
     running_.push_back(std::move(graph));
 }
 
-/** @brief 毎フレーム呼ぶ。常駐グラフを進め、フラグの立ち上がりで起動グラフを開始する */
+/** @brief 毎フレーム呼ぶ、常駐グラフを進め、フラグの立ち上がりで起動グラフを開始する */
 void LevelGraphRunner::Update(float dt) {
     for (auto& graph : running_) {
         graph.runtime->Update(dt);

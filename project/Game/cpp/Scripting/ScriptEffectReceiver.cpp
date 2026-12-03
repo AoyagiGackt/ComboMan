@@ -16,14 +16,14 @@
 namespace engine::game {
 
 namespace {
-// ShowMessage で出す文字（画面の下寄り中央。最後の時間で薄く消える）
+// ShowMessage で出す文字（画面の下寄り中央、最後の時間で薄く消える）
 constexpr float kMessageY = 560.0f;
 constexpr float kMessageScale = 1.6f;
 constexpr Vector4 kMessageColor = { 1.0f, 1.0f, 1.0f, 1.0f };
 constexpr Vector4 kMessageShadowColor = { 0.0f, 0.0f, 0.0f, 0.85f };
 constexpr float kMessageShadowOffset = 2.0f;
 constexpr float kMessageFadeSeconds = 0.3f;
-constexpr float kCenterFactor = 0.5f; // 文字を左右の中央にそろえる時に、幅へ掛ける割合
+constexpr float kCenterFactor = 0.5f; // 文字を左右の中央にそろえる時に幅へ掛ける割合
 } // namespace
 
 /** @brief SceneEffectBridge へ文字・カメラ・操作停止の受け口を登録する */
@@ -39,7 +39,7 @@ void ScriptEffectReceiver::Register(Input* input) {
         cameraFocusSeconds_ = seconds;
     });
     bridge->SetControlLockHandler([this](bool locked) {
-        // 戻した時は上書きを外して、実機の入力をそのまま使う
+        // 戻した時は上書きを外して実機の入力をそのまま使う
         if (controlLocked_ && !locked && input_ != nullptr) {
             input_->ClearActionOverrides();
         }
@@ -47,7 +47,7 @@ void ScriptEffectReceiver::Register(Input* input) {
     });
 }
 
-/** @brief 受け口を外し、操作を止めたままなら戻す */
+/** @brief 受け口を外し操作を止めたままなら戻す */
 void ScriptEffectReceiver::Unregister() {
     auto* bridge = SceneEffectBridge::GetInstance();
     bridge->SetMessageHandler({ });

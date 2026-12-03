@@ -11,10 +11,10 @@ namespace engine::game {
 /** @brief モンスターの個性の動きの種類 */
 enum class MonsterTrait {
     kNone, ///< 個性の動きなし（ふつうの敵と同じ）
-    kFireBreath, ///< 身構えてから、扇状に火の玉を吐く
-    kBoneThrow, ///< 身構えてから、山なりに骨を投げる
+    kFireBreath, ///< 身構えてから扇状に火の玉を吐く
+    kBoneThrow, ///< 身構えてから山なりに骨を投げる
     kHop, ///< 跳ねながら近づく
-    kSwoop, ///< 身構えてから、プレイヤーへ急降下して元の高さへ戻る
+    kSwoop, ///< 身構えてからプレイヤーへ急降下して元の高さへ戻る
 };
 
 /** @brief モンスター1種類ぶんの個性の調整値（使う項目は動きの種類ごとに違う） */
@@ -38,7 +38,7 @@ struct MonsterTraitData {
     // 急降下
     float swoopSeconds = 0.45f; ///< プレイヤーの所まで降りる秒数
     float returnSeconds = 0.6f; ///< 元の高さへ戻る秒数
-    // 演出（hit_effects.json のレシピ名。空なら出さない）
+    // 演出（hit_effects.json のレシピ名、空なら出さない）
     std::string warningRing; ///< 身構えている間に出す輪
     std::string actSparks; ///< 動いた瞬間の火花
     std::string attackSparks; ///< 近接攻撃を出した瞬間の粒

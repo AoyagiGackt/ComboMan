@@ -40,7 +40,7 @@ class PostEffectFullscreenPass : public IPostEffectSource {
 public:
     /**
      * @brief オフスクリーンRTV（＋共有深度バッファ）をレンダーターゲットに設定しクリアする
-     * @note 3D描画の前に呼ぶ。描画先の状態への切り替えは RenderPassGraph がパスの宣言から入れる
+     * @note 3D描画の前に呼ぶ、描画先の状態への切り替えは RenderPassGraph がパスの宣言から入れる
      */
     void BeginScene() override;
     /**

@@ -8,7 +8,7 @@
 namespace engine {
 namespace {
 constexpr uint64_t kFnvPrime = 1099511628211ull; // 指紋を作る計算の掛け数
-constexpr float kPositionQuantize = 1000.0f; // 位置を指紋に入れる時に、この分の1の細かさで丸める
+constexpr float kPositionQuantize = 1000.0f; // 位置を指紋に入れる時にこの分の1の細かさで丸める
 } // namespace
 
 /** @brief バイト列を1バイトずつ混ぜる */
@@ -30,7 +30,7 @@ void SmokeTestFingerprint::MixText(const std::string& text) {
     MixBytes(text.data(), text.size());
 }
 
-/** @brief 位置を丸めてから、x・y・z の順に混ぜる */
+/** @brief 位置を丸めてから x・y・z の順に混ぜる */
 void SmokeTestFingerprint::MixPosition(const Vector3& position) {
     MixInt(std::llround(position.x * kPositionQuantize));
     MixInt(std::llround(position.y * kPositionQuantize));

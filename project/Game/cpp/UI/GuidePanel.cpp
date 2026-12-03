@@ -28,7 +28,7 @@ constexpr float kMinFadeSeconds = 0.01f; ///< 出入りの長さが0の時に割
 constexpr const char* kConfigPath = "Resources/Config/controls_guide.json";
 constexpr const char* kStageLayoutName = "gameplay"; ///< ステージの操作説明の配置（F2 で動かせる）
 
-/** @brief ステージの最初の操作説明の調整値（controls_guide.json。初期値はJSONに項目が無い時の既定値） */
+/** @brief ステージの最初の操作説明の調整値（controls_guide.json、初期値はJSONに項目が無い時の既定値） */
 struct StageGuideTuning {
     std::string level = "Resources/Levels/level01.json"; ///< 操作説明を出すレベル（空なら出さない）
     std::string extraLevel = "Resources/Levels/tutorial.json"; ///< ほかにも操作説明を出すレベル（どちらかで一度見せたら、もう一方では出さない）
@@ -67,7 +67,7 @@ void GuidePanel::Queue(FontRenderer& font, const std::string& layoutName, const 
         return;
     }
     UILayout& layout = UILayout::Get(layoutName);
-    // 文の大きさから板の大きさを決め、決めた中心に置く
+    // 文の大きさから板の大きさを決め決めた中心に置く
     const float bodyScale = (std::max)(layout.Float("guide.scale", kGuideScale), 0.0f);
     const float titleScale = (std::max)(layout.Float("guideTitle.scale", kGuideTitleScale), 0.0f);
     const float padding = (std::max)(layout.Float("guide.padding", kGuidePadding), 0.0f);
@@ -83,7 +83,7 @@ void GuidePanel::Queue(FontRenderer& font, const std::string& layoutName, const 
     const Vector4 panel = layout.Color("guide.panel", { theme.panel.x, theme.panel.y, theme.panel.z, kGuidePanelAlpha });
     font.DrawPanel(topLeft.x, topLeft.y, width, height, uiDraw::Faded(panel, alpha));
     font.DrawPanel(topLeft.x, topLeft.y, width, theme.edgeWidth, uiDraw::Faded(theme.panelEdge, alpha));
-    // 見出しは中央、本文は左揃え、始め方は中央に置く
+    // 見出しは中央、本文は左揃え始め方は中央に置く
     float y = topLeft.y + padding;
     uiDraw::ShadowText(font, text.title, center.x - titleSize.x * 0.5f, y, titleScale,
         uiDraw::Faded(layout.Color("guideTitle.color", theme.accent), alpha));
@@ -156,7 +156,7 @@ void StageControlsGuide::Draw(FontRenderer& font, const Input& input) const {
         return;
     }
     const StageGuideTuning& tune = StageTune();
-    // 型の操作説明を出す時は、決めた見出しと本文を使う
+    // 型の操作説明を出す時は決めた見出しと本文を使う
     const bool custom = !customLines_.empty();
     const GuidePanel::Text text = {
         input.ExpandPrompts(StringUtility::ConvertString(custom ? customTitle_ : tune.title)),

@@ -36,7 +36,7 @@ constexpr const char* kLayoutName = "gameplay";
 constexpr float kTitleY = 170.0f;
 constexpr float kTitleScale = 4.0f;
 constexpr Vector4 kTitleColor = { 1.0f, 0.25f, 0.25f, 1.0f };
-constexpr float kTextFadeInRatio = 0.5f; // 文字が落ちてくる長さのうち、濃くなり切るまでの割合
+constexpr float kTextFadeInRatio = 0.5f; // 文字が落ちてくる長さのうち濃くなり切るまでの割合
 
 // 選択肢の既定の配置（F2のエディタで動かした値は gameplay.json の defeat_menu グループに保存される）
 constexpr Vector2 kMenuPosition = { 440.0f, 330.0f };
@@ -125,7 +125,7 @@ public:
     }
 };
 
-/** @brief 後ろへ弧を描いて吹き飛び、宙で回りながら床へ落ちる */
+/** @brief 後ろへ弧を描いて吹き飛び宙で回りながら床へ落ちる */
 class PlayerDefeat::LaunchPhase final : public PlayerDefeat::IPhase {
 public:
     /** @brief この状態へ入る際の初期設定を適用する */
@@ -147,7 +147,7 @@ public:
 /** @brief 敵の頭の上に落ちた時だけ、そこで跳ねて敵のいない床まで飛ぶ（体が敵に埋まらないように） */
 class PlayerDefeat::EnemyBouncePhase final : public PlayerDefeat::IPhase {
 public:
-    /** @brief 敵の上で跳ねる時は、当たった揺れと火花を出す */
+    /** @brief 敵の上で跳ねる時は当たった揺れと火花を出す */
     void Enter(PlayerDefeat& defeat) const override {
         if (!defeat.bounceOnEnemy_) {
             return;
@@ -432,7 +432,7 @@ void PlayerDefeat::SetStruggleReach(float weight) {
     });
 }
 
-/** @brief 1フレーム進める（暗転が始まった後は決定・攻撃ボタンで最後まで飛ばせる。見せ終えた後は選択肢を操作する） */
+/** @brief 1フレーム進める（暗転が始まった後は決定・攻撃ボタンで最後まで飛ばせる、見せ終えた後は選択肢を操作する） */
 void PlayerDefeat::Update(Input* input) {
     if (choosing_) {
         UpdateChoice(input);

@@ -5,6 +5,11 @@
  *       連続ヒットで盛る度合いなどの手触りは combat_tuning.json が持つ
  */
 #include "GamePlayScene.h"
+#include "HitEscalation.h"
+#include "MeleeBladeSweep.h"
+#include "ShotTargetPicker.h"
+#include "ComboFeelDirector.h"
+#include "StyleMeter.h"
 #include "StageEditorPlaytest.h"
 #include "GameSounds.h"
 #include "AudioBridge.h"
@@ -62,6 +67,20 @@ constexpr SkillCastEffect kSkillCastEffects[] = {
     { &Player::JustAxeCharge, true, nullptr, nullptr, "axe_charge" }, // バーサーク突進: 強めの残像
 };
 
+constexpr float kBladeHitPadding = 0.45f; // 刃が通った所から、さらにこの距離までは当たりにする（太さと前後のフレームのずれのぶん）
+
+// 連続突きの穂先の残像
+constexpr int kFlurryStreaksPerHit = 2; // 1回の突きで出す残像の数
+constexpr float kFlurryStreakStartX = 0.3f; // 体の前のこの距離から伸ばす
+constexpr float kFlurryStreakReachMin = 2.0f; // 残像が届く距離の最小
+constexpr float kFlurryStreakReachMax = 2.8f; // 残像が届く距離の最大
+constexpr float kFlurryStreakHeightMin = 0.25f; // 足元からの高さの最小
+constexpr float kFlurryStreakHeightMax = 1.35f; // 足元からの高さの最大
+constexpr float kFlurryStreakSlope = 0.12f; // 先へ行くほど上下へずらす最大量（真っすぐ並びすぎないように）
+constexpr float kFlurryStreakThickness = 5.0f; // 残像の太さ（ピクセル）
+constexpr float kFlurryStreakSeconds = 0.14f; // 残像が消えるまでの時間
+constexpr float kFlurryStreakWhiten = 0.5f; // 武器の色を白へ寄せる割合
+
 } // namespace
 
 /** @brief UpdateParticles()の下請け 格闘/射撃/瞬歩/覚醒ゲージ・覚醒発動・ランク上昇のスタイル演出パーティクルを更新する */
@@ -86,8 +105,8 @@ void GamePlayScene::EmitEnemyHitEffect(const Vector3& enemyPos, const Vector4& c
     const auto& visuals = HitEffectLibrary::GetInstance()->SceneParticles();
     // 当て続けるほど盛る（途切れずに当てた手応えを命中演出の量で返す）
     const CombatTuningData& tune = CombatTune();
-    hitEscalation_.RegisterHit();
-    const float escalation = hitEscalation_.Ratio();
+    hitEscalation_->RegisterHit();
+    const float escalation = hitEscalation_->Ratio();
     strength *= 1.0f + tune.hitEscalationStrengthGain * escalation;
     extraBurstCount += static_cast<int>(static_cast<float>(extraBurstCount) * tune.hitEscalationExtraBurstGain * escalation);
     const int extraSparks = static_cast<int>(static_cast<float>(tune.hitEscalationExtraSparks) * escalation);
@@ -129,7 +148,7 @@ void GamePlayScene::EmitElementalHitEffect(const WeaponData& weapon, const Vecto
 
 /** @brief 属性名ごとの追加命中演出を出す（近接・固有技・銃で共通） */
 void GamePlayScene::EmitElementalHitEffect(const std::string& element, const Vector4& color, const Vector3& enemyPos, float scale) {
-    const float stepScale = scale * (1.0f + CombatTune().elementEscalationScaleGain * hitEscalation_.Ratio());
+    const float stepScale = scale * (1.0f + CombatTune().elementEscalationScaleGain * hitEscalation_->Ratio());
     if (const IElementEffect* effect = IElementEffect::Find(element)) {
         effect->EmitHit(ElementContext(), enemyPos, color, stepScale);
     }
@@ -150,6 +169,17 @@ void GamePlayScene::EmitEnemyTelegraphCue(const EnemyEntity* enemy) {
 void GamePlayScene::EmitComboHitParticles(const Vector3& ppos) {
     const auto& visuals = HitEffectLibrary::GetInstance()->SceneParticles();
     if (!player_->JustComboHit()) {
+        return;
+    }
+    const MeleeAttackDef* attack = player_->GetActiveMeleeAttack();
+    if (attack && attack->landingRadius > 0.0f) {
+        const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
+        fx.Ring("slam_technique", ppos, { .speed = attack->landingRadius });
+        return;
+    }
+    // 連続突きは手数が多いので、ふつうの斬線と弾けは出さず、穂先の残像だけを重ねる
+    if (player_->JustComboFlurryHit() && !(attack && attack->airControlled)) {
+        EmitFlurryStreaks(ppos);
         return;
     }
     auto* wm = WeaponManager::GetInstance();
@@ -192,7 +222,27 @@ void GamePlayScene::EmitComboHitParticles(const Vector3& ppos) {
     fx.Impact("combo_step", { .scale = static_cast<float>(step) });
 }
 
-/** @brief 近接が当たった時の、武器ごとの演出と音 */
+/** @brief 連続突きの1回ごとに、前へ伸びる穂先の残像を高さを変えて出す（重なって穂先の壁に見える） */
+void GamePlayScene::EmitFlurryStreaks(const Vector3& ppos) {
+    const auto* wm = WeaponManager::GetInstance();
+    const float dir = player_->GetLastDirX();
+    // 武器の色を白へ寄せて、細く鋭い光にする
+    const Vector4 base = wm->HasEquippedWeapon() ? ColorFromArray(wm->GetCurrent().effectColor) : Vector4 { 1.0f, 1.0f, 1.0f, 1.0f };
+    const Vector4 color = { base.x + (1.0f - base.x) * kFlurryStreakWhiten, base.y + (1.0f - base.y) * kFlurryStreakWhiten,
+        base.z + (1.0f - base.z) * kFlurryStreakWhiten, 1.0f };
+    std::uniform_real_distribution<float> heightDist(kFlurryStreakHeightMin, kFlurryStreakHeightMax);
+    std::uniform_real_distribution<float> reachDist(kFlurryStreakReachMin, kFlurryStreakReachMax);
+    std::uniform_real_distribution<float> slopeDist(-kFlurryStreakSlope, kFlurryStreakSlope);
+    const Vector3& cam = camera_->GetTranslate();
+    for (int i = 0; i < kFlurryStreaksPerHit; ++i) {
+        const float y = ppos.y + heightDist(rng_);
+        const Vector2 start = { ppos.x + dir * kFlurryStreakStartX, y };
+        const Vector2 end = { ppos.x + dir * reachDist(rng_), y + slopeDist(rng_) };
+        sceneShared::SpawnSlashMarkWorld(start, end, cam.x, cam.y, color, kFlurryStreakThickness, kFlurryStreakSeconds);
+    }
+}
+
+/** @brief 近接が当たった時の武器ごとの演出と音 */
 void GamePlayScene::EmitWeaponStyleHit(const Vector3& position, bool finisher) {
     const auto* wm = WeaponManager::GetInstance();
     const std::string hitStyle = wm->HasEquippedWeapon() ? wm->GetCurrent().hitStyle : std::string();
@@ -260,8 +310,8 @@ void GamePlayScene::EmitGunFireParticles(const Vector3& ppos) {
     const RangedWeaponData& gun = wm->GetRanged();
     const float dir = player_->GetLastDirX();
     const float rangeX = gun.range * ((shot != nullptr) ? shot->rangeMult : 1.0f);
-    // 弾は的（銃口に一番近い相手）で止まる。的が無ければ射程の端まで飛ぶ
-    const float travel = gunShotPicker_.HasTarget() ? gunShotPicker_.GetHitDistance() : rangeX;
+    // 弾は的（銃口に一番近い相手）で止まる、的が無ければ射程の端まで飛ぶ
+    const float travel = gunShotPicker_->HasTarget() ? gunShotPicker_->GetHitDistance() : rangeX;
     const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
     sceneShared::EmitGunShotParticles(fx, ppos, { ppos.x + dir * travel, ppos.y, ppos.z }, shot, ColorFromArray(gun.color));
 }
@@ -279,7 +329,7 @@ void GamePlayScene::EmitWeaponSkillCastParticles(const Vector3& ppos) {
     const Vector3 chest = { ppos.x, ppos.y + visuals.chestHeight, ppos.z };
 
     if (player_->IsSkillSequenceActive() && player_->JustComboHit()) {
-        // 固有技の連撃: 段ごとに向きを変えた斬線を重ね、回転斬りの段は輪を広げる。締めは大きな一閃で打ち飛ばしを見せる
+        // 固有技の連撃: 段ごとに向きを変えた斬線を重ね、回転斬りの段は輪を広げる、締めは大きな一閃で打ち飛ばしを見せる
         const MeleeAttackDef* step = player_->GetActiveMeleeAttack();
         // 締めの段は大きな衝撃だけを出す
         if (step != nullptr && step->finisher) {
@@ -371,10 +421,10 @@ void GamePlayScene::EmitAwakenParticles(const Vector3& ppos, float dt) {
 /** @brief UpdateStyleTechniqueParticles()の下請け styleRankHud_のランクが上がった瞬間にリング・火花・カメラシェイク・画面フラッシュを出す */
 void GamePlayScene::EmitStyleRankUpParticles(const Vector3& ppos) {
     // ランク閾値をここで別管理すると表示側(styleRankHud_)とズレるため、判定はHUD自身に問い合わせる
-    if (!styleRankHud_.JustRankedUp()) {
+    if (!styleRankHud_->JustRankedUp()) {
         return;
     }
-    const Vector4 rankColor = styleRankHud_.GetRankColor();
+    const Vector4 rankColor = styleRankHud_->GetRankColor();
     const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
     fx.Ring("rank_up", ppos, { .color = rankColor });
     fx.Star("rank_up", ppos, { .color = rankColor });
@@ -423,9 +473,42 @@ void GamePlayScene::UpdateComboFeel(bool gameAdvanced) {
     const Vector4 weaponColor = wm->HasEquippedWeapon()
         ? ColorFromArray(wm->GetCurrent().effectColor)
         : HitEffectLibrary::GetInstance()->Color("unarmed_trail");
-    comboFeel_.SetAwakened(player_->IsAwakened());
-    comboFeel_.Update(*player_, weaponColor, camera_.get(), gameAdvanced);
-    comboFeel_.UpdateDebugPanel(input_);
+    comboFeel_->SetAwakened(player_->IsAwakened());
+    comboFeel_->Update(*player_, weaponColor, camera_.get(), gameAdvanced);
+    comboFeel_->UpdateDebugPanel(input_);
+    RecordBladeSweep(gameAdvanced);
+}
+
+/** @brief 段を振っている間だけ、刃の根元と先端を覚える */
+void GamePlayScene::RecordBladeSweep(bool gameAdvanced) {
+    Vector3 base {};
+    Vector3 tip {};
+    if (player_->GetActiveMeleeAttack() == nullptr || !comboFeel_->GetBladeWorld(*player_, base, tip)) {
+        bladeSweep_->Clear();
+        return;
+    }
+    // ヒットストップで止まったフレームは刃も止まっているので、同じ所を重ねて古い弧を押し出さない
+    if (gameAdvanced) {
+        bladeSweep_->Record(base, tip);
+    }
+}
+
+/** @brief 近接の届く範囲の箱を、刃が実際に通った所に絞る（重ならなければ無し） */
+std::optional<AABB> GamePlayScene::NarrowMeleeRangeToBlade(const AABB& range) const {
+    const MeleeAttackDef* attack = player_->GetActiveMeleeAttack();
+    const Vector3& center = player_->GetPosition();
+    if (attack && attack->landingRadius > 0.0f) {
+        AABB wave = SkillRangeAround(center, attack->landingRadius);
+        wave.min.y = center.y - attack->landingHalfHeight;
+        wave.max.y = center.y + attack->landingHalfHeight;
+        return wave;
+    }
+    AABB reach = range;
+    if (attack && attack->airSweepRadius > 0.0f) {
+        reach.min.x = center.x - attack->airSweepRadius;
+        reach.max.x = center.x + attack->airSweepRadius;
+    }
+    return bladeSweep_->Clamp(reach, kBladeHitPadding);
 }
 
 /** @brief 近接モーション中、武器の先から属性ごとの粒子を零す（火の粉・水滴・冷気など） */
@@ -444,7 +527,7 @@ void GamePlayScene::EmitWeaponElementAura(const std::string& element, const Vect
 /** @brief 属性エフェクトに渡す粒子の発生先・乱数・プレイヤーの向き・刃の位置をまとめる */
 ElementEffectContext GamePlayScene::ElementContext() {
     ElementEffectContext ctx { *pm_, rng_, player_->GetLastDirX() };
-    ctx.hasBlade = comboFeel_.GetBladeWorld(*player_, ctx.bladeBase, ctx.bladeTip);
+    ctx.hasBlade = comboFeel_->GetBladeWorld(*player_, ctx.bladeBase, ctx.bladeTip);
     return ctx;
 }
 
@@ -511,7 +594,7 @@ void GamePlayScene::UpdateBossSlamAttack(float dt) {
         fx.Impact("boss_slam");
     }
 
-    // 内側と外側（半径の倍率はレシピの speed）の2重のリングと火花。叩きつけの衝撃でまわりの粒を押し広げる
+    // 内側と外側（半径の倍率はレシピの speed）の2重のリングと火花、叩きつけの衝撃でまわりの粒を押し広げる
     ParticleFieldLibrary::Emit(pm_, "boss_slam", bossSlamTargetPos_);
     fx.Ring("boss_slam_inner", bossSlamTargetPos_, { .speed = slamRadius });
     fx.Ring("boss_slam_outer", bossSlamTargetPos_, { .speed = slamRadius });
@@ -564,7 +647,7 @@ void GamePlayScene::EmitBreakableDestructionEffect(const Vector3& position, cons
 /** @brief 戦闘の更新を止めている間に、残像・刃の軌跡・切り分け・刃の光・空間のゆがみ・世界割れ・斬り跡を消えるまで進める */
 void GamePlayScene::FadeOutLingeringEffects(float dt) {
     AgeGhostTrail(dt);
-    comboFeel_.FadeOut(camera_.get());
+    comboFeel_->FadeOut(camera_.get());
     enemySlice_.Update(dt, camera_.get());
     bladeFlash_.Update(dt, camera_.get());
     spaceWarp_.Update(dt);

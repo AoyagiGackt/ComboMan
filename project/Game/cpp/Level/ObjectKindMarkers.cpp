@@ -119,7 +119,7 @@ public:
     void InitializeNewDesc(ObjectDesc& desc, int serial) const override {
         NameWithSerial(desc, "waypoint_", serial);
     }
-    /** @brief 経由地点は位置を貸すだけで、自分では何もしない */
+    /** @brief 経由地点は位置を貸すだけで自分では何もしない */
     bool UpdateBeforeEnemy(StageEditor&, int, float) const override {
         return true;
     }
@@ -173,7 +173,7 @@ public:
 /** @brief 有効になってから指定秒数たつと成立する */
 class TimerRule : public ConditionRule {
 public:
-    /** @brief 待ち時間を進め、時間が経ったら満たされたとして返す */
+    /** @brief 待ち時間を進め時間が経ったら満たされたとして返す */
     bool IsMet(const ObjectDesc& desc, float& timer, float dt, const GroupDefeatedQuery&) const override {
         timer += dt;
         return timer >= desc.conditionSeconds;
@@ -253,7 +253,7 @@ public:
     bool WatchesEnemyGroup(const ObjectDesc& desc) const override {
         return ConditionRuleOf(desc.conditionType).WatchesEnemyGroup();
     }
-    /** @brief 成立条件を調べ、結果を実行中のフラグへ書き込む */
+    /** @brief 成立条件を調べ結果を実行中のフラグへ書き込む */
     void UpdateCondition(StageEditor& editor, int index, float dt) const override {
         const ObjectDesc& desc = DescAt(editor, index);
         const bool met = ConditionRuleOf(desc.conditionType).IsMet(desc, MutableRuntimeTimer(editor, index), dt,
@@ -385,13 +385,13 @@ void ObjectKind::DrawEnemyLooksFields(StageEditor& editor, ObjectDesc& desc, boo
             structuralDirty = true;
         }
     };
-    // 空="武器を持たない一般敵"。指定すると倒して奪取できるようになる（GamePlayScene参照）
+    // 空="武器を持たない一般敵"、指定すると倒して奪取できるようになる（GamePlayScene参照）
     // spawn_pointも同じ設定を持ち、出現した敵がそのまま戦闘対象になる
     constexpr const char* kWeaponTypes[] = { "なし", "Sword", "Spear", "Hammer", "Dagger", "Ball", "Greatsword", "Scythe", "Axe" };
     renderLookChoice("奪取可能な武器", desc.weaponType, kWeaponTypes);
     editorUI::HelpMarker("なしの騎士はプレイヤーの攻撃対象になりません（本編の戦闘対象は武器持ちの敵とモンスターです）");
 
-    // 見た目を騎士からモンスターに差し替える。モンスターは武器を持たず、倒すと消えて覚醒ゲージになる
+    // 見た目を騎士からモンスターに差し替える、モンスターは武器を持たず、倒すと消えて覚醒ゲージになる
     // 選択肢は enemy_params.json の visuals から作るので、「敵を作る」で足した見た目もここに出る
     std::vector<std::string> looks = { "騎士" };
     for (std::string& name : EnemyTuning::GetInstance()->VisualNames()) {

@@ -13,7 +13,7 @@ namespace engine {
 
 /**
  * @brief Catmull-Rom 曲線で点をなめらかにつなぎ、道のりで引けるようにした道
- * @note Build で点と速さを渡すと、細かく区切った長さの表を作る。PositionAt などは道のり（ワールド単位）で引く
+ * @note Build で点と速さを渡すと、細かく区切った長さの表を作る、PositionAt などは道のり（ワールド単位）で引く
  */
 class PathTrack {
 public:
@@ -69,7 +69,7 @@ public:
         return Evaluate(segment, u - static_cast<float>(segment));
     }
 
-    /** @brief 道のりの位置で進む向きを返す（長さ1。道が無ければ +X） */
+    /** @brief 道のりの位置で進む向きを返す（長さ1、道が無ければ +X） */
     Vector3 DirectionAt(float distance) const {
         const Vector3 ahead = PositionAt(distance + kDirectionProbe);
         const Vector3 behind = PositionAt(distance - kDirectionProbe);
@@ -134,10 +134,10 @@ private:
         return { axis(p0.x, p1.x, p2.x, p3.x), axis(p0.y, p1.y, p2.y, p3.y), axis(p0.z, p1.z, p2.z, p3.z) };
     }
 
-    /** @brief 道のりを、曲線の上の位置（区間の番号＋割合）に直す */
+    /** @brief 道のりを曲線の上の位置（区間の番号＋割合）に直す */
     float ParameterAt(float distance) const {
         const float clamped = std::clamp(distance, 0.0f, TotalLength());
-        // 長さの表を二分探索し、前後の行の間を割合で埋める
+        // 長さの表を二分探索し前後の行の間を割合で埋める
         const auto upper = std::lower_bound(samples_.begin(), samples_.end(), clamped, [](const Sample& sample, float value) {
             return sample.distance < value;
         });

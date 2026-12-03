@@ -1,7 +1,7 @@
 /**
  * @file EnemyTuning.h
  * @brief 敵AI・敵弾・ボス範囲攻撃の調整値をResources/Config/enemy_params.jsonから読む設定
- * @note EnemyEntity/KnightEnemy/GamePlaySceneが参照する。数値の変更にコードのリビルドが要らないようにする
+ * @note EnemyEntity/KnightEnemy/GamePlaySceneが参照する、数値の変更にコードのリビルドが要らないようにする
  */
 #pragma once
 #include "Vector4.h"
@@ -18,7 +18,7 @@ struct EnemyVisualTuning {
     float yawOffset = 0.0f;
     float bodyHalfWidth = 0.0f; ///< 壁と当たる体の横幅の半分（0なら共通の値）
     float bodyHeight = 0.0f; ///< 壁と当たる体の高さ（0なら共通の値）
-    float depthOffset = 0.0f; ///< 見た目だけを奥へずらす量（大きい体にプレイヤーが隠れないように。当たり判定は変えない）
+    float depthOffset = 0.0f; ///< 見た目だけを奥へずらす量（大きい体にプレイヤーが隠れないように、当たり判定は変えない）
 };
 
 /** @brief 汎用敵(EnemyEntity)の調整値 */

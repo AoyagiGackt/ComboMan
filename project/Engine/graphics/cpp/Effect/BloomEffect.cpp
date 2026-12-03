@@ -32,7 +32,7 @@ void BloomEffect::CreateRenderTexture(ID3D12Device* device,
     uint32_t& outSrvIndex,
     DXGI_FORMAT rtvFmt,
     DXGI_FORMAT srvFmt) {
-    // 途中結果は透明な黒で消去する。本体・RTV は同じ形式で作る
+    // 途中結果は透明な黒で消去する、本体・RTV は同じ形式で作る
     constexpr float kTransparentBlack[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
     pipelineHelper::CreateRenderTarget(device, srvManager, width, height, { rtvFmt, rtvFmt, srvFmt }, kTransparentBlack,
         { outRes, outRtvHeap, outRtvHandle, outSrvIndex });

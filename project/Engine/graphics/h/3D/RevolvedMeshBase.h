@@ -17,8 +17,8 @@ namespace engine::graphics {
 
 /**
  * @brief 分割数（divisions）指定で生成する回転体状メッシュの共通GPUリソース管理・描画処理を提供する抽象基底クラス
- * @note ジオメトリ生成（RebuildVertices相当）とマテリアル定数バッファの内容は派生クラス（Cylinder/Ring）が持つ。
- *       このクラスはCPU側の頂点とマテリアルの保持、PSO生成の共通部分、Update/Drawの共通処理のみを担う。
+ * @note ジオメトリ生成（RebuildVertices相当）とマテリアル定数バッファの内容は派生クラス（Cylinder/Ring）が持つ
+ *       このクラスはCPU側の頂点とマテリアルの保持、PSO生成の共通部分、Update/Drawの共通処理のみを担う
  */
 class RevolvedMeshBase {
 public:

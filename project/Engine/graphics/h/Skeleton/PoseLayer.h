@@ -1,9 +1,10 @@
 /**
  * @file PoseLayer.h
- * @brief ベースアニメを評価した後のスケルトンへ追加の回転を重ねる、ポーズレイヤーのインターフェースを定義するファイル
+ * @brief ベースアニメを評価した後のスケルトンへ回転と位置の差分を重ねる、ポーズレイヤーのインターフェースを定義するファイル
  */
 #pragma once
 #include "Quaternion.h"
+#include "Vector3.h"
 #include <cstdint>
 #include <vector>
 
@@ -17,11 +18,17 @@ struct PoseLayerRotation {
     Quaternion delta; ///< ベースの回転より先に掛ける差分回転
 };
 
+/** @brief レイヤーが1本のボーンに加える親空間での位置の差分 */
+struct PoseLayerTranslation {
+    int32_t jointIndex; ///< 対象のジョイント番号
+    Vector3 offset; ///< ベースアニメのローカル位置に足す差分
+};
+
 /**
  * @brief ポーズレイヤー
- * @note SkinnedObject3d::Update() がベースアニメを各ボーンへ書き込んだ後、階層行列を組む前に呼ぶ。
- *       レイヤーは差分回転を列挙するだけで、ジョイントへの適用と次の評価前の巻き戻しは SkinnedObject3d が行う
- *       （同じフレームに何度評価しても差分が積み重ならないようにするため）。
+ * @note SkinnedObject3d::Update() がベースアニメを各ボーンへ書き込んだ後、階層行列を組む前に呼ぶ
+ *       レイヤーは回転と位置の差分を列挙するだけで、ジョイントへの適用と次の評価前の巻き戻しは SkinnedObject3d が行う
+ *       （同じフレームに何度評価しても差分が積み重ならないようにするため）
  */
 class IPoseLayer {
 public:
@@ -34,6 +41,9 @@ public:
      * @param out      差分回転の追加先（呼び出し側で空にしてから渡す）
      */
     virtual void Collect(const Skeleton& skeleton, std::vector<PoseLayerRotation>& out) const = 0;
+
+    /** @brief 親空間での位置の差分を集める */
+    virtual void CollectTranslations(const Skeleton&, std::vector<PoseLayerTranslation>&) const {}
 };
 
 } // namespace engine::graphics

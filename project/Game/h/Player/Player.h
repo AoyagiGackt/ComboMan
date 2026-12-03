@@ -86,24 +86,24 @@ public:
     /**
      * @brief 演出用に、入力と物理を進めずに見た目だけを通常どおり進める（向き・待機/落下のアニメ・武器の付け方）
      * @param airborne 宙にいるなら true（落下のアニメにする）
-     * @param bodyRotation 向きの回転に足す体の回転（ラジアン。x を負にすると後ろへのけぞる）
+     * @param bodyRotation 向きの回転に足す体の回転（ラジアン、x を負にすると後ろへのけぞる）
      * @param moving 歩行アニメを選ぶなら true（既定は待機）
      * @note 開始演出の降下など、シーンが位置を直接動かしている間に毎フレーム呼ぶ
      */
     void UpdateCinematicPose(bool airborne, const Vector3& bodyRotation = {}, bool moving = false);
     /** @brief 入口演出用に本体の倍率と本体・装備の透明度を設定する */
     void SetPortalAppearance(float scale, float alpha);
-    /** @brief やられ演出を始める（攻撃モーションを打ち切り、武器を手から放して構えないアニメにする。銃は隠す） */
+    /** @brief やられ演出を始める（攻撃モーションを打ち切り、武器を手から放して構えないアニメにする、銃は隠す） */
     void BeginDefeatPose();
     /** @brief 手放した近接武器の位置とZ軸回りの回転を決める（BeginDefeatPose の後、UpdateCinematicPose の前に毎フレーム呼ぶ） */
     void SetDroppedWeaponPose(const Vector3& position, float spinZ);
-    /** @brief 演出中のアニメの再生速度（1=通常、0で止める。倒れたまま動かなくする時は0） */
+    /** @brief 演出中のアニメの再生速度（1=通常、0で止める、倒れたまま動かなくする時は0） */
     void SetCinematicAnimationSpeed(float speed);
-    /** @brief 演出の間だけ、加算モーションの代わりに掛けるポーズレイヤー（nullptr で加算モーションへ戻す。レイヤーは呼び出し側が持ち続ける） */
+    /** @brief 演出の間だけ、加算モーションの代わりに掛けるポーズレイヤー（nullptr で加算モーションへ戻す、レイヤーは呼び出し側が持ち続ける） */
     void SetCinematicPoseLayer(const engine::graphics::IPoseLayer* layer);
-    /** @brief 本体と持ち物の色とリムライトの色を決める（演出用の分身を黒く見せる時など。UpdateVisualState を通さない時だけ残る） */
+    /** @brief 本体と持ち物の色とリムライトの色を決める（演出用の分身を黒く見せる時など、UpdateVisualState を通さない時だけ残る） */
     void SetAppearanceTint(const Vector4& color, const Vector3& rimColor);
-    /** @brief 見た目の向きに足す縦軸回りの角度（ラジアン。闘技場で横へ回り込む時に進む方を向かせる。当たり判定の向きは変えない） */
+    /** @brief 見た目の向きに足す縦軸回りの角度（ラジアン、闘技場で横へ回り込む時に進む方を向かせる、当たり判定の向きは変えない） */
     void SetVisualYawOffset(float radians) {
         visualYawOffset_ = radians;
     }
@@ -118,7 +118,7 @@ public:
     void SetStrafeMoving(bool moving) {
         strafeMoving_ = moving;
     }
-    /** @brief 手に持つ近接武器の握りの回転に足す角度（ラジアン。演出用の分身の持ち方を直す時に使う） */
+    /** @brief 手に持つ近接武器の握りの回転に足す角度（ラジアン、演出用の分身の持ち方を直す時に使う） */
     void SetHeldWeaponGripOffset(const Vector3& radians) {
         heldGripOffset_ = radians;
     }
@@ -128,7 +128,7 @@ public:
     }
     /**
      * @brief 戦わずに歩くだけの状態にするか（マップを移動する時）
-     * @note 武器を持たず（手にも構えにも出さない）、攻撃・回避・持ち替えを受け付けず、走りの代わりに歩く。ジャンプはできる
+     * @note 武器を持たず（手にも構えにも出さない）、攻撃・回避・持ち替えを受け付けず、走りの代わりに歩く、ジャンプはできる
      */
     void SetExplorationMode(bool exploring) {
         explorationMode_ = exploring;
@@ -141,14 +141,20 @@ public:
 
     /// @brief ステージ上のsolidブロックとの当たり判定を解決する（Update()の後に毎フレーム呼ぶ）
     /// @param blocks StageEditor::GetSolidColliders()等で得たワールドAABB一覧
-    /// @note 上に乗れば着地・横から当たれば壁として押し出す。ブロックを動かせば次フレームから追従する
+    /// @note 上に乗れば着地・横から当たれば壁として押し出す、ブロックを動かせば次フレームから追従する
     void ResolveBlockCollision(const std::vector<AABB>& blocks);
     /** @brief 武器投げの入力、飛行と地形への衝突を進める */
     void UpdateWeaponThrow(Input* input, const std::vector<AABB>& blocks);
-    /** @brief 命中した投擲を終了し、投げた時の威力を返す */
+    /** @brief 命中した投擲を終了し投げた時の威力を返す */
     float ConsumeWeaponThrowHit(const AABB& target);
+    /** @brief from から toX へ横に投げた物が、地形とステージの端の手前で止まる横位置を返す */
+    float ClampThrowX(const Vector3& from, float toX, float radius) const;
+    /** @brief 捨てて投げた武器がこのフレームに壁で止まったら、その位置を返して知らせを消す */
+    bool ConsumeWeaponThrowWallHit(Vector3& outPosition);
     /** @brief 壊すために投げた武器が飛行中か */
     bool HasWeaponInFlight() const { return weaponThrow_.secondsLeft > 0.0f; }
+    /** @brief 捨てて投げた武器の今の位置 */
+    const Vector3& GetWeaponThrowPosition() const { return weaponThrow_.position; }
     /** @brief 演出へ移る時に飛行中の武器を消す */
     void ClearWeaponThrow() { weaponThrow_ = {}; }
     /**
@@ -162,7 +168,7 @@ public:
     void EndRampage();
     /**
      * @brief 次の Update() で乱舞が向かう相手の位置を渡す（渡さなければ Update() の enemyPos を使う）
-     * @note 1回の Update() にだけ効く。毎フレーム Update() の前に呼ぶ
+     * @note 1回の Update() にだけ効く、毎フレーム Update() の前に呼ぶ
      */
     void SetRampageTarget(const Vector3& target) {
         rampageData_.target = target;
@@ -198,6 +204,10 @@ public:
     void SetPosition(const Vector3& pos) override {
         pos_ = pos;
     }
+    /** @brief このフレームの移動前からの変位を返す */
+    Vector3 GetFrameDisplacement() const {
+        return { pos_.x - prevFrameX_, pos_.y - prevFrameY_, 0.0f };
+    }
     void SetHorizontalBounds(float minX, float maxX);
     /// @brief 水面のY座標を設定する（WaterPool::GetSurfaceY() の値を渡す）
     /// @note 呼ばない場合は水中判定が無効のまま（水なしステージ用のデフォルト）
@@ -222,10 +232,10 @@ public:
         return invincibleTimer_ > 0.0f || dodge_.active || warp_.active;
     }
 
-    // ── 回避（前後ステップ。全区間無敵、コンボからキャンセル可）──
+    // ── 回避（前後ステップ、全区間無敵、コンボからキャンセル可）──
     /// @brief 回避ボタンの押下を先行入力として記憶する
     /// @param input 入力マネージャー
-    /// @note ヒットストップ中はUpdate()が呼ばれず押下が捨てられるため、シーン側から毎フレーム（停止中も）呼ぶ。
+    /// @note ヒットストップ中はUpdate()が呼ばれず押下が捨てられるため、シーン側から毎フレーム（停止中も）呼ぶ
     /// 記憶した押下はkDodgeBufferFrames_の間だけ有効で、次にUpdate()が回った時に回避として消費される
     void BufferDodgeInput(Input* input);
     /** @brief 回避モーション中か（この間は敵の攻撃を受けない） */
@@ -237,14 +247,14 @@ public:
         return HasFrameEvent(FrameEvent::kDodged);
     }
     /// @brief 直近の回避で連続回避（スパム）が何回続いているかを返す
-    /// @note 0なら間隔を空けた回避。2以上は危険のない場面での連打とみなしてスタイル評価を下げる材料にする
+    /// @note 0なら間隔を空けた回避、2以上は危険のない場面での連打とみなしてスタイル評価を下げる材料にする
     int GetDodgeSpamCount() const {
         return dodge_.spamCount;
     }
     /// @brief 回避中に敵の攻撃を紙一重で避けた（ジャスト回避）ことを1回だけ成立させる
     /// @return 今回の回避でまだ報酬を受け取っていなければtrue（呼び出し側が加点・演出を行う）
     bool ConsumeJustDodge();
-    /// @brief ジャスト回避直後の強化窓を開く（この間の攻撃は威力が上がる。回避を攻めの起点にするため）
+    /// @brief ジャスト回避直後の強化窓を開く（この間の攻撃は威力が上がる、回避を攻めの起点にするため）
     /// @param seconds 強化が続く秒数
     void BeginJustDodgeWindow(float seconds) {
         dodge_.justDodgeWindowTimer = (std::max)(dodge_.justDodgeWindowTimer, seconds);
@@ -254,7 +264,7 @@ public:
         return dodge_.justDodgeWindowTimer > 0.0f;
     }
 
-    // ── テレポート斬り（機動アクション。通常時は覚醒ゲージ少量消費+クールタイム、
+    // ── テレポート斬り（機動アクション、通常時は覚醒ゲージ少量消費+クールタイム、
     //    覚醒中はゲージ消費なし・距離延長・クールタイム短縮の強化版）──
     /** @brief テレポート中か（この間は敵の攻撃を受けない） */
     bool IsWarping() const {
@@ -273,6 +283,16 @@ public:
     bool IsOnGround() const {
         return onGround_;
     }
+    /** @brief 攻撃の姿勢のプレビュー（とどめの演出などで取らせる姿勢）が残っているか */
+    bool IsPreviewPoseActive() const {
+        return previewWeaponActive_ || gunPreviewActive_ || previewAnim_ != nullptr;
+    }
+    /** @brief 空中の攻撃が着地を待っているか */
+    bool IsComboWaitingForLanding() const {
+        return meleeCombo_.WaitingForLanding();
+    }
+    /** @brief きりもみの段でないのに、体を回す行列が残っているか */
+    bool HasStaleDrillRoll() const;
     /** @brief 見た目の種類を設定する */
     void SetVisualPreset(int preset) {
         visualPreset_ = std::clamp(preset, -1, 1);
@@ -281,7 +301,7 @@ public:
     int GetVisualPreset() const {
         return visualPreset_;
     }
-    /** @brief 差し替え用の静的モデル（とテクスチャ）を設定する。texturePathを省略すると白テクスチャになる */
+    /** @brief 差し替え用の静的モデル（とテクスチャ）を設定する、texturePathを省略すると白テクスチャになる */
     void SetStaticVisualModel(const std::string& modelPath, const std::string& texturePath = "");
     /** @brief 固定の見た目に使うモデルのパスを返す */
     const std::string& GetStaticVisualModelPath() const {
@@ -321,7 +341,7 @@ public:
     /// @note 空振りでは溜まらないよう、振った瞬間ではなく命中確定フレームで呼ぶこと
     /// @param amount 加算量（skillMods_.gaugeChargeMult 込みで計算される）
     void ChargeAwakenGauge(float amount);
-    /** @brief オートコンボを設定に関係なく一時的に止める（コンボ練習の間など。保存している設定は変えない） */
+    /** @brief オートコンボを設定に関係なく一時的に止める（コンボ練習の間など、保存している設定は変えない） */
     void SetAutoComboSuppressed(bool suppressed) {
         autoComboSuppressed_ = suppressed;
     }
@@ -335,11 +355,15 @@ public:
     bool JustComboExtraHit() const {
         return HasFrameEvent(FrameEvent::kComboExtraHit);
     }
+    /** @brief このフレームのコンボヒットが、当たりの前の連続突きの1回か（追加ヒットとしても数える） */
+    bool JustComboFlurryHit() const {
+        return HasFrameEvent(FrameEvent::kComboFlurryHit);
+    }
     /** @brief このフレームに武器の持ち替え攻撃が当たったかを返す */
     bool JustWeaponSwitchHit() const {
         return HasFrameEvent(FrameEvent::kWeaponSwitchHit);
     }
-    /** @brief 今のコンボの段を返す（1始まり。打ち上げ技は0） */
+    /** @brief 今のコンボの段を返す（1始まり、打ち上げ技は0） */
     int GetComboStep() const {
         return comboStep_;
     }
@@ -403,7 +427,7 @@ public:
      * @brief 近接の段を指定時刻の姿勢で見せる（モーション編集のプレビュー用）
      * @param attack         見せる段
      * @param normalizedTime 段の経過割合（0〜1）
-     * @note Update() を呼ばずに見た目だけを評価する。ヒット・前進・入力は一切発生しない
+     * @note Update() を呼ばずに見た目だけを評価する、ヒット・前進・入力は一切発生しない
      */
     void PreviewMeleePose(const MeleeAttackDef* attack, float normalizedTime);
     /**
@@ -417,7 +441,7 @@ public:
      * @brief 射撃の段を指定時刻の姿勢で見せる（とどめの演出用）
      * @param shot           見せる段（nullptrならプレビューを終える）
      * @param normalizedTime 段の経過割合（0〜1）
-     * @note 弾・前後移動・入力は一切発生しない。土台のアニメは待機の構えで、通常どおり進む
+     * @note 弾・前後移動・入力は一切発生しない、土台のアニメは待機の構えで、通常どおり進む
      */
     void PreviewGunPose(const GunShotDef* shot, float normalizedTime);
     /** @brief 近接と射撃のプレビューを終えて攻撃していない状態へ戻す */
@@ -426,7 +450,7 @@ public:
     void DrawBodyAndWeapons();
     /**
      * @brief 見本のプレビュー中だけ、見た目の位置を本当の位置からずらす（踏み込み・空中の段を見せる）
-     * @note 当たり判定や本当の位置は変えない。EndMeleePreview() で0に戻る
+     * @note 当たり判定や本当の位置は変えない、EndMeleePreview() で0に戻る
      */
     void SetPreviewOffset(const Vector3& offset) {
         previewOffset_ = offset;
@@ -435,7 +459,7 @@ public:
     const char* GetMotionRigId() const {
         return rig_->motionRigId;
     }
-    /** @brief 加算モーションの掛かり具合（確認表示用）。トラック数と、そのうちリグにボーンが見つかった数 */
+    /** @brief 加算モーションの掛かり具合（確認表示用）、トラック数と、そのうちリグにボーンが見つかった数 */
     void GetMotionLayerStats(int& outTracks, int& outApplied) const {
         outTracks = motionLayer_.GetLastTrackCount();
         outApplied = motionLayer_.GetLastAppliedCount();
@@ -464,12 +488,12 @@ public:
     bool IsUpsideDown() const {
         return isUpsideDown_;
     }
-    /** @brief 空中での回転角を返す（度。0=正立、180=逆さ） */
+    /** @brief 空中での回転角を返す（度、0=正立、180=逆さ） */
     float GetSpinAngle() const {
         return spinAngle_;
     }
 
-    // 固有技（スペースキー、武器種別ごと。Dagger/Hammer/Ball は上の Just～ を使う）
+    // 固有技（スペースキー、武器種別ごと、Dagger/Hammer/Ball は上の Just～ を使う）
     /** @brief このフレームに大剣・ハンマーの大地砕きが出たかを返す */
     bool JustGreatswordSlam() const {
         return HasFrameEvent(FrameEvent::kGreatswordSlam);
@@ -551,7 +575,7 @@ private:
     // ══════════════════════════════════════════════════════
     // 物理設定と状態データ
     // ══════════════════════════════════════════════════════
-    // ゲームプレイの調整値は Resources/Config/player_params.json（PlayerTuning）が持つ。
+    // ゲームプレイの調整値は Resources/Config/player_params.json（PlayerTuning）が持つ
     // ここに残す定数は判定の許容誤差と見た目だけ
 
     static constexpr Vector3 kDefaultSpawnPosition = { 8.0f, 0.4f, 0.0f };
@@ -572,12 +596,12 @@ private:
     int visualPreset_ = -1; // -1=自動、0=Alien、1=Mech
     bool prevOnGround_ = true;
     float prevFrameX_ = 0.0f; ///< このフレームの移動前のX（壁にめり込んだ時に、入ってきた側へ押し戻すのに使う）
-    float prevFrameY_ = 0.0f; ///< このフレームの移動前のY（床の上面を上から越えたかを見る。速さから逆算すると空中攻撃で速さを弱めた分ずれる）
+    float prevFrameY_ = 0.0f; ///< このフレームの移動前のY（床の上面を上から越えたかを見る、速さから逆算すると空中攻撃で速さを弱めた分ずれる）
 
     bool inWater_ = false;
     bool prevInWater_ = false;
 
-    // 1フレームだけ立つ出来事（毎フレーム冒頭でまとめて消す。シーン側は Just～() で読む）
+    // 1フレームだけ立つ出来事（毎フレーム冒頭でまとめて消す、シーン側は Just～() で読む）
     enum class FrameEvent {
         kJumped,
         kLanded,
@@ -586,6 +610,7 @@ private:
         kDodged,
         kComboHit,
         kComboExtraHit,
+        kComboFlurryHit,
         kWeaponSwitchHit,
         kFired,
         kAwakened,
@@ -616,13 +641,14 @@ private:
     // 被弾後の無敵時間
     float invincibleTimer_ = 0.0f;
 
-    // 回避（レーン制なので前後のみ。移動入力があればその方向、無ければ向きの逆へバックステップ）
+    // 回避（レーン制なので前後のみ、移動入力があればその方向、無ければ向きの逆へバックステップ）
 
-    // テレポート斬り（向いている方向へ短距離ワープする機動アクション。全区間無敵、コンボからキャンセル可）
+    // テレポート斬り（向いている方向へ短距離ワープする機動アクション、全区間無敵、コンボからキャンセル可）
 
     // 向き（最後に入力した横方向+1=右 -1=左）
     float lastDirX_ = 1.0f;
     playerTypes::WeaponThrow weaponThrow_;
+    playerTypes::ThrowTerrain throwTerrain_; ///< 投げた武器を止める地形
     /** @brief 飛行中の武器の移動区間が指定した半径で当たれば投擲を終える */
     float ConsumeWeaponThrowHit(const AABB& target, float radius);
     float visualYawOffset_ = 0.0f; ///< 見た目の向きだけに足す角度
@@ -653,9 +679,11 @@ private:
     float stanceWeight_ = 0.0f; ///< 武器の構えの効き具合（技の間は0へ、振り終えると1へ寄せる）
     /** @brief 今の段と経過割合を加算モーションのレイヤーへ渡す（リグを評価する直前に呼ぶ） */
     void SyncMotionLayer();
+    /** @brief きりもみ中だけ、胸の高さを軸に向いている方向のまわりで体を回す（それ以外は通常の位置・回転に戻す） */
+    void ApplyDrillRoll();
     /** @brief 持っている武器の構えを、技を振っていない間だけ重ねる（技の間は素早く薄める） */
     void SyncStanceLayer(bool attacking);
-    /** @brief フィニッシャーの溜めで取る構え（持っている武器の地上の最後の段。武器が無ければ nullptr） */
+    /** @brief フィニッシャーの溜めで取る構え（持っている武器の地上の最後の段、武器が無ければ nullptr） */
     const MeleeAttackDef* FinisherChargePose() const;
     /** @brief フィニッシャーの溜めの進み具合（0 で溜め始め、1 で溜めきった） */
     float FinisherChargeProgress() const;
@@ -670,7 +698,7 @@ private:
     GunComboController gunCombo_;
     float launchFollowTimer_ = 0.0f; ///< 打ち上げ直後の追撃ジャンプ強化の残り秒数
 
-    // 体の空中回転（ボールの固有技で使う。度、0=正立 180=逆さ）
+    // 体の空中回転（ボールの固有技で使う、度、0=正立 180=逆さ）
     bool isUpsideDown_ = false;
     float spinAngle_ = 0.0f;
 
@@ -679,7 +707,7 @@ private:
     using DashMotion = playerTypes::DashMotion;
     /** @brief 現在位置からworldDeltaXぶん先（minX_/maxX_でクランプ）へダッシュを開始する */
     void BeginDash(DashMotion& dash, float worldDeltaX);
-    /** @brief ダッシュを1フレーム進める（pos_.xを更新）。ちょうど完了したフレームだけtrueを返す */
+    /** @brief ダッシュを1フレーム進める（pos_.xを更新）、ちょうど完了したフレームだけtrueを返す */
     bool AdvanceDash(DashMotion& dash);
 
     // 覚醒乱舞（Sword + 覚醒 + L）
@@ -763,7 +791,7 @@ private:
     // スキンメッシュ描画の共通設定（両フォームのリグで共有）
     std::unique_ptr<SkinCommon> skinCommon_;
 
-    // 見た目1体ぶんのリグ。通常時と覚醒中でモデルごと差し替えるため、
+    // 見た目1体ぶんのリグ、通常時と覚醒中でモデルごと差し替えるため、
     // アニメーションや武器アタッチ先ボーン名などモデル依存の情報をセットで持つ
     // （アセットパス・アニメ名の定義は CharacterVisuals.h の kNormalRigVisual / kAwakenedRigVisual）
     /** @brief 通常/覚醒フォーム1体ぶんのモデル・アニメーション・武器アタッチ用ボーン名一式 */
@@ -773,7 +801,7 @@ private:
     CharacterRig* rig_ = &normalRig_; ///< 現在表示中のリグ（覚醒の開始/終了で切り替え）
 
     // Weapon Behavior Strategy パターン
-    // 武器種別ごとのスペースキー挙動（固有技の連撃・投げ回転斬り・滞空ホバーなど）を切り替える。
+    // 武器種別ごとのスペースキー挙動（固有技の連撃・投げ回転斬り・滞空ホバーなど）を切り替える
     // 技ごとのクールタイムや進行中の状態は各Behaviorが持ち、Playerには下の固有技から使う操作だけで触る
     /** @brief 装備武器ごとの固有技を抽象化するStrategy（プレイヤー1人につき武器種ぶんのインスタンスを持つ） */
     class IWeaponBehavior {
@@ -814,11 +842,11 @@ private:
         virtual bool StartsRampage(const Player&) const {
             return false;
         }
-        /** @brief 固有技の連撃の締めで地面を叩き、衝撃波を出すか */
+        /** @brief 固有技の連撃の締めで地面を叩き衝撃波を出すか */
         virtual bool SlamsOnSkillFinish() const {
             return false;
         }
-        /** @brief 体の空中回転を保ったままにするか。false ならこのフレームで正立に戻す */
+        /** @brief 体の空中回転を保ったままにするか、false ならこのフレームで正立に戻す */
         virtual bool KeepsSpin(const Player&) const {
             return false;
         }
@@ -925,7 +953,7 @@ private:
 
     /** @brief 左右の移動入力ぶん step だけ横へ動かし、向きを更新する */
     void ApplyHorizontalInput(Input* input, float step);
-    /** @brief 押している左右の向き（-1/+1、押していなければ0。両方なら左を優先） */
+    /** @brief 押している左右の向き（-1/+1、押していなければ0、両方なら左を優先） */
     float GetHeldMoveDirection(Input* input) const;
 
     /**
@@ -939,7 +967,7 @@ private:
     void PlayAttackAnim(const engine::graphics::Animation& anim, float speed);
     /**
      * @brief 近接の段を始める（土台は構えの待機アニメにし、振りの動きは段ごとの加算モーションだけで付ける）
-     * @note 共通の斬りアニメを土台にすると、加算が終わった後の動きがどの武器も同じに見えるため。段の長さで土台も終える
+     * @note 共通の斬りアニメを土台にすると、加算が終わった後の動きがどの武器も同じに見えるため、段の長さで土台も終える
      */
     void PlayMeleeStepAnim(const MeleeAttackDef& attack);
 
@@ -948,12 +976,12 @@ private:
     void ResetFrameFlags();
     /// @brief 回避入力の受付と回避移動の進行を処理する
     /// @param input 入力マネージャー
-    /// @note 近接コンボ中でも受け付けてコンボを打ち切る（武器切替キャンセルと並ぶ逃げ道）。
+    /// @note 近接コンボ中でも受け付けてコンボを打ち切る（武器切替キャンセルと並ぶ逃げ道）
     /// フィニッシャー溜め中・乱舞中・水中は受け付けない
     void HandleDodge(Input* input);
     /// @brief テレポート斬り入力の受付とワープ移動の進行を処理する
     /// @param input 入力マネージャー
-    /// @note 覚醒ゲージがkWarpGaugeCost_未満の時は通常時は発動しない（覚醒中はゲージ消費なしで発動可）。
+    /// @note 覚醒ゲージがkWarpGaugeCost_未満の時は通常時は発動しない（覚醒中はゲージ消費なしで発動可）
     /// 近接コンボ中でも受け付けてコンボを打ち切る回避と同じくフィニッシャー溜め中・乱舞中・水中は受け付けない
     void HandleWarp(Input* input);
     /** @brief 今ワープを始められるか（妨げる状態でなく、ゲージかクールタイムの条件を満たしているか） */

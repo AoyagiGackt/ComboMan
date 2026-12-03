@@ -12,6 +12,7 @@
 #include "Input.h"
 #include "KnightEnemy.h"
 #include "Matrix4x4.h"
+#include "Model.h"
 #include "Object3d.h"
 #include "UILayout.h"
 #include <algorithm>
@@ -73,6 +74,63 @@ constexpr float kScreenTextMarkerRectPadding = 3.0f;
 constexpr float kScreenTextLabelGapX = 6.0f;
 constexpr float kScreenTextLabelOffsetY = 8.0f;
 
+constexpr float kFrameStroke = 2.5f;
+constexpr float kFrameOuterStroke = 5.0f;
+constexpr float kFramePadding = 3.0f;
+constexpr float kMarkerHalfSize = 12.0f;
+constexpr float kFrameRounding = 2.0f;
+
+/** @brief 明暗どちらの背景でも見える二重の枠を描く */
+void DrawSelectionFrame(ImVec2 lower, ImVec2 upper) {
+    ImDrawList* draw = diagnosticsDraw::GetDrawList();
+    draw->AddRect(lower, upper, stageEditorUiStyle::kSelectionBackdrop, kFrameRounding, ImDrawFlags_None, kFrameOuterStroke);
+    draw->AddRect(lower, upper, stageEditorUiStyle::kSelectionColor, kFrameRounding, ImDrawFlags_None, kFrameStroke);
+}
+
+/** @brief モデルを持たない対象や画面固定の文字は操作位置を囲む */
+void FrameMarker(ImVec2 center) {
+    DrawSelectionFrame({ center.x - kMarkerHalfSize, center.y - kMarkerHalfSize },
+        { center.x + kMarkerHalfSize, center.y + kMarkerHalfSize });
+}
+
+/** @brief 列の両端のモデルの外接箱を投影して配置全体を囲む */
+void FrameSelectedObject(const ObjectDesc& desc, const Vector3& world, const Model* model) {
+    ImVec2 lower = { FLT_MAX, FLT_MAX };
+    ImVec2 upper = { -FLT_MAX, -FLT_MAX };
+    if (model) {
+        const Vector3& lo = model->GetLocalBoundsMin();
+        const Vector3& hi = model->GetLocalBoundsMax();
+        constexpr int kFirstCopy = 0;
+        constexpr int kSingleCopy = 1;
+        const int last = (std::max)(PlacementCopyCount(desc), kSingleCopy) - kSingleCopy;
+        for (int index : { kFirstCopy, last }) {
+            const Matrix4x4 matrix = MakeAffineMatrix(desc.scale, desc.rotation, PlacementInstancePosition(desc, world, index));
+            for (float x : { lo.x, hi.x }) {
+                for (float y : { lo.y, hi.y }) {
+                    for (float z : { lo.z, hi.z }) {
+                        ImVec2 screen;
+                        if (diagnosticsDraw::WorldToScreen(TransformPoint({ x, y, z }, matrix), screen)) {
+                            lower.x = (std::min)(lower.x, screen.x);
+                            lower.y = (std::min)(lower.y, screen.y);
+                            upper.x = (std::max)(upper.x, screen.x);
+                            upper.y = (std::max)(upper.y, screen.y);
+                        }
+                    }
+                }
+            }
+            if (index == last) {
+                break;
+            }
+        }
+    }
+    if (lower.x <= upper.x) {
+        DrawSelectionFrame({ lower.x - kFramePadding, lower.y - kFramePadding },
+            { upper.x + kFramePadding, upper.y + kFramePadding });
+    } else if (diagnosticsDraw::WorldToScreen(world, lower)) {
+        FrameMarker(lower);
+    }
+}
+
 } // namespace
 
 /** @brief チェックポイント・トリガー・配置物・イベント接続線・外部エンティティの補助表示（十字・AABB・接続線）を描画する */
@@ -85,9 +143,9 @@ void StageEditor::DrawGizmos() {
 
     for (int i = 0; i < static_cast<int>(triggers_.size()); ++i) {
         const TriggerDesc& d = triggers_[i].GetDesc();
-        ImU32 color = triggers_[i].IsInside()                  ? diagnosticsDraw::kColorGreen
-            : (selKind_ == SelKind::kTrigger && selIndex_ == i) ? diagnosticsDraw::kColorYellow
-                                                               : diagnosticsDraw::kColorCyan;
+        const bool selected = selKind_ == SelKind::kTrigger && selIndex_ == i;
+        const ImU32 color = selected ? stageEditorUiStyle::kSelectionColor
+            : (triggers_[i].IsInside() ? diagnosticsDraw::kColorGreen : diagnosticsDraw::kColorCyan);
         diagnosticsDraw::DrawSphere({ d.position, d.radius }, color);
         diagnosticsDraw::DrawCross(d.position, kTriggerCrossRadius, color);
     }
@@ -105,6 +163,9 @@ void StageEditor::DrawGizmos() {
             const ImU32 color = sel ? diagnosticsDraw::kColorYellow : diagnosticsDraw::kColorCyan;
             const Vector3 image = viewport_.ScreenToImage(d.position.x, d.position.y);
             const ImVec2 p(image.x, image.y);
+            if (sel) {
+                FrameMarker(p);
+            }
             dl->AddLine({ p.x - kScreenTextMarkerSize, p.y }, { p.x + kScreenTextMarkerSize, p.y }, color, kScreenTextMarkerLineThickness);
             dl->AddLine({ p.x, p.y - kScreenTextMarkerSize }, { p.x, p.y + kScreenTextMarkerSize }, color, kScreenTextMarkerLineThickness);
             dl->AddRect({ p.x - kScreenTextMarkerSize - kScreenTextMarkerRectPadding, p.y - kScreenTextMarkerSize - kScreenTextMarkerRectPadding },
@@ -119,6 +180,8 @@ void StageEditor::DrawGizmos() {
         ImU32 baseColor = isEnemy ? diagnosticsDraw::kColorRed : diagnosticsDraw::kColorWhite;
         diagnosticsDraw::DrawCross(world, sel ? kObjectCrossRadiusSelected : (isEnemy ? kObjectCrossRadiusEnemy : kObjectCrossRadiusProp), sel ? diagnosticsDraw::kColorYellow : baseColor);
         if (sel) {
+            const auto& instances = objects_[i].instances;
+            FrameSelectedObject(d, world, instances.empty() ? nullptr : instances.front()->GetModel());
             // 選択位置から3軸を表示し、ワークフロー上の軸制限と対応させる
             constexpr float kAxisLength = 2.0f;
             diagnosticsDraw::DrawLine(world, world + Vector3 { kAxisLength, 0.0f, 0.0f }, diagnosticsDraw::kColorRed);
@@ -156,7 +219,7 @@ void StageEditor::DrawGizmos() {
         }
     }
 
-    // Player/Enemy等のランタイム実体（マゼンタの十字。オブジェクトの白・トリガーのシアンと区別する）
+    // Player/Enemy等のランタイム実体（マゼンタの十字、オブジェクトの白・トリガーのシアンと区別する）
     for (int i = 0; i < static_cast<int>(externalEntities_.size()); ++i) {
         const ExternalEntityRef& ref = externalEntities_[i];
         if (!ref.positionTarget) {
@@ -172,6 +235,14 @@ void StageEditor::DrawGizmos() {
         Vector3 hoverWorld;
         if (!hovered.IsScreenAnchor(*this, hoverIndex_) && hovered.WorldPosition(*this, hoverIndex_, hoverWorld)) {
             diagnosticsDraw::DrawCross(hoverWorld, kHoverCrossRadius, kHoverColor);
+        }
+    }
+
+    if (selKind_ == SelKind::kTrigger || selKind_ == SelKind::kExternal) {
+        Vector3 world;
+        ImVec2 screen;
+        if (SelectionWorldPosition(world) && diagnosticsDraw::WorldToScreen(world, screen)) {
+            FrameMarker(screen);
         }
     }
 
@@ -211,7 +282,7 @@ void StageEditor::UpdateViewportInteraction() {
     if (UpdateActiveViewportDrag(viewDrag_.dragLastMouseX, viewDrag_.dragLastMouseY)) {
         return;
     }
-    // 道の点を掴んでいる間は、点を動かすだけにする
+    // 道の点を掴んでいる間は点を動かすだけにする
     if (UpdatePathPointDrag()) {
         return;
     }
@@ -298,7 +369,7 @@ void StageEditor::ClearViewportHover() {
 }
 
 namespace {
-// ハンドルの見た目と判定（スクリーンpx固定。カメラの遠近に関係なく同じ大きさで掴める）
+// ハンドルの見た目と判定（スクリーンpx固定、カメラの遠近に関係なく同じ大きさで掴める）
 constexpr float kHandleLengthPx = 70.0f;
 constexpr float kHandlePickPx = 13.0f; // 軸の線からこの距離までなら掴める
 constexpr float kHandleTipPickPx = 20.0f; // 軸の先端からこの距離までなら優先して掴める
@@ -322,13 +393,13 @@ constexpr ImU32 kHandleColorZ = IM_COL32(90, 150, 255, 230);
 constexpr ImU32 kHandleColorCenter = IM_COL32(255, 255, 255, 200);
 constexpr ImU32 kHandleColorRing = IM_COL32(90, 150, 255, 230);
 constexpr ImU32 kHandleColorHover = IM_COL32(255, 240, 90, 255); // マウスが乗っている軸
-constexpr ImU32 kHandleColorDimmed = IM_COL32(150, 150, 150, 110); // ドラッグ中の、掴んでいない軸
+constexpr ImU32 kHandleColorDimmed = IM_COL32(150, 150, 150, 110); // ドラッグ中の掴んでいない軸
 constexpr ImU32 kHandleCenterFillColor = IM_COL32(255, 255, 255, 60); // 中央の半透明の白
 constexpr ImU32 kHandleCenterHoverFillColor = IM_COL32(255, 240, 90, 130); // マウスが乗っている時の中央
 constexpr const char* kAxisLabels[kGizmoAxisCount] = { "X", "Y", "Z 奥行き" };
 constexpr float kBoxSelectMinPx = 4.0f;
 
-/** @brief 各軸のスクリーン上の向きを求める（原点と原点+単位ベクトルを投影した差）。奥行き軸が潰れたりX/Y軸と重なる時は斜めへ逃がす */
+/** @brief 各軸のスクリーン上の向きを求める（原点と原点+単位ベクトルを投影した差）、奥行き軸が潰れたりX/Y軸と重なる時は斜めへ逃がす */
 bool AxisScreenDirections(const Vector3& world, ImVec2& outOrigin, ImVec2 outDirs[3]) {
     if (!diagnosticsDraw::WorldToScreen(world, outOrigin)) {
         return false;
@@ -410,7 +481,7 @@ bool StageEditor::PickTransformHandle(float mouseX, float mouseY, int& outAxis, 
     if (transformTool_ == TransformTool::kScale && selKind_ != SelKind::kObject) {
         return false;
     }
-    // 線分に十分近い軸のうち一番近いもの（1=X, 2=Y, 3=Z）を掴む。先端の近くはその軸を優先する
+    // 線分に十分近い軸のうち一番近いもの（1=X, 2=Y, 3=Z）を掴む、先端の近くはその軸を優先する
     float bestDistance = kHandlePickPx;
     bool found = false;
     for (int i = 0; i < kGizmoAxisCount; ++i) {
@@ -492,7 +563,7 @@ void StageEditor::DrawTransformHandles() {
             const ImVec2 side = { -dirs[i].y * arrow * 0.5f, dirs[i].x * arrow * 0.5f };
             dl->AddTriangleFilled(tip, { back.x + side.x, back.y + side.y }, { back.x - side.x, back.y - side.y }, color);
         }
-        // どの軸か分かるよう、先端の外側に名前を添える
+        // どの軸か分かるよう先端の外側に名前を添える
         dl->AddText({ tip.x + dirs[i].x * kAxisLabelGapPx, tip.y + dirs[i].y * kAxisLabelGapPx - kAxisLabelHalfHeight }, color, kAxisLabels[i]);
     }
     // 中央の全軸ハンドル
@@ -589,7 +660,7 @@ void StageEditor::FinishBoxSelect(float, float) { }
 bool StageEditor::PickUILayoutHandle(float, float, UILayout*&, size_t&) const {
     return false;
 }
-/** @brief 画面UIの位置項目を四角い印で描く（名前はマウスが乗った印と選択中の印にだけ出す。DrawGizmosから呼ぶ） */
+/** @brief 画面UIの位置項目を四角い印で描く（名前はマウスが乗った印と選択中の印にだけ出す、DrawGizmosから呼ぶ） */
 void StageEditor::DrawUILayoutHandles() { }
 #endif
 } // namespace engine::game

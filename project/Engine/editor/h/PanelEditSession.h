@@ -16,8 +16,8 @@ namespace engine::editor {
 /**
  * @brief 1つの設定の構造体を編集するパネルの履歴と戻す操作を受け持つ
  * @tparam Settings 編集する設定の型（コピーでき、既定のコンストラクタが初期値を表すこと）
- * @note 使い方: 毎フレームの最初に BeginFrame、上に DrawToolbar、各入力部品の直後に Item を呼ぶ。
- *       Item は直前の部品の操作を履歴に積み、マウスを乗せると説明、右クリックで戻すメニューを出す。
+ * @note 使い方: 毎フレームの最初に BeginFrame、上に DrawToolbar、各入力部品の直後に Item を呼ぶ
+ *       Item は直前の部品の操作を履歴に積み、マウスを乗せると説明、右クリックで戻すメニューを出す
  *       見比べを使う時は、入力部品を BeginFields と EndFields で囲む（見比べ中は触れなくなる）
  */
 template <class Settings>
@@ -80,7 +80,7 @@ public:
     void DrawToolbar(Settings& current) {
         // ボタンはパネルの幅に入る分だけ横に並べ、入らなければ次の行へ回す
         FlowRow row;
-        // 見比べ中は、どちらの値かと切り替えの操作だけを出す
+        // 見比べ中はどちらの値かと切り替えの操作だけを出す
         if (DrawCompareControls(current, row)) {
             return;
         }

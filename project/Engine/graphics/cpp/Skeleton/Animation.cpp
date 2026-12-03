@@ -3,6 +3,7 @@
  * @brief glTF/FBXアニメーションの読み込みとキーフレーム補間（Animation）の実装
  */
 #include "Animation.h"
+#include "LoadTrace.h"
 #include "AssetPack.h"
 #include "EngineAssert.h"
 #include <assimp/Importer.hpp>
@@ -10,6 +11,7 @@
 #include <assimp/scene.h>
 #include <cmath>
 #include <map>
+#include <string>
 
 namespace engine::graphics {
 
@@ -28,7 +30,7 @@ std::vector<uint8_t> SerializeAnimation(const Animation& animation) {
     return writer.TakeBytes();
 }
 
-/** @brief SerializeAnimationの逆。壊れていればfalse */
+/** @brief SerializeAnimationの逆、壊れていればfalse */
 bool DeserializeAnimation(const std::vector<uint8_t>& bytes, Animation& animation) {
     BinaryReader reader(bytes);
     animation.duration = reader.Read<float>();
@@ -41,54 +43,10 @@ bool DeserializeAnimation(const std::vector<uint8_t>& bytes, Animation& animatio
     }
     return reader.IsValid();
 }
-} // namespace
 
-// ファイル読み込み
-
-/** @brief assimp で glTF 等からアニメーションを読み込む（同じファイルと名前の結果は使い回す） */
-Animation LoadAnimationFile(const std::string& directoryPath, const std::string& filename, const std::string& animationName) {
-    // 同じ敵種別を複数体・複数レベルで生成する際にassimpの再解析を避けるため、結果を使い回す
-    static std::map<std::string, Animation> sCache;
-    const std::string cacheKey = directoryPath + "/" + filename + "|" + animationName;
-    auto cacheIt = sCache.find(cacheKey);
-    if (cacheIt != sCache.end()) {
-        return cacheIt->second;
-    }
-
+/** @brief assimp のアニメ1本を、秒単位・左手系のキーフレームへ直す */
+Animation ConvertAnimation(const aiAnimation* animationAssimp) {
     Animation animation;
-
-    // pakに変換済みのキーフレームがあれば、数MBあるglbファイル全体のassimp解析を省く
-    // （1つのファイルからアニメを何本も読むため、元ファイルからだと本数ぶん解析し直していた）
-    const std::string packKey = "anim:" + cacheKey;
-    std::vector<uint8_t> packed;
-    if (AssetPack::GetInstance()->Read(packKey, packed) && DeserializeAnimation(packed, animation)) {
-        sCache[cacheKey] = animation;
-        return animation;
-    }
-    animation = Animation {};
-
-    Assimp::Importer importer;
-    std::string filePath = directoryPath + "/" + filename;
-    const aiScene* scene = importer.ReadFile(filePath.c_str(), 0);
-
-    ENGINE_ASSERT(scene->mNumAnimations != 0); // アニメーションがなければ止める
-
-    // 指定名（末尾一致）のアニメーションを探す見つからなければ先頭を採用
-    aiAnimation* animationAssimp = scene->mAnimations[0];
-    if (!animationName.empty()) {
-        for (uint32_t i = 0; i < scene->mNumAnimations; ++i) {
-            std::string name = scene->mAnimations[i]->mName.C_Str();
-            auto barPos = name.find_last_of('|');
-            if (barPos != std::string::npos) {
-                name = name.substr(barPos + 1);
-            }
-            if (name == animationName) {
-                animationAssimp = scene->mAnimations[i];
-                break;
-            }
-        }
-    }
-
     // 時間単位をtick→秒に変換した尺を記録
     animation.duration = float(animationAssimp->mDuration / animationAssimp->mTicksPerSecond);
 
@@ -131,6 +89,66 @@ Animation LoadAnimationFile(const std::string& directoryPath, const std::string&
             nodeAnimation.scale.keyframes.push_back(keyframe);
         }
     }
+    return animation;
+}
+
+/** @brief アニメの名前から、最後の区切りより前を外した名前にする（エンジンはこの名前で探す） */
+std::string ShortAnimationName(const aiAnimation* animationAssimp) {
+    const std::string name = animationAssimp->mName.C_Str();
+    const auto barPos = name.find_last_of('|');
+    return barPos == std::string::npos ? name : name.substr(barPos + 1);
+}
+} // namespace
+
+// ファイル読み込み
+
+/** @brief assimp で glTF 等からアニメーションを読み込む（同じファイルと名前の結果は使い回す） */
+Animation LoadAnimationFile(const std::string& directoryPath, const std::string& filename, const std::string& animationName) {
+    // 同じ敵種別を複数体・複数レベルで生成する際にassimpの再解析を避けるため、結果を使い回す
+    static std::map<std::string, Animation> sCache;
+    const std::string cacheKey = directoryPath + "/" + filename + "|" + animationName;
+    auto cacheIt = sCache.find(cacheKey);
+    if (cacheIt != sCache.end()) {
+        return cacheIt->second;
+    }
+
+    loadTrace::Scope trace("アニメ", cacheKey);
+    Animation animation;
+
+    // pakに変換済みのキーフレームがあれば、数MBあるglbファイル全体のassimp解析を省く
+    // （1つのファイルからアニメを何本も読むので、元ファイルからだと本数ぶん解析し直すことになる）
+    const std::string packKey = "anim:" + cacheKey;
+    std::vector<uint8_t> packed;
+    if (AssetPack::GetInstance()->Read(packKey, packed) && DeserializeAnimation(packed, animation)) {
+        sCache[cacheKey] = animation;
+        return animation;
+    }
+    animation = Animation {};
+
+    Assimp::Importer importer;
+    std::string filePath = directoryPath + "/" + filename;
+    const aiScene* scene = importer.ReadFile(filePath.c_str(), 0);
+
+    ENGINE_ASSERT(scene->mNumAnimations != 0); // アニメーションがなければ止める
+
+    // 指定名（末尾一致）のアニメーションを探す、見つからなければ先頭を採用
+    const aiAnimation* animationAssimp = scene->mAnimations[0];
+    const bool cooking = AssetPack::GetInstance()->IsCooking();
+    for (uint32_t i = 0; i < scene->mNumAnimations; ++i) {
+        const aiAnimation* candidate = scene->mAnimations[i];
+        const std::string name = ShortAnimationName(candidate);
+        if (!animationName.empty() && name == animationName) {
+            animationAssimp = candidate;
+            continue;
+        }
+        // 1つのファイルからアニメを何本も読むので、解析したついでに同じファイルの他のアニメも覚えておく
+        // （pak を作る時は頼まれたアニメだけを記録するので、ここでは覚えない）
+        const std::string otherKey = directoryPath + "/" + filename + "|" + name;
+        if (!cooking && !sCache.contains(otherKey)) {
+            sCache[otherKey] = ConvertAnimation(candidate);
+        }
+    }
+    animation = ConvertAnimation(animationAssimp);
 
     if (AssetPack::GetInstance()->IsCooking()) {
         AssetPack::GetInstance()->Record(packKey, SerializeAnimation(animation));

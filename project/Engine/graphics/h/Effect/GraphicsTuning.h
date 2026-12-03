@@ -11,7 +11,7 @@
 
 namespace engine::graphics {
 
-// 描画演出の設定を初回参照時に読み込む。変更は次回起動時に反映する。
+// 描画演出の設定を初回参照時に読み込む、変更は次回起動時に反映する
 class GraphicsTuning {
 public:
     /** @brief 正の値の設定を読む（0以下なら最小の正の値にする） */

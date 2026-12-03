@@ -10,6 +10,7 @@
 #include <cmath>
 #include <exception>
 using engine::graphics::PoseLayerRotation;
+using engine::graphics::PoseLayerTranslation;
 using engine::graphics::Skeleton;
 
 namespace engine::game {
@@ -27,7 +28,8 @@ Quaternion EulerDegToQuaternion(const Vector3& eulerDeg) {
 }
 
 /** @brief 時刻を挟む2つのキーと、その間の割合を求める（範囲外は端のキー同士で割合0） */
-void FindSegment(const std::vector<MotionKey>& keys, float time, const MotionKey*& outA, const MotionKey*& outB, float& outT) {
+template<class Key>
+void FindSegment(const std::vector<Key>& keys, float time, float minSpan, const Key*& outA, const Key*& outB, float& outT) {
     if (time <= keys.front().time) {
         outA = outB = &keys.front();
         outT = 0.0f;
@@ -42,13 +44,34 @@ void FindSegment(const std::vector<MotionKey>& keys, float time, const MotionKey
         if (time <= keys[i + 1].time) {
             outA = &keys[i];
             outB = &keys[i + 1];
-            const float span = (std::max)(keys[i + 1].time - keys[i].time, kMinKeySpan);
+            const float span = (std::max)(keys[i + 1].time - keys[i].time, minSpan);
             outT = (time - keys[i].time) / span;
             return;
         }
     }
     outA = outB = &keys.back();
     outT = 0.0f;
+}
+
+/** @brief キー列の指定成分を線形補間し、空なら零ベクトルを返す */
+template<class Key>
+Vector3 EvaluateVector(const std::vector<Key>& keys, float time, Vector3 Key::*value, float minSpan) {
+    if (keys.empty()) {
+        return {};
+    }
+    const Key* a = nullptr;
+    const Key* b = nullptr;
+    float t = 0.0f;
+    FindSegment(keys, time, minSpan, a, b, t);
+    return Lerp(a->*value, b->*value, t);
+}
+
+/** @brief キーを時刻順に並べる */
+template<class Key>
+void SortByTime(std::vector<Key>& keys) {
+    std::sort(keys.begin(), keys.end(), [](const Key& a, const Key& b) {
+        return a.time < b.time;
+    });
 }
 
 /** @brief Vector3 を3要素のJSON配列へ変換する */
@@ -73,17 +96,35 @@ bool Vector3FromJson(const nlohmann::json& j, Vector3& out) {
     return FiniteNumberFromJson(j[0], out.x) && FiniteNumberFromJson(j[1], out.y) && FiniteNumberFromJson(j[2], out.z);
 }
 
-/** @brief キー1つを読む（型が違えばfalse） */
-bool ReadKey(const nlohmann::json& keyJson, MotionKey& out) {
-    if (!keyJson.is_object() || !keyJson.contains("t") || !keyJson.contains("euler")) {
-        return false;
+/** @brief 指定の配列から時刻とベクトルを読み、読めたキーを時刻順に並べる */
+template<class Key>
+void ReadKeys(const nlohmann::json& track, const char* arrayName, const char* valueName,
+    Vector3 Key::*value, std::vector<Key>& keys) {
+    const auto array = track.find(arrayName);
+    if (array == track.end() || !array->is_array()) {
+        return;
     }
-    float time = 0.0f;
-    if (!FiniteNumberFromJson(keyJson["t"], time) || !Vector3FromJson(keyJson["euler"], out.eulerDeg)) {
-        return false;
+    for (const auto& item : *array) {
+        const auto time = item.find("t");
+        const auto vector = item.find(valueName);
+        Key key;
+        if (time != item.end() && vector != item.end() && FiniteNumberFromJson(*time, key.time)
+            && Vector3FromJson(*vector, key.*value)) {
+            key.time = std::clamp(key.time, 0.0f, 1.0f);
+            keys.push_back(key);
+        }
     }
-    out.time = std::clamp(time, 0.0f, 1.0f);
-    return true;
+    SortByTime(keys);
+}
+
+/** @brief キー列を時刻とベクトルの配列に変換する */
+template<class Key>
+nlohmann::json WriteKeys(const std::vector<Key>& keys, const char* valueName, Vector3 Key::*value) {
+    auto array = nlohmann::json::array();
+    for (const Key& key : keys) {
+        array.push_back({ { "t", key.time }, { valueName, ToJson(key.*value) } });
+    }
+    return array;
 }
 
 /** @brief トラック1本を読む（ボーン名が無ければfalse、読めないキーは飛ばす） */
@@ -95,15 +136,8 @@ bool ReadTrack(const nlohmann::json& trackJson, MotionTrack& out) {
     if (out.bone.empty()) {
         return false;
     }
-    if (trackJson.contains("keys") && trackJson["keys"].is_array()) {
-        for (const nlohmann::json& keyJson : trackJson["keys"]) {
-            MotionKey key;
-            if (ReadKey(keyJson, key)) {
-                out.keys.push_back(key);
-            }
-        }
-    }
-    out.SortKeys();
+    ReadKeys(trackJson, "keys", "euler", &MotionKey::eulerDeg, out.keys);
+    ReadKeys(trackJson, "posKeys", "pos", &MotionPosKey::offset, out.posKeys);
     return true;
 }
 
@@ -123,6 +157,34 @@ bool ReadClip(const nlohmann::json& clipJson, MotionClip& out) {
     return true;
 }
 
+/** @brief 同じ骨の差分があれば合成し、無ければ末尾に追加する */
+template<class Entry, class Value, class Combine>
+void MergeJoint(std::vector<Entry>& out, size_t firstIndex, int32_t jointIndex, Value Entry::*member,
+    const Value& value, const Combine& combine) {
+    const auto existing = std::find_if(out.begin() + static_cast<std::ptrdiff_t>(firstIndex), out.end(),
+        [jointIndex](const Entry& entry) { return entry.jointIndex == jointIndex; });
+    if (existing == out.end()) {
+        out.push_back({ jointIndex, value });
+    } else {
+        auto& current = (*existing).*member;
+        current = combine(current, value);
+    }
+}
+
+/** @brief 位置キーを持つトラックの差分に効き具合を掛けて骨ごとに足す */
+void AppendTranslations(const MotionClip& clip, float time, float weight, const Skeleton& skeleton,
+    size_t firstIndex, std::vector<PoseLayerTranslation>& out) {
+    for (const MotionTrack& track : clip.tracks) {
+        if (track.posKeys.empty()) {
+            continue;
+        }
+        if (const auto index = skeleton.FindJointIndex(track.bone)) {
+            MergeJoint(out, firstIndex, *index, &PoseLayerTranslation::offset, track.EvaluateOffset(time) * weight,
+                [](const Vector3& a, const Vector3& b) { return a + b; });
+        }
+    }
+}
+
 } // namespace
 
 // ══════════════════════════════════════════════════════
@@ -138,14 +200,12 @@ Quaternion MotionTrack::Evaluate(float time) const {
 
 /** @brief 指定時刻の差分角度を返す（エディタで新しいキーの初期値に使う） */
 Vector3 MotionTrack::EvaluateEuler(float time) const {
-    if (keys.empty()) {
-        return { };
-    }
-    const MotionKey* a = nullptr;
-    const MotionKey* b = nullptr;
-    float t = 0.0f;
-    FindSegment(keys, time, a, b, t);
-    return Lerp(a->eulerDeg, b->eulerDeg, t);
+    return EvaluateVector(keys, time, &MotionKey::eulerDeg, kMinKeySpan);
+}
+
+/** @brief 指定時刻の親空間での位置の差分を返す */
+Vector3 MotionTrack::EvaluateOffset(float time) const {
+    return EvaluateVector(posKeys, time, &MotionPosKey::offset, kMinKeySpan);
 }
 
 /** @brief 指定時刻のキーを追加または上書きする */
@@ -178,9 +238,7 @@ void MotionTrack::RemoveKey(float time, float snap) {
 
 /** @brief キーを時刻順に並べ直す（時刻を直接書き換えた後に呼ぶ） */
 void MotionTrack::SortKeys() {
-    std::sort(keys.begin(), keys.end(), [](const MotionKey& a, const MotionKey& b) {
-        return a.time < b.time;
-    });
+    SortByTime(keys);
 }
 
 // ══════════════════════════════════════════════════════
@@ -287,11 +345,11 @@ bool ComboMotionLibrary::Save() const {
             // トラックの無いクリップは保存しない（エディタで選んだだけの段でファイルを汚さない）
             nlohmann::json tracks = nlohmann::json::array();
             for (const MotionTrack& track : clip.tracks) {
-                nlohmann::json keys = nlohmann::json::array();
-                for (const MotionKey& key : track.keys) {
-                    keys.push_back({ { "t", key.time }, { "euler", ToJson(key.eulerDeg) } });
+                nlohmann::json item = { { "bone", track.bone }, { "keys", WriteKeys(track.keys, "euler", &MotionKey::eulerDeg) } };
+                if (!track.posKeys.empty()) {
+                    item["posKeys"] = WriteKeys(track.posKeys, "pos", &MotionPosKey::offset);
                 }
-                tracks.push_back({ { "bone", track.bone }, { "keys", keys } });
+                tracks.push_back(std::move(item));
             }
             if (!tracks.empty()) {
                 attacksJson[attackId] = { { "tracks", tracks } };
@@ -302,7 +360,7 @@ bool ComboMotionLibrary::Save() const {
         }
     }
     const nlohmann::json root = { { "schemaVersion", kSchemaVersion }, { "rigs", rigs } };
-    // 書き込みと置換の結果を、そのまま呼び出し元へ伝える。
+    // 書き込みと置換の結果をそのまま呼び出し元へ伝える
     return JsonHelper::Save(kMotionPath, root);
 }
 
@@ -355,24 +413,34 @@ int ComboMotionLayer::AppendClip(const MotionClip& clip, float time, float weigh
         if (!jointIndex) {
             continue; // このリグに無いボーンは無視する（別リグ向けのデータを誤って読んでも崩れない）
         }
+        if (track.keys.empty()) {
+            // 位置だけを適用するトラックも確認表示に含める
+            if (!track.posKeys.empty()) {
+                ++applied;
+            }
+            continue;
+        }
         // 効き具合が1未満なら、回転なしからその割合だけ寄せる
         Quaternion delta = track.Evaluate(time);
         if (weight < 1.0f) {
             delta = Slerp(kIdentity, delta, weight);
         }
-        // すでに同じ骨があれば掛け合わせ、無ければ新しく足す
-        const auto existing = std::find_if(out.begin() + static_cast<std::ptrdiff_t>(firstIndex), out.end(),
-            [&](const PoseLayerRotation& rotation) {
-                return rotation.jointIndex == *jointIndex;
-            });
-        if (existing != out.end()) {
-            existing->delta = Normalize(Multiply(existing->delta, delta));
-        } else {
-            out.push_back({ *jointIndex, delta });
-        }
+        MergeJoint(out, firstIndex, *jointIndex, &PoseLayerRotation::delta, delta,
+            [](const Quaternion& a, const Quaternion& b) { return Normalize(Multiply(a, b)); });
         ++applied;
     }
     return applied;
+}
+
+/** @brief 構えと技の位置の差分を順に評価して同じ骨の分を足す */
+void ComboMotionLayer::CollectTranslations(const Skeleton& skeleton, std::vector<PoseLayerTranslation>& out) const {
+    const size_t firstIndex = out.size();
+    if (stance_ != nullptr && stanceWeight_ > 0.0f) {
+        AppendTranslations(*stance_, 0.0f, stanceWeight_, skeleton, firstIndex, out);
+    }
+    if (clip_ != nullptr) {
+        AppendTranslations(*clip_, time_, 1.0f, skeleton, firstIndex, out);
+    }
 }
 
 } // namespace engine::game

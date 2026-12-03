@@ -18,7 +18,7 @@
 #include "Player.h"
 #include "RunData.h"
 #include "ShadowManager.h"
-#include "Sprite.h"
+#include "Skydome.h"
 #include "SpriteCommon.h"
 #include "StageLiberation.h"
 #include <memory>
@@ -34,7 +34,7 @@ using engine::graphics::ModelCommon;
 using engine::graphics::Object3d;
 using engine::graphics::Object3dCommon;
 using engine::graphics::ShadowManager;
-using engine::graphics::Sprite;
+using engine::graphics::Skydome;
 using engine::graphics::SpriteCommon;
 
 /**
@@ -63,18 +63,18 @@ public:
     engine::graphics::Camera* GetEditorCamera() override {
         return camera_.get();
     }
-    /** @brief エディタ表示中（移動停止中）もカメラ移動に合わせてプレイヤーと入口ポータルの行列だけ更新する */
+    /** @brief エディタ表示中（移動停止中）もカメラ移動に合わせて空とプレイヤーと入口ポータルの行列更新する */
     void RefreshVisualTransformsForEditor() override;
     /**
      * @brief チュートリアルへ入る準備をする（入る前の持ち物を覚え、チュートリアルの印を立てる）
-     * @note 画面の切り替えはしない。マップの入口と、バグ探しの自動テストプレイの両方から呼ぶ
+     * @note 画面の切り替えはしない、マップの入口と、バグ探しの自動テストプレイの両方から呼ぶ
      */
     static void BeginTutorial();
 
 private:
     static constexpr const char* kLayoutName = "map"; ///< 配置を保存する UILayout の名前（F2 で動かした値は Resources/Config/UI/map.json）
 
-    /** @brief Initialize()の下請け 背景・ノード・地面のUIスプライトを初期化する */
+    /** @brief Initialize()の下請け フォントと解放演出とポーズ画面を初期化する */
     void InitializeUiSprites();
     /** @brief Initialize()の下請け 描画基盤(Common類・シャドウ・カメラ)とプレイヤーを初期化する */
     void InitializeRenderFoundationAndPlayer();
@@ -147,12 +147,12 @@ private:
     Audio* audio_ = nullptr;
 
     std::unique_ptr<SpriteCommon> spriteCommon_;
-    std::unique_ptr<Sprite> bgSprite_; // 黒背景
 
     std::unique_ptr<ModelCommon> modelCommon_;
     std::unique_ptr<Object3dCommon> objectCommon_;
     std::unique_ptr<ShadowManager> shadowManager_;
     std::unique_ptr<Camera> camera_;
+    std::unique_ptr<Skydome> skydome_;
     std::unique_ptr<Player> player_;
     Model* blockModel_ = nullptr; // 入口ポータルの見た目（実体はModelManagerが所有・共有する）
     std::vector<std::unique_ptr<Object3d>> portalObjects_;
@@ -161,7 +161,7 @@ private:
 
     FontRenderer fontRenderer_;
     StageLiberation liberation_; ///< クリアして戻ってきた時の解放演出
-    PauseMenu pauseMenu_; ///< Pause キーで開く一時停止画面（音量・全画面の切り替えの案内・コマンド表。退出項目はタイトルへ戻る）
+    PauseMenu pauseMenu_; ///< Pause キーで開く一時停止画面（音量・全画面の切り替えの案内・コマンド表、退出項目はタイトルへ戻る）
 
     // マップ定義  floors_[floor][col] = NodeType
     std::vector<std::vector<RunData::NodeType>> floors_;

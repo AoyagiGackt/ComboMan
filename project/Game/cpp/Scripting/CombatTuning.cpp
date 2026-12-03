@@ -104,6 +104,7 @@ constexpr JsonField<CombatTuningData> kFields[] = {
     { nullptr, "contactHitCooldown", &CombatTuningData::contactHitCooldown },
     { nullptr, "daggerSlowSeconds", &CombatTuningData::daggerSlowSeconds },
     { nullptr, "knockbackScale", &CombatTuningData::knockbackScale },
+    { nullptr, "meleeKnockXScale", &CombatTuningData::meleeKnockXScale },
     { nullptr, "defaultKnockY", &CombatTuningData::defaultKnockY },
     { nullptr, "skillKnockY", &CombatTuningData::skillKnockY },
     { nullptr, "bossHitstunScale", &CombatTuningData::bossHitstunScale },
@@ -180,14 +181,14 @@ void CombatTuning::Reload() {
     }
     // 項目の対応表どおりに読み、壊れた組み合わせだけ既定値へ戻す
     ReadJsonFields(root, kFields, data_);
-    // 水場は幅と深さが正の範囲だけを採用する。
+    // 水場は幅と深さが正の範囲だけを採用する
     if (data_.waterMaxX <= data_.waterMinX || data_.waterSurfaceY <= data_.waterBottomY) {
         data_.waterMinX = defaults.waterMinX;
         data_.waterMaxX = defaults.waterMaxX;
         data_.waterSurfaceY = defaults.waterSurfaceY;
         data_.waterBottomY = defaults.waterBottomY;
     }
-    // フィニッシャーは正の総時間を保ち、段数と待ち時間を有効な範囲に収める。
+    // フィニッシャーは正の総時間を保ち、段数と待ち時間を有効な範囲に収める
     data_.finisherSlashLines = (std::max)(data_.finisherSlashLines, 1);
     data_.finisherChargeDelay = (std::max)(data_.finisherChargeDelay, 0.0f);
     data_.finisherLineInterval = (std::max)(data_.finisherLineInterval, 0.0f);

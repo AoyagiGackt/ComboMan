@@ -1,14 +1,16 @@
 /// @file PlayerTypes.h
 /// @brief プレイヤーの見た目と動きの状態をまとめた構造体（リグ・ダッシュ・回避・ワープ・覚醒・乱舞・フィニッシャー）を定義するファイル
-/// @note Player の宣言を短く保つため外へ出してある。Player の中では同じ名前の別名やメンバとして使う
+/// @note Player の宣言を短く保つため外へ出してある、Player の中では同じ名前の別名やメンバとして使う
 #pragma once
 #include "Animation.h"
+#include "CollisionConfig.h"
 #include "Model.h"
 #include "SkinnedModel.h"
 #include "SkinnedObject3d.h"
 #include "Vector3.h"
 #include "Weapon.h"
 #include <memory>
+#include <vector>
 
 namespace engine::game::playerTypes {
 using engine::graphics::Model;
@@ -27,7 +29,7 @@ struct WeaponThrow {
     float previousX = 0.0f; ///< このフレームに飛び始めた横位置
 };
 
-/** @brief 固有技で共通の水平ダッシュ（開始位置から目標位置へ短時間でなめらかに動く。当たりは動き終えたフレームで出す） */
+/** @brief 固有技で共通の水平ダッシュ（開始位置から目標位置へ短時間でなめらかに動く、当たりは動き終えたフレームで出す） */
 struct DashMotion {
     bool active = false; ///< ダッシュ中か
     float timer = 0.0f; ///< 始めてからの秒数
@@ -37,8 +39,8 @@ struct DashMotion {
 
 /** @brief 通常と覚醒の見た目1体ぶんのモデル・アニメーション・武器を付ける骨の名前一式（定義は CharacterVisuals.h の kNormalRigVisual / kAwakenedRigVisual） */
 struct CharacterRig {
-    Model* staticModel = nullptr; ///< 残像・分身演出用（ボーンなし、本体と同じ見た目）。実体はModelManagerが所有・共有する
-    SkinnedModel* skinnedModel = nullptr; ///< 本体描画（ボーンアニメーション付き）。実体はModelManagerが所有・共有する
+    Model* staticModel = nullptr; ///< 残像・分身演出用（ボーンなし、本体と同じ見た目）、実体はModelManagerが所有・共有する
+    SkinnedModel* skinnedModel = nullptr; ///< 本体描画（ボーンアニメーション付き）、実体はModelManagerが所有・共有する
     std::unique_ptr<SkinnedObject3d> object; ///< 描く実体
     float modelScale = 1.0f; ///< モデルの大きさ
     float modelOffsetY = 0.0f; ///< モデル原点（足元）を AABB 中心の pos_ に合わせる下げ幅
@@ -57,7 +59,7 @@ struct CharacterRig {
     engine::graphics::Animation walkAnim; ///< 歩き（マップを移動する時）
 };
 
-/** @brief 回避の状態（前後ステップ。全区間無敵で、コンボから打ち切って出せる） */
+/** @brief 回避の状態（前後ステップ、全区間無敵で、コンボから打ち切って出せる） */
 struct DodgeState {
     bool active = false; ///< 回避中か
     bool rewardClaimed = false; ///< 1回の回避でジャスト回避報酬を二重に受け取らないためのフラグ
@@ -72,7 +74,7 @@ struct DodgeState {
     float justDodgeWindowTimer = 0.0f; ///< ジャスト回避直後の強化窓の残り秒数（長さと倍率はCombatTuning側）
 };
 
-/** @brief テレポート斬りの状態（向いている方へ短くワープする。全区間無敵） */
+/** @brief テレポート斬りの状態（向いている方へ短くワープする、全区間無敵） */
 struct WarpState {
     bool active = false; ///< ワープ中か
     bool requestedByDodge = false; ///< ロックオン中に敵の方へ倒して回避を押し、回避の代わりにワープを頼んだか
@@ -102,6 +104,13 @@ struct RampageData {
 struct FinisherState {
     bool charging = false; ///< 静止して溜めている最中か
     float chargeTimer = 0.0f; ///< 残り溜め時間（0以下で解放＝一閃へ）
+};
+
+/** @brief 投げた武器を止める地形と、壁に当たって止まった知らせ */
+struct ThrowTerrain {
+    std::vector<AABB> blocks; ///< 投げた武器を止める地形（UpdateWeaponThrow で毎フレーム覚える）
+    bool wallHit = false; ///< 捨てて投げた武器がこのフレームに壁で止まったか
+    Vector3 wallHitPosition {}; ///< 壁で止まった位置
 };
 
 } // namespace engine::game::playerTypes

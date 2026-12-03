@@ -12,7 +12,7 @@ class FontRenderer;
 
 /**
  * @brief 画面の中央上に出す短い知らせ
- * @note 出てすぐ大きく弾け、最後に薄く消える。位置と大きさは UI 配置（F2）の acquire_banner で動かせる。
+ * @note 出てすぐ大きく弾け、最後に薄く消える、位置と大きさは UI 配置（F2）の acquire_banner で動かせる
  */
 class ScreenBanner {
 public:

@@ -19,7 +19,7 @@ class Model;
 
 namespace engine::game {
 
-/** @brief 吹き飛ぶ爆弾の調整値（bomb_kick.json。初期値はJSONに項目が無い時の既定値） */
+/** @brief 吹き飛ぶ爆弾の調整値（bomb_kick.json、初期値はJSONに項目が無い時の既定値） */
 struct BombKickTuning {
     bool enabled = true; ///< false なら今までどおりその場で爆発する
     std::string model = "Resources/block/gimmick/gimmick_barrel.obj"; ///< 飛んでいる間の見た目
@@ -46,8 +46,8 @@ struct BombKickTuning {
 
 /** @brief 吹き飛ばす物の種類 */
 enum class KickedObjectKind {
-    kBomb, ///< 爆弾。敵か壁にぶつかった所で爆発する
-    kWall, ///< 壊せる壁。敵を巻き込みながら飛び、壁か床にぶつかった所で砕ける
+    kBomb, ///< 爆弾、敵か壁にぶつかった所で爆発する
+    kWall, ///< 壊せる壁、敵を巻き込みながら飛び、壁か床にぶつかった所で砕ける
 };
 
 /** @brief 吹き飛ぶ爆弾の調整値の置き場（初回に読み、Reload で読み直す） */
@@ -148,7 +148,7 @@ private:
     /** @brief 一度に飛ばせる爆弾の数 */
     static constexpr size_t kCapacity = 4;
 
-    /** @brief 壁・床の箱のどれかに、球がめり込んだか */
+    /** @brief 壁・床の箱のどれかに球がめり込んだか */
     static bool TouchesSolid(const Vector3& position, float radius, const std::vector<engine::AABB>& solids);
 
     std::array<Bomb, kCapacity> bombs_; ///< 爆弾の状態

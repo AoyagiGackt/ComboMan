@@ -31,7 +31,7 @@ void Cylinder::RebuildVertices() {
 
     for (int index = 0; index < divisions_; ++index) {
         const SegmentAngles a = SegmentAt(index);
-        // -sinでX方向を時計回り、側面法線はXZ平面外向き。上面側を V=0、底面側を V=1 にする
+        // -sinでX方向を時計回り、側面法線はXZ平面外向き、上面側を V=0、底面側を V=1 にする
         const Vector4 topCur = { -a.s * topRadius_, height_, a.c * topRadius_, 1.0f };
         const Vector4 topNext = { -a.sNext * topRadius_, height_, a.cNext * topRadius_, 1.0f };
         const Vector4 botCur = { -a.s * bottomRadius_, 0.0f, a.c * bottomRadius_, 1.0f };

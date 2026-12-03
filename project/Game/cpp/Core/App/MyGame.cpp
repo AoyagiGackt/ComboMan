@@ -13,6 +13,10 @@
 #include "ClearScene.h"
 #include "CombatTuning.h"
 #include "EnemyTuning.h"
+#include "BitmapFontRenderer.h"
+#include "EnemyBodyTuning.h"
+#include "JsonHelper.h"
+#include "EnemyLookTuning.h"
 #include "EnemyTypeLibrary.h"
 #include "FinalBossTuning.h"
 #include "GameRules.h"
@@ -23,6 +27,7 @@
 #include "KickedBombPool.h"
 #include "MonsterTraitTuning.h"
 #include "WeaponFinisherTuning.h"
+#include "FinisherPatternTuning.h"
 #include "PlayerDefeat.h"
 #include "BossExecution.h"
 #include "PlayerTuning.h"
@@ -68,7 +73,20 @@ using namespace engine::graphics;
 namespace engine {
 namespace {
 constexpr double kFileTimeTicksPerMillisecond = 10000.0; // FILETIMEは100ナノ秒単位
-/** @brief 遅れを取り戻す2回目以降の更新に使ってよい、1回の描画あたりの時間（秒。1回分の更新の半分） */
+constexpr const char* kFontConfigPath = "Resources/Config/fonts.json"; // 文字の絵に使うフォントの指定
+
+/** @brief 文字の絵に使うフォントを fonts.json から決める（書いていなければ Windows のフォント） */
+void ConfigureGameFonts() {
+    const nlohmann::json root = JsonHelper::Load(kFontConfigPath);
+    if (!root.is_object()) {
+        return;
+    }
+    FontRenderer::SetFontFiles(root.value("ascii", std::string()), root.value("japanese", std::string()));
+    FontRenderer::SetOutlinePixels(root.value("outlinePixels", FontRenderer::kDefaultOutlinePixels));
+    FontRenderer::SetOutlineOpacity(root.value("outlineOpacity", FontRenderer::kDefaultOutlineOpacity));
+    FontRenderer::SetSyntheticBold(root.value("syntheticBold", true));
+}
+/** @brief 遅れを取り戻す2回目以降の更新に使ってよい、1回の描画あたりの時間（秒、1回分の更新の半分） */
 constexpr double kCatchUpBudgetSeconds = engineConstants::kFrameDeltaTime * 0.5;
 
 /** @brief exeのプロセスが作られてからの経過ミリ秒（main()より前の起動処理も含めて測るため） */
@@ -143,7 +161,7 @@ void DrawSceneNavigation() {
 
 /** @brief 場面の名前を、F8 の一覧に出す日本語の名前にする（表に無ければそのまま） */
 std::string ScenePlaceLabel(const std::string& sceneName) {
-    // 場面の名前と、一覧に出す名前
+    // 場面の名前と一覧に出す名前
     static constexpr std::pair<const char*, const char*> kPlaceLabels[] = {
         { "TITLE", "タイトル" }, { "MAP", "ステージ選択" }, { "GAMEPLAY", "本編" }, { "TRAINING", "トレーニング" },
         { "BATTLETEST", "戦闘テスト" }, { "OPTIONS", "オプション" }, { "CLEAR", "クリア" }, { "GAMEOVER", "ゲームオーバー" },
@@ -163,6 +181,8 @@ void SetupConfigEditor() {
     // ここに無いファイルは保存しても次回起動時の反映になる（起動時に部品の数を決める演出などは、途中で読み直すと数が合わなくなるため登録しない）
     editor->SetReloadCallback("player_params.json", [] { game::PlayerTuning::Reload(); });
     editor->SetReloadCallback("combat_tuning.json", [] { game::CombatTuning::GetInstance()->Reload(); });
+    editor->SetReloadCallback("enemy_looks.json", [] { game::EnemyLookTuning::Reload(); });
+    editor->SetReloadCallback("enemy_bodies.json", [] { game::enemyBody::Reload(); });
     editor->SetReloadCallback("enemy_params.json", [] { game::EnemyTuning::GetInstance()->Reload(); });
     editor->SetReloadCallback("enemy_types.json", [] { game::EnemyTypeLibrary::GetInstance()->Reload(); });
     editor->SetReloadCallback("game_rules.json", [] { game::GameRules::GetInstance()->Reload(); });
@@ -183,6 +203,7 @@ void SetupConfigEditor() {
     editor->SetReloadCallback("bomb_kick.json", [] { game::BombKickTuningStore::Reload(); });
     // 締めの動作の数値と演出は読み直せる（打ち上げ技の有無はコンボの表を作る起動時だけ見る）
     editor->SetReloadCallback("weapon_finishers.json", [] { game::WeaponFinisherTuning::Reload(); });
+    editor->SetReloadCallback("finisher_patterns.json", [] { game::FinisherPatternTuning::Reload(); });
     editor->SetReloadCallback("monster_traits.json", [] { game::MonsterTraitTuning::Reload(); });
     editor->SetReloadCallback("sounds.json", [] { game::gameSounds::Reload(); });
     editor->SetReloadCallback("bgm.json", [] { Audio::ReloadBGMConfig(); });
@@ -202,6 +223,8 @@ void MyGame::Initialize() {
     input_->SetPromptResolver(ResolveMovementPrompt);
     // 曲の表とメニュー音はゲームが決めて、エンジンの音へ渡す
     ConfigureGameAudio(*audio_);
+    // 文字の絵は最初のシーンで作るので、その前にフォントを決める
+    ConfigureGameFonts();
 
     // 工場を作る
     sceneFactory_ = std::make_unique<SceneFactory>();
@@ -209,14 +232,14 @@ void MyGame::Initialize() {
     // SceneManagerに工場を教える
     SceneManager::GetInstance()->SetSceneFactory(sceneFactory_.get());
 
-    // 最初のBGMが鳴る前に、保存済みの音量設定を反映する。
+    // 最初のBGMが鳴る前に、保存済みの音量設定を反映する
     GameSettingsManager::GetInstance()->Load();
     GamepadRumble::GetInstance()->SetEnabled(GameSettingsManager::GetInstance()->Get().vibration);
     const GameSettings& s = GameSettingsManager::GetInstance()->Get();
     audio_->SetBGMVolume(s.bgmVolume);
     audio_->SetSEVolume(s.seVolume);
 
-    // タイトルのメニュー判定より前に、セーブを読み込む。
+    // タイトルのメニュー判定より前にセーブを読み込む
     SaveDataManager::GetInstance()->Load();
 
     // 最初のシーンを工場経由でセットする
@@ -262,7 +285,7 @@ void MyGame::Update() {
     const int updates = fastSmokeTest_ ? smokeTest_.GetUpdatesPerDraw() : frameClock_.UpdatesThisFrame();
     const auto loopStart = std::chrono::steady_clock::now();
     for (int i = 0; i < updates; ++i) {
-        // 更新そのものが重い PC では、取り戻しの更新を重ねるほど次の描画が遅れてさらに遅れる。
+        // 更新そのものが重い PC では、取り戻しの更新を重ねるほど次の描画が遅れてさらに遅れる
         // 決めた時間を使い切ったら残りは取り戻さず、遅れは捨てる（速回しの自動テストは回数どおり回す）
         if (i > 0 && !fastSmokeTest_
             && std::chrono::duration<double>(std::chrono::steady_clock::now() - loopStart).count() >= kCatchUpBudgetSeconds) {
@@ -281,7 +304,7 @@ void MyGame::Update() {
 
 /** @brief ゲームを1回分進める */
 void MyGame::UpdateOnce() {
-    // 自動テストの間は、1回の更新の重さを測り始める
+    // 自動テストの間は 1回の更新の重さを測り始める
     smokeTest_.BeginUpdate();
 
     // 基盤の更新
@@ -312,7 +335,7 @@ void MyGame::UpdateOnce() {
     // シーンマネージャー更新
     SceneManager::GetInstance()->Update();
 
-    // 自動テストプレイの手順を進める（押したキーは次のフレームの入力から効く）。終えたらゲームを閉じる
+    // 自動テストプレイの手順を進める（押したキーは次のフレームの入力から効く）、終えたらゲームを閉じる
     if (smokeTest_.Update()) {
         endRequest_ = true;
     }
@@ -451,7 +474,7 @@ void MyGame::Draw() {
     auto* hsv = HsvFilter::GetInstance();
 
     // オフスクリーンRTVへの描画に対応していないシーンでは
-    // BeginScene/EndScene/Apply を呼ばない。呼んでしまうと、シーン側が何も描き込まない
+    // BeginScene/EndScene/Apply を呼ばない、呼んでしまうと、シーン側が何も描き込まない
     // オフスクリーンテクスチャでバックバッファが上書きされ、画面から絵が消えてしまう
     const bool postEffectsSupported = SceneManager::GetInstance()->CurrentScenePostEffectsSupported();
 

@@ -122,7 +122,7 @@ public:
         }
         return marks;
     }
-    /** @brief 細かい斬線は軽く、決めの一太刀は強く揺らす */
+    /** @brief 細かい斬線は軽く決めの一太刀は強く揺らす */
     void PlayHit(const HitEffectPlayer& fx, const Mark& mark) const override {
         const FinishTuning& tune = Tune();
         if (mark.finale) {
@@ -160,7 +160,7 @@ public:
         drawLine(*finish.slashGlows_[index], width * tune.slashGlowScale, tune.slashGlowColor);
         drawLine(*finish.slashCores_[index], width, tune.slashCoreColor);
     }
-    /** @brief 決めの一太刀が走り、細り、少し待つまで */
+    /** @brief 決めの一太刀が走り細り少し待つまで */
     float TailSeconds() const override {
         const FinishTuning& tune = Tune();
         return tune.slashSeconds + tune.slashThinSeconds + tune.slashHoldSeconds;
@@ -181,7 +181,7 @@ public:
 /** @brief 銃: 画面に弾を浴びせ、静止の後に決めの一発 → 最後の弾痕からひびが広がって割れる */
 class ClearFinish::GunStyle final : public ClearFinish::IStrikeStyle {
 public:
-    /** @brief 散らばった弾の雨と、静止の後の決めの一発を並べる */
+    /** @brief 散らばった弾の雨と静止の後の決めの一発を並べる */
     std::vector<Mark> BuildMarks(std::mt19937& rng) const override {
         const FinishTuning& tune = Tune();
         std::vector<float> delays;
@@ -197,7 +197,7 @@ public:
             mark.delay = delay;
             marks.push_back(mark);
         }
-        // 決めの一発は静止が明けてから、JSONで決めた位置の近くへ順に入れる（毎回ずらしてひびの広がり方を変える。画面の端は避ける）
+        // 決めの一発は静止が明けてから、JSONで決めた位置の近くへ順に入れる（毎回ずらしてひびの広がり方を変える、画面の端は避ける）
         const float finaleStart = delays.empty() ? 0.0f : lastSpray + tune.holePopSeconds + tune.gunSilenceSeconds;
         const auto& shots = Config().shots;
         const float low = tune.sprayMargin;
@@ -212,7 +212,7 @@ public:
         }
         return marks;
     }
-    /** @brief 弾の雨は軽く、決めの一発は強く揺らす */
+    /** @brief 弾の雨は軽く決めの一発は強く揺らす */
     void PlayHit(const HitEffectPlayer& fx, const Mark& mark) const override {
         const FinishTuning& tune = Tune();
         if (mark.finale) {
@@ -252,7 +252,7 @@ public:
         spark.Update();
         spark.Draw();
     }
-    /** @brief 決めの一発が縮み、少し待つまで */
+    /** @brief 決めの一発が縮み少し待つまで */
     float TailSeconds() const override {
         const FinishTuning& tune = Tune();
         return tune.holePopSeconds + tune.shotHoldSeconds;
@@ -273,7 +273,7 @@ public:
 /** @brief 爆弾: 画面のあちこちで小さな爆発が続き、静止の後に真ん中で大爆発 → 爆発した所からひびが広がって割れる */
 class ClearFinish::BombStyle final : public ClearFinish::IStrikeStyle {
 public:
-    /** @brief 散らばった小さな爆発と、静止の後の大爆発を並べる */
+    /** @brief 散らばった小さな爆発と静止の後の大爆発を並べる */
     std::vector<Mark> BuildMarks(std::mt19937& rng) const override {
         const FinishTuning& tune = Tune();
         std::vector<float> delays;
@@ -288,12 +288,12 @@ public:
             mark.delay = delay;
             marks.push_back(mark);
         }
-        // 大爆発は静止が明けてから、画面の真ん中で1回
+        // 大爆発は静止が明けてから画面の真ん中で1回
         const float finaleStart = delays.empty() ? 0.0f : lastBlast + tune.blastSeconds + tune.bombSilenceSeconds;
         marks.push_back({ kScreenCenterUV, 0.0f, finaleStart, true });
         return marks;
     }
-    /** @brief 小さな爆発は軽く、大爆発は強く揺らして光らせる */
+    /** @brief 小さな爆発は軽く大爆発は強く揺らして光らせる */
     void PlayHit(const HitEffectPlayer& fx, const Mark& mark) const override {
         const FinishTuning& tune = Tune();
         if (mark.finale) {
@@ -328,7 +328,7 @@ public:
         drawBall(*finish.blastGlows_[index], size, tune.blastColor);
         drawBall(*finish.blastCores_[index], size * tune.blastCoreScale, tune.blastCoreColor);
     }
-    /** @brief 大爆発が広がり切って、少し待つまで */
+    /** @brief 大爆発が広がり切って少し待つまで */
     float TailSeconds() const override {
         const FinishTuning& tune = Tune();
         return tune.finaleBlastSeconds + tune.bombHoldSeconds;
@@ -341,7 +341,7 @@ public:
             points.push_back({ mark.uv.x, mark.uv.y });
         }
         glass.SetImpactPoints(points);
-        // 爆発で割る（破片が爆発した所から外へ吹き飛び、ひびが炎の色。抜けた所はいつもの暗い色）
+        // 爆発で割る（破片が爆発した所から外へ吹き飛び、ひびが炎の色、抜けた所はいつもの暗い色）
         glass.SetBlast(true);
         finish.impactUV_ = finish.marks_.empty() ? kScreenCenterUV : finish.marks_.back().uv;
     }
@@ -423,7 +423,7 @@ public:
 };
 
 namespace {
-/** @brief 段階の並び（決め → 割れる → 結果。倒し方の違いは IStrikeStyle が持つ） */
+/** @brief 段階の並び（決め → 割れる → 結果、倒し方の違いは IStrikeStyle が持つ） */
 const std::vector<const ClearFinish::IPhase*>& Phases() {
     static const ClearFinish::StrikePhase kStrike;
     static const ClearFinish::ShatterPhase kShatter;
@@ -594,7 +594,7 @@ void ClearFinish::DrawStrikeOverlay() {
     dim_->SetColor(dimColor);
     dim_->Update();
     dim_->Draw();
-    // 入った印だけを、入ってからの秒数に合わせて描く
+    // 入った印だけを入ってからの秒数に合わせて描く
     for (size_t i = 0; i < marksStarted_; ++i) {
         style_->Draw(*this, i, strikeTimer_ - marks_[i].delay);
     }

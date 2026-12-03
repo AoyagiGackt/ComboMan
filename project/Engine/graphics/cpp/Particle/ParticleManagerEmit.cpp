@@ -5,7 +5,7 @@
  */
 #include "ParticleManager.h"
 #include "PoolOverflowCounter.h"
-// 乱数の種を共通の窓口から取得する。
+// 乱数の種を共通の窓口から取得する
 #include "RandomSeed.h"
 #include "EngineAssert.h"
 #include "EngineConstants.h"
@@ -58,7 +58,7 @@ constexpr float kHitStarSpeedMax = 2.5f;
 constexpr float kHitStarLifeMin = 0.2f;
 constexpr float kHitStarLifeMax = 0.5f;
 
-/** @brief 斬線の層の設定（graphics_tuning.json の slash.～。既定値は上の定数） */
+/** @brief 斬線の層の設定（graphics_tuning.json の slash.～、既定値は上の定数） */
 struct SlashPreset {
     float glowLifeTime, glowAlpha, glowLength, glowWidth;
     float coreLifeTime, coreWhiten, coreLength, coreWidth;
@@ -92,7 +92,7 @@ const SlashPreset& LoadedSlashPreset() {
     return kPreset;
 }
 
-/** @brief 命中のきらめきの設定（graphics_tuning.json の hitStar.～。既定値は上の定数） */
+/** @brief 命中のきらめきの設定（graphics_tuning.json の hitStar.～、既定値は上の定数） */
 struct HitStarPreset {
     int count;
     float width, lengthMin, lengthMax, speedMin, speedMax, lifeMin, lifeMax;
@@ -129,9 +129,9 @@ Vector3 Uniform(float scale) {
 
 /** @brief 出してほしい粒の一覧へ1粒足す（1フレームに頼める数を超えたら何もせず false） */
 bool ParticleManager::SpawnParticle(ParticleGroup& group, const ParticleSpawn& spawn) {
-    // 枠を取るのは GPU（空き一覧）。CPU はグループの枠の数までしか頼まない
+    // 枠を取るのは GPU（空き一覧）、CPU はグループの枠の数までしか頼まない
     if (group.pendingSpawns.size() >= ParticleGroup::kNumMaxInstance) {
-        // 発生依頼の上限超過を数える。
+        // 発生依頼の上限超過を数える
         engine::poolOverflowCounter::Count("particle_spawn_requests");
         return false;
     }
@@ -250,7 +250,7 @@ void ParticleManager::EmitScatterLoop(const std::string& name,
     const Vector3& center, float radius,
     uint32_t count, const Vector4& color,
     float lifeTimeMin, float lifeTimeMax, float scale) {
-    // 登録済みのグループに、持てる数までの粒を出す
+    // 登録済みのグループに持てる数までの粒を出す
     ENGINE_ASSERT(particleGroups_.contains(name));
     ParticleGroup& group = particleGroups_[name];
     count = (std::min)(count, ParticleGroup::kNumMaxInstance);

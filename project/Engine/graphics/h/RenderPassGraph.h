@@ -12,7 +12,7 @@
 
 namespace engine::graphics {
 
-/** @brief 描画パスが使うリソース1つと、使う間に必要な状態 */
+/** @brief 描画パスが使うリソース1つと使う間に必要な状態 */
 struct PassResource {
     ID3D12Resource* resource = nullptr; ///< 使うリソース（nullptr の項目は無視する）
     D3D12_RESOURCE_STATES state = D3D12_RESOURCE_STATE_COMMON; ///< パスの間に必要な状態
@@ -36,8 +36,8 @@ inline PassResource WriteRenderTarget(ID3D12Resource* resource) {
 
 /**
  * @brief 1フレーム内の描画パス順序と診断名、パスごとのリソースの使い方をまとめて管理する
- * @note 宣言したリソースは DirectXCommon の ResourceStateTracker に登録しておくこと。
- *       各パスを実行する直前に、宣言した状態と今の状態の違いだけ遷移バリアをまとめて1回で発行する。
+ * @note 宣言したリソースは DirectXCommon の ResourceStateTracker に登録しておくこと
+ *       各パスを実行する直前に、宣言した状態と今の状態の違いだけ遷移バリアをまとめて1回で発行する
  *       宣言の無いパスは今までどおり、パスの中でバリアを書く
  */
 class RenderPassGraph {

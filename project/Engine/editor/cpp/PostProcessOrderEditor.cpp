@@ -55,7 +55,7 @@ float CheckboxWidth(const char* label) {
 
 } // namespace
 
-/** @brief 開いている間だけ、場面ごとの列と保存のボタンを描く */
+/** @brief 開いている間だけ場面ごとの列と保存のボタンを描く */
 void PostProcessOrderEditor::Draw(bool* open) {
     if (open == nullptr || !*open) {
         return;
@@ -137,7 +137,7 @@ void PostProcessOrderEditor::Draw(bool* open) {
     ImGui::End();
 }
 
-/** @brief 設定ファイルを読み、編集中の中身を同じにする */
+/** @brief 設定ファイルを読み編集中の中身を同じにする */
 void PostProcessOrderEditor::Reload() {
     saved_ = JsonHelper::Load(PostProcessStack::kConfigPath);
     if (!saved_.is_object()) {
@@ -165,7 +165,7 @@ bool PostProcessOrderEditor::DrawStack(const std::string& stackName, nlohmann::j
     std::vector<std::string> disabled = ToNames(stack.value("disabled", nlohmann::json::array()));
     bool changed = false;
 
-    // 1行に1つ、上から掛ける順に並べる
+    // 1行に1つ上から掛ける順に並べる
     size_t moveUp = order.size();
     size_t moveDown = order.size();
     size_t remove = order.size();

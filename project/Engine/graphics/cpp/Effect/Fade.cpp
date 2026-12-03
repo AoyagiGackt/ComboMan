@@ -102,7 +102,7 @@ public:
     float Position(float width, float eased, bool) const override {
         return -width * (1.0f - eased);
     }
-    /** @brief 帯の端の飾り線を、帯の右端へ寄せる量を返す */
+    /** @brief 帯の端の飾り線を帯の右端へ寄せる量を返す */
     float EdgeOffset(float width, float edgeWidth) const override {
         return width - edgeWidth;
     }
@@ -193,7 +193,7 @@ void Fade::UpdateSprites() {
     const float height = static_cast<float>(WinApp::kClientHeight) / kBandCount;
     const float progress = duration_ > 0.0f ? std::clamp(counter_ / duration_, 0.0f, 1.0f) : 1.0f;
     for (size_t i = 0; i < kBandCount; ++i) {
-        // 上から順に開始をずらし、加速と減速を滑らかにする。
+        // 上から順に開始をずらし加速と減速を滑らかにする
         const float delay = bandStagger * static_cast<float>(i) / (kBandCount - 1);
         const float t = std::clamp((progress - delay) / (1.0f - bandStagger), 0.0f, 1.0f);
         const float eased = t * t * t * (t * (t * kSmootherstepQuintic - kSmootherstepQuartic) + kSmootherstepCubic);
@@ -204,7 +204,7 @@ void Fade::UpdateSprites() {
         bands_[i]->SetColor({ bandColor.x + shade, bandColor.y + shade, bandColor.z + shade, bandColor.w });
         bands_[i]->Update();
 
-        // 金色の縁は帯の内側に置き、開始・終了時には消す。
+        // 金色の縁は帯の内側に置き開始・終了時には消す
         const float edgeX = x + state_->EdgeOffset(width, edgeWidth);
         edges_[i]->SetPosition({ edgeX, height * i });
         edges_[i]->SetSize({ edgeWidth, height + 1.0f });

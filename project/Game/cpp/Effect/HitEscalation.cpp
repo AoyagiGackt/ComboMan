@@ -8,13 +8,13 @@
 
 namespace engine::game {
 
-/** @brief 1回当てたことを数え、途切れるまでの時間を戻す */
+/** @brief 1回当てたことを数え途切れるまでの時間を戻す */
 void HitEscalation::RegisterHit() {
     ++count_;
     timer_ = CombatTune().hitEscalationKeepSeconds;
 }
 
-/** @brief 途切れるまでの時間を進め、切れたら数を戻す */
+/** @brief 途切れるまでの時間を進め切れたら数を戻す */
 void HitEscalation::Update(float dt) {
     timer_ = (std::max)(timer_ - dt, 0.0f);
     if (timer_ <= 0.0f) {

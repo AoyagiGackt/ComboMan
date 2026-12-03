@@ -47,7 +47,7 @@ WorkerPool::~WorkerPool() {
     }
 }
 
-/** @brief 番号ごとに job を呼び、全部終わるまで待つ */
+/** @brief 番号ごとに job を呼び全部終わるまで待つ */
 void WorkerPool::ParallelFor(int count, const std::function<void(int)>& job) {
     if (count <= 0) {
         return;

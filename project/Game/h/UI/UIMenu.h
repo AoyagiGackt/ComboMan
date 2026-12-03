@@ -15,7 +15,7 @@
  *   menu_.Draw();
  *
  * 位置・大きさ・色は UILayout（Resources/Config/UI/<layoutName>.json）から読むので、
- * F2のステージエディタ上でドラッグやパネルの数値で調整できる。
+ * F2のステージエディタ上でドラッグやパネルの数値で調整できる
  */
 #pragma once
 #include "Audio.h"
@@ -67,7 +67,7 @@ public:
 
     /**
      * @brief 選択項目一覧を設定する（先頭の enabled な項目へカーソルを合わせる）
-     * @param items 表示する項目一覧（ラベルはUTF-8。日本語も表示できる）
+     * @param items 表示する項目一覧（ラベルはUTF-8、日本語も表示できる）
      */
     void SetItems(const std::vector<UIButton>& items);
 

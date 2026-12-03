@@ -1,7 +1,7 @@
 /**
  * @file GraphEditorLevelLink.cpp
  * @brief ノードエディタの、グラフと今のレベルのつなぎ方・保存して遊ぶまでの手順・グラフの流れを普通の文で読む欄
- * @note クラスは GraphEditor のまま。レベルの中身は StageEditor の公開の入口（DescribeGraphUse など）だけで触る
+ * @note クラスは GraphEditor のまま、レベルの中身は StageEditor の公開の入口（DescribeGraphUse など）だけで触る
  */
 #ifdef USE_IMGUI
 #include "GraphEditor.h"
@@ -47,7 +47,7 @@ std::string ValueText(const GraphValue& value) {
     }, value);
 }
 
-/** @brief 分かれた深さの分だけ行を下げる（深さ 0 では下げない。ImGui::Indent(0) は既定の幅だけ下げてしまうため） */
+/** @brief 分かれた深さの分だけ行を下げる（深さ 0 では下げない、ImGui::Indent(0) は既定の幅だけ下げてしまうため） */
 void IndentBy(int depth) {
     if (depth > 0) {
         ImGui::Indent(kSummaryIndent * static_cast<float>(depth));
@@ -127,7 +127,7 @@ void GraphEditor::DrawLevelLink() {
     const std::string use = stage->DescribeGraphUse(graphPath_);
     const std::string levelName = std::filesystem::path(stage->GetLevelPath()).stem().string();
 
-    // 次にすることを、終わった物に印を付けて並べる
+    // 次にすることを終わった物に印を付けて並べる
     const bool saved = !dirty_;
     const bool linked = !use.empty();
     ImGui::TextWrapped("%s 1. グラフを保存する", saved ? kDoneMark : kTodoMark);
@@ -180,7 +180,7 @@ void GraphEditor::DrawLevelLink() {
     graphics::editorUI::TextDisabledWrapped("レベルへのつなぎ方は、レベルの保存（ステージエディタの Ctrl+S）で残ります。");
 }
 
-/** @brief グラフの流れを、開始ノードから実行の順に普通の文で出す（押すとそのノードへ移る。実行中の所は色を変える） */
+/** @brief グラフの流れを、開始ノードから実行の順に普通の文で出す（押すとそのノードへ移る、実行中の所は色を変える） */
 void GraphEditor::DrawFlowSummary() {
     if (!ImGui::CollapsingHeader("このグラフがすること", ImGuiTreeNodeFlags_DefaultOpen)) {
         return;
@@ -198,13 +198,13 @@ void GraphEditor::DrawFlowSummary() {
             currentId = leaf.GetCurrentNodeId();
         }
     }
-    std::map<std::string, int> numbers; ///< 出したノードと、その番号（戻る線を見分ける）
+    std::map<std::string, int> numbers; ///< 出したノードとその番号（戻る線を見分ける）
     size_t lines = 0;
-    // 1本の流れを、分かれる所では両方の先を下げて出す
+    // 1本の流れを分かれる所では両方の先を下げて出す
     const auto describe = [&](const auto& self, std::string id, int depth) -> void {
         while (!id.empty() && lines < kMaxSummaryLines) {
             IndentBy(depth);
-            // もう出したノードへ戻る線は、番号だけを言う
+            // もう出したノードへ戻る線は番号だけを言う
             if (const auto seen = numbers.find(id); seen != numbers.end()) {
                 ImGui::TextDisabled("（%d 番へ戻る）", seen->second);
                 UnindentBy(depth);
@@ -238,7 +238,7 @@ void GraphEditor::DrawFlowSummary() {
             ImGui::PopID();
             UnindentBy(depth);
             ++lines;
-            // 分かれるノードは、真と偽の先を下げて続ける
+            // 分かれるノードは真と偽の先を下げて続ける
             if (NodeRegistry::GetInstance()->IsBranchType(node->type)) {
                 IndentBy(depth + 1);
                 ImGui::TextDisabled("当てはまる時:");
@@ -260,7 +260,7 @@ void GraphEditor::DrawFlowSummary() {
     };
     describe(describe, graph_.startNodeId, 0);
     if (lines >= kMaxSummaryLines) {
-        graphics::editorUI::TextDisabledWrapped("長いので、ここまでにしています。");
+        graphics::editorUI::TextDisabledWrapped("長いので、ここまでにしています");
     }
     // 開始から届かないノードは流れに出ないので、点検の一覧を見るよう案内する
     if (numbers.size() < graph_.nodes.size()) {

@@ -20,7 +20,7 @@ public:
     static constexpr int kCharH = 16;
     static constexpr int kCols = 16;
     static constexpr int kRows = 6;
-    static constexpr int kAtlasW = kCharW * kCols; // 128（マスの大きさで数えた幅。絵はこの kAtlasPixelScale 倍）
+    static constexpr int kAtlasW = kCharW * kCols; // 128（マスの大きさで数えた幅、絵はこの kAtlasPixelScale 倍）
     static constexpr int kAtlasH = kCharH * kRows; // 96
     static constexpr int kCharBase = 32;
     // 太字の文字を一度に描画できる上限
@@ -29,7 +29,7 @@ public:
     // JP アトラス定数（ひらがな・カタカナ・漢字）
     static constexpr int kJpCharW = 16;
     static constexpr int kJpCharH = 16;
-    /** @brief 文字の絵をマスの大きさの何倍の細かさで作るか（並べる間隔は kCharW などのまま。引き伸ばしても文字がにじまないように） */
+    /** @brief 文字の絵をマスの大きさの何倍の細かさで作るか（並べる間隔は kCharW などのまま、引き伸ばしても文字がにじまないように） */
     static constexpr int kAtlasPixelScale = 2;
     static constexpr int kJpCols = 64; // JIS第二水準まで焼くため横長にして縦の行数を抑える
 
@@ -75,6 +75,36 @@ public:
     /** @brief Reset()以降に積んだASCII/JP文字列コマンドをすべてスプライトとして描画する */
     void Draw();
 
+    /**
+     * @brief 文字の絵に使うフォントファイルを決める（空なら Windows のフォント、最初の Initialize より前に呼ぶ）
+     * @param asciiFile 英数字に使うフォント（幅の違う字はマスの幅に収まるよう横だけ縮め、マスの真ん中に置く）
+     * @param japaneseFile 日本語に使うフォント（フォントに無い字だけ Windows のフォントで描く）
+     * @note 文字の絵は最初の Initialize で一度だけ作るので、後から変えても効かない
+     */
+    static void SetFontFiles(const std::string& asciiFile, const std::string& japaneseFile);
+
+    /** @brief 文字の縁取りの太さの既定値（文字の絵の画素、0 なら縁取りなし） */
+    static constexpr int kDefaultOutlinePixels = 1;
+    /** @brief 文字の縁取りの濃さの既定値（1 で真っ黒） */
+    static constexpr float kDefaultOutlineOpacity = 0.55f;
+    /**
+     * @brief 文字のまわりに焼き込む暗い縁取りの太さを決める（最初の Initialize より前に呼ぶ）
+     * @param pixels 文字の絵の画素で数えた太さ（0 で縁取りなし）
+     * @note 縁取りは色を掛けても黒のままなので、明るい空や白い板の上でも白い文字が読める
+     */
+    static void SetOutlinePixels(int pixels);
+    /** @brief 縁取りの濃さを決める（0〜1、最初の Initialize より前に呼ぶ） */
+    static void SetOutlineOpacity(float opacity);
+    /**
+     * @brief 決めたフォントに太字が無い時、Windows に太らせた太字を使うか決める（最初の Initialize より前に呼ぶ）
+     * @param enabled false なら太字の絵もふつうの太さで作る（画数の多い漢字が小さく出した時に埋まらないように）
+     */
+    static void SetSyntheticBold(bool enabled);
+    /** @brief 文字に縁取りを焼き込んでいるか */
+    static bool HasOutline();
+    /** @brief 焼き込んだ縁取りの濃さ（縁取りが無ければ 0） */
+    static float OutlineStrength();
+
 private:
     /** @brief 必要な文字数に応じてスプライトを追加し、既存のものは再利用する */
     Sprite& AcquireGlyphSprite(std::vector<Sprite>& pool, int& index, const char* atlas);
@@ -106,6 +136,8 @@ private:
      * @return グリフ番号（アトラス内の並び順）対応外の文字なら-1
      */
     int GetJpGlyphIdx(wchar_t c) const;
+    /** @brief 積んだ文字列の位置と色を、自動テストが文字の見づらさを調べるための記録へ書く */
+    void RecordDrawnText() const;
 
     std::string panelTexture_; ///< 下敷きに使うテクスチャ
     SpriteCommon* spriteCommon_ = nullptr;

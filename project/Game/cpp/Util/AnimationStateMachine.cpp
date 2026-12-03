@@ -42,7 +42,7 @@ void AnimationStateMachine::AddAutoTransition(const std::string& from,
 
 // 初期 / 強制状態変更
 
-/** @brief 遷移条件を見ずに、指定した状態へ直接切り替える */
+/** @brief 遷移条件を見ずに指定した状態へ直接切り替える */
 void AnimationStateMachine::SetState(const std::string& name) {
     TransitionTo(name);
 }
@@ -88,7 +88,7 @@ void AnimationStateMachine::Update(float dt) {
         // ループ  duration を超えたら先頭に折り返す
         currentTime_ = std::fmod(currentTime_, s.anim->duration);
     } else {
-        // 非ループ  終端でクランプし、自動遷移があれば遷移
+        // 非ループ  終端でクランプし自動遷移があれば遷移
         if (currentTime_ >= s.anim->duration) {
             currentTime_ = s.anim->duration;
             if (!s.autoTransitionTo.empty()) {

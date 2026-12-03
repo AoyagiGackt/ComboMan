@@ -1,8 +1,8 @@
 /**
  * @file EnginePch.h
  * @brief プリコンパイル済みヘッダー（全部の cpp が最初に読む、重くてほとんど変わらないヘッダーの集まり）
- * @note EngineLib.vcxproj の設定で全部の cpp に強制で先頭に読ませる（cpp に #include を書かなくてよい）。
- *       ここには標準ライブラリ・Windows・DirectX・外部ライブラリのヘッダーだけを入れる。
+ * @note EngineLib.vcxproj の設定で全部の cpp に強制で先頭に読ませる（cpp に #include を書かなくてよい）
+ *       ここには標準ライブラリ・Windows・DirectX・外部ライブラリのヘッダーだけを入れる
  *       エンジンやゲームのヘッダーを入れると、それを書き換えるたびに全部をコンパイルし直すことになる
  */
 #pragma once

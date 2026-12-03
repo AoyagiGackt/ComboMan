@@ -122,7 +122,7 @@ void SkeletonOverlayRenderer::BuildSphere() {
     sphereVB_ = makeStatic(verts.size() * sizeof(OverlayVertex));
     sphereIB_ = makeStatic(indices.size() * sizeof(uint16_t));
 
-    // 頂点とインデックスを書き込み、描画用のビューを作る
+    // 頂点とインデックスを書き込み描画用のビューを作る
     void* mapped;
     sphereVB_->Map(0, nullptr, &mapped);
     memcpy(mapped, verts.data(), verts.size() * sizeof(OverlayVertex));

@@ -40,7 +40,7 @@ bool JsonHelper::Save(const std::string& path, const nlohmann::json& j, int inde
     auto temporary = destination;
     temporary += ".tmp";
     try {
-        // 既存データには触れず、同じフォルダーへ全内容を書き出す。
+        // 既存データには触れず、同じフォルダーへ全内容を書き出す
         const auto parent = destination.parent_path();
         if (!parent.empty()) {
             std::filesystem::create_directories(parent);
@@ -55,7 +55,7 @@ bool JsonHelper::Save(const std::string& path, const nlohmann::json& j, int inde
         if (!file) {
             throw std::runtime_error("JSONファイルを閉じられません");
         }
-        // Windowsでは既存ファイルの置換を明示して、保存済みデータを保護する。
+        // Windowsでは既存ファイルの置換を明示して、保存済みデータを保護する
         if (!MoveFileExW(temporary.c_str(), destination.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
             throw std::runtime_error("JSONファイルを置換できません");
         }

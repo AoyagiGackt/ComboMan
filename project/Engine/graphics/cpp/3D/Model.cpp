@@ -3,6 +3,7 @@
  * @brief モデルファイルの読み込みと頂点・マテリアルの用意（Model）の実装
  */
 #include "Model.h"
+#include "LoadTrace.h"
 #include "AssimpVertexReader.h"
 #include "PipelineHelper.h"
 #include "AssetPack.h"
@@ -76,7 +77,7 @@ void Model::Initialize(ModelCommon* modelCommon, const std::string& modelFilePat
         (this->*(loader != std::end(kLoaders) ? loader->load : &Model::LoadGltfFile))(modelFilePath);
         RecordPackedGeometry(packKey);
     }
-    // 画面外の判定に使う、全頂点を囲む箱
+    // 画面外の判定に使う全頂点を囲む箱
     ComputeLocalBounds();
 
     // 頂点をアップロードヒープのバッファへ書き込み、頂点バッファビューを作る
@@ -145,6 +146,7 @@ void Model::ComputeLocalBounds() {
 
 // OBJファイル読み込み
 void Model::LoadObjFile(const std::string& filePath) {
+    loadTrace::Scope trace("モデル", filePath);
     ParseObjFile(filePath);
     ComputeTangents();
 }
@@ -176,7 +178,7 @@ void Model::ParseObjFile(const std::string& filePath) {
             position.w = 1.0f;
             positions.push_back(position);
         } },
-        // UV 座標。OBJ は下が 0 だが DirectX は上が 0 なので、上下を反転する
+        // UV 座標、OBJ は下が 0 だが DirectX は上が 0 なので、上下を反転する
         { "vt", [&](std::stringstream& ss) {
             Vector2 texcoord;
             ss >> texcoord.x >> texcoord.y;
@@ -312,6 +314,7 @@ void Model::ComputeTangents() {
 
 /** @brief Assimpを使ってGLTF/FBX等のメッシュを読み込む内部関数 */
 void Model::LoadGltfFile(const std::string& filePath) {
+    loadTrace::Scope trace("モデル", filePath);
     Assimp::Importer importer;
     const aiScene* scene = importer.ReadFile(filePath,
         aiProcess_Triangulate | aiProcess_FlipUVs | aiProcess_GenSmoothNormals | aiProcess_CalcTangentSpace | aiProcess_MakeLeftHanded | aiProcess_FlipWindingOrder);

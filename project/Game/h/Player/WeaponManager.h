@@ -13,7 +13,7 @@ class WeaponManager {
 public:
     /** @brief 同時に持てる近接武器の数（HUD・数字キー・交換画面もこの数に追従する） */
     static constexpr int kSlotCount = 3;
-    /** @brief ボスから奪った武器の専用の枠の番号（ふつうの枠の後ろ。選んでいる枠の番号としてだけ使う） */
+    /** @brief ボスから奪った武器の専用の枠の番号（ふつうの枠の後ろ、選んでいる枠の番号としてだけ使う） */
     static constexpr int kBossSlot = kSlotCount;
 
     /** @brief ボスの武器を手に入れた結果 */
@@ -21,7 +21,7 @@ public:
         kAdded, ///< ボスの枠が空いていたので入れた
         kSame, ///< ボスの枠の武器か、その相棒と同じ種類だった（そのまま）
         kFusedSame, ///< 合体していないボスの枠の武器と同じ種類だったので、同じ種類どうしで合体した
-        kNeedsMainChoice, ///< 別の種類だったので、合体の主軸をどちらにするか選ぶ
+        kNeedsMainChoice, ///< 別の種類だったので合体の主軸をどちらにするか選ぶ
     };
 
     /** @brief 武器入手をスロットへ反映した結果 */
@@ -61,7 +61,7 @@ public:
         return weapons_;
     }
 
-    /// @brief 次の銃へ切り替える（循環。銃は近接と違い最初から全部使える）
+    /// @brief 次の銃へ切り替える（循環、銃は近接と違い最初から全部使える）
     void SelectNextRanged() {
         rangedIndex_ = (rangedIndex_ + 1) % static_cast<int>(rangedWeapons_.size());
     }
@@ -138,10 +138,12 @@ public:
     /**
      * @brief ボスから奪った武器をボスの枠へ入れる（ボスの枠の武器は入れ替わらず、合体しても砕けない）
      * @param type ボスから奪った武器の種類
-     * @param allowFusion 合体してよいか（設定で合体を切っている時は false。同じ種類でも合体せず kSame になる）
+     * @param allowFusion 合体してよいか（設定で合体を切っている時は false、同じ種類でも合体せず kSame になる）
      * @return 入れたか・同じだったか・同じ種類どうしで合体したか・主軸を選ぶ必要があるか
      */
     BossAcquireResult AcquireBossWeapon(WeaponType type, bool allowFusion = true);
+    /** @brief その種類のボスの武器を手に入れた時に、合体の主軸を選ぶ必要があるか（枠は変えずに調べるだけ） */
+    bool NeedsBossMainChoice(WeaponType type, bool allowFusion) const;
     /** @brief ボスの枠に武器が入っているか */
     bool HasBossWeapon() const {
         return bossWeaponIndex_ >= 0;
@@ -154,7 +156,7 @@ public:
     bool HasPendingBossChoice() const {
         return pendingBossIndex_ >= 0;
     }
-    /** @brief 主軸を選ぶ待ちの、新しく手に入れたボスの武器 */
+    /** @brief 主軸を選ぶ待ちの新しく手に入れたボスの武器 */
     const WeaponData& GetPendingBossWeapon() const {
         return weapons_[pendingBossIndex_];
     }
@@ -163,7 +165,7 @@ public:
      * @param keepCurrentMain true なら今の主軸のまま、false なら新しいボスの武器を主軸にする
      */
     void ChooseBossMain(bool keepCurrentMain);
-    /** @brief 主軸を選ぶ待ちの新しいボスの武器を手放す（合体を切っている時。今のボスの武器はそのまま） */
+    /** @brief 主軸を選ぶ待ちの新しいボスの武器を手放す（合体を切っている時、今のボスの武器はそのまま） */
     void DiscardPendingBossWeapon() {
         pendingBossIndex_ = -1;
     }
@@ -180,7 +182,7 @@ public:
     /** @brief 選んでいる枠の武器に合体している相棒の武器（合体していなければ nullptr） */
     const WeaponData* GetCurrentFusionPartner() const;
     /**
-     * @brief 合体耐久が尽きたら武器を砕く。最後の1本なら合体だけを解除する
+     * @brief 合体耐久が尽きたら武器を砕く、最後の1本なら合体だけを解除する
      * @param amount 減らす量
      * @return 砕けたら true
      */
@@ -191,12 +193,12 @@ public:
     /**
      * @brief 指定タイプの武器を解放し、そのまま装備する（敵からの武器奪取用）
      * @return 新規解放なら true既に解放済み（重複入手）なら false を返す
-     * @note 実際の武器奪取フローは Acquire() を直接使う（Duplicate/NeedsReplacement を区別できるため）。
+     * @note 実際の武器奪取フローは Acquire() を直接使う（Duplicate/NeedsReplacement を区別できるため）
      * この関数はAddedかどうかだけを見たい単純なケース向けの薄いラッパー
      */
     bool Unlock(WeaponType type);
 
-    /** @brief 全武器を解放し、先頭からスロット数ぶんを登録する */
+    /** @brief 全武器を解放し先頭からスロット数ぶんを登録する */
     void UnlockAll();
 
     /**
@@ -218,7 +220,7 @@ public:
     void Reset();
 
     /**
-     * @brief 新しいランの開始時に呼ぶ。Reset()した上でgame_rules.jsonのstarterWeaponを最初のスロットへ装備する
+     * @brief 新しいランの開始時に呼ぶ、Reset()した上でgame_rules.jsonのstarterWeaponを最初のスロットへ装備する
      * @note starterWeaponが空文字なら素手のまま開始する
      */
     void ResetForNewRun();
@@ -260,8 +262,8 @@ private:
     /** @brief すべての枠の合体を解く */
     void ClearFusions();
     std::array<Fusion, kSlotCount> fusions_ {};
-    int bossWeaponIndex_ = -1; ///< ボスの枠の武器の番号（-1 なら空。ふつうの枠の武器とは別に持ち、unlocked_ には数えない）
-    int bossPartnerIndex_ = -1; ///< ボスの枠に合体している相棒の番号（-1 なら合体していない。耐久は無い）
+    int bossWeaponIndex_ = -1; ///< ボスの枠の武器の番号（-1 なら空、ふつうの枠の武器とは別に持ち、unlocked_ には数えない）
+    int bossPartnerIndex_ = -1; ///< ボスの枠に合体している相棒の番号（-1 なら合体していない、耐久は無い）
     int pendingBossIndex_ = -1; ///< 主軸を選ぶ待ちの新しいボスの武器の番号
     /** @brief 指定した枠に武器が入っているか（ボスの枠も含む） */
     bool IsSlotFilled(int slot) const {

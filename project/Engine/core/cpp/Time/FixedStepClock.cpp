@@ -40,7 +40,7 @@ int FixedStepClock::UpdatesThisFrame() {
     // 1回分とほぼ同じ間隔なら、ちょうど1回分として足す（細かい揺れが積もって、たまに2回進むとカクつくため）
     const double step = std::abs(elapsed - stepSeconds_) < stepSeconds_ * kSnapRatio ? stepSeconds_ : elapsed;
     accumulatedSeconds_ += step;
-    // 描画1回につき最低1回は進める（速すぎる時に止まって見えないように）。そのぶん遅れは負へ振れるが、0 で止める
+    // 描画1回につき最低1回は進める（速すぎる時に止まって見えないように）、そのぶん遅れは負へ振れるが、0 で止める
     int updates = static_cast<int>(std::floor(accumulatedSeconds_ / stepSeconds_));
     updates = std::clamp(updates, 1, kMaxUpdatesPerFrame);
     accumulatedSeconds_ = (std::max)(accumulatedSeconds_ - stepSeconds_ * updates, 0.0);
@@ -51,7 +51,7 @@ int FixedStepClock::UpdatesThisFrame() {
     return updates;
 }
 
-/** @brief たまった遅れを捨て、次に呼んだ時を起点にし直す */
+/** @brief たまった遅れを捨て次に呼んだ時を起点にし直す */
 void FixedStepClock::Reset() {
     started_ = false;
     accumulatedSeconds_ = 0.0;

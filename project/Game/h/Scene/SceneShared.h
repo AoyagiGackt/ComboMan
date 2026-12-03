@@ -41,7 +41,13 @@ class HitEffectPlayer;
 struct GunShotDef;
 
 namespace sceneShared {
-    /** @brief レベルに対応する空の画像を設定する（レベルの JSON の sky。書いていなければ既定の空） */
+    inline constexpr float kFootClearance = 0.05f; // プレイヤーの体の下端をこれだけ上げて調べる（立っている床に触れているだけでは壁と数えない）
+    /** @brief 移動前後の体の高さで壁の列を横切ったか調べる */
+    bool DidPlayerCrossWall(const Player& player, const Vector3& from, const Vector3& to, const std::vector<AABB>& solids);
+    /** @brief 壁を横切った時は移動前の横位置へ戻す */
+    void RestorePlayerAtWall(Player& player, const Vector3& from, const std::vector<AABB>& terrain);
+
+    /** @brief レベルに対応する空の画像を設定する（レベルの JSON の sky、書いていなければ既定の空） */
     void ApplyStageSky(engine::graphics::Skydome* skydome, const std::string& levelPath);
 
     /** @brief ステージエディタで空を選び直した時に、すぐ画面の空へ映す（シーンの空を作った後に一度呼ぶ） */
@@ -126,14 +132,14 @@ namespace sceneShared {
         std::string modelPath;
         std::string texturePath;
         float scale; ///< モデル実寸の高さ差を吸収し、見た目のアイコンサイズ(目標高さ約0.8)を揃えるための倍率
-        float baseYaw; ///< モデルの正面がカメラを向くよう回す基準角度（ラジアン）。目視で調整した値
+        float baseYaw; ///< モデルの正面がカメラを向くよう回す基準角度（ラジアン）、目視で調整した値
     };
 
     /**
      * @brief 武器スロットUIの3Dアイコン素材一覧をJSONから読み込む
      * @note ダミーの物理武器がまだ無いスタイルはResources/Config/weapon_icons.jsonに1行追記すれば自動でモデル表示に切り替わる
      * @param jsonPath アイコン素材定義のJSONパス
-     * @return 読み込んだ素材一覧。ファイルが無い・読み込めない場合は既存互換の既定値を返す
+     * @return 読み込んだ素材一覧、ファイルが無い・読み込めない場合は既存互換の既定値を返す
      */
     std::vector<WeaponIconAsset> LoadWeaponIconAssets(const std::string& jsonPath);
 
@@ -243,7 +249,7 @@ namespace sceneShared {
     /**
      * @brief 右側の操作説明パネルを描画する
      * @param anchor 描画開始位置（スクリーンpx）各シーンのUILayoutの "controls.pos" で編集する
-     * @param header 一覧の上の見出し（空なら出さない。ページの見出しを別に出す時に使う）
+     * @param header 一覧の上の見出し（空なら出さない、ページの見出しを別に出す時に使う）
      */
     void DrawControlsHud(FontRenderer& fontRenderer, const Vector2& anchor, const wchar_t* portalActionLabel,
         const std::wstring& header = L"-- 操作説明 --");

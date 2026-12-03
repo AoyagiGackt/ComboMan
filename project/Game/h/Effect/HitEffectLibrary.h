@@ -22,18 +22,18 @@ inline constexpr float kRumbleFromShake = -1.0f;
 
 /** @brief ヒットストップとカメラ揺れとパッドの振動 */
 struct ImpactDef {
-    std::string feel; ///< 手応えの段（feel_tiers.json）。書けば止めはこの段の値。揺れは下に書いてあればその値、無ければ段の値
+    std::string feel; ///< 手応えの段（feel_tiers.json）、書けば止めはこの段の値、揺れは下に書いてあればその値、無ければ段の値
     int hitStopFrames = 0;
     float shakeAmount = 0.0f;
     float shakeSeconds = 0.0f;
-    float rumbleLow = kRumbleFromShake; ///< 低い揺れのモーターの強さ（0〜1。負なら画面の揺れから決める）
-    float rumbleHigh = kRumbleFromShake; ///< 高い揺れのモーターの強さ（0〜1。負なら低い揺れから決める）
-    float rumbleSeconds = kRumbleFromShake; ///< 振動の長さ（秒。負なら画面の揺れの長さを使う）
+    float rumbleLow = kRumbleFromShake; ///< 低い揺れのモーターの強さ（0〜1、負なら画面の揺れから決める）
+    float rumbleHigh = kRumbleFromShake; ///< 高い揺れのモーターの強さ（0〜1、負なら低い揺れから決める）
+    float rumbleSeconds = kRumbleFromShake; ///< 振動の長さ（秒、負なら画面の揺れの長さを使う）
 };
 
 /**
  * @brief 放射状に広がるリング
- * @note speed は呼び出し側が速度（半径）を渡さない時の値。渡した時はそれに speed を掛ける（倍率として使う）
+ * @note speed は呼び出し側が速度（半径）を渡さない時の値、渡した時はそれに speed を掛ける（倍率として使う）
  */
 struct RingBurstDef {
     std::string particle = "hit_ring";
@@ -282,7 +282,7 @@ private:
 
 /**
  * @brief レシピに上乗せする、その場で決まる値（強さ・武器の色・爆風の半径など）
- * @note 指定初期化子で必要な項目だけ書く。例: { .scale = strength, .tint = weaponRgb }
+ * @note 指定初期化子で必要な項目だけ書く、例: { .scale = strength, .tint = weaponRgb }
  */
 struct EffectStyle {
     float scale = 1.0f; ///< 速度（半径）と大きさに掛ける倍率

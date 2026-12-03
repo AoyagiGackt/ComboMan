@@ -19,7 +19,7 @@ using namespace Microsoft::WRL;
 
 /** @brief Texture2DArray シャドウマップ・DSV/SRV・カスケード定数バッファを確保する */
 void CascadedShadowMap::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager) {
-    // 投影範囲を初期化時に読み込み、不正な距離順序は既定設定に戻す。
+    // 投影範囲を初期化時に読み込み、不正な距離順序は既定設定に戻す
     float defaultSplits[kNumCascades] = {};
     bool validSplits = true;
     for (uint32_t i = 0; i < kNumCascades; ++i) {

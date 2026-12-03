@@ -88,7 +88,7 @@ void BladeFlashEffect::Emit(const Vector3& center, int count, float radius, floa
             center.y + std::sin(posAng) * posRad,
             center.z + zDist(rng_) };
 
-        // 刃の向きと大きさ、寿命、刃の向きに沿った漂い
+        // 刃の向きと大きさ寿命、刃の向きに沿った漂い
         b.angle = angDist(rng_);
         b.halfLen = lenDist(rng_) * 0.5f;
         b.halfWidth = b.halfLen * widthDist(rng_);
@@ -117,7 +117,7 @@ void BladeFlashEffect::Update(float dt, Camera* camera) {
         sceneCB_.viewProj = Multiply(camera->GetViewMatrix(), camera->GetProjectionMatrix());
     }
 
-    // 刃を流し、寿命を過ぎたものを消す
+    // 刃を流し寿命を過ぎたものを消す
     for (auto& b : blades_) {
         b.age += dt;
         b.pos = b.pos + b.drift * dt;
@@ -134,7 +134,7 @@ void BladeFlashEffect::Update(float dt, Camera* camera) {
     for (const auto& b : blades_) {
         const float t = b.age / b.life;
 
-        // 出現直後に一気に伸び、余韻で消える
+        // 出現直後に一気に伸び余韻で消える
         const float grow = (std::min)(1.0f, t * growthRate);
         const float fade = (1.0f - t) * (1.0f - t) * (std::min)(1.0f, t * fadeInRate + initialOpacity);
         const float width = b.halfWidth * (1.0f - t * 0.5f);
@@ -148,7 +148,7 @@ void BladeFlashEffect::Update(float dt, Camera* camera) {
         const Vector3 sideA = b.pos + perp;
         const Vector3 sideB = Subtract(b.pos, perp);
 
-        // 中心は濃く、側は半分の濃さ、先端は透明にする
+        // 中心は濃く側は半分の濃さ先端は透明にする
         const Vector4 core = { b.coreColor.x, b.coreColor.y, b.coreColor.z, fade * b.coreColor.w };
         const Vector4 side = { b.edgeColor.x, b.edgeColor.y, b.edgeColor.z, fade * b.edgeColor.w * 0.5f };
         const Vector4 tip = { b.edgeColor.x, b.edgeColor.y, b.edgeColor.z, 0.0f };

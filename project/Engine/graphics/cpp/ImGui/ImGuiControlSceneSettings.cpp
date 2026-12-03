@@ -123,7 +123,7 @@ void ImGuiControlPanel::ShowPointLightSection() {
     }
 
     // 各ライトの設定
-    /** @brief 点光源の調整できる項目と、その範囲 */
+    /** @brief 点光源の調整できる項目とその範囲 */
     struct LightSlider {
         const char* label;
         float EditorPointLight::* field;

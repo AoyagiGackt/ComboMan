@@ -4,6 +4,7 @@
  * @note クラスは PipelineCache のまま、ホットリロードの処理だけをこのファイルに分けている
  */
 #include "PipelineCache.h"
+#include "LoadTrace.h"
 #include "DirectXCommon.h"
 #include "Logger.h"
 #include "StringUtility.h"
@@ -182,10 +183,11 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> PipelineCache::Rebuild(const Tracked
         desc.pRootSignature = tracked.rootSignature.Get();
         desc.CS = toBytecode(blobs[0]);
         desc.CachedPSO = {};
+        loadTrace::Scope trace("パイプライン", "コンピュート再作成");
         device->CreateComputePipelineState(&desc, IID_PPV_ARGS(&pipeline));
         return pipeline;
     }
-    // 頂点の並びの名前は、覚えておいた文字列を指し直す
+    // 頂点の並びの名前は覚えておいた文字列を指し直す
     std::vector<D3D12_INPUT_ELEMENT_DESC> elements = tracked.inputElements;
     for (size_t i = 0; i < elements.size(); ++i) {
         elements[i].SemanticName = tracked.semanticNames[i].c_str();
@@ -199,6 +201,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> PipelineCache::Rebuild(const Tracked
     desc.HS = toBytecode(blobs[3]);
     desc.GS = toBytecode(blobs[4]);
     desc.CachedPSO = {};
+    loadTrace::Scope trace("パイプライン", "グラフィックス再作成");
     device->CreateGraphicsPipelineState(&desc, IID_PPV_ARGS(&pipeline));
     return pipeline;
 }

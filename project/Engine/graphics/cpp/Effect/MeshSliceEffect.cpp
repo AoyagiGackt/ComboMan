@@ -60,13 +60,16 @@ void MeshSliceEffect::Initialize(DirectXCommon* dxCommon) {
 }
 
 /** @brief モデルを切断して再生を開始する */
-void MeshSliceEffect::Start(const Model* model, const Vector3& worldPos, const Vector3& scale, uint32_t seed, bool explosive) {
+void MeshSliceEffect::Start(const Model* model, const Vector3& worldPos, const Vector3& scale, uint32_t seed, bool explosive,
+    const Vector3& rotation, const Vector4& color) {
     if (model == nullptr || model->GetVertexCount() == 0) {
         return;
     }
 
     worldPos_ = worldPos;
     scale_ = scale;
+    rotation_ = rotation;
+    bodyColor_ = color;
     textureFilePath_ = model->GetTextureFilePath();
     TextureManager::GetInstance()->LoadTexture(textureFilePath_);
 
@@ -288,7 +291,7 @@ void MeshSliceEffect::BuildPieces(const Model* model, std::mt19937& rng, std::ve
         const Vector3 p0 = meshCenter + Vector3 { offDist(rng) * radius, offDist(rng) * radius, 0.0f };
         planes.emplace_back(n, p0);
 
-        // 今ある破片をそれぞれ平面で2つに割る（片側が空なら割らずに残す。上限に達したら以降は割らない）
+        // 今ある破片をそれぞれ平面で2つに割る（片側が空なら割らずに残す、上限に達したら以降は割らない）
         std::vector<PieceBuild> next;
         for (auto& piece : built) {
             if (static_cast<int>(next.size()) >= kMaxPieces - 1) {
@@ -385,7 +388,7 @@ void MeshSliceEffect::Update(float dt, Camera* camera) {
     const float slideT = std::clamp((timer_ - holdTime) / slideTime, 0.0f, 1.0f);
     const float burstT = std::clamp((timer_ - burstStart) / burstTime, 0.0f, 1.0f);
 
-    // ずれは減速で止まり、消滅は加速で消える
+    // ずれは減速で止まり消滅は加速で消える
     const float slideEase = 1.0f - (1.0f - slideT) * (1.0f - slideT) * (1.0f - slideT);
     const float alpha = 1.0f - burstT * burstT;
 
@@ -402,13 +405,13 @@ void MeshSliceEffect::Update(float dt, Camera* camera) {
         }
     }
 
-    // 断面の発光はずれと同時に立ち上がり、飛散中は最大
+    // 断面の発光はずれと同時に立ち上がり飛散中は最大
     const float glowStrength = (timer_ >= burstStart) ? burstGlow : initialGlow + slideEase * slideGlow;
     const float tint = 1.0f + slideEase * tintGain * (1.0f - burstT);
 
     // 破片ごとの行列と色を定数バッファへ書く
     const Matrix4x4 viewProj = Multiply(camera->GetViewMatrix(), camera->GetProjectionMatrix());
-    const Matrix4x4 modelMat = MakeAffineMatrix(scale_, Vector3 { }, worldPos_);
+    const Matrix4x4 modelMat = MakeAffineMatrix(scale_, rotation_, worldPos_);
 
     for (size_t i = 0; i < pieces_.size(); ++i) {
         const Piece& pc = pieces_[i];
@@ -422,7 +425,7 @@ void MeshSliceEffect::Update(float dt, Camera* camera) {
         auto* params = reinterpret_cast<PieceParams*>(pieceCBData_ + i * kCBSlotSize);
         params->wvp = Multiply(world, viewProj);
         params->world = world;
-        params->color = { tint, tint, tint, alpha };
+        params->color = { bodyColor_.x * tint, bodyColor_.y * tint, bodyColor_.z * tint, bodyColor_.w * alpha };
         params->glow = { glowColor.x, glowColor.y, glowColor.z, glowStrength * glowColor.w };
     }
 

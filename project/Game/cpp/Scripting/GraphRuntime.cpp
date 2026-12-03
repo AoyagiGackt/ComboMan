@@ -144,7 +144,7 @@ void GraphRuntime::RunUntilSuspendOrHalt() {
         std::string nextId;
         NodeResult result = (*fn)(*this, *node, nextId);
         if (result == NodeResult::kSuspend) {
-            // BeginWait() で waiting_ はセット済み。再開先は outNextId をそのまま使う
+            // BeginWait() で waiting_ はセット済み、再開先は outNextId をそのまま使う
             waitResumeNodeId_ = nextId;
             break;
         }

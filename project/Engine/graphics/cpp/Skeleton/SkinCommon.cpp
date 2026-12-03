@@ -30,7 +30,7 @@ void SkinCommon::Initialize(DirectXCommon* dxCommon) {
     // t0: テクスチャ / t1: シャドウマップ / t2: キューブマップ / t3: 法線マップ
     const auto ranges = ph::MakeModelTextureRanges();
     const auto modelParameters = ph::MakeModelRootParameters(ranges);
-    // スロット6へスキニングパレットを挿入し、ライトと法線マップを後ろへ送る。
+    // スロット6へスキニングパレットを挿入し、ライトと法線マップを後ろへ送る
     const std::array<D3D12_ROOT_PARAMETER, ph::kModelRootParameterCount + 1> rootParameters = {
         modelParameters[0], modelParameters[1], modelParameters[2],
         modelParameters[3], modelParameters[4], modelParameters[5],

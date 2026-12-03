@@ -83,7 +83,7 @@ bool SwingHit(const Player& player, bool skill) {
     return player.JustComboHit() && !player.JustComboExtraHit() && player.IsSkillSequenceActive() == skill;
 }
 
-/** @brief このフレームの段が打ち上げ技か（下+攻撃。乱舞の打ち上げも含める） */
+/** @brief このフレームの段が打ち上げ技か（下+攻撃、乱舞の打ち上げも含める） */
 bool LaunchHit(const Player& player) {
     const MeleeAttackDef* attack = player.GetActiveMeleeAttack();
     return player.JustLaunched() || (SwingHit(player, false) && attack != nullptr && attack->launcher);

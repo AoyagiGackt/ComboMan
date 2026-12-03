@@ -102,7 +102,7 @@ void StageEditorInspectorPanel::RenderObjectIdentity(StageEditor& editor, bool& 
             editor.BeginUndoCapture();
         }
         if (changed) {
-            // 空の名前は受け付けない。入力中の連続した変更は1回の履歴にまとめる
+            // 空の名前は受け付けない、入力中の連続した変更は1回の履歴にまとめる
             std::string newName = nameBuf;
             if (newName != desc.name && !newName.empty()) {
                 editor.MarkUndoDirty();
@@ -206,14 +206,14 @@ void StageEditorInspectorPanel::RenderObjectTransform(
         for (int index : editor.selectedObjectIndices_) {
             // 操作中の1つ（すでに動いている）と、範囲外の番号は飛ばす
             if (index >= 0 && index < static_cast<int>(editor.objects_.size()) && index != editor.selIndex_) {
-                // 同じ差分だけ動かし、表示用の行列も作り直す
+                // 同じ差分だけ動かし表示用の行列も作り直す
                 editor.objects_[index].desc.position = editor.objects_[index].desc.position + delta;
                 editor.RefreshTransforms(editor.objects_[index]);
             }
         }
     }
 
-    // 回転・拡縮を持つ種類だけ。複数選択中は差分をほかの選択物にも加える
+    // 回転・拡縮を持つ種類だけ、複数選択中は差分をほかの選択物にも加える
     if (ObjectKind::Of(desc.kind).HasRotationAndScale()) {
         const Vector3 previousRotation = desc.rotation;
         // 丸める前の値を保持し、小さいドラッグも次の刻みまで積み重ねる
@@ -265,7 +265,7 @@ void StageEditorInspectorPanel::RenderObjectTransform(
             if (ImGui::Checkbox("ライティング", &lighting)) {
                 editor.RecordUndoSnapshotNow();
                 desc.lighting = lighting;
-                // 描画側の設定を作り直すため、見た目の更新を予約する
+                // 描画側の設定を作り直すため見た目の更新を予約する
                 transformDirty = true;
             }
             // 当たり判定は描画に関係しないので値を変えるだけ
@@ -288,17 +288,17 @@ void StageEditorInspectorPanel::RenderObjectTransform(
             if (ImGui::Combo("並べる軸", &axisIndex, axes, static_cast<int>(std::size(kPlacementAxes)))) {
                 editor.RecordUndoSnapshotNow();
                 desc.axis = axes[axisIndex][0];
-                // 並びが変わるので、並べた分の実体を作り直す
+                // 並びが変わるので並べた分の実体を作り直す
                 structuralDirty = true;
             }
-            // 個数は1個以上にする。数が変わると実体の作り直しが要る
+            // 個数は1個以上にする、数が変わると実体の作り直しが要る
             int count = desc.count;
             if (ImGui::InputInt("個数", &count)) {
                 editor.RecordUndoSnapshotNow();
                 desc.count = (std::max)(1, count);
                 structuralDirty = true;
             }
-            // 間隔は位置が変わるだけなので、行列の更新で済む
+            // 間隔は位置が変わるだけなので行列の更新で済む
             transformDirty |= captureItemUndo(ImGui::DragFloat("間隔", &desc.step, editorUi::kDragStepFine));
         }
     }
@@ -313,7 +313,7 @@ bool StageEditorInspectorPanel::RenderObjectInspector(StageEditor& editor) {
     bool structuralDirty = false;
     bool transformDirty = false;
     RenderObjectIdentity(editor, structuralDirty);
-    // 文章UIは入力欄を先に出し、3Dモデル用の設定へ埋もれないようにする。
+    // 文章UIは入力欄を先に出し、3Dモデル用の設定へ埋もれないようにする
     RenderObjectText(editor);
     RenderObjectVisual(editor, structuralDirty);
     RenderObjectTransform(editor, structuralDirty, transformDirty);
@@ -366,7 +366,7 @@ bool StageEditorInspectorPanel::RenderTriggerInspector(StageEditor& editor) {
     captureItemUndo(flagChanged);
     editorUI::HelpMarker("プレイヤーが球に入ると、この名前のフラグが立ちます。\nノードエディタ(F1)のGetFlagノードで参照できます");
 
-    // 範囲と、進入した時の振る舞い
+    // 範囲と進入した時の振る舞い
     captureItemUndo(ImGui::DragFloat3("位置", &desc.position.x, editorUi::kDragStepPosition));
     captureItemUndo(ImGui::DragFloat("半径", &desc.radius, editorUi::kDragStepFine, editorUi::kMinRadius, kMaxTriggerRadius));
     {
@@ -377,7 +377,7 @@ bool StageEditorInspectorPanel::RenderTriggerInspector(StageEditor& editor) {
             desc.value = value;
             trigger.SetDesc(desc);
         }
-        // 一度成立したら、出入りしても再成立しないようにする
+        // 一度成立したら出入りしても再成立しないようにする
         bool once = desc.once;
         if (ImGui::Checkbox("一度だけ成立させる", &once)) {
             editor.RecordUndoSnapshotNow();
@@ -403,7 +403,7 @@ bool StageEditorInspectorPanel::RenderExternalInspector(StageEditor& editor) {
         || editor.selIndex_ >= static_cast<int>(editor.externalEntities_.size())) {
         return false;
     }
-    // レベル外の実体（プレイヤーなど）。位置だけは直接動かせる
+    // レベル外の実体（プレイヤーなど）、位置だけは直接動かせる
     StageEditor::ExternalEntityRef& ref = editor.externalEntities_[editor.selIndex_];
     ImGui::Text("%s", ref.name.c_str());
     ImGui::TextDisabled("ランタイム実体（JSONには保存されません）");
@@ -446,7 +446,7 @@ bool StageEditorInspectorPanel::RenderExternalInspector(StageEditor& editor) {
                     ref.setVisualPreset(selectedPreset);
                 } else {
                     // Model::Initializeは拡張子で分岐する（.obj以外はAssimp経由のLoadGltfFileへ）ため、
-                    // gltf/glb/obj問わずここへそのまま渡してよい。テクスチャは既存の指定があれば引き継ぐ
+                    // gltf/glb/obj問わずここへそのまま渡してよい、テクスチャは既存の指定があれば引き継ぐ
                     if (ref.setStaticVisualModel) {
                         const std::string keepTex = ref.getStaticVisualTexture ? ref.getStaticVisualTexture() : "";
                         ref.setStaticVisualModel(ToProjectRelativePath(selected), keepTex);
@@ -495,7 +495,7 @@ void StageEditorInspectorPanel::Render(StageEditor& editor) {
         ImGui::Separator();
     }
     if (!StageEditor::SelectionKindOf(editor.selKind_).DrawInspector(editor)) {
-        ImGui::TextWrapped("編集したい物を、画面上か左の一覧でクリックしてください。");
+        ImGui::TextWrapped("編集したい物を、画面上か左の一覧でクリックしてください");
         ImGui::Spacing();
         ImGui::TextWrapped("1. 左下の素材をクリックして配置\n2. 画面上でつかんで移動\n3. ここで大きさや動作を調整\n4. 上部のテストで確認して保存");
         if (ImGui::Button("詳しい使い方を見る", ImVec2(-1.0f, 0.0f))) {

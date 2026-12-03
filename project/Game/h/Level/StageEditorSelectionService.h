@@ -12,7 +12,7 @@ struct ObjectDesc;
 /**
  * @brief 選択対象の削除、複製、コピー、貼り付けを担当する
  *
- * 選択操作に伴うUndo記録、実体の再生成、親子参照の修復を一か所へ集約する。
+ * 選択操作に伴うUndo記録、実体の再生成、親子参照の修復を一か所へ集約する
  */
 class StageEditorSelectionService {
 public:

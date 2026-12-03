@@ -17,7 +17,7 @@ namespace {
 constexpr float kInverseEpsilon = 1e-3f;
 constexpr std::size_t kMatrixElementNameCapacity = 48;
 
-// 以下のテストにある数値は、テストの入力と期待値
+// 以下のテストにある数値はテストの入力と期待値
 /** @brief ベクトルの各要素を共通の誤差比較で確かめる */
 void CheckVector3(testReport::TestResults& results, const Vector3& actual,
     const Vector3& expected, const std::string& name,
@@ -62,7 +62,7 @@ void TestVector3(testReport::TestResults& results) {
     Vector3 mid = Lerp(a, b, 0.5f);
     CheckVector3(results, mid, { 2.5f, 3.5f, 4.5f }, "Lerp(t=0.5)");
 
-    /** @brief Clamp のテストの入力と、範囲に収めた期待値 */
+    /** @brief Clamp のテストの入力と範囲に収めた期待値 */
     struct ClampCase {
         float input;
         float lower;
@@ -261,9 +261,9 @@ void TestCollisionShapes(testReport::TestResults& results) {
 /** @brief シーン遷移とHUDの構造のテストを実行する */
 int RunArchitectureTests();
 
-/** @brief 登録した数学のテストをすべて実行し、失敗の数を返す */
+/** @brief 登録した数学のテストをすべて実行し失敗の数を返す */
 int RunMathTests() {
-    /** @brief テストの区切りの名前と、実行するテスト関数の組 */
+    /** @brief テストの区切りの名前と実行するテスト関数の組 */
     struct TestSection {
         const char* name;
         void (*run)(testReport::TestResults&);

@@ -31,13 +31,13 @@ cbuffer LoopConstants : register(b1)
     float2 gLoopPad;
 };
 
-// 範囲の中の粒に力を掛ける場（C++ の ParticleField と同じ並び。48 バイト）
+// 範囲の中の粒に力を掛ける場（C++ の ParticleField と同じ並び、48 バイト）
 struct ParticleField
 {
     float3 center; // 中心
     float radius; // 効く半径
     float3 direction; // kFieldDirectional の流す向き
-    float strength; // 加速度（放射の場は正で押し広げ、負で引き寄せる）
+    float strength; // 加速度（放射の場は正で押し広げ負で引き寄せる）
     float swirl; // 中心のまわりを回す加速度
     float drag; // 範囲の中で速さを抜く強さ
     uint type; // 0=放射 1=一方向
@@ -336,7 +336,7 @@ void main(uint3 DTid : SV_DispatchThreadID)
         renderScale *= 1.0f - t;
     }
 
-    // 炎: 出た直後にふくらみ、燃え尽きるにつれて細る
+    // 炎: 出た直後にふくらみ燃え尽きるにつれて細る
     float flameGrow = saturate(t * kFlameGrowRate);
     if (p.curveFlag == 5)
     {
@@ -360,7 +360,7 @@ void main(uint3 DTid : SV_DispatchThreadID)
     {
         renderScale *= 1.0f + kSoulGrow * t;
     }
-    // 粘液: 飛ぶ向きへ伸ばし、伸びた分だけ細くする
+    // 粘液: 飛ぶ向きへ伸ばし伸びた分だけ細くする
     if (p.curveFlag == 10)
     {
         float speed = length(p.velocity.xy);
@@ -428,14 +428,14 @@ void main(uint3 DTid : SV_DispatchThreadID)
     }
     else if (p.curveFlag == 5)
     {
-        // 指定色から暗く燃え尽きる（白く熱い芯はピクセルシェーダーが濃さから付ける）。消え方は焼け具合に任せる
+        // 指定色から暗く燃え尽きる（白く熱い芯はピクセルシェーダーが濃さから付ける）、消え方は焼け具合に任せる
         float3 rgb = lerp(p.color.rgb, p.color.rgb * kFlameBurnOutDark, saturate((t - kFlameBurnOutStart) / (1.0f - kFlameBurnOutStart)));
         float alpha = p.color.a * (1.0f - t * t * t) * (kFlameStartAlpha + (1.0f - kFlameStartAlpha) * flameGrow);
         gInstancing[idx].color = float4(rgb, alpha);
     }
     else if (p.curveFlag == 6)
     {
-        // 出た直後は白く、すぐ指定色になり、細かく瞬く
+        // 出た直後は白くすぐ指定色になり細かく瞬く
         float3 rgb = lerp(float3(1.0f, 1.0f, 1.0f), p.color.rgb, saturate(t * kEmberColorRate));
         float twinkle = 1.0f - kEmberTwinkle + kEmberTwinkle * sin(p.currentTime * kEmberTwinkleHz + phase * 3.0f);
         gInstancing[idx].color = float4(rgb, p.color.a * (1.0f - t) * twinkle);
@@ -447,7 +447,7 @@ void main(uint3 DTid : SV_DispatchThreadID)
     }
     else if (p.curveFlag == 8)
     {
-        // 間隔ごとに点いたり消えたりし、点いた時は白へ寄せる
+        // 間隔ごとに点いたり消えたりし点いた時は白へ寄せる
         bool lit = Rand01(crackleRng) < kCrackleOnRate;
         float3 rgb = lerp(p.color.rgb, float3(1.0f, 1.0f, 1.0f), Rand01(crackleRng) * kCrackleWhite);
         gInstancing[idx].color = float4(rgb, lit ? p.color.a * (1.0f - t * t) : 0.0f);

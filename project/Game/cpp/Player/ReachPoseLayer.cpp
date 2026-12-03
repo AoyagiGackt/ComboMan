@@ -41,7 +41,7 @@ Quaternion AppliedDelta(int32_t index, const std::vector<PoseLayerRotation>& app
  * @note 行列の合成と同じく、親の回転の後に子のローカルの回転を掛ける（Multiply(親, 子)）
  */
 Quaternion ModelRotation(const Skeleton& skeleton, int32_t index, const std::vector<PoseLayerRotation>& applied) {
-    // 自分から根までたどった順を、根から順に掛け直す
+    // 自分から根までたどった順を根から順に掛け直す
     std::vector<int32_t> chain;
     for (std::optional<int32_t> current = index; current.has_value(); current = skeleton.GetJoint(*current).parent) {
         chain.push_back(*current);

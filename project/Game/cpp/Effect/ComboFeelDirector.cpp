@@ -132,7 +132,7 @@ Vector3 Vector3FromJson(const nlohmann::json& j, const Vector3& fallback) {
 
 /** @brief 演出設定を既定値で初期化する */
 ComboFeelSettings::ComboFeelSettings() {
-    // WeaponTypeの並びに合わせたモデル空間の根元と先端。
+    // WeaponTypeの並びに合わせたモデル空間の根元と先端
     static constexpr std::array<BladeRange, kWeaponTypeCount> kDefaultBlades = {{
         { { 0.0f, 0.3f, 0.0f }, { 0.0f, 4.35f, 0.0f } },
         { { 0.0f, 7.6f, 0.0f }, { 0.0f, 9.7f, 0.0f } },
@@ -315,7 +315,7 @@ void ComboFeelDirector::DrawTrail() {
     if (!settings_.trailEnabled) {
         return;
     }
-    // 光の帯を先に描き、その上に芯の帯を重ねる
+    // 光の帯を先に描きその上に芯の帯を重ねる
     if (IsAwakenBoosted()) {
         glowTrail_.Draw();
     }
@@ -394,7 +394,7 @@ void ComboFeelDirector::ApplyCameraZoom(Camera* camera) const {
     if (t >= 1.0f) {
         return;
     }
-    // 一瞬で寄り、余韻を残しながらゆっくり戻す
+    // 一瞬で寄り余韻を残しながらゆっくり戻す
     float amount = 0.0f;
     if (t < kZoomAttackRatio) {
         amount = t / kZoomAttackRatio;
@@ -545,7 +545,7 @@ void ComboFeelDirector::LoadSettings() {
     }
     settings_ = s;
 #ifdef USE_IMGUI
-    // 読み込んだ値を、パネルで戻す先の値として覚える
+    // 読み込んだ値をパネルで戻す先の値として覚える
     panelSession_.MarkSaved(settings_);
 #endif
 }

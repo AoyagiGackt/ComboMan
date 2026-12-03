@@ -55,7 +55,7 @@ void StageEditor::ApplySnapshot(const LevelSnapshot& snap) {
     if (!objects_.empty()) {
         WaitForGpuIdle();
     }
-    // Open()のファイル読み込み抜き版。実体はdescから作り直す
+    // Open()のファイル読み込み抜き版、実体はdescから作り直す
     for (auto& entry : objects_) {
         UnregisterEnemyEntity(entry);
     }
@@ -110,7 +110,7 @@ void StageEditor::ApplySnapshot(const LevelSnapshot& snap) {
         }
     }
 
-    // 戻した後も残っている物の選択は保ち、消えた物を指さないよう外す。ドラッグは解除する
+    // 戻した後も残っている物の選択は保ち、消えた物を指さないよう外す、ドラッグは解除する
     const int objectCount = static_cast<int>(objects_.size());
     selectedObjectIndices_.erase(std::remove_if(selectedObjectIndices_.begin(), selectedObjectIndices_.end(),
         [objectCount](int index) {
@@ -131,7 +131,7 @@ void StageEditor::RecordUndoSnapshotNow() {
     dirty_ = true;
 }
 
-/** @brief ドラッグ/テキスト編集の開始時に変更前を仮記録する。IsItemActivated() の直後に呼ぶ */
+/** @brief ドラッグ/テキスト編集の開始時に変更前を仮記録する、IsItemActivated() の直後に呼ぶ */
 void StageEditor::BeginUndoCapture() {
     if (!history_.IsCapturing()) {
         history_.Begin(MakeSnapshot());
@@ -144,7 +144,7 @@ void StageEditor::MarkUndoDirty() {
     dirty_ = true;
 }
 
-/** @brief ドラッグ/テキスト編集の終了時に呼ぶ。実際に変化していた場合だけ Undo スタックへ確定する */
+/** @brief ドラッグ/テキスト編集の終了時に呼ぶ、実際に変化していた場合だけ Undo スタックへ確定する */
 void StageEditor::CommitUndoCapture() {
     history_.Commit();
 }
@@ -194,7 +194,7 @@ float StageEditor::SnapValue(float v) const {
     return snap_.Snap(v, ImGui::GetIO().KeyCtrl);
 }
 
-/** @brief 保存前検証を実行し、修正が必要な項目を返す */
+/** @brief 保存前検証を実行し修正が必要な項目を返す */
 std::vector<std::string> StageEditor::ValidateLevel() const {
     // 配置物: 名前の空・重複、モデル未設定、種類ごとの検査、拡縮、列配置、親子、イベント接続元を確かめる
     std::vector<std::string> issues;
@@ -214,15 +214,15 @@ std::vector<std::string> StageEditor::ValidateLevel() const {
         }
         // 種類ごとの固有の検査は各種類に任せる
         kind.Validate(desc, issues);
-        // 大きさが0以下だと見えず、当たり判定も壊れる
+        // 大きさが0以下だと見えず当たり判定も壊れる
         if (desc.scale.x <= 0.0f || desc.scale.y <= 0.0f || desc.scale.z <= 0.0f) {
             issues.push_back("スケールが0以下です: " + desc.name);
         }
-        // 列配置は個数が1以上で、間隔が0でないこと
+        // 列配置は個数が1以上で間隔が0でないこと
         if (desc.type == PlacementType::kRow && (desc.count <= 0 || desc.step == 0.0f)) {
             issues.push_back("列配置の個数または間隔が無効です: " + desc.name);
         }
-        // 親が存在するか、親子が輪になっていないか
+        // 親が存在するか親子が輪になっていないか
         if (!desc.parent.empty()) {
             const bool parentExists = FindDescByName(desc.parent) != nullptr;
             if (!parentExists) {
@@ -250,7 +250,7 @@ std::vector<std::string> StageEditor::ValidateLevel() const {
         }
     }
 
-    // トリガー: 名前の空・重複と、フラグ名・半径の設定
+    // トリガー: 名前の空・重複とフラグ名・半径の設定
     std::unordered_set<std::string> triggerNames;
     for (const auto& trigger : triggers_) {
         const TriggerDesc& desc = trigger.GetDesc();
@@ -262,7 +262,7 @@ std::vector<std::string> StageEditor::ValidateLevel() const {
         }
     }
 
-    // グラフ: 紐付けの入力漏れと、ファイルが実在するか
+    // グラフ: 紐付けの入力漏れとファイルが実在するか
     for (const auto& binding : flagGraphs_) {
         if (binding.flag.empty() || binding.graphPath.empty()) {
             issues.push_back("フラグ起動グラフのフラグ名またはパスが空です");

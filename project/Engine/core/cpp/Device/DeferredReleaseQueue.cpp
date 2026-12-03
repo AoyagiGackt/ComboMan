@@ -52,7 +52,7 @@ void DeferredReleaseQueue::ReleaseAll() {
         pending.swap(pending_);
         thisFrame.swap(thisFrame_);
     }
-    // 鍵の外で消えて、資源の参照が手放される
+    // 鍵の外で消えて資源の参照が手放される
 }
 
 /** @brief 預かっている数を返す */
@@ -61,7 +61,7 @@ size_t DeferredReleaseQueue::GetPendingCount() const {
     return pending_.size() + thisFrame_.size();
 }
 
-/** @brief 登録した列へ預ける。列が無ければ object がここで消えてその場で手放される */
+/** @brief 登録した列へ預ける、列が無ければ object がここで消えてその場で手放される */
 void DeferredReleaseQueue::Release(Microsoft::WRL::ComPtr<IUnknown> object) {
     if (sCurrent != nullptr) {
         sCurrent->Push(std::move(object));

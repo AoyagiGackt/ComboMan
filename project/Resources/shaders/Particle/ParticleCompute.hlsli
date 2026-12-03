@@ -1,6 +1,6 @@
 // GPU パーティクルの計算用シェーダー（初期化・発生・エミッター・更新）で共通に使う型と乱数
 
-// 1粒の状態（C++ の GPUParticleState と同じ並び。80 バイト）
+// 1粒の状態（C++ の GPUParticleState と同じ並び、80 バイト）
 struct GPUParticleState
 {
     float3 position; // 12
@@ -37,7 +37,7 @@ static const uint kDrawCountIndex = 1;
 //  取り出しと返却は同じディスパッチの中で混ぜない（間に UAV バリアを挟む）
 // -------------------------------------------------------
 
-// 空き一覧から枠を1つ取り出す。空きが無ければ false（減らした数は戻す）
+// 空き一覧から枠を1つ取り出す、空きが無ければ false（減らした数は戻す）
 bool PopFreeSlot(RWStructuredBuffer<int> counter, RWStructuredBuffer<uint> freeList, out uint slot)
 {
     int before = 0;

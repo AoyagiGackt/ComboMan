@@ -9,7 +9,7 @@
 
 namespace engine::graphics {
 namespace {
-// コピー画像は初期化時に確保し、一般的な最大ウィンドウ寸法まで再利用する。
+// コピー画像は初期化時に確保し、一般的な最大ウィンドウ寸法まで再利用する
 constexpr UINT kCaptureWidth = 3840;
 constexpr UINT kCaptureHeight = 2160;
 constexpr UINT kFirst = 0;
@@ -37,12 +37,12 @@ void WaterSurfaceEffect::Initialize(engine::DirectXCommon* dxCommon, SrvManager*
     captureDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
     captureTexture_ = pipelineHelper::CreateDefaultResource(device, captureDesc, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
     captureSrv_ = srvManager_->Allocate();
-    // 写し元（シーンの色バッファ）と同じ形式で背景を読む。
+    // 写し元（シーンの色バッファ）と同じ形式で背景を読む
     srvManager_->CreateSrvForTexture2D(captureSrv_, captureTexture_.Get(), captureDesc.Format, kOne);
     pipelineHelper::CreateRenderTarget(device, srvManager_, engine::WinApp::kClientWidth, engine::WinApp::kClientHeight,
         pipelineHelper::kSceneColorTargetFormats, pipelineHelper::kOffscreenClearColor,
         { backgroundTexture_, backgroundRtvHeap_, backgroundRtv_, backgroundSrv_ }, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
-    // GPUが参照中のフレームへCPUが上書きしないよう画像番号ごとに領域を持つ。
+    // GPUが参照中のフレームへCPUが上書きしないよう画像番号ごとに領域を持つ
     constantStride_ = AlignConstantBufferSize(sizeof(Parameters));
     constants_ = dxCommon_->CreateBufferResource(constantStride_ * dxCommon_->GetBufferCount());
     constants_->Map(kFirst, nullptr, reinterpret_cast<void**>(&mapped_));
@@ -61,7 +61,7 @@ void WaterSurfaceEffect::BeginBackground(bool targetsBackBuffer) {
     const auto barrier = engine::DirectXCommon::MakeTransitionBarrier(backgroundTexture_.Get(),
         D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
     cmd->ResourceBarrier(kOne, &barrier);
-    // 背景と後続の役者で同じ深度バッファを共有する。
+    // 背景と後続の役者で同じ深度バッファを共有する
     const auto dsv = dxCommon_->GetDsvHandle();
     cmd->OMSetRenderTargets(kOne, &backgroundRtv_, FALSE, &dsv);
     dxCommon_->SetActiveDepthTarget(engine::DirectXCommon::DepthTarget::kScene);
@@ -87,7 +87,7 @@ void WaterSurfaceEffect::Draw() {
         cmd->ResourceBarrier(kOne, &barrier);
         frameParameters->captureUv = { kZero, kZero, kUnit, kUnit };
     } else {
-        // 背景を描き終えたバックバッファだけを写し、余分な領域はサンプルしない。
+        // 背景を描き終えたバックバッファだけを写し、余分な領域はサンプルしない
         auto* source = dxCommon_->GetCurrentBackBufferResource();
         const auto sourceDesc = source->GetDesc();
         const auto copyDesc = captureTexture_->GetDesc();
@@ -117,7 +117,7 @@ void WaterSurfaceEffect::Draw() {
             viewport.Width / static_cast<float>(copyDesc.Width), viewport.Height / static_cast<float>(copyDesc.Height) };
         imageSrv = captureSrv_;
     }
-    // 呼び出し元が復帰した描画先とビューポートを維持して描く。
+    // 呼び出し元が復帰した描画先とビューポートを維持して描く
     ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSrvDescriptorHeap() };
     cmd->SetDescriptorHeaps(kOne, heaps);
     cmd->SetGraphicsRootSignature(rootSignature_.Get());

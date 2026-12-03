@@ -8,7 +8,7 @@ namespace engine::editor {
 
 /**
  * @brief 配置位置のスナップ
- * @note ドラッグ移動・新規配置・複製に効く。間隔と有効かどうかはエディタの画面から ImGui で直接書き換えるので、参照を返す
+ * @note ドラッグ移動・新規配置・複製に効く、間隔と有効かどうかはエディタの画面から ImGui で直接書き換えるので、参照を返す
  */
 class StageEditorSnap {
 public:

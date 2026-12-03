@@ -91,6 +91,7 @@ public:
     void SetSkeleton(Skeleton skeleton) {
         skeleton_ = std::move(skeleton);
         appliedLayerRotations_.clear(); // 添字が別のスケルトンを指さないよう巻き戻し情報を捨てる
+        appliedLayerTranslations_.clear();
     }
 
     /**
@@ -179,6 +180,19 @@ public:
     const Matrix4x4& GetWorldMatrix() const {
         return worldMatrix_;
     }
+    /** @brief 位置・回転・拡大率から作ったワールド行列の後に掛ける行列を設定する（ワールド空間の軸で回す時などに使う） */
+    void SetWorldPostTransform(const Matrix4x4& matrix) {
+        worldPostTransform_ = matrix;
+        useWorldPostTransform_ = true;
+    }
+    /** @brief ワールド行列の後に掛ける行列を外し、位置・回転・拡大率だけに戻す */
+    void ClearWorldPostTransform() {
+        useWorldPostTransform_ = false;
+    }
+    /** @brief ワールド行列の後に掛ける行列を設定しているか */
+    bool HasWorldPostTransform() const {
+        return useWorldPostTransform_;
+    }
 
     /**
      * @brief アニメーションを適用してスケルトンとスキニングパレット、ワールド/WVP行列を更新する
@@ -195,7 +209,7 @@ public:
 
     /**
      * @brief アウトライン2パス描画（OutlineEffect::BeginOutlinePass() の後に呼ぶ）
-     * @note CS スキニング（skinCSReady_）でのみ対応。Draw() より先に呼ばれる想定のため、
+     * @note CS スキニング（skinCSReady_）でのみ対応、Draw() より先に呼ばれる想定のため、
      *       スキニング結果を自前で Dispatch し直す
      */
     void DrawOutline(OutlineEffect* effect);
@@ -259,19 +273,35 @@ private:
         Quaternion rotate;
     };
 
+    /** @brief レイヤーを掛ける前のボーン位置 */
+    struct SavedJointTranslation {
+        int32_t jointIndex; ///< 対象のジョイント番号
+        Vector3 translate; ///< 親空間での元の位置
+    };
+
+    /// 次の評価で元に戻すボーン位置
+    std::vector<SavedJointTranslation> appliedLayerTranslations_;
+    /// レイヤーから集めた位置の差分の作業領域
+    std::vector<PoseLayerTranslation> translationScratch_;
+
+    /** @brief 指定したボーンのローカル位置だけを書き換える */
+    void SetJointTranslation(int32_t jointIndex, const Vector3& translate);
+
     const IPoseLayer* poseLayer_ = nullptr;
     /// 前回の評価でレイヤーを掛ける前の回転（次の評価の頭で戻し、差分が積み重ならないようにする）
     std::vector<SavedJointRotation> appliedLayerRotations_;
     /// レイヤーから集めた差分回転の作業領域（毎フレーム確保し直さないよう保持する）
     std::vector<PoseLayerRotation> layerScratch_;
 
-    /** @brief 前回レイヤーで書き換えたボーンの回転を元に戻す */
-    void RestoreLayerRotations();
-    /** @brief レイヤーの差分回転をボーンへ掛け、戻すための元の回転を記録する */
+    /** @brief 前回レイヤーで書き換えたボーンの回転と位置を元に戻す */
+    void RestoreLayerTransforms();
+    /** @brief レイヤーの回転と位置の差分をボーンへ掛け、元の値を記録する */
     void ApplyPoseLayer();
 
     Transform transform_ { { 1, 1, 1 }, { 0, 0, 0 }, { 0, 0, 0 } };
     Matrix4x4 worldMatrix_ = MakeIdentity4x4();
+    Matrix4x4 worldPostTransform_ = MakeIdentity4x4(); ///< ワールド行列の後に掛ける行列
+    bool useWorldPostTransform_ = false; ///< worldPostTransform_ を掛けるか
 
 #ifdef USE_IMGUI
     std::unique_ptr<SkeletonOverlayRenderer> skeletonDebugRenderer_;

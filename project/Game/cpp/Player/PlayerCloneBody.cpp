@@ -100,7 +100,7 @@ void PlayerCloneBody::PlayScriptedAttackAnimation() {
     pose_ = Pose::kAttack;
 }
 
-/** @brief 体の行列を作り直し、武器を手の骨に付け直す */
+/** @brief 体の行列を作り直し武器を手の骨に付け直す */
 void PlayerCloneBody::ApplyTransforms() {
     // 分身の位置は床の上面から footOffset だけ上なので、モデルの足元はその分だけ下に置く
     const float facingYaw = facing_ >= 0.0f ? gameConstants::kHalfPi : -gameConstants::kHalfPi;
@@ -118,7 +118,7 @@ void PlayerCloneBody::Update() {
     ApplyTransforms();
 }
 
-/** @brief アニメを進めずに、位置と向きだけを見た目へ反映する */
+/** @brief アニメを進めずに位置と向きだけを見た目へ反映する */
 void PlayerCloneBody::RefreshVisualTransforms() {
     // アニメを止めたまま行列だけを作り直す（カメラが動いても画面に張り付かないように）
     const float animSpeed = object_->GetAnimSpeed();

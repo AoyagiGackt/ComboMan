@@ -10,7 +10,7 @@ namespace engine::editor {
 
 /**
  * @brief post_process.json の stacks を編集するエディタ
- * @note 変えた順番はその場で PostProcessStack::SetConfigOverride でゲームに効かせ、保存で設定ファイルに書く。
+ * @note 変えた順番はその場で PostProcessStack::SetConfigOverride でゲームに効かせ、保存で設定ファイルに書く
  *       元に戻すと設定ファイルの中身へ戻る
  */
 class PostProcessOrderEditor {
@@ -22,7 +22,7 @@ public:
     void Draw(bool* open);
 
 private:
-    /** @brief 設定ファイルを読み直し、編集中の中身を捨てる */
+    /** @brief 設定ファイルを読み直し編集中の中身を捨てる */
     void Reload();
     /** @brief 1つの場面の列を描く（変えたら true） */
     bool DrawStack(const std::string& stackName, nlohmann::json& stack);
@@ -37,7 +37,7 @@ private:
     nlohmann::json saved_; ///< 設定ファイルの中身（保存してあるもの）
     nlohmann::json edited_; ///< 編集中の中身
     std::string status_; ///< 保存の結果などの知らせ
-    std::vector<nlohmann::json> undoStack_; ///< 1回ずつ元に戻すための、変える前の中身
+    std::vector<nlohmann::json> undoStack_; ///< 1回ずつ元に戻すための変える前の中身
 };
 
 } // namespace engine::editor

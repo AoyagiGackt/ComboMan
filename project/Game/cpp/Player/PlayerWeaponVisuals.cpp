@@ -27,7 +27,7 @@ void PlayerWeaponVisuals::InitializeSlots(std::vector<SlotType>& slots, const Ta
         slot.gripScale = asset.gripScale;
         slot.gripRotate = asset.gripRotate;
         slot.gripTranslate = asset.gripTranslate;
-        // モデルを読み込み、本体と同じリムライトを付ける
+        // モデルを読み込み本体と同じリムライトを付ける
         slot.model = engine::Services().models->GetOrLoad(modelCommon, asset.modelPath, asset.texturePath);
         slot.object = std::make_unique<Object3d>();
         slot.object->Initialize(modelCommon);
@@ -55,7 +55,7 @@ void PlayerWeaponVisuals::Initialize(ModelCommon* modelCommon, const Vector3& ri
     discardSlot_.object->SetRimIntensity(rimIntensity);
 }
 
-/** @brief 持たせる武器と銃を選び、手の骨へ付ける */
+/** @brief 持たせる武器と銃を選び手の骨へ付ける */
 void PlayerWeaponVisuals::Attach(const WeaponAttachRequest& request) {
     discardVisible_ = false;
     if (request.body == nullptr) {
@@ -73,7 +73,7 @@ void PlayerWeaponVisuals::Attach(const WeaponAttachRequest& request) {
             }
         }
     }
-    // 歩くだけの状態では、近接武器も銃も持たない
+    // 歩くだけの状態では近接武器も銃も持たない
     if (request.exploring) {
         activeMeleeIndex_ = -1;
         thrownIndex_ = -1;
@@ -260,7 +260,7 @@ void PlayerWeaponVisuals::AttachFusedPartner(const WeaponAttachRequest& request)
         if (slot.type != partner->type) {
             continue;
         }
-        // X軸で半回転して刃を手の下側へ向ける。握りのずれも同じ向きに裏返し、土台の柄頭より先へずらす
+        // X軸で半回転して刃を手の下側へ向ける、握りのずれも同じ向きに裏返し、土台の柄頭より先へずらす
         const PlayerVisualSettings& tune = SceneVisualTuning::Player();
         const float scale = tune.fusionPartnerScale;
         const Vector3 gripScale = { slot.gripScale.x * scale, slot.gripScale.y * scale, slot.gripScale.z * scale };
@@ -273,7 +273,7 @@ void PlayerWeaponVisuals::AttachFusedPartner(const WeaponAttachRequest& request)
     }
 }
 
-/** @brief 手に付けた近接武器へ、決めてある補正を掛ける */
+/** @brief 手に付けた近接武器へ決めてある補正を掛ける */
 void PlayerWeaponVisuals::ApplyCorrection(Object3d& object) const {
     if (!hasCorrection_) {
         return;

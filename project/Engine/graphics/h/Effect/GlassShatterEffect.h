@@ -26,7 +26,7 @@ public:
         float angleRadians = 0.0f; ///< 線の傾き（右向きが0、下向きが正）
     };
     static constexpr size_t kMaxCutLines = 32; ///< 斬線の上限（シェーダーの破片の識別が32ビットのため）
-    /** @brief 斬線を設定し、空なら従来の割れ方に戻す。上限を超えた線は捨てる */
+    /** @brief 斬線を設定し、空なら従来の割れ方に戻す、上限を超えた線は捨てる */
     void SetCutLines(const std::vector<CutLine>& lines);
 
     /** @brief 割れ始める点（画面に対する0〜1） */
@@ -35,11 +35,11 @@ public:
         float v = 0.5f;
     };
     static constexpr size_t kMaxImpacts = 16; ///< 割れ始める点の上限（シェーダーの配列の大きさ）
-    /** @brief 割れ始める点を複数設定する（空なら SetImpactUV の1点。上限を超えた点は捨てる） */
+    /** @brief 割れ始める点を複数設定する（空なら SetImpactUV の1点、上限を超えた点は捨てる） */
     void SetImpactPoints(const std::vector<ImpactPoint>& points);
     /** @brief true なら割れて散った破片がガラスになって集まり直し、はまった所から後ろの画面を見せる */
     void SetReassemble(bool reassemble);
-    /** @brief true なら爆発で割る（破片が割れ始めの点から外へ吹き飛び、ひびが炎の色になる。割れ始めの点で割る時だけ） */
+    /** @brief true なら爆発で割る（破片が割れ始めの点から外へ吹き飛び、ひびが炎の色になる、割れ始めの点で割る時だけ） */
     void SetBlast(bool blast);
 
     /** @brief PSO・定数バッファ等を初期化する */
@@ -53,7 +53,7 @@ public:
     /** @brief ゲーム画面をキャプチャする（全シーン描画直後、Apply() の前に一度だけ呼ぶ） */
     void CaptureFrame();
 
-    /** @brief 絵を描き込んでいる先へエフェクトを重ねて描画する（シーン描画後に呼ぶ。ふだんはバックバッファ） */
+    /** @brief 絵を描き込んでいる先へエフェクトを重ねて描画する（シーン描画後に呼ぶ、ふだんはバックバッファ） */
     void Apply();
 
     /**

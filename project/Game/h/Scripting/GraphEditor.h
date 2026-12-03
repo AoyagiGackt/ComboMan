@@ -2,7 +2,7 @@
  * @file GraphEditor.h
  * @brief ノードグラフ（ビジュアルスクリプティング）をコードを書かずに組むためのImGuiエディタ
  * @note SceneEditorと同様、USE_IMGUIビルドでのみ動作するデバッグ/開発時専用ツール
- * 実行フロー（next/nextTrue/nextFalse）と型付きデータピン（paramLinks）の両方の配線に対応。
+ * 実行フロー（next/nextTrue/nextFalse）と型付きデータピン（paramLinks）の両方の配線に対応
  * 配線されていないparamsはInspector的にテキスト/数値/チェックボックスで直接編集する
  */
 #pragma once
@@ -180,7 +180,7 @@ private:
     void UpdateNodeDrag();
     /** @brief 押したまま続くコメントの移動とリサイズをマウス位置に合わせて進める */
     void UpdateCommentDrag();
-    /** @brief 押したまま続く範囲選択を進め、選択枠を描く */
+    /** @brief 押したまま続く範囲選択を進め選択枠を描く */
     void UpdateBoxSelect(ImDrawList* dl);
     /** @brief カーソルの下の掴める物に合わせてカーソルの形を変える */
     void UpdateHoverCursor(const CanvasFrameState& state);
@@ -199,9 +199,9 @@ private:
     static void RemapNodeLinks(GraphNode& node, const std::map<std::string, std::string>& ids);
     /** @brief 開始地点から実行線をたどった距離を返す */
     std::map<std::string, int> FindExecutionDepths() const;
-    /** @brief 実行線を点検し、届かないノードごとの理由を記録する */
+    /** @brief 実行線を点検し届かないノードごとの理由を記録する */
     void UpdateWarnings();
-    /** @brief 点検結果を一覧にし、選んだノードを表示する */
+    /** @brief 点検結果を一覧にし選んだノードを表示する */
     void DrawInspection();
     /** @brief このグラフが今のレベルでどう使われているかと、保存して遊ぶまでの手順を出す（GraphEditorLevelLink.cpp） */
     void DrawLevelLink();
@@ -210,7 +210,7 @@ private:
     /** @brief 開いた時、今のレベルが変わっていて編集中でなければ、そのレベルの常駐のグラフを開く */
     void AutoOpenLevelGraph();
     std::string autoOpenedLevel_; ///< 最後に自動でグラフを開いたレベル（同じレベルでは開き直さない）
-    std::map<std::string, const char*> warnings_; ///< 点検で見つかったノードと、その理由
+    std::map<std::string, const char*> warnings_; ///< 点検で見つかったノードとその理由
     std::vector<GraphDesc> templates_; ///< お手本の一覧（追加のメニューを開いた時に読み直す）
     /** @brief pendingAddX_/Y_の位置に、型ごとの初期パラメータを埋めたtype型のノードを1つ追加する */
     void AddNodeOfType(const std::string& type);
@@ -234,7 +234,7 @@ private:
     bool IsNodeSelected(const std::string& id) const;
     /** @brief 全ノードを選択する */
     void SelectAllNodes();
-    /** @brief 消えたノードを選択から外し、基準ノードを選び直す */
+    /** @brief 消えたノードを選択から外し基準ノードを選び直す */
     void SyncSelection();
     /** @brief 進行中の配線とドラッグをすべて取り消す */
     void CancelCanvasInteractions();
@@ -262,11 +262,11 @@ private:
     // Undo/Redo（スナップショット方式、Ctrl+Z/Ctrl+Y）
     /** @brief 直前のgraph_を即座にUndoスタックへ積む（追加/削除/配線など単発で完結する変更の前に呼ぶ） */
     void RecordUndoSnapshotNow();
-    /** @brief ドラッグ/テキスト編集の開始時に変更前を仮記録する。IsItemActivated() の直後に呼ぶ */
+    /** @brief ドラッグ/テキスト編集の開始時に変更前を仮記録する、IsItemActivated() の直後に呼ぶ */
     void BeginUndoCapture();
     /** @brief BeginUndoCapture()後、実際に値が変わったことを記録する（変更が無ければCommit時に捨てられる） */
     void MarkUndoDirty();
-    /** @brief ドラッグ/テキスト編集の終了時に呼ぶ。実際に変化していた場合だけ Undo スタックへ確定する */
+    /** @brief ドラッグ/テキスト編集の終了時に呼ぶ、実際に変化していた場合だけ Undo スタックへ確定する */
     void CommitUndoCapture();
     /**
      * @brief 直前のImGui項目の操作開始・変更・終了に合わせて Begin/Mark/Commit をまとめて呼ぶ
@@ -280,7 +280,7 @@ private:
     EditorHistory<GraphDesc> history_;
 
     std::string graphPath_ = "Resources/Graphs/test_graph.json";
-    /** @brief 開くグラフのパスの入力欄（入力しただけでは保存先は変わらない。保存先は graphPath_） */
+    /** @brief 開くグラフのパスの入力欄（入力しただけでは保存先は変わらない、保存先は graphPath_） */
     std::string openPathInput_ = "Resources/Graphs/test_graph.json";
     GraphDesc graph_;
 

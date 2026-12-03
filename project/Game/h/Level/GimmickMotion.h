@@ -39,7 +39,7 @@ public:
     virtual GimmickPose Evaluate(const ObjectDesc&, float) const {
         return { };
     }
-    /** @brief 可動域の向きと量（デバッグ表示用。移動しない動き方はゼロ） */
+    /** @brief 可動域の向きと量（デバッグ表示用、移動しない動き方はゼロ） */
     virtual Vector3 RangeAxis(const ObjectDesc&) const {
         return { };
     }

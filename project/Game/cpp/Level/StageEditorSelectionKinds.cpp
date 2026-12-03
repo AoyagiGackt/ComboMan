@@ -128,7 +128,7 @@ public:
         return true;
     }
 
-    /** @brief 配置物を複製し、複製した方を選択する */
+    /** @brief 配置物を複製し複製した方を選択する */
     void Duplicate(StageEditor& editor, int index) const override {
         if (!BeginEdit(editor, index)) {
             return;
@@ -299,7 +299,7 @@ public:
         return true;
     }
 
-    /** @brief トリガーを複製し、複製した方を選択する */
+    /** @brief トリガーを複製し複製した方を選択する */
     void Duplicate(StageEditor& editor, int index) const override {
         if (!BeginEdit(editor, index)) {
             return;
@@ -366,7 +366,7 @@ protected:
     }
 };
 
-/** @brief 外部実体（Player等）: 位置だけを借りて動かす。JSONには保存されないのでUndoも記録しない */
+/** @brief 外部実体（Player等）: 位置だけを借りて動かす、JSONには保存されないのでUndoも記録しない */
 class StageEditor::ExternalSelectionKind final : public StageEditor::ISelectionKind {
 public:
     /** @brief 外部の実体（プレイヤーなど）のワールド座標を out へ入れる（求められない時 false） */

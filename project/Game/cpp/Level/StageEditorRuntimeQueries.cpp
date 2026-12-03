@@ -83,7 +83,7 @@ std::vector<engine::AABB> StageEditor::GetSolidColliders() const {
     return CollectSolidColliders(true);
 }
 
-/** @brief 敵の体を除いた、壁と床だけの当たり判定の一覧を返す */
+/** @brief 敵の体を除いた壁と床だけの当たり判定の一覧を返す */
 std::vector<engine::AABB> StageEditor::GetTerrainColliders() const {
     return CollectSolidColliders(false);
 }
@@ -126,7 +126,7 @@ std::vector<engine::AABB> StageEditor::CollectSolidColliders(bool includeEnemyBo
         if (!includeEnemyBodies && (entry.enemy || entry.knight)) {
             continue;
         }
-        // solid指定のある敵でも、死体は床や壁としてプレイヤーを押し出さない。
+        // solid指定のある敵でも、死体は床や壁としてプレイヤーを押し出さない
         if ((entry.enemy && entry.enemy->IsDefeated()) || (entry.knight && !entry.knight->IsAlive())) {
             continue;
         }
@@ -139,7 +139,7 @@ std::vector<engine::AABB> StageEditor::CollectSolidColliders(bool includeEnemyBo
         Vector3 colliderRotation = desc.rotation;
         if (const GimmickMotion* motion = ObjectKind::Of(desc.kind).MotionOf(desc)) {
             // GetSolidColliders()はUpdateObjects()より前（このフレームのruntimeTimer加算前）に呼ばれるため、
-            // そのまま使うと当たり判定が見た目より1フレーム遅れ、動く床に乗った瞬間に浮いて見える。
+            // そのまま使うと当たり判定が見た目より1フレーム遅れ、動く床に乗った瞬間に浮いて見える
             // このフレーム分をあらかじめ足した時刻で計算し、見た目（UpdateRuntimeEntry側）と揃える
             const float motionDelta = ShouldPauseGame()
                 ? gameConstants::kFrameDeltaTime
@@ -264,7 +264,7 @@ void StageEditor::SettleNewObject(ObjectDesc& desc) const {
 }
 #endif
 
-/** @brief 開き始めた扉の足元を取り出し、通知を消費する */
+/** @brief 開き始めた扉の足元を取り出し通知を消費する */
 std::vector<Vector3> StageEditor::ConsumeOpenedGatePositions() {
     std::vector<Vector3> positions;
     positions.swap(openedGatePositions_);
@@ -371,17 +371,26 @@ void StageEditor::VisitDrawableEntries(const std::function<void(ObjectEntry&)>& 
     }
 }
 
-/** @brief 配置物の見た目モデルをシャドウマップへ描く */
-void StageEditor::DrawObjectShadows() {
-    VisitDrawableEntries([](ObjectEntry& entry) {
-        // 背景は遠くて大きいので、光の向きによってはステージ全体を影にしてしまう。影を落とす物に入れない
+/** @brief 背景を除く表示モデルを指定した描画パスへ渡す */
+void StageEditor::DrawForegroundModels(void (Object3d::*draw)()) {
+    VisitDrawableEntries([draw](ObjectEntry& entry) {
         if (entry.desc.kind == objectKindName::kBackground) {
             return;
         }
-        for (auto& obj : entry.instances) {
-            obj->DrawShadow();
+        for (auto& object : entry.instances) {
+            (object.get()->*draw)();
         }
     });
+}
+
+/** @brief 配置物の見た目モデルをシャドウマップへ描く */
+void StageEditor::DrawObjectShadows() {
+    DrawForegroundModels(&Object3d::DrawShadow);
+}
+
+/** @brief 背景を除く配置モデルの法線をキャプチャする */
+void StageEditor::DrawObjectNormals() {
+    DrawForegroundModels(&Object3d::DrawForNormalCapture);
 }
 
 /** @brief 生成済みオブジェクトを3D描画パスへ描画する */
@@ -422,7 +431,7 @@ void StageEditor::DrawObjects() {
     });
 }
 
-/** @brief 配置物の見た目を描く。数が多ければ何本かに分けて、別々のスレッドでバンドルへ記録する */
+/** @brief 配置物の見た目を描く、数が多ければ何本かに分けて、別々のスレッドでバンドルへ記録する */
 void StageEditor::DrawStaticObjects() {
     // 1本のバンドルに入れる最少の数（少ないと分ける手間の方が大きい）
     constexpr size_t kMinObjectsPerBundle = 32;
@@ -465,7 +474,7 @@ void StageEditor::DrawUIText(FontRenderer& font) const {
     auto isDrawableText = [](const ObjectEntry& entry) {
         return entry.desc.kind == objectKindName::kUIText && entry.runtimeActive && entry.visibleOverride && !entry.desc.text.empty();
     };
-    // 画面固定の文章が同じ位置に複数有効なときは、後に置いたもの（進行の先の案内）だけを出す。
+    // 画面固定の文章が同じ位置に複数有効なときは、後に置いたもの（進行の先の案内）だけを出す
     // 区画ごとの案内を同じ場所に並べても、前の区画の文章と重なって読めなくならないようにする
     constexpr float kSameAnchorEpsilon = 0.5f;
     auto isReplacedByLaterText = [&](size_t index) {

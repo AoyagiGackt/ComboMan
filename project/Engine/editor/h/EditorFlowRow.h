@@ -10,7 +10,7 @@ namespace engine::editor {
 
 /**
  * @brief 1つの並びの右端を覚えておき、次の部品が入るかで同じ行に置くかを決める
- * @note 並べ始める所で作り、部品の前に Next(幅) を呼ぶ。ボタンなら Button を使えば幅も測る
+ * @note 並べ始める所で作り、部品の前に Next(幅) を呼ぶ、ボタンなら Button を使えば幅も測る
  */
 class FlowRow {
 public:
@@ -30,13 +30,13 @@ public:
         first_ = false;
     }
 
-    /** @brief 文字の幅に合わせたボタンを、入る所に置く */
+    /** @brief 文字の幅に合わせたボタンを入る所に置く */
     bool Button(const char* label) {
         Next(ButtonWidth(label));
         return ImGui::Button(label);
     }
 
-    /** @brief 文字から、ボタンの幅を測る（## 以降は数えない） */
+    /** @brief 文字からボタンの幅を測る（## 以降は数えない） */
     static float ButtonWidth(const char* label) {
         return ImGui::CalcTextSize(label, nullptr, true).x + ImGui::GetStyle().FramePadding.x * kBothSides;
     }

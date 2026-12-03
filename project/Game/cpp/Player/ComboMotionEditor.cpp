@@ -113,11 +113,15 @@ const MeleeAttackDef* FindAttack(WeaponType weaponType, const std::string& id) {
 
 /** @brief 段の全ボーンのキーが同じかを調べる */
 bool SameClip(const MotionClip& a, const MotionClip& b) {
+    const auto samePosKey = [](const MotionPosKey& x, const MotionPosKey& y) {
+        return x.time == y.time && x.offset.x == y.offset.x && x.offset.y == y.offset.y && x.offset.z == y.offset.z;
+    };
     const auto sameKey = [](const MotionKey& x, const MotionKey& y) {
         return x.time == y.time && x.eulerDeg.x == y.eulerDeg.x && x.eulerDeg.y == y.eulerDeg.y && x.eulerDeg.z == y.eulerDeg.z;
     };
     return std::ranges::equal(a.tracks, b.tracks, [&](const MotionTrack& x, const MotionTrack& y) {
-        return x.bone == y.bone && std::ranges::equal(x.keys, y.keys, sameKey);
+        return x.bone == y.bone && std::ranges::equal(x.keys, y.keys, sameKey)
+            && std::ranges::equal(x.posKeys, y.posKeys, samePosKey);
     });
 }
 
@@ -167,7 +171,7 @@ bool ComboMotionEditor::Update(Input* input, Player& player, WeaponType weaponTy
             ShowItemHelp("作った動きを元の技の動きに足します。切ると元の動きだけになり、見比べられます");
             editorUI::TextDisabledWrapped("武器はQ/Eで切り替え。角度を動かすと今の時刻にキーが打たれます");
             editorUI::TextDisabledWrapped("Space: 再生/停止  左右キー: 時刻送り  時間軸の黄色いキーはドラッグで移動");
-            // 長い一覧に隠れないよう、保存は上に置く
+            // 長い一覧に隠れないよう保存は上に置く
             editorUI::TextDisabledWrapped("Ctrl+C/V: 姿勢コピー/貼り付け  Ctrl+Z/Y: 元に戻す/やり直す  ,/.: 前後のキー");
             DrawFileControls();
 
@@ -364,7 +368,7 @@ void ComboMotionEditor::UpdateTimelineDrag(MotionClip& clip, float mouseX, float
         return;
     }
     if (draggedKey_ != kNoDraggedKey && track != nullptr && draggedKey_ < static_cast<int>(track->keys.size())) {
-        // 押しただけでは動かさず、隣のキーは追い越さない
+        // 押しただけでは動かさず隣のキーは追い越さない
         if (ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
             const float lower = draggedKey_ > 0 ? track->keys[draggedKey_ - 1].time + kKeySnap : 0.0f;
             const float upper = draggedKey_ + 1 < static_cast<int>(track->keys.size()) ? track->keys[draggedKey_ + 1].time - kKeySnap : 1.0f;
@@ -374,7 +378,7 @@ void ComboMotionEditor::UpdateTimelineDrag(MotionClip& clip, float mouseX, float
         time_ = track->keys[draggedKey_].time;
         return;
     }
-    // スクラブは選んだボーンのキーに吸着する（キーの上に止めやすくする。Altで吸着を切る）
+    // スクラブは選んだボーンのキーに吸着する（キーの上に止めやすくする、Altで吸着を切る）
     const bool snapToKey = nearestKey != kNoDraggedKey && nearestPixels <= kKeyScrubSnapPixels && !ImGui::GetIO().KeyAlt;
     time_ = snapToKey ? track->keys[nearestKey].time : ratio;
     playing_ = false;
@@ -390,6 +394,9 @@ void ComboMotionEditor::UpdateTimelineDrag(MotionClip& clip, float mouseX, float
 void ComboMotionEditor::CopyPose(const MotionClip& clip) {
     copiedPose_.clear();
     for (const MotionTrack& track : clip.tracks) {
+        if (track.keys.empty()) {
+            continue;
+        }
         copiedPose_.emplace_back(track.bone, track.EvaluateEuler(time_));
     }
 }
@@ -415,11 +422,15 @@ void ComboMotionEditor::MirrorPose(MotionClip& clip) {
     const MotionClip source = clip;
     CurrentHistory().Record(clip);
     for (const MotionTrack& track : source.tracks) {
+        if (track.keys.empty()) {
+            continue;
+        }
         clip.SetBoneKey(MirrorBoneName(track.bone), time_, MirrorAngle(track.EvaluateEuler(time_)), kKeySnap);
     }
     // 片側だけにあるトラックの元の側は無回転にする
     for (const MotionTrack& track : source.tracks) {
-        if (source.FindTrack(MirrorBoneName(track.bone)) == nullptr) {
+        const MotionTrack* opposite = source.FindTrack(MirrorBoneName(track.bone));
+        if (!track.keys.empty() && (opposite == nullptr || opposite->keys.empty())) {
             clip.SetBoneKey(track.bone, time_, Vector3 { }, kKeySnap);
         }
     }
@@ -427,7 +438,7 @@ void ComboMotionEditor::MirrorPose(MotionClip& clip) {
     playing_ = false;
 }
 
-/** @brief 段全体を左右反転する */
+/** @brief 段全体を左右反転する（回転と位置のキーを反対側の骨へ移し、位置は左右の向きを逆にする） */
 void ComboMotionEditor::MirrorClip(MotionClip& clip) {
     if (clip.tracks.empty()) {
         return;
@@ -437,6 +448,10 @@ void ComboMotionEditor::MirrorClip(MotionClip& clip) {
         track.bone = MirrorBoneName(track.bone);
         for (MotionKey& key : track.keys) {
             key.eulerDeg = MirrorAngle(key.eulerDeg);
+        }
+        // 腰と足の位置は親の空間で持つので、左右の成分だけを逆にする
+        for (MotionPosKey& key : track.posKeys) {
+            key.offset.x = -key.offset.x;
         }
     }
 
@@ -504,7 +519,7 @@ void ComboMotionEditor::DrawMotionControls(MotionClip& clip) {
     ImGui::BeginDisabled(!canEdit);
     DrawPoseControls(clip, canEdit);
     if (copiedClip_ && copiedAttackId_ != selectedAttackId_) {
-        editorUI::TextDisabledWrapped("%s の動きを %s に貼り付けます（上書き）。", copiedStepLabel_.c_str(), selectedStepLabel_.c_str());
+        editorUI::TextDisabledWrapped("%s の動きを %s に貼り付けます（上書き）", copiedStepLabel_.c_str(), selectedStepLabel_.c_str());
     }
     engine::editor::FlowRow steps;
     if (steps.Button("この段の動きをコピー")) {
@@ -523,10 +538,10 @@ void ComboMotionEditor::DrawMotionControls(MotionClip& clip) {
     }
     ImGui::EndDisabled();
     if (copiedClip_ && copiedAttackId_ == selectedAttackId_) {
-        editorUI::TextDisabledWrapped("貼り付け先の段を選んでください。");
+        editorUI::TextDisabledWrapped("貼り付け先の段を選んでください");
     }
     engine::editor::FlowRow mirror;
-    if (mirror.Button("この時刻の姿勢を左右反転")) {
+    if (mirror.Button("この時刻の回転を左右反転")) {
         MirrorPose(clip);
     }
     if (mirror.Button("この段全体を左右反転")) {
@@ -609,7 +624,7 @@ void ComboMotionEditor::DrawTimeline(const MeleeAttackDef& attack, MotionClip& c
         }
     }
     draw->AddLine({ xAt(time_), origin.y }, { xAt(time_), end.y }, kCursorColor, kMarkerThickness);
-    // 線の色と同じ色で、各時刻の値を下に出す
+    // 線の色と同じ色で各時刻の値を下に出す
     ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kHitColor), "ヒット %.2f", hitRatio);
     ImGui::SameLine();
     ImGui::TextColored(ImGui::ColorConvertU32ToFloat4(kCancelColor), "キャンセル %.2f", cancelRatio);
@@ -641,8 +656,11 @@ void ComboMotionEditor::DrawBoneList(const Player& player, const MotionClip& cli
             if (!editorUI::ContainsIgnoreCase(joint.name, boneFilter_)) {
                 continue;
             }
-            const bool hasTrack = clip.FindTrack(joint.name) != nullptr;
-            const std::string label = (hasTrack ? "* " : "  ") + joint.name;
+            const MotionTrack* track = clip.FindTrack(joint.name);
+            std::string label = (track != nullptr ? "* " : "  ") + joint.name;
+            if (track != nullptr && !track->posKeys.empty()) {
+                label += "  位置のキー " + std::to_string(track->posKeys.size()) + " 個";
+            }
             if (ImGui::Selectable(label.c_str(), selectedBone_ == joint.name)) {
                 selectedBone_ = joint.name;
             }
@@ -696,6 +714,12 @@ void ComboMotionEditor::DrawKeyEditor(MotionClip& clip) {
     if (track == nullptr) {
         return;
     }
+    if (!track->posKeys.empty()) {
+        ImGui::TextDisabled("位置のキー %zu 個", track->posKeys.size());
+    }
+    if (track->keys.empty() && !track->posKeys.empty()) {
+        return;
+    }
     engine::editor::FlowRow remove;
     if (keyHere != nullptr) {
         if (remove.Button("この時刻のキーを消す")) {
@@ -703,15 +727,19 @@ void ComboMotionEditor::DrawKeyEditor(MotionClip& clip) {
             track->RemoveKey(time_, kKeySnap);
         }
     }
-    constexpr const char* kRemoveLabel = "このボーンのキーを全部消す";
+    constexpr const char* kRemoveLabel = "このボーンの回転キーを全部消す";
     remove.Next(engine::editor::FlowRow::ButtonWidth(kRemoveLabel));
-    if (editorUI::ConfirmButton(kRemoveLabel, "このボーンのキーをすべて消しますか？\nCtrl+Z で元に戻せます。")) {
+    if (editorUI::ConfirmButton(kRemoveLabel, "このボーンの回転キーをすべて消しますか？\nCtrl+Z で元に戻せます。")) {
         history.Record(clip);
-        clip.RemoveTrack(selectedBone_);
+        if (track->posKeys.empty()) {
+            clip.RemoveTrack(selectedBone_);
+        } else {
+            track->keys.clear();
+        }
         return;
     }
 
-    // キーの一覧（押すとその時刻へ移動する）。下へ伸びすぎないよう枠の中でスクロールする
+    // キーの一覧（押すとその時刻へ移動する）、下へ伸びすぎないよう枠の中でスクロールする
     constexpr float kKeyListHeight = 130.0f;
     ImGui::BeginChild("##keyList", { 0.0f, kKeyListHeight }, ImGuiChildFlags_Borders);
     for (size_t i = 0; i < track->keys.size(); ++i) {
@@ -730,7 +758,7 @@ void ComboMotionEditor::DrawKeyEditor(MotionClip& clip) {
 #endif
 }
 
-/** @brief 全クリップをファイルへ保存し、結果を表示する */
+/** @brief 全クリップをファイルへ保存し結果を表示する */
 void ComboMotionEditor::SaveClips() {
     if (ComboMotionLibrary::GetInstance()->Save()) {
         unsavedBases_.clear();

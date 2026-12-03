@@ -4,7 +4,7 @@
  */
 #include "WaterPool.h"
 #include "EngineContext.h"
-// 乱数の種を共通の窓口から取得する。
+// 乱数の種を共通の窓口から取得する
 #include "RandomSeed.h"
 #include "CombatTuning.h"
 #include <algorithm>
@@ -17,7 +17,7 @@ using namespace engine::graphics;
 
 namespace engine::game {
 namespace {
-// 点列の積分と配列参照に用いる単位値。
+// 点列の積分と配列参照に用いる単位値
 constexpr size_t kFirst = 0;
 constexpr size_t kNext = 1;
 constexpr int kSubsteps = 4;
@@ -48,7 +48,7 @@ void WaterPool::Initialize(SpriteCommon* spriteCommon) {
     spriteCommon_ = spriteCommon;
     pm_ = engine::Services().particles;
 
-    // 各水面演出の乱数の種を初期化する。
+    // 各水面演出の乱数の種を初期化する
     rippleRng_ = std::mt19937(engine::randomSeed::Next());
     glintRng_ = std::mt19937(engine::randomSeed::Next());
     bubbleRng_ = std::mt19937(engine::randomSeed::Next());
@@ -63,13 +63,13 @@ void WaterPool::Initialize(SpriteCommon* spriteCommon) {
         { "water_ripple", false }, { "water_glint", true },
         { "water_bubble", false }, { "water_splash", false },
     };
-    // テクスチャの登録と合成方式は同じ定義表に従って揃える。
+    // テクスチャの登録と合成方式は同じ定義表に従って揃える
     for (const auto& group : kGroups) {
         pm_->CreateParticleGroup(group.name, "Resources/Effects/circle2.png");
         pm_->SetAdditiveBlend(group.name, group.additive);
     }
 
-    // GPU資源と固定長の波形をこの時点で用意する。
+    // GPU資源と固定長の波形をこの時点で用意する
     waterEffect_.Initialize(spriteCommon_->GetDxCommon(), engine::Services().srvManager);
     pointCount_ = static_cast<size_t>(SceneVisualTuning::Water().wavePointCount);
     heights_.fill(kZero);
@@ -83,7 +83,7 @@ void WaterPool::Update(const Vector3& playerPosition, bool movementEnabled) {
     const auto& style = SceneVisualTuning::Water();
     constexpr float kStep = gameConstants::kFrameDeltaTime / static_cast<float>(kSubsteps);
     time_ += gameConstants::kFrameDeltaTime;
-    // 停止中やテレポート時の差分が強い波にならないよう移動量を制限する。
+    // 停止中やテレポート時の差分が強い波にならないよう移動量を制限する
     if (hasPreviousPlayer_ && movementEnabled && ContainsX(playerPosition.x) && playerPosition.y < GetSurfaceY()) {
         const float deltaX = std::clamp(playerPosition.x - previousPlayerPosition_.x, -kMaxPlayerDelta, kMaxPlayerDelta);
         const float deltaY = std::clamp(playerPosition.y - previousPlayerPosition_.y, -kMaxPlayerDelta, kMaxPlayerDelta);
@@ -93,7 +93,7 @@ void WaterPool::Update(const Vector3& playerPosition, bool movementEnabled) {
     }
     previousPlayerPosition_ = playerPosition;
     hasPreviousPlayer_ = true;
-    // 近傍の高さは同じ時刻の値を参照し、速度と高さを分けて更新する。
+    // 近傍の高さは同じ時刻の値を参照し、速度と高さを分けて更新する
     const float spacing = (std::max)(CombatTune().waterMaxX - CombatTune().waterMinX, kMinWidth) / static_cast<float>(pointCount_ - kNext);
     for (int substep = kFirst; substep < kSubsteps; ++substep) {
         for (size_t index = kNext; index + kNext < pointCount_; ++index) {

@@ -16,11 +16,11 @@
 
 //  射撃コンボ定義テーブル
 //  近接（MeleeCombo.cpp）と同じ思想で銃ごとに役割が違うを意識した配分
-//   Pistol  … 軽快4段。テンポよく撃ち続ける基準銃、締めは2連射
-//   Magnum  … 重い2段。溜めてから撃つ大口径、締めは打ち上げ
-//   SMG     … 超高速6段。1発は軽いが2発ずつばらまき、締めは突進スプレー
-//   Shotgun … 散弾3段。初段は反動バックステップ、締めは踏み込みゼロ距離
-//   Railgun … チャージ2段。長い構えから貫通の一撃、全銃最長射程
+//   Pistol  … 軽快4段、テンポよく撃ち続ける基準銃、締めは2連射
+//   Magnum  … 重い2段、溜めてから撃つ大口径、締めは打ち上げ
+//   SMG     … 超高速6段、1発は軽いが2発ずつばらまき、締めは突進スプレー
+//   Shotgun … 散弾3段、初段は反動バックステップ、締めは踏み込みゼロ距離
+//   Railgun … チャージ2段、長い構えから貫通の一撃、全銃最長射程
 namespace engine::game {
 namespace {
 
@@ -176,7 +176,7 @@ const GunComboSet& engine::game::GetGunComboSet(GunType type) {
 
 //  GunComboController
 
-/** @brief 射撃入力を新しい段の開始・段送り・先行入力として受け付ける。銃の変更時はコンボをリセットする */
+/** @brief 射撃入力を新しい段の開始・段送り・先行入力として受け付ける、銃の変更時はコンボをリセットする */
 bool GunComboController::TryShoot(GunType type) {
     // 銃が切り替わっていたらコンボは仕切り直し
     if (active_ != nullptr && type != type_) {
@@ -200,15 +200,15 @@ bool GunComboController::TryShoot(GunType type) {
         return true;
     }
 
-    // 猶予中なら次の段から、そうでなければ最初から
+    // 猶予中なら次の段からそうでなければ最初から
     int idx = (chainGraceTimer_ > 0.0f) ? (stepIdx_ + 1) % set.count : 0;
     StartStep(&set[idx], idx);
     return true;
 }
 
-/** @brief 指定した段を始め、経過時間と命中済みの印を消す */
+/** @brief 指定した段を始め経過時間と命中済みの印を消す */
 void GunComboController::StartStep(const GunShotDef* def, int tableIdx) {
-    // 開始した射撃の段を記録する。
+    // 開始した射撃の段を記録する
     if (testCoverage::IsEnabled() && def != nullptr) {
         testCoverage::Cover("gun_shot", def->id);
     }
@@ -235,7 +235,7 @@ void GunComboController::Update(float dt) {
     }
     const float prev = *previousTime;
 
-    // 前後移動（shotTime までに moveDist を移動し切る。負なら反動の後退）
+    // 前後移動（shotTime までに moveDist を移動し切る、負なら反動の後退）
     if (prev < active_->shotTime && active_->moveDist != 0.0f) {
         moveDelta_ = active_->moveDist * easing::ProgressDuring(prev, timer_, active_->shotTime);
     }

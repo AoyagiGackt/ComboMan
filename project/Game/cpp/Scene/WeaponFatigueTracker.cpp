@@ -40,7 +40,7 @@ float WeaponFatigueTracker::DamageMult(int index) const {
     if (index < 0 || index >= Count()) {
         return 1.0f;
     }
-    // 無料区間を超えた分だけ、最低の倍率へ向けて下げる
+    // 無料区間を超えた分だけ最低の倍率へ向けて下げる
     const float freeRatio = CombatTune().weaponFatigueFreeRatio;
     const float t = std::clamp((fatigue_[index] - freeRatio) / (std::max)(1.0f - freeRatio, kMinFatigueRange),
         0.0f, 1.0f);
@@ -90,7 +90,7 @@ void WeaponFatigueTracker::ApplyToHitEffect(float damageMult, Vector4& color, fl
     if (damageMult >= 1.0f || minMult >= 1.0f) {
         return;
     }
-    // 効きが落ちるほど鈍い灰色へ寄せ、弾けも小さくする
+    // 効きが落ちるほど鈍い灰色へ寄せ弾けも小さくする
     const Vector4& dullColor = HitEffectLibrary::GetInstance()->Color("fatigue_dull");
     const float dull = std::clamp((1.0f - damageMult) / (1.0f - minMult), 0.0f, 1.0f);
     color = { color.x + (dullColor.x - color.x) * dull, color.y + (dullColor.y - color.y) * dull,

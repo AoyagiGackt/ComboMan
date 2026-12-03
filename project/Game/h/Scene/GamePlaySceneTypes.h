@@ -1,7 +1,7 @@
 /**
  * @file GamePlaySceneTypes.h
  * @brief GamePlayScene が中で使う状態の構造体（道中の敵の登録・敵の弾・ボスの衝撃波・自動テストの見張りなど）を定義するファイル
- * @note GamePlayScene の宣言を短く保つため、シーンの外へ出してある。シーンの中では同じ名前の別名で使う
+ * @note GamePlayScene の宣言を短く保つため、シーンの外へ出してある、シーンの中では同じ名前の別名で使う
  */
 #pragma once
 #include "Sprite.h"
@@ -58,7 +58,7 @@ struct MonsterTraitState {
     /** @brief 動きの段階 */
     enum class Phase { kIdle, kTelegraph, kSwoopDown, kSwoopUp };
     Phase phase = Phase::kIdle;
-    float timer = 0.0f; ///< 待つ間は次の動きまで、身構える間は残りの秒数
+    float timer = 0.0f; ///< 待つ間は次の動きまで身構える間は残りの秒数
     float pulse = 0.0f; ///< 身構えの輪を次に出すまでの秒数
     float elapsed = 0.0f; ///< 急降下の今の段階の経過秒数
     Vector3 from {}; ///< 急降下を始めた位置（戻る先）
@@ -70,7 +70,7 @@ struct MonsterTraitState {
 struct WeaponEnemyEntry {
     /** @brief 登録時の敵の識別番号 */
     uint64_t instanceId = 0;
-    EnemyEntity* enemy = nullptr; // 非所有。StageEditorの配置物が実体を所有する
+    EnemyEntity* enemy = nullptr; // 非所有、StageEditorの配置物が実体を所有する
     WeaponType weaponType = WeaponType::kSword;
     bool hasWeapon = true; ///< falseなら武器を持たないモンスター（倒すと消えて覚醒ゲージになる）
     float vanishTimer = 0.0f; ///< モンスターが倒れてから消えるまでの残り秒数
@@ -104,7 +104,7 @@ struct EnemyBullet {
     Vector3 vel = { };
     float timer = 0.0f;
     int damage = 0;
-    float gravity = 0.0f; ///< 下向きの加速度（山なりに飛ぶ骨など。0ならまっすぐ）
+    float gravity = 0.0f; ///< 下向きの加速度（山なりに飛ぶ骨など、0ならまっすぐ）
 };
 
 /** @brief 敵がまとめて撃つ弾の中身（モンスターの火の玉・骨と、ボスの投げで共通） */
@@ -118,7 +118,7 @@ struct EnemyVolleyShot {
     int damage = 1; ///< 当たった時のダメージ
 };
 
-/** @brief ボスが地面を叩いて出した、床沿いに走る衝撃波1つ */
+/** @brief ボスが地面を叩いて出した床沿いに走る衝撃波1つ */
 struct BossWave {
     float x = 0.0f; ///< 今の横の位置
     float y = 0.0f; ///< 走っている床の高さ（ボスの足元）
@@ -146,7 +146,7 @@ struct BugWatchState {
     Vector3 lastPlayerPosition {}; ///< 前に調べた時のプレイヤーの位置（高い壁や閉じた扉をすり抜けていないか調べる）
     bool hasLastPlayerPosition = false; ///< lastPlayerPosition が入っているか
     uint32_t teleportCount = 0; ///< 前に調べた時の、手順がプレイヤーを移した回数（増えていたら前の位置と比べない）
-    std::vector<std::string> playerTrail; ///< 直前のプレイヤーの様子（古い順。床抜けの報告に添える）
+    std::vector<std::string> playerTrail; ///< 直前のプレイヤーの様子（古い順、床抜けの報告に添える）
     std::vector<std::pair<const EnemyEntity*, uint64_t>> defeatedSeen; ///< 倒されたのを見た敵（生き返りを見つける）
     /** @brief 敵1体の、前に調べた時の様子（理由の分からない大きな移動を見つける） */
     struct EnemyLastSeen {

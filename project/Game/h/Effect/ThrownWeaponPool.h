@@ -44,6 +44,7 @@ struct ThrownWeaponHit {
     EnemyEntity* target = nullptr; ///< 当たった敵
     Vector3 position {}; ///< 当たった時の斧の位置
     bool returning = false; ///< 帰りの当たりか
+    bool wall = false; ///< 敵ではなく壁に当たって跳ね返ったか（target は nullptr）
 };
 
 /** @brief 2本の斧を事前に用意し、往復移動と貫通命中を管理する */
@@ -51,6 +52,8 @@ class ThrownWeaponPool {
 public:
     /** @brief 指定した球に重なる生きた敵の一覧を取得する */
     using EnemyQuery = std::function<std::vector<EnemyEntity*>(const Vector3& position, float radius)>;
+    /** @brief from から toX へ横に進んだ時に、壁の手前で止まる横位置を返す */
+    using TerrainQuery = std::function<float(const Vector3& from, float toX)>;
     /** @brief 空のプールを作る */
     ThrownWeaponPool();
     /** @brief 初期化時に用意した描画実体を破棄する */
@@ -59,8 +62,9 @@ public:
     void Initialize(engine::graphics::ModelCommon* modelCommon, const std::string& model, const std::string& texture);
     /** @brief 斧を投げ、空きがない場合や初期化前、調整値が不正の場合は失敗する */
     bool Launch(const Vector3& position, float dirX, const ThrownWeaponParams& params);
-    /** @brief 最新の戻り先へ移動し、このフレームの命中一覧を返す */
-    std::vector<ThrownWeaponHit> Update(float dt, const Vector3& returnTarget, const EnemyQuery& query);
+    /** @brief 最新の戻り先へ移動しこのフレームの命中一覧を返す */
+    std::vector<ThrownWeaponHit> Update(float dt, const Vector3& returnTarget, const EnemyQuery& query,
+        const TerrainQuery& terrain = {});
     /** @brief 3Dモデルの描画設定を済ませてから使用中の斧を描く */
     void Draw();
     /** @brief 描画実体を保持したまま、すべての斧と命中履歴を解除する */

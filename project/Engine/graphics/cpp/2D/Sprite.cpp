@@ -179,7 +179,7 @@ void Sprite::Draw() {
     commandList->SetGraphicsRootDescriptorTable(pipelineHelper::spriteRootSlot::kTexture, textureSrvHandle);
 
     if (useExternalTexture_) {
-        // 動画など、外部で作成したテクスチャを使う場合
+        // 動画など外部で作成したテクスチャを使う場合
         commandList->SetGraphicsRootDescriptorTable(pipelineHelper::spriteRootSlot::kTexture, SrvManager::GetInstance()->GetGPUDescriptorHandle(textureIndex_));
     } else {
         // 通常のテクスチャを使う場合

@@ -31,6 +31,7 @@ constexpr float kBossLabelY = 200.0f;
 constexpr float kBossLabelScale = 2.0f;
 constexpr float kWeaponNameY = 240.0f;
 constexpr float kWeaponNameScale = 4.0f;
+constexpr float kHalfWidthRatio = 0.5f; // 画面の幅から文字の幅を引いた残りの半分で真ん中に置く
 constexpr float kGoY = 300.0f;
 constexpr float kGoScale = 8.0f;
 constexpr float kGoHidden = -1.0f; // goTimer_ がこの値なら GO! の文字を出していない
@@ -42,7 +43,7 @@ constexpr float kSkipHintShadowOffset = 1.6f;
 constexpr const wchar_t* kSkipHintText = L"Enter: スキップ";
 constexpr const wchar_t* kSkipHintTextGamepad = L"A: スキップ";
 
-/** @brief 開始演出の調整値（stage_intro.json。初期値はJSONに項目が無い時の既定値） */
+/** @brief 開始演出の調整値（stage_intro.json、初期値はJSONに項目が無い時の既定値） */
 struct IntroTuning {
     // 画面を斬り開く
     float closedSeconds = 0.25f; ///< 真っ暗なまま待つ長さ
@@ -56,8 +57,8 @@ struct IntroTuning {
     // ステージ全体の見渡し（ステージの上下が収まる引きで、端から端へ横に流す）
     float overviewHoldSeconds = 0.4f; ///< 流し始める前に止めて見せる長さ
     float overviewPanSeconds = 2.2f; ///< ステージの端から寄る先まで流す長さ
-    float overviewZoomSeconds = 0.6f; ///< 流し終えてから、ふだんの距離まで寄る長さ
-    float overviewMaxZoom = 3.6f; ///< 引きの上限（ふだんの距離の何倍まで引くか）。空の球の半径が約95・遠くを切る距離が100なので、距離24の3.6倍=約86までにする
+    float overviewZoomSeconds = 0.6f; ///< 流し終えてからふだんの距離まで寄る長さ
+    float overviewMaxZoom = 3.6f; ///< 引きの上限（ふだんの距離の何倍まで引くか）、空の球の半径が約95・遠くを切る距離が100なので、距離24の3.6倍=約86までにする
     // 奪う武器の紹介（firstVisitOnly に入れるとそのステージの初回だけになる）
     float bossHoldSeconds = 1.6f; ///< ボスを映したまま文字を見せる長さ
     float bossPanSeconds = 0.5f; ///< ボスから開始位置へカメラを戻す長さ
@@ -69,10 +70,10 @@ struct IntroTuning {
     float hideHeight = 80.0f; ///< 降下するまでプレイヤーを置いておく高さ（引いた画にも映らない所）
     float goSeconds = 0.8f; ///< GO の文字を出しておく長さ
     float goPopSeconds = 0.25f; ///< GO の文字が弾んで大きさが落ち着くまでの長さ
-    std::string landImpact = "intro_land"; ///< 着地のヒットストップとカメラ揺れ。impacts の項目の名前
-    std::string landRing = "intro_land"; ///< 着地の衝撃リング。rings の項目の名前
-    std::string landSparks = "land_dust"; ///< 着地の砂ぼこり。sparks の項目の名前
-    std::string goFlash = "intro_go"; ///< GO の瞬間の画面フラッシュ。flashes の項目の名前
+    std::string landImpact = "intro_land"; ///< 着地のヒットストップとカメラ揺れ、impacts の項目の名前
+    std::string landRing = "intro_land"; ///< 着地の衝撃リング、rings の項目の名前
+    std::string landSparks = "land_dust"; ///< 着地の砂ぼこり、sparks の項目の名前
+    std::string goFlash = "intro_go"; ///< GO の瞬間の画面フラッシュ、flashes の項目の名前
     float skipLockSeconds = 0.2f; ///< 開始直後のこの間はボタンで飛ばせない（前の画面の決定ボタンを拾わないように）
 };
 
@@ -148,7 +149,7 @@ IntroConfig LoadConfig() {
     return config;
 }
 
-/** @brief 読み込み済みの設定（初回に読む。変更は次回起動時に反映） */
+/** @brief 読み込み済みの設定（初回に読む、変更は次回起動時に反映） */
 const IntroConfig& Config() {
     static const IntroConfig kConfig = LoadConfig();
     return kConfig;
@@ -261,8 +262,6 @@ public:
         const Vector3& to = intro.zoomInTarget_;
         intro.cameraFocus_ = { from.x + (to.x - from.x) * pan, from.y + (to.y - from.y) * zoomIn, from.z };
         intro.cameraZoom_ = intro.overviewZoom_ + (1.0f - intro.overviewZoom_) * zoomIn;
-        // ボスへ寄る時は、寄るにつれて壁際のボスも真ん中に映るようにする
-        intro.cameraUnclampWeight_ = intro.zoomInToBoss_ ? zoomIn : 0.0f;
         return zoomIn >= 1.0f;
     }
 };
@@ -270,12 +269,11 @@ public:
 /** @brief ボスを映して、倒すと奪える武器の名前を見せてから開始位置へカメラを戻す */
 class StageIntro::BossPhase final : public StageIntro::IPhase {
 public:
-    /** @brief ボスがいれば、カメラの寄る先をボスにする */
+    /** @brief ボスがいればカメラの寄る先をボスにする */
     void BeforeSequence(StageIntro& intro) const override {
         // 幕が開いた時（見渡す段階があれば寄った先）にもうボスが映っているよう、ボスを向いておく
         if (intro.setup_.hasBoss) {
             intro.zoomInTarget_ = intro.setup_.bossFocus;
-            intro.zoomInToBoss_ = true;
         }
     }
     /** @brief この状態へ入る際の初期設定を適用する */
@@ -298,9 +296,8 @@ public:
         const float fadeOut = 1.0f - easing::Progress(t - tune.bossHoldSeconds, tune.textFadeSeconds);
         intro.textAlpha_ = (std::min)(fadeIn, fadeOut);
         const float pan = easing::EaseInOutSine(easing::Progress(t - tune.bossHoldSeconds, tune.bossPanSeconds));
+        // ステージの外が映らないよう、壁際のボスはカメラの端止めに任せて画面の端寄りに映す
         intro.cameraFocus_ = LerpVector(intro.setup_.bossFocus, intro.setup_.landing, pan);
-        // 壁際のボスも真ん中に映し、開始位置へ戻るにつれてふだんの端で止める映し方へ戻す
-        intro.cameraUnclampWeight_ = 1.0f - pan;
         return t >= tune.bossHoldSeconds + tune.bossPanSeconds;
     }
     /** @brief ボスの名前と奪える武器の文字を出す */
@@ -309,13 +306,18 @@ public:
             return;
         }
         UILayout& layout = UILayout::Get(kLayoutName);
+        // 武器の色の文字は、同じような色の空（6面の夕焼けの斧など）の上だと読めないので、下敷きを敷いて真ん中に置く
+        const auto drawCentered = [&font](const std::wstring& text, float y, float scale, const Vector4& color) {
+            const float x = (gameConstants::kScreenWidth - FontRenderer::MeasureStringW(text, scale).x) * kHalfWidthRatio;
+            uiDraw::BackedText(font, text, x, y, scale, color);
+        };
         Vector4 labelColor = layout.Color("intro.boss_label_color", Theme().accent);
         labelColor.w *= intro.textAlpha_;
-        font.DrawStringCenteredW(StringUtility::ConvertString(Tune().bossLabel), layout.Float("intro.boss_label_y", kBossLabelY),
+        drawCentered(StringUtility::ConvertString(Tune().bossLabel), layout.Float("intro.boss_label_y", kBossLabelY),
             layout.Float("intro.boss_label_scale", kBossLabelScale), labelColor);
         Vector4 nameColor = intro.setup_.weaponColor;
         nameColor.w *= intro.textAlpha_;
-        font.DrawStringCenteredW(intro.setup_.weaponName, layout.Float("intro.weapon_name_y", kWeaponNameY),
+        drawCentered(intro.setup_.weaponName, layout.Float("intro.weapon_name_y", kWeaponNameY),
             layout.Float("intro.weapon_name_scale", kWeaponNameScale), nameColor);
     }
 };
@@ -420,11 +422,11 @@ void StageIntro::Initialize(SpriteCommon* spriteCommon) {
 
 /** @brief 演出を最初から始める（このステージを見るのが2回目以降なら初回だけの段階を飛ばす） */
 void StageIntro::Start(const Setup& setup, const Services& services) {
-    // 設定を受け取り、組み立て直す段階の並びを空にする
+    // 設定を受け取り組み立て直す段階の並びを空にする
     setup_ = setup;
     services_ = services;
     phases_.clear();
-    // 2回目以降のステージでは、初回だけの段階を外す
+    // 2回目以降のステージでは初回だけの段階を外す
     const bool firstVisit = VisitedStages().insert(setup.stageKey).second;
     const IntroSequence& sequence = Config().sequence;
     for (const std::string& name : sequence.phases) {
@@ -447,8 +449,6 @@ void StageIntro::Start(const Setup& setup, const Services& services) {
     cameraFocus_ = setup.landing;
     cameraZoom_ = 1.0f;
     zoomInTarget_ = setup.landing;
-    zoomInToBoss_ = false;
-    cameraUnclampWeight_ = 0.0f;
     hasOverview_ = false;
     playing_ = !phases_.empty();
     if (!playing_) {
@@ -468,11 +468,10 @@ void StageIntro::Start(const Setup& setup, const Services& services) {
     // 最初の画（幕が開いた時に見えるもの）は、見渡す段階があれば引いた画、無ければ最初に寄る先
     cameraFocus_ = hasOverview_ ? overviewFocus_ : zoomInTarget_;
     cameraZoom_ = hasOverview_ ? overviewZoom_ : 1.0f;
-    cameraUnclampWeight_ = !hasOverview_ && zoomInToBoss_ ? 1.0f : 0.0f;
     phases_[phaseIndex_]->Enter(*this);
 }
 
-/** @brief 1フレーム進める（決定・攻撃ボタンで最後まで飛ばせる。演出の後も GO! の文字の時間は進める） */
+/** @brief 1フレーム進める（決定・攻撃ボタンで最後まで飛ばせる、演出の後も GO! の文字の時間は進める） */
 void StageIntro::Update(const Input* input) {
     AdvanceGoText();
     if (!playing_) {
@@ -523,7 +522,6 @@ void StageIntro::Finish() {
     textAlpha_ = 0.0f;
     cameraFocus_ = setup_.landing;
     cameraZoom_ = 1.0f;
-    cameraUnclampWeight_ = 0.0f;
     SetPlayerPosition(setup_.landing);
     UpdatePlayerPose();
 }
@@ -546,7 +544,7 @@ void StageIntro::UpdatePlayerPose() {
     services_.player->UpdateCinematicPose(airborne);
 }
 
-/** @brief 演出の文字を積む（シーンの Update 中、fontRenderer.Reset() の後に呼ぶ。演出の後も GO! が残っていれば積む） */
+/** @brief 演出の文字を積む（シーンの Update 中、fontRenderer.Reset() の後に呼ぶ、演出の後も GO! が残っていれば積む） */
 void StageIntro::QueueText(FontRenderer& font) const {
     if (playing_ && phaseIndex_ < phases_.size()) {
         phases_[phaseIndex_]->QueueText(*this, font);

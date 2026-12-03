@@ -79,7 +79,7 @@ public: // メンバ関数
      * @param width  新しいクライアント領域の幅
      * @param height 新しいクライアント領域の高さ
      * @note ゲーム内部の描画解像度（ビューポート・UI座標等）は WinApp::kClientWidth/Height の
-     * 固定値のまま変えない。ウィンドウが大きければ余白は黒のまま、小さければ描画がクリップされる。
+     * 固定値のまま変えない、ウィンドウが大きければ余白は黒のまま、小さければ描画がクリップされる
      * あくまでリサイズしてもクラッシュ・表示崩壊しないことを保証するための対応
      */
     void OnResize(uint32_t width, uint32_t height);
@@ -89,8 +89,8 @@ public: // メンバ関数
      * アスペクト比を保ったまま最大表示するためのビューポートを取得する（レターボックス）
      * @note フルスクリーンやウィンドウリサイズでバックバッファが内部解像度と異なるサイズに
      * なった場合でも、ゲーム画面が中央に拡大表示されるようにするためのもの
-     * 直接描画で深度を使う場合はGetBackBufferDsvHandle()と組み合わせる。
-     * 固定解像度のGetDsvHandle()はオフスクリーン描画用。
+     * 直接描画で深度を使う場合はGetBackBufferDsvHandle()と組み合わせる
+     * 固定解像度のGetDsvHandle()はオフスクリーン描画用
      */
     D3D12_VIEWPORT GetBackBufferViewport() const;
 
@@ -98,8 +98,8 @@ public: // メンバ関数
     D3D12_RECT GetBackBufferScissorRect() const;
 
     /**
-     * @brief 縦横比を保って画面内の最大サイズへ拡大し、中央に配置するビューポートを取得する。
-     * @note GetBackBufferViewport()と同じ領域。直接描画にはGetBackBufferDsvHandle()を使う。
+     * @brief 縦横比を保って画面内の最大サイズへ拡大し、中央に配置するビューポートを取得する
+     * @note GetBackBufferViewport()と同じ領域、直接描画にはGetBackBufferDsvHandle()を使う
      */
     D3D12_VIEWPORT GetCenteredClientViewport() const;
 
@@ -140,12 +140,12 @@ public: // メンバ関数
     /** @brief デバッグレイヤーの知らせ1件を受け取る関数（isError は ERROR か CORRUPTION の時 true） */
     using DebugMessageHandler = std::function<void(bool isError, int id, const std::string& description)>;
     /**
-     * @brief デバッグレイヤーの警告とエラーを受け取る関数を登録する（Debug ビルドの時だけ届く。空の関数で外す）
+     * @brief デバッグレイヤーの警告とエラーを受け取る関数を登録する（Debug ビルドの時だけ届く、空の関数で外す）
      * @param handler 受け取る関数
      */
     void SetDebugMessageHandler(DebugMessageHandler handler);
     /**
-     * @brief デバッグレイヤーのエラーで止めるか（ふだんは止める。自動テストでは止めずに記録して先へ進む）
+     * @brief デバッグレイヤーのエラーで止めるか（ふだんは止める、自動テストでは止めずに記録して先へ進む）
      * @param enabled 止めるなら true
      */
     void SetBreakOnDebugErrors(bool enabled);
@@ -157,8 +157,28 @@ public: // メンバ関数
     void RequestScreenshot(const std::wstring& path) {
         screenshotPath_ = path;
     }
-    /** @brief このアプリが今使っている GPU のメモリの量（バイト。取れなければ 0） */
+    /** @brief 写し取った画面の画素（上の行から並び、1画素は赤・緑・青・不透明度の4バイト） */
+    struct FrameSample {
+        uint32_t width = 0; ///< バックバッファの幅
+        uint32_t height = 0; ///< バックバッファの高さ
+        size_t rowPitch = 0; ///< 1行のバイト数
+        const uint8_t* pixels = nullptr; ///< 画素（受け取った関数の中でだけ使える）
+        D3D12_VIEWPORT gameViewport {}; ///< ゲームの絵が映っている範囲（ウィンドウの大きさが内部解像度と違うと拡大され、まわりは黒）
+    };
+    /** @brief 写し取った画面の画素を受け取る関数 */
+    using FrameSampleHandler = std::function<void(const FrameSample&)>;
+    /**
+     * @brief 次に画面へ出す絵を写し取って、画素を関数へ渡すよう頼む（自動テストが白飛びや文字の見づらさを調べるのに使う）
+     * @param handler 画素を受け取る関数（PostDraw の中で一度だけ呼ぶ）
+     * @note 写し取る時に GPU を待つので、自動テストの間だけ、間を空けて使う
+     */
+    void RequestFrameSample(FrameSampleHandler handler) {
+        frameSampleHandler_ = std::move(handler);
+    }
+    /** @brief このアプリが今使っている GPU のメモリの量（バイト、取れなければ 0） */
     uint64_t GetGpuMemoryUsage() const;
+    /** @brief 描画に使っているアダプターの名前を返す */
+    std::string GetGpuName() const;
 
     /**
      * @brief シェーダーファイルをコンパイルする
@@ -170,7 +190,7 @@ public: // メンバ関数
 
     /**
      * @brief pak とキャッシュを通さずにファイルからコンパイルし直す（シェーダーのホットリロード用）
-     * @return 成功したらコンパイル結果（キャッシュも置き換える）。エラーや警告が出たらログに出して nullptr
+     * @return 成功したらコンパイル結果（キャッシュも置き換える）、エラーや警告が出たらログに出して nullptr
      */
     Microsoft::WRL::ComPtr<IDxcBlob> CompileShaderFromSource(const std::wstring& filePath, const wchar_t* profile);
 
@@ -273,7 +293,7 @@ public: // メンバ関数
 
     // RTV関連
 
-    /** @brief シーンを描く色バッファの形式（明るさ 1 を超える値も残せる浮動小数点。描画先にする PSO の形式もこれにそろえる） */
+    /** @brief シーンを描く色バッファの形式（明るさ 1 を超える値も残せる浮動小数点、描画先にする PSO の形式もこれにそろえる） */
     static constexpr DXGI_FORMAT kSceneColorFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
     /** @brief スワップチェーンへ描き込む時の形式（フレームの最後に色バッファを写す時だけ使う） */
     static constexpr DXGI_FORMAT kSwapChainRtvFormat = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
@@ -397,7 +417,7 @@ private:
     // FPS固定関連
     void InitializeFixFPS(); ///< FPS固定用の参照時間初期化
     void UpdateFixFPS(); ///< 1/60秒に満たない場合に待機する
-    /** @brief RequestScreenshot で頼まれていれば、今のバックバッファを PNG で保存する（画面へ出す前に呼ぶ） */
+    /** @brief RequestScreenshot・RequestFrameSample で頼まれていれば、今のバックバッファを写し取って保存する・画素を渡す（画面へ出す前に呼ぶ） */
     void CaptureRequestedScreenshot(UINT backBufferIndex);
 
 #ifdef _DEBUG
@@ -458,7 +478,7 @@ private:
     Microsoft::WRL::ComPtr<IDxcIncludeHandler> includeHandler_;
     /** @brief 同一プロセス内で再利用するコンパイル済みシェーダー */
     std::unordered_map<std::wstring, Microsoft::WRL::ComPtr<IDxcBlob>> shaderCache_;
-    /** @brief コンパイル結果のファイルとプロファイル（バイトコードのアドレスから引く。シェーダーのホットリロードに使う） */
+    /** @brief コンパイル結果のファイルとプロファイル（バイトコードのアドレスから引く、シェーダーのホットリロードに使う） */
     struct ShaderSource {
         std::wstring path;
         std::wstring profile;
@@ -490,6 +510,7 @@ private:
     std::string diagnosticContext_ = "Engine initialization";
     DebugMessageHandler debugMessageHandler_; ///< デバッグレイヤーの知らせを受け取る関数（空なら呼ばない）
     std::wstring screenshotPath_; ///< 次に保存する画面の場所（空なら保存しない）
+    FrameSampleHandler frameSampleHandler_; ///< 次に写し取った画素を渡す関数（空なら渡さない）
 
 #ifdef _DEBUG
     Microsoft::WRL::ComPtr<ID3D12InfoQueue1> infoQueue_;

@@ -1,10 +1,11 @@
 /**
  * @file GamePlayBugWatcher.cpp
  * @brief 自動テストプレイの間だけ、遊んでいる様子からおかしな所を探して SmokeTestRunner へ知らせる見張りを実装するファイル
- * @note 見つけても止めずに記録だけする。一瞬だけの様子（吹き飛んで壁をかすめた等）は数えず、続いた時だけ知らせる
+ * @note 見つけても止めずに記録だけする、一瞬だけの様子（吹き飛んで壁をかすめた等）は数えず、続いた時だけ知らせる
  */
 #include "GamePlayBugWatcher.h"
 #include "AllyBoss.h"
+#include "Camera.h"
 #include "EnemyEntity.h"
 #include "Player.h"
 #include "GameConstants.h"
@@ -36,13 +37,24 @@ constexpr float kConditionSustainSeconds = 3.0f; // 扉の条件は、倒し切�
 constexpr float kStallSeconds = 20.0f; // 先へ進む操作をしているのに、これだけ右へ進めなければ知らせる
 constexpr float kProgressEpsilon = 0.5f; // これ以上右へ進んだら進んだとみなす
 constexpr float kBoundsMarginX = 0.0f; // ステージの地形の端からこれ以上外は、ステージの外とみなす（端の壁の外側へ抜けた敵も見つける）
-constexpr float kBoundsMarginAbove = 3.0f; // 地形の一番上からこれ以上上は、届かない所とみなす
+constexpr float kBoundsMarginAbove = 3.0f; // 地形の一番上からこれ以上上は届かない所とみなす
 constexpr float kFallMargin = 10.0f; // 地形の一番下からこれ以上下は、床を抜けて落ちたとみなす
 constexpr float kBossNearDistance = 30.0f; // ボスがこの距離にいる間は、ボス戦の最中として進めなくても知らせない
 constexpr float kPassThroughWallHeight = 4.0f; // これより高い壁や扉を、前に調べた時から今までに横切っていたら、すり抜けたとみなす（跳び越せない高さ）
 constexpr float kPlayerBodyHalfHeight = 0.5f; // プレイヤーの当たり判定の高さの半分
 constexpr float kEnemyTeleportDistance = 8.0f; // 前に調べた時（約0.25秒前）からこれ以上横へ動いた生きている敵は、瞬間移動したとみなす（速く動いて当然の時は除く）
 constexpr float kHalf = 0.5f;
+constexpr float kWeaponHandGap = 0.6f; // 手に持った武器が手の骨からこれ以上離れていたら浮いて見える
+constexpr float kBodyVisualGap = 1.0f; // 体のモデルが当たりの位置からこれ以上ずれていたら見た目と当たりが合っていない
+constexpr float kWeaponHalfLength = 0.5f; // 置かれた武器の真ん中から先までの長さ（先が天井に刺さっていないかも見る）
+constexpr float kLyingWeaponHalfThickness = 0.1f; // 床に寝かせた武器の真ん中から上の面までの厚み
+constexpr float kEnemyHeadFallback = 1.0f; // 敵の体の高さが分からない時に使う、足元から頭までの高さ
+constexpr float kEnemyHeadProbeRatio = 0.8f; // 頭が埋まったかを、体の高さのこの割合の所で調べる（天井に触れただけでは数えない）
+constexpr float kVisualSustainSeconds = 1.0f; // 見た目のおかしな様子がこれだけ続いたら知らせる（一瞬の揺れは数えない）
+constexpr float kOffScreenSustainSeconds = 1.5f; // プレイヤーがこれだけ画面の外にいたら知らせる
+constexpr float kScreenEdgeNdc = 1.05f; // 画面の端（正規化した座標）、少しはみ出すだけなら数えない
+constexpr float kMinClipW = 0.0001f; // これ以下の w ではカメラの後ろとみなす
+constexpr float kPlayerCenterHeight = 0.5f; // 画面の中かを調べる時に使う、足元から体の真ん中までの高さ
 constexpr float kFightableEnemyDistance = 6.0f; // 扉の条件で待っている倒せる敵がこの距離にいる間は、ボットが倒せていないだけとみなして知らせない
 
 /** @brief 位置に数でない値が混ざっていないか */
@@ -173,7 +185,7 @@ void GamePlayBugWatcher::ReportPlayerFall(const Vector3& position, const Vector3
         + "。" + FormatPlayerTrail());
 }
 
-/** @brief 直前の様子の記録を、報告に添える1行の文にする */
+/** @brief 直前の様子の記録を報告に添える1行の文にする */
 std::string GamePlayBugWatcher::FormatPlayerTrail() const {
     std::string trail;
     for (const std::string& sample : state_.playerTrail) {
@@ -239,7 +251,7 @@ void GamePlayBugWatcher::Run(const BugWatchContext& context) {
     state_.framesUntilCheck = kCheckIntervalFrames;
     const float elapsed = static_cast<float>(kCheckIntervalFrames) * gameConstants::kFrameDeltaTime;
 
-    // 地形（敵の体と扉を除く）から、ステージの広さを測る
+    // 地形（敵の体と扉を除く）からステージの広さを測る
     const std::vector<AABB> terrain = context.editor->GetCameraBoundColliders();
     AABB stageBounds {};
     const bool hasBounds = ComputeStageBounds(terrain, stageBounds);
@@ -248,6 +260,13 @@ void GamePlayBugWatcher::Run(const BugWatchContext& context) {
     CheckAlly(context, elapsed);
     CheckEnemies(context, stageBounds, hasBounds, terrain, elapsed);
     CheckEnemyGroupConditions(context, stageBounds, hasBounds, terrain, elapsed);
+    CheckVisuals(context, terrain, elapsed);
+    CheckRecentFeatures(context, elapsed);
+}
+
+/** @brief おかしな様子が threshold 秒続いたか（相手ごとに key で数える） */
+bool GamePlayBugWatcher::Sustained(const std::string& key, bool active, float elapsed, float threshold) {
+    return SustainedFor(state_.suspectSeconds, key, active, elapsed, threshold);
 }
 
 /** @brief プレイヤーの位置・体力・先へ進めるかを調べる */
@@ -278,7 +297,7 @@ void GamePlayBugWatcher::CheckPlayer(const BugWatchContext& context, const AABB&
         const float maxX = (std::max)(from.x, position.x);
         const std::vector<AABB> solids = context.editor->GetTerrainColliders();
         // 高さ1のブロックを積んだ壁もあるので、同じ横の位置にすき間なく積み上がったブロックを1本の壁として見る
-        // （床・階段・天井のように間の空いたブロックは別々に数える。立っている足元のブロックは体に数えない）
+        // （床・階段・天井のように間の空いたブロックは別々に数える、立っている足元のブロックは体に数えない）
         const auto wallSegmentAt = [&](float centerX, float y, float& bottom, float& top) {
             bool found = false;
             for (const AABB& other : solids) {
@@ -495,6 +514,99 @@ void GamePlayBugWatcher::CheckEnemyGroupConditions(const BugWatchContext& contex
 void GamePlayBugWatcher::ResetForLevel() {
     state_.playerTrail.clear();
     state_.enemyLastPositions.clear();
+}
+
+/** @brief 見た目のおかしな所を探す（武器が手から浮く・地形にめり込む・見た目と当たりのずれ・画面の外） */
+void GamePlayBugWatcher::CheckVisuals(const BugWatchContext& context, const std::vector<AABB>& terrain, float elapsed) {
+    for (const CombatEnemyRef& ref : context.editor->GetCombatEnemies()) {
+        if (ref.enemy != nullptr && ref.enemy->IsVisible()) {
+            CheckEnemyVisual(*ref.enemy, ref.name, terrain, elapsed);
+        }
+    }
+    CheckThrownWeapons(context, terrain, elapsed);
+    CheckPlayerOnScreen(context, elapsed);
+}
+
+/** @brief 敵1体の見た目（体・手に持った武器・落とした武器）におかしな所が無いか調べる */
+void GamePlayBugWatcher::CheckEnemyVisual(const EnemyEntity& enemy, const std::string& name, const std::vector<AABB>& terrain, float elapsed) {
+    const EnemyEntity::VisualProbe probe = enemy.ProbeVisuals();
+    // 数でない値が入ると、モデルが消えたり画面いっぱいに伸びたりする
+    if (!IsFinite(probe.actualBody) || !IsFinite(probe.weaponPosition) || !IsFinite(probe.weaponScale)) {
+        SmokeTestRunner::ReportIssue("見た目", "数でない値 " + name, "体か武器の位置・大きさに数でない値が入った");
+        return;
+    }
+    // 体のモデルが当たりの位置から離れたまま（見た目だけ残る・当たりだけ動く）
+    // モンスターは上下に揺れて奥へずれるので横だけ比べる
+    const float dx = probe.actualBody.x - probe.expectedBody.x;
+    const float dy = probe.actualBody.y - probe.expectedBody.y;
+    const float bodyGap = probe.monsterLook ? std::abs(dx) : std::sqrt(dx * dx + dy * dy);
+    if (SustainedFor(state_.suspectSeconds, "visual_body_" + name, bodyGap > kBodyVisualGap, elapsed, kVisualSustainSeconds)) {
+        SmokeTestRunner::ReportIssue("見た目", "体と当たりのずれ " + name,
+            "体のモデル " + FormatPosition(probe.actualBody) + " が当たりの位置 " + FormatPosition(probe.expectedBody) + " から離れている");
+    }
+    // 手に持った武器が手から離れて宙に浮いている
+    if (probe.checkHand && !probe.handFound) {
+        if (SustainedFor(state_.suspectSeconds, "visual_hand_" + name, true, elapsed, kVisualSustainSeconds)) {
+            SmokeTestRunner::ReportIssue("見た目", "手の骨が無い " + name, "武器を付ける手の骨が見つからず、武器が手に付かない");
+        }
+    } else {
+        const float hx = probe.weaponPosition.x - probe.handPosition.x;
+        const float hy = probe.weaponPosition.y - probe.handPosition.y;
+        const float hz = probe.weaponPosition.z - probe.handPosition.z;
+        const bool floating = probe.checkHand && std::sqrt(hx * hx + hy * hy + hz * hz) > kWeaponHandGap;
+        if (SustainedFor(state_.suspectSeconds, "visual_hand_" + name, floating, elapsed, kVisualSustainSeconds)) {
+            SmokeTestRunner::ReportIssue("見た目", "武器が手から浮いている " + name,
+                "武器 " + FormatPosition(probe.weaponPosition) + " が手 " + FormatPosition(probe.handPosition) + " から離れている");
+        }
+    }
+    // 落とした武器や撃破後に浮かべた武器が地形にめり込んでいる（真ん中と上の先を見る、床に寝かせた武器は先が上を向かないので厚みの分だけ見る）
+    const float tipHeight = probe.weaponLying ? kLyingWeaponHalfThickness : kWeaponHalfLength;
+    const Vector3 weaponTip = { probe.weaponPosition.x, probe.weaponPosition.y + tipHeight, probe.weaponPosition.z };
+    const bool buried = probe.weaponResting && (IsInsideTerrain(probe.weaponPosition, terrain) || IsInsideTerrain(weaponTip, terrain));
+    if (SustainedFor(state_.suspectSeconds, "visual_dropped_" + name, buried, elapsed, kVisualSustainSeconds)) {
+        SmokeTestRunner::ReportIssue("見た目", "置かれた武器が地形の中 " + name, "落とした武器か浮かべた武器が " + FormatPosition(probe.weaponPosition) + " で地形に刺さっている");
+    }
+    // 体の上のほうが天井や足場の中に埋まったまま（跳びかかりや打ち上げで上がりすぎた）
+    const float headHeight = enemy.WallBodyHeight(kEnemyHeadFallback) * kEnemyHeadProbeRatio;
+    const Vector3 head = { probe.expectedBody.x, probe.expectedBody.y + headHeight, probe.expectedBody.z };
+    const bool headBuried = !enemy.IsDefeated() && IsInsideTerrain(head, terrain);
+    if (SustainedFor(state_.suspectSeconds, "visual_head_" + name, headBuried, elapsed, kVisualSustainSeconds)) {
+        SmokeTestRunner::ReportIssue("見た目", "体が天井に埋まっている " + name, "敵の頭 " + FormatPosition(head) + " が地形の中にある");
+    }
+}
+
+/** @brief プレイヤーが投げた武器が地形の中に入っていないか調べる */
+void GamePlayBugWatcher::CheckThrownWeapons(const BugWatchContext& context, const std::vector<AABB>& terrain, float elapsed) {
+    const Player* player = context.player;
+    // 捨てて投げた武器は飛んでいる時間が短いので、見つけたらすぐ知らせる
+    if (player->HasWeaponInFlight() && IsInsideTerrain(player->GetWeaponThrowPosition(), terrain)) {
+        SmokeTestRunner::ReportIssue("見た目", "投げた武器が壁の中", "捨てて投げた武器が " + FormatPosition(player->GetWeaponThrowPosition()) + " で地形に入った");
+    }
+    // 投げた大剣は渦を巻いて留まるので、続いた時だけ知らせる
+    const bool swordBuried = player->IsGreatswordSpinning() && IsInsideTerrain(player->GetGreatswordThrowPos(), terrain);
+    if (SustainedFor(state_.suspectSeconds, "visual_greatsword", swordBuried, elapsed, kVisualSustainSeconds)) {
+        SmokeTestRunner::ReportIssue("見た目", "投げた大剣が壁の中", "渦を巻く大剣が " + FormatPosition(player->GetGreatswordThrowPos()) + " で地形に埋まっている");
+    }
+}
+
+/** @brief プレイヤーが画面の外へ出たままになっていないか調べる */
+void GamePlayBugWatcher::CheckPlayerOnScreen(const BugWatchContext& context, float elapsed) {
+    // とどめの演出はカメラを大きく動かすので数えない、ラスボスの闘技場は見た目を回して置くので当たりの位置では比べられない
+    if (context.camera == nullptr || context.executionActive || context.finalBossMode) {
+        SustainedFor(state_.suspectSeconds, "visual_offscreen", false, elapsed, kOffScreenSustainSeconds);
+        return;
+    }
+    const Vector3 feet = context.player->GetPosition();
+    const Vector3 center = { feet.x, feet.y + kPlayerCenterHeight, feet.z };
+    // 行ベクトルの規約で clip = world * VP
+    const Matrix4x4 vp = Multiply(context.camera->GetViewMatrix(), context.camera->GetProjectionMatrix());
+    const float cx = center.x * vp.m[0][0] + center.y * vp.m[1][0] + center.z * vp.m[2][0] + vp.m[3][0];
+    const float cy = center.x * vp.m[0][1] + center.y * vp.m[1][1] + center.z * vp.m[2][1] + vp.m[3][1];
+    const float cw = center.x * vp.m[0][3] + center.y * vp.m[1][3] + center.z * vp.m[2][3] + vp.m[3][3];
+    const bool offScreen = cw <= kMinClipW || std::abs(cx / cw) > kScreenEdgeNdc || std::abs(cy / cw) > kScreenEdgeNdc;
+    if (SustainedFor(state_.suspectSeconds, "visual_offscreen", offScreen, elapsed, kOffScreenSustainSeconds)) {
+        SmokeTestRunner::ReportIssue("見た目", "プレイヤーが画面の外", "プレイヤー " + FormatPosition(feet) + " がカメラに映っていない");
+    }
 }
 
 } // namespace engine::game

@@ -213,6 +213,12 @@
     <Filter Include="ヘッダーファイル\Game\h\UI\部品">
       <UniqueIdentifier>{66022555-523f-41fb-a950-3d9c12bd86a9}</UniqueIdentifier>
     </Filter>
+    <Filter Include="ソースファイル\Game\cpp\Player\プレイヤー">
+      <UniqueIdentifier>{d1065282-307b-4c87-a2ad-90da7dd0a022}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ヘッダーファイル\Game\h\Player\プレイヤー">
+      <UniqueIdentifier>{2f4ec676-83ca-40c5-8b2a-aa8989e02f19}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Game\cpp\Core\GamePch.cpp">
@@ -329,35 +335,41 @@
     <ClCompile Include="Game\cpp\Scripting\WeaponFinisherTuning.cpp">
       <Filter>ソースファイル\Game\cpp\Scripting\調整値</Filter>
     </ClCompile>
+    <ClCompile Include="Game\cpp\Scripting\FinisherPatternTuning.cpp">
+      <Filter>ソースファイル\Game\cpp\Scripting\調整値</Filter>
+    </ClCompile>
     <ClCompile Include="Game\cpp\Scripting\MonsterTraitTuning.cpp">
       <Filter>ソースファイル\Game\cpp\Scripting\調整値</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Scene\GamePlayBugWatcher.cpp">
-      <Filter>ソースファイル\Game\cpp\Scene</Filter>
+      <Filter>ソースファイル\Game\cpp\Scene\ゲームプレイ</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\cpp\Scene\GamePlayBugWatcherRecent.cpp">
+      <Filter>ソースファイル\Game\cpp\Scene\ゲームプレイ</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Scene\WeaponFatigueTracker.cpp">
-      <Filter>ソースファイル\Game\cpp\Scene</Filter>
+      <Filter>ソースファイル\Game\cpp\Scene\ゲームプレイ</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Scene\GamePlaySceneBombs.cpp">
-      <Filter>ソースファイル\Game\cpp\Scene</Filter>
+      <Filter>ソースファイル\Game\cpp\Scene\ゲームプレイ</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Scene\GamePlaySceneActionFeel.cpp">
-      <Filter>ソースファイル\Game\cpp\Scene</Filter>
+      <Filter>ソースファイル\Game\cpp\Scene\ゲームプレイ</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Scene\GamePlaySceneFinishers.cpp">
-      <Filter>ソースファイル\Game\cpp\Scene</Filter>
+      <Filter>ソースファイル\Game\cpp\Scene\ゲームプレイ</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Scene\GamePlaySceneMonsters.cpp">
-      <Filter>ソースファイル\Game\cpp\Scene</Filter>
+      <Filter>ソースファイル\Game\cpp\Scene\ゲームプレイ</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Scene\GamePlaySceneBoss.cpp">
-      <Filter>ソースファイル\Game\cpp\Scene</Filter>
+      <Filter>ソースファイル\Game\cpp\Scene\ゲームプレイ</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Scene\GamePlaySceneExecution.cpp">
-      <Filter>ソースファイル\Game\cpp\Scene</Filter>
+      <Filter>ソースファイル\Game\cpp\Scene\ゲームプレイ</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Scene\BossBattleDirector.cpp">
-      <Filter>ソースファイル\Game\cpp\Scene</Filter>
+      <Filter>ソースファイル\Game\cpp\Scene\ゲームプレイ</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Effect\SoundAssignEditor.cpp">
       <Filter>ソースファイル\Game\cpp\Effect</Filter>
@@ -399,28 +411,31 @@
       <Filter>ソースファイル\Game\cpp\Core\App</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Player\Player.cpp">
-      <Filter>ソースファイル\Game\cpp\Player</Filter>
+      <Filter>ソースファイル\Game\cpp\Player\プレイヤー</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Player\StaticModelOverride.cpp">
-      <Filter>ソースファイル\Game\cpp\Player</Filter>
+      <Filter>ソースファイル\Game\cpp\Player\プレイヤー</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Player\PlayerWeaponVisuals.cpp">
-      <Filter>ソースファイル\Game\cpp\Player</Filter>
+      <Filter>ソースファイル\Game\cpp\Player\武器</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Player\PlayerCombatInput.cpp">
-      <Filter>ソースファイル\Game\cpp\Player</Filter>
+      <Filter>ソースファイル\Game\cpp\Player\プレイヤー</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Player\PlayerPhysicsStates.cpp">
-      <Filter>ソースファイル\Game\cpp\Player</Filter>
+      <Filter>ソースファイル\Game\cpp\Player\プレイヤー</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Player\PlayerRampageStates.cpp">
-      <Filter>ソースファイル\Game\cpp\Player</Filter>
+      <Filter>ソースファイル\Game\cpp\Player\プレイヤー</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Player\PlayerWeaponBehaviors.cpp">
-      <Filter>ソースファイル\Game\cpp\Player</Filter>
+      <Filter>ソースファイル\Game\cpp\Player\武器</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\cpp\Player\PlayerWeaponThrow.cpp">
+      <Filter>ソースファイル\Game\cpp\Player\武器</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Player\PlayerTuning.cpp">
-      <Filter>ソースファイル\Game\cpp\Player</Filter>
+      <Filter>ソースファイル\Game\cpp\Player\プレイヤー</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\UI\ScreenFlash.cpp">
       <Filter>ソースファイル\Game\cpp\UI\HUD</Filter>
@@ -435,6 +450,9 @@
       <Filter>ソースファイル\Game\cpp\Player\コンボ</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Player\MeleeCombo.cpp">
+      <Filter>ソースファイル\Game\cpp\Player\コンボ</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\cpp\Player\MeleeComboPose.cpp">
       <Filter>ソースファイル\Game\cpp\Player\コンボ</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Player\MeleeBossCombo.cpp">
@@ -537,7 +555,7 @@
       <Filter>ソースファイル\Game\cpp\Scripting\ブリッジ</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Level\LevelLoader.cpp">
-      <Filter>ソースファイル\Game\cpp\Level</Filter>
+      <Filter>ソースファイル\Game\cpp\Level\StageEditor</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Level\TriggerVolume.cpp">
       <Filter>ソースファイル\Game\cpp\Level\配置物の種類</Filter>
@@ -605,6 +623,9 @@
     <ClCompile Include="Game\cpp\Scene\SceneShared.cpp">
       <Filter>ソースファイル\Game\cpp\Scene\共通</Filter>
     </ClCompile>
+    <ClCompile Include="Game\cpp\Scene\SceneSharedTerrain.cpp">
+      <Filter>ソースファイル\Game\cpp\Scene\共通</Filter>
+    </ClCompile>
     <ClCompile Include="Game\cpp\Effect\FeelTier.cpp">
       <Filter>ソースファイル\Game\cpp\Effect</Filter>
     </ClCompile>
@@ -621,10 +642,10 @@
       <Filter>ソースファイル\Game\cpp\UI\HUD</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\UI\ResultBackdrop.cpp">
-      <Filter>ソースファイル\Game\cpp\UI</Filter>
+      <Filter>ソースファイル\Game\cpp\UI\部品</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\UI\ScoreManager.cpp">
-      <Filter>ソースファイル\Game\cpp\UI</Filter>
+      <Filter>ソースファイル\Game\cpp\UI\HUD</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Scene\OptionsScene.cpp">
       <Filter>ソースファイル\Game\cpp\Scene\画面</Filter>
@@ -817,6 +838,12 @@
     <ClInclude Include="Game\h\Player\EnemyEntity.h">
       <Filter>ヘッダーファイル\Game\h\Player\敵</Filter>
     </ClInclude>
+    <ClInclude Include="Game\h\Player\EnemyLookTuning.h">
+      <Filter>ヘッダーファイル\Game\h\Player\敵</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\h\Player\EnemyBodyTuning.h">
+      <Filter>ヘッダーファイル\Game\h\Player\敵</Filter>
+    </ClInclude>
     <ClInclude Include="Game\h\Player\AllyBoss.h">
       <Filter>ヘッダーファイル\Game\h\Player\敵</Filter>
     </ClInclude>
@@ -883,11 +910,14 @@
     <ClInclude Include="Game\h\Scripting\WeaponFinisherTuning.h">
       <Filter>ヘッダーファイル\Game\h\Scripting\調整値</Filter>
     </ClInclude>
+    <ClInclude Include="Game\h\Scripting\FinisherPatternTuning.h">
+      <Filter>ヘッダーファイル\Game\h\Scripting\調整値</Filter>
+    </ClInclude>
     <ClInclude Include="Game\h\Scripting\MonsterTraitTuning.h">
       <Filter>ヘッダーファイル\Game\h\Scripting\調整値</Filter>
     </ClInclude>
     <ClInclude Include="Game\h\Scene\BossBattleDirector.h">
-      <Filter>ヘッダーファイル\Game\h\Scene</Filter>
+      <Filter>ヘッダーファイル\Game\h\Scene\ゲームプレイ</Filter>
     </ClInclude>
     <ClInclude Include="Game\h\Effect\SoundAssignEditor.h">
       <Filter>ヘッダーファイル\Game\h\Effect</Filter>
@@ -899,6 +929,9 @@
       <Filter>ヘッダーファイル\Game\h\Effect</Filter>
     </ClInclude>
     <ClInclude Include="Game\h\Scene\GamePlayScene.h">
+      <Filter>ヘッダーファイル\Game\h\Scene\ゲームプレイ</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\h\Scene\MeleeBladeSweep.h">
       <Filter>ヘッダーファイル\Game\h\Scene\ゲームプレイ</Filter>
     </ClInclude>
     <ClInclude Include="Game\h\Scene\GamePlaySceneInitializer.h">
@@ -914,22 +947,22 @@
       <Filter>ヘッダーファイル\Game\h\UI\HUD</Filter>
     </ClInclude>
     <ClInclude Include="Game\h\Player\Player.h">
-      <Filter>ヘッダーファイル\Game\h\Player</Filter>
+      <Filter>ヘッダーファイル\Game\h\Player\プレイヤー</Filter>
     </ClInclude>
     <ClInclude Include="Game\h\Player\PlayerTypes.h">
-      <Filter>ヘッダーファイル\Game\h\Player</Filter>
+      <Filter>ヘッダーファイル\Game\h\Player\プレイヤー</Filter>
     </ClInclude>
     <ClInclude Include="Game\h\Player\StaticModelOverride.h">
-      <Filter>ヘッダーファイル\Game\h\Player</Filter>
+      <Filter>ヘッダーファイル\Game\h\Player\プレイヤー</Filter>
     </ClInclude>
     <ClInclude Include="Game\h\Player\PlayerWeaponVisuals.h">
-      <Filter>ヘッダーファイル\Game\h\Player</Filter>
+      <Filter>ヘッダーファイル\Game\h\Player\武器</Filter>
     </ClInclude>
     <ClInclude Include="Game\h\Player\PlayerTuning.h">
-      <Filter>ヘッダーファイル\Game\h\Player</Filter>
+      <Filter>ヘッダーファイル\Game\h\Player\プレイヤー</Filter>
     </ClInclude>
     <ClInclude Include="Game\h\Player\CharacterVisuals.h">
-      <Filter>ヘッダーファイル\Game\h\Player</Filter>
+      <Filter>ヘッダーファイル\Game\h\Player\プレイヤー</Filter>
     </ClInclude>
     <ClInclude Include="Game\h\Scene\TrainingScene.h">
       <Filter>ヘッダーファイル\Game\h\Scene\トレーニング</Filter>
@@ -1040,12 +1073,15 @@
       <Filter>ヘッダーファイル\Game\h\Scripting\ブリッジ</Filter>
     </ClInclude>
     <ClInclude Include="Game\h\Level\LevelLoader.h">
-      <Filter>ヘッダーファイル\Game\h\Level</Filter>
+      <Filter>ヘッダーファイル\Game\h\Level\StageEditor</Filter>
     </ClInclude>
     <ClInclude Include="Game\h\Level\TriggerVolume.h">
       <Filter>ヘッダーファイル\Game\h\Level\配置物の種類</Filter>
     </ClInclude>
     <ClInclude Include="Game\h\Level\StageEditor.h">
+      <Filter>ヘッダーファイル\Game\h\Level\StageEditor</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\h\Level\StageEditorState.inl">
       <Filter>ヘッダーファイル\Game\h\Level\StageEditor</Filter>
     </ClInclude>
     <ClInclude Include="Game\h\Level\StageEditorTypes.h">
@@ -1121,10 +1157,10 @@
       <Filter>ヘッダーファイル\Game\h\UI\HUD</Filter>
     </ClInclude>
     <ClInclude Include="Game\h\UI\ResultBackdrop.h">
-      <Filter>ヘッダーファイル\Game\h\UI</Filter>
+      <Filter>ヘッダーファイル\Game\h\UI\部品</Filter>
     </ClInclude>
     <ClInclude Include="Game\h\UI\ScoreManager.h">
-      <Filter>ヘッダーファイル\Game\h\UI</Filter>
+      <Filter>ヘッダーファイル\Game\h\UI\HUD</Filter>
     </ClInclude>
     <ClInclude Include="Game\h\Scene\OptionsScene.h">
       <Filter>ヘッダーファイル\Game\h\Scene\画面</Filter>
@@ -1148,7 +1184,7 @@
       <Filter>ヘッダーファイル\Game\h\UI\部品</Filter>
     </ClInclude>
     <ClInclude Include="Game\h\Player\RunData.h">
-      <Filter>ヘッダーファイル\Game\h\Player</Filter>
+      <Filter>ヘッダーファイル\Game\h\Player\プレイヤー</Filter>
     </ClInclude>
     <ClInclude Include="Game\h\Scene\MapScene.h">
       <Filter>ヘッダーファイル\Game\h\Scene\画面</Filter>
@@ -1383,6 +1419,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Game\cpp\Scene\GamePlaySceneEnemyAttacks.cpp"><Filter>ソースファイル\Game\cpp\Scene\ゲームプレイ</Filter></ClCompile>
+    <ClCompile Include="Game\cpp\Scene\GamePlaySceneWeaponEnemyHit.cpp"><Filter>ソースファイル\Game\cpp\Scene\ゲームプレイ</Filter></ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Game\cpp\Level\StageEditorRuntimeBehavior.cpp"><Filter>ソースファイル\Game\cpp\Level\StageEditor</Filter></ClCompile>
@@ -1422,7 +1459,7 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Game\cpp\Player\PlayerVisuals.cpp"><Filter>ソースファイル\Game\cpp\Player</Filter></ClCompile>
+    <ClCompile Include="Game\cpp\Player\PlayerVisuals.cpp"><Filter>ソースファイル\Game\cpp\Player\プレイヤー</Filter></ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Game\cpp\Scene\BattleTestSceneFinisher.cpp"><Filter>ソースファイル\Game\cpp\Scene\バトルテスト</Filter></ClCompile>
@@ -1431,7 +1468,7 @@
     <ClCompile Include="Game\cpp\Scripting\GraphEditorPalette.cpp"><Filter>ソースファイル\Game\cpp\Scripting\グラフ</Filter></ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Game\cpp\Player\PlayerStatus.cpp"><Filter>ソースファイル\Game\cpp\Player</Filter></ClCompile>
+    <ClCompile Include="Game\cpp\Player\PlayerStatus.cpp"><Filter>ソースファイル\Game\cpp\Player\プレイヤー</Filter></ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Game\cpp\Level\FallingFloorBehavior.cpp"><Filter>ソースファイル\Game\cpp\Level\配置物の種類</Filter></ClCompile>
@@ -1544,6 +1581,12 @@
       <Filter>ヘッダーファイル\Game\h\Util</Filter>
     </ClInclude>
     <ClCompile Include="Game\cpp\Player\EnemyEntityVisuals.cpp">
+      <Filter>ソースファイル\Game\cpp\Player\敵</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\cpp\Player\EnemyLookTuning.cpp">
+      <Filter>ソースファイル\Game\cpp\Player\敵</Filter>
+    </ClCompile>
+    <ClCompile Include="Game\cpp\Player\EnemyBodyTuning.cpp">
       <Filter>ソースファイル\Game\cpp\Player\敵</Filter>
     </ClCompile>
     <ClCompile Include="Game\cpp\Player\EnemyEntityReactions.cpp">

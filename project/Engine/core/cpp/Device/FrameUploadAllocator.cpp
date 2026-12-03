@@ -15,10 +15,10 @@ void FrameUploadAllocator::Initialize(DirectXCommon* dxCommon, UINT frameCount) 
     frames_.resize(frameCount);
 }
 
-/** @brief これから記録するフレームの領域を、先頭から使い直す */
+/** @brief これから記録するフレームの領域を先頭から使い直す */
 void FrameUploadAllocator::BeginFrame(UINT frameIndex) {
     frameIndex_ = frameIndex;
-    // ページは残したまま、使用量だけ戻す
+    // ページは残したまま使用量だけ戻す
     for (Page& page : frames_.at(frameIndex_)) {
         page.used = 0;
     }

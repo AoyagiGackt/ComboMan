@@ -24,9 +24,9 @@ namespace {
 constexpr const char* kConfigPath = "Resources/Config/stage_liberation.json";
 constexpr const char* kPillarTexture = "Resources/Effects/gradationLine.png";
 constexpr const char* kOrbTexture = "Resources/Effects/circle2.png";
-constexpr const char* kStageNumberToken = "{n}"; // 解放の文字のうち、ステージ番号に置き換える部分
+constexpr const char* kStageNumberToken = "{n}"; // 解放の文字のうちステージ番号に置き換える部分
 
-/** @brief ステージ解放演出の調整値（stage_liberation.json。初期値はJSONに項目が無い時の既定値） */
+/** @brief ステージ解放演出の調整値（stage_liberation.json、初期値はJSONに項目が無い時の既定値） */
 struct LiberationTuning {
     // クリアした入口が光り出す
     float glowSeconds = 0.7f; ///< 入口が光り切るまでの長さ
@@ -290,7 +290,7 @@ void StageLiberation::AdvancePhase() {
     next->Enter(*this);
 }
 
-/** @brief 演出を終えて、カメラと入口を最後の状態にする */
+/** @brief 演出を終えてカメラと入口を最後の状態にする */
 void StageLiberation::Finish() {
     // 飛ばした時も、クリアした入口は光ったまま、次の入口は開いた状態で操作へ戻す
     playing_ = false;
@@ -304,7 +304,7 @@ void StageLiberation::Finish() {
     openPop_ = 0.0f;
 }
 
-/** @brief 入口の色を、演出の進み具合に合わせて差し替える */
+/** @brief 入口の色を演出の進み具合に合わせて差し替える */
 Vector4 StageLiberation::PortalColor(int index, const Vector4& normal, const Vector4& locked) const {
     // クリアした入口は光り出してから光の柱が消えるまで光の色にし、次の入口は閉じた色から開いた色へ
     if (index == setup_.clearedIndex && playing_) {

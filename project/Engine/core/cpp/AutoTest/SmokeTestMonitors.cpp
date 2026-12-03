@@ -4,6 +4,8 @@
  */
 #include "SmokeTestMonitors.h"
 #include "DirectXCommon.h"
+#include "LoadTrace.h"
+#include "Logger.h"
 #include "PoolOverflowCounter.h"
 #include "SmokeTestRunner.h"
 #include "StringUtility.h"
@@ -15,6 +17,7 @@
 namespace engine {
 
 namespace {
+constexpr size_t kMaxReportedLoads = 5; // 重い更新の文に並べる読み込みの最大件数
 constexpr double kBytesPerMb = 1024.0 * 1024.0; // バイトを MB に直す割り算の数
 constexpr uint64_t kPoolCheckIntervalFrames = 60; // プールの溢れを調べる間隔（約1秒）
 constexpr const char* kScreenshotRoot = "smoke_test/shots"; // 画面を保存するフォルダの親
@@ -26,6 +29,34 @@ std::string FormatNumber(double value) {
     char text[kNumberTextCapacity];
     std::snprintf(text, sizeof(text), "%.1f", value);
     return text;
+}
+
+/** @brief 重い更新の所要時間とその間に完了した読み込みを文章にする */
+std::string DescribeUpdateSpike(double milliseconds) {
+    std::string detail = "ゲームを1回進めるのに " + FormatNumber(milliseconds) + " ミリ秒かかった";
+    auto entries = loadTrace::Entries();
+    if (entries.empty()) {
+        return detail + "、この間に読み込みはなかった（読み込み以外の処理が重い）、読み込みの延べ合計 0.0 ミリ秒";
+    }
+
+    std::stable_sort(entries.begin(), entries.end(), [](const auto& left, const auto& right) {
+        return left.milliseconds > right.milliseconds;
+    });
+    detail += "、この間に: ";
+    double totalMs {};
+    size_t shown {};
+    for (const auto& entry : entries) {
+        totalMs += entry.milliseconds;
+        if (shown < kMaxReportedLoads) {
+            if (shown != 0) {
+                detail += "、";
+            }
+            detail += entry.kind;
+            detail += " " + entry.name + " " + FormatNumber(entry.milliseconds) + " ミリ秒";
+            ++shown;
+        }
+    }
+    return detail + "、読み込みの延べ合計 " + FormatNumber(totalMs) + " ミリ秒";
 }
 } // namespace
 
@@ -50,6 +81,8 @@ void SmokeTestMonitors::Stop() {
     if (!running_) {
         return;
     }
+    loadTrace::SetEnabled(false);
+    updating_ = false;
     running_ = false;
     if (dxCommon_ != nullptr) {
         dxCommon_->SetDebugMessageHandler({ });
@@ -62,21 +95,25 @@ void SmokeTestMonitors::BeginUpdate() {
     if (!running_) {
         return;
     }
+    loadTrace::Clear();
+    loadTrace::SetEnabled(true);
     updateStart_ = std::chrono::steady_clock::now();
     updating_ = true;
 }
 
-/** @brief 1回の更新を終え、かかった時間を数える */
+/** @brief 1回の更新を終えかかった時間を数える */
 void SmokeTestMonitors::EndUpdate(bool settled, const std::string& scene) {
     if (!running_ || !updating_) {
         return;
     }
+    const auto end = std::chrono::steady_clock::now();
+    loadTrace::SetEnabled(false);
     updating_ = false;
     // 読み込み中や切り替え直後は重くて当然なので数えない
     if (!settled) {
         return;
     }
-    const float ms = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - updateStart_).count();
+    const float ms = std::chrono::duration<float, std::milli>(end - updateStart_).count();
     UpdateStats& stats = updateStats_[scene];
     ++stats.count;
     stats.totalMs += ms;
@@ -85,8 +122,20 @@ void SmokeTestMonitors::EndUpdate(bool settled, const std::string& scene) {
         ++stats.slowCount;
     }
     if (ms >= settings_.updateSpikeMs) {
-        SmokeTestRunner::ReportIssue("重い更新", scene, "ゲームを1回進めるのに " + FormatNumber(ms) + " ミリ秒かかった");
+        // 報告は同じ画面の重い更新を1つにまとめるので、毎回の中身はログにも残す
+        const std::string detail = DescribeUpdateSpike(ms);
+        Logger::LogInfo("[SmokeTest] 重い更新 " + scene + ": " + detail);
+        SmokeTestRunner::ReportIssue("重い更新", scene, detail);
     }
+}
+
+/** @brief 今の更新を重さの数えから外す（自動テスト自身の重い調べ物をした更新を、ゲームの重さと間違えないように） */
+void SmokeTestMonitors::SkipCurrentUpdate() {
+    if (!updating_) {
+        return;
+    }
+    loadTrace::SetEnabled(false);
+    updating_ = false;
 }
 
 /** @brief 今のメモリの量を測る */
@@ -103,7 +152,7 @@ SmokeTestMonitors::MemorySample SmokeTestMonitors::Measure(const std::string& la
     return sample;
 }
 
-/** @brief ステージに入って落ち着いた時に、メモリの量を測る */
+/** @brief ステージに入って落ち着いた時にメモリの量を測る */
 void SmokeTestMonitors::OnStageEntered(const std::string& label) {
     if (!running_) {
         return;
@@ -156,7 +205,7 @@ std::string SmokeTestMonitors::RequestScreenshot(size_t index) {
     return path;
 }
 
-/** @brief 報告の最後に、重さ・メモリ・プールのまとめを書く */
+/** @brief 報告の最後に重さ・メモリ・プールのまとめを書く */
 void SmokeTestMonitors::WriteSummary(std::ostream& out) const {
     out << "--- 更新の重さ（画面ごと。読み込み中は除く） ---\n";
     for (const auto& [scene, stats] : updateStats_) {

@@ -44,7 +44,7 @@ public: // メンバ関数
     /** @brief 操作番号順に割り当てを登録し、設定ファイルの内容を反映する */
     void SetActionTable(const std::vector<ActionDef>& defs);
 
-    /** @brief 案内名の表記を返す関数。未対応の名前には空文字列を返す */
+    /** @brief 案内名の表記を返す関数、未対応の名前には空文字列を返す */
     using PromptResolver = std::wstring (*)(const Input&, const std::wstring&);
 
     /** @brief 追加の操作案内を解決する関数を登録する */
@@ -92,14 +92,6 @@ public: // メンバ関数
      */
     bool TriggerKey(BYTE keyNumber);
 
-    /**
-     * @brief 本物のキーボードでキーが押された瞬間か（SetPhysicalInputEnabled(false) の間も読める）
-     * @note 自動テストの速さを変えるなど、ゲームの入力を切っていても人が操作したい道具のためのもの。ゲームの操作には使わない
-     */
-    bool TriggerPhysicalKey(BYTE keyNumber) const {
-        return physicalKey_[keyNumber] && !physicalKeyPre_[keyNumber];
-    }
-
     /** @brief ゲームのウィンドウ（無ければ nullptr） */
     HWND GetWindowHandle() const;
 
@@ -133,7 +125,7 @@ public: // メンバ関数
     void SetPrimaryGamepadEnabled(bool enabled) {
         primaryGamepadEnabled_ = enabled;
     }
-    /** @brief 主操作でキーボードを使うかを設定する（false の間は操作の読み取りでキーボードを見ない。メニュー操作と直接のキー読み取りは外さない） */
+    /** @brief 主操作でキーボードを使うかを設定する（false の間は操作の読み取りでキーボードを見ない、メニュー操作と直接のキー読み取りは外さない） */
     void SetPrimaryKeyboardEnabled(bool enabled) {
         primaryKeyboardEnabled_ = enabled;
     }
@@ -161,7 +153,7 @@ public: // メンバ関数
     /**
      * @brief 指定アクションの押下状態を実機入力の代わりに強制する（タイトルデモ等の自動操作用）
      * @note 呼んだアクションだけ実機入力を無視するようになる（PushKey/TriggerKey等の生キー参照や、
-     * オーバーライドしていない他のActionには一切影響しない）。毎フレーム希望する状態で呼び直すこと
+     * オーバーライドしていない他のActionには一切影響しない）、毎フレーム希望する状態で呼び直すこと
      * （1フレームだけtrueにしてTriggerAction()へパルスを起こしたい場合、次フレームは明示的にfalseで呼ぶ）
      */
     void SetActionOverride(int action, bool pressed);
@@ -176,8 +168,8 @@ public: // メンバ関数
     void ClearActionOverrides();
 
     /**
-     * @brief 自動テスト用に、キーを押したことにする（実機の入力に重ねる。次の Update() から効く）
-     * @note 押したままにするなら毎フレーム呼ばなくてよい。離す時は pressed=false か ClearInjectedKeys()
+     * @brief 自動テスト用に、キーを押したことにする（実機の入力に重ねる、次の Update() から効く）
+     * @note 押したままにするなら毎フレーム呼ばなくてよい、離す時は pressed=false か ClearInjectedKeys()
      */
     void InjectKey(BYTE keyNumber, bool pressed);
 
@@ -226,7 +218,7 @@ public: // メンバ関数
     bool TriggerMenuRight() const;
     /** @brief 決定（Space/Enter/Aボタン） */
     bool TriggerMenuConfirm() const;
-    /** @brief 戻る（Backspace/Bボタン。Escはアプリ終了なので含めない） */
+    /** @brief 戻る（Backspace/Bボタン、Escはアプリ終了なので含めない） */
     bool TriggerMenuCancel() const;
 
     /** @brief 操作の表示名を、最後に使った機器に合わせて返す（例: キーボードなら "J"、パッドなら "LT"） */
@@ -298,10 +290,6 @@ private:
 
     /** @brief 1フレーム前のキー状態（kKeyCount 個のキー分） */
     BYTE keyPre_[kKeyCount] = { };
-    /** @brief 本物のキーボードの最新の状態（本物の入力を切っていても残す。TriggerPhysicalKey 用） */
-    BYTE physicalKey_[kKeyCount] = { };
-    /** @brief 本物のキーボードの1フレーム前の状態 */
-    BYTE physicalKeyPre_[kKeyCount] = { };
 
     /** @brief ウィンドウ管理のポインタ */
     WinApp* winApp_ = nullptr;
@@ -326,12 +314,12 @@ private:
 
     /** @brief 左スティックが指定方向へこのフレームに倒されたか（倒しっぱなしでは連続しない） */
     bool TriggerStick(int axisX, int axisY) const;
-    /** @brief このフレームの入力から、最後に使った機器を更新する */
+    /** @brief このフレームの入力から最後に使った機器を更新する */
     void UpdateLastDevice();
     /** @brief このフレームに押されたキー・マウス・パッドのボタンを、落ちた時の調査用に直前の出来事へ記録する */
     void RecordInputBreadcrumbs() const;
 
-    // アクションオーバーライド（SetActionOverride参照）。有効なアクションだけ実機入力より優先する
+    // アクションオーバーライド（SetActionOverride参照）、有効なアクションだけ実機入力より優先する
     std::vector<bool> actionOverrideEnabled_;
     std::vector<bool> actionOverridePressed_;
     std::vector<bool> actionOverridePressedPrev_;

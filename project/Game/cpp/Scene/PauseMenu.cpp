@@ -261,7 +261,7 @@ void PauseMenu::EnableComboTrial(ComboTrial* trial) {
     RebuildItems();
 }
 
-/** @brief 武器の合体の ON/OFF の項目を出す（オートコンボの下。本編のポーズだけで使う） */
+/** @brief 武器の合体の ON/OFF の項目を出す（オートコンボの下、本編のポーズだけで使う） */
 void PauseMenu::EnableWeaponFusionOption() {
     weaponFusionOption_ = true;
     RebuildItems();

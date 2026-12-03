@@ -16,8 +16,8 @@ class FontRenderer;
 
 /**
  * @brief ノードグラフの ShowMessage・FocusCamera・LockPlayerControl の受け口
- * @note Register() で SceneEffectBridge に受け口を登録し、Unregister() で外す。
- *       シーンは毎フレーム ApplyControlLock()・TakeCameraFocus()・DrawMessage() を呼ぶだけでよい。
+ * @note Register() で SceneEffectBridge に受け口を登録し、Unregister() で外す
+ *       シーンは毎フレーム ApplyControlLock()・TakeCameraFocus()・DrawMessage() を呼ぶだけでよい
  */
 class ScriptEffectReceiver {
 public:

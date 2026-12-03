@@ -35,7 +35,7 @@ constexpr JsonField<SaveRecords> kRecordFields[] = {
     { "records", "total_clears", &SaveRecords::totalClears },
 };
 
-/** @brief 型と整数範囲を検証し、不正な値は既定値のまま残す */
+/** @brief 型と整数範囲を検証し不正な値は既定値のまま残す */
 template<class Value>
 void ReadSaveValue(const nlohmann::json& value, Value& target, const std::string& name) {
     if constexpr (std::is_same_v<Value, bool>) {
@@ -86,7 +86,7 @@ void ReadSaveFields(const nlohmann::json& root, const JsonField<Data> (&fields)[
         }
     }
 }
-/** @brief 型と値域を確認して、装備番号の配列を読み込む */
+/** @brief 型と値域を確認して装備番号の配列を読み込む */
 void ReadEquipmentArray(const nlohmann::json& section, const std::string& key, std::vector<int32_t>& target) {
     const auto values = section.find(key);
     if (values == section.end()) {
@@ -113,7 +113,7 @@ void ReadStageRecords(const nlohmann::json& section, std::vector<RunData::StageR
         Logger::LogWarning("セーブのステージ戦績が不正です");
         return;
     }
-    // 1つの戦績の項目と、読み込み先のメンバの対応
+    // 1つの戦績の項目と読み込み先のメンバの対応
     static constexpr std::pair<const char*, int32_t RunData::StageRecord::*> kFields[] = {
         { "floor", &RunData::StageRecord::floor },
         { "style_permille", &RunData::StageRecord::stylePermille },

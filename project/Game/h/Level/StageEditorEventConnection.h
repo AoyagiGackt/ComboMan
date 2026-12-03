@@ -46,7 +46,7 @@ public:
     /** @brief 対象に設定されているイベント接続を解除する */
     void Disconnect(ObjectDesc& target) const;
 
-    /** @brief 接続元の番号を指定する。負の番号は未選択として扱う */
+    /** @brief 接続元の番号を指定する、負の番号は未選択として扱う */
     void SetSourceIndex(int index) {
         sourceIndex_ = (std::max)(index, -1);
     }
@@ -54,7 +54,7 @@ public:
     int GetSourceIndex() const {
         return sourceIndex_;
     }
-    /** @brief 接続先の番号を指定する。負の番号は未選択として扱う */
+    /** @brief 接続先の番号を指定する、負の番号は未選択として扱う */
     void SetTargetIndex(int index) {
         targetIndex_ = (std::max)(index, -1);
     }
@@ -74,7 +74,7 @@ public:
     float GetDelaySeconds() const {
         return delaySeconds_;
     }
-    /** @brief 接続動作の遅れを非負の有限秒数で指定する。不正値は待機なしに戻す */
+    /** @brief 接続動作の遅れを非負の有限秒数で指定する、不正値は待機なしに戻す */
     void SetDelaySeconds(float seconds) {
         delaySeconds_ = std::isfinite(seconds) ? (std::max)(seconds, 0.0f) : 0.0f;
     }

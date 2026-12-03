@@ -18,26 +18,20 @@
 
 //  コンボ定義テーブル
 //  素早い初段→重い締め武器ごとに役割が違うを意識した配分
-//   Sword      … 居合の4段。溜めて一瞬で抜き、締めは体ごと一回転して深く踏み込む
-//   Dagger     … 逆手の超高速5段。左右・突き・突き下ろしと向きを変えて刻み、回りながら駆け抜ける
-//   Hammer     … 溜めて2段。頭上から縦に叩きつけ、体ごと回って振り抜く。空中は叩き落とし
-//   Spear      … リーチの4段。突き2つ→一回転の薙ぎ払い→飛び込んで貫く
-//   Greatsword … 縦の超重量3段。全部に長いヒットストップ、締めは背中から叩き割る
-//   Scythe     … 広範囲3段。刈る段は敵を手前へ引き寄せ、締めは二回転で刈り払う（打ち上げ技を使うかは weapon_finishers.json）
-//   Axe        … 荒々しい3段。斜めに二度叩き割り、二回転の大車輪で前へ進みながら薙ぎ倒す
+//   Sword      … 居合の4段、溜めて一瞬で抜き、締めは体ごと一回転して深く踏み込む
+//   Dagger     … 逆手の超高速5段、左右・突き・突き下ろしと向きを変えて刻み、回りながら駆け抜ける
+//   Hammer     … 溜めて2段、頭上から縦に叩きつけ、体ごと回って振り抜く、空中は叩き落とし
+//   Spear      … リーチの4段、突き2つ→一回転の薙ぎ払い→連続突きから飛び込んで貫く
+//   Greatsword … 縦の超重量3段、全部に長いヒットストップ、締めは背中から叩き割る
+//   Scythe     … 広範囲3段、刈る段は敵を手前へ引き寄せ、締めは二回転で刈り払う（打ち上げ技を使うかは weapon_finishers.json）
+//   Axe        … 荒々しい3段、斜めに二度叩き割り、二回転の大車輪で前へ進みながら薙ぎ倒す
 namespace engine::game {
 namespace {
 
 constexpr float kDeg = gameConstants::kDegToRad;
 constexpr float kMinAttackDuration = 0.05f; // JSONで0以下を書かれても段が進むようにする下限
 constexpr float kMinAnimSpeed = 0.05f;
-// 体の傾きを振りかぶり・振り抜き・構え直しの3相に分ける時刻（ヒットタイミング・段の長さに対する比）
-constexpr float kWindupEndRatio = 0.6f;
-constexpr float kStrikeEndHitRatio = 1.3f;
-constexpr float kStrikeEndDurationRatio = 0.75f;
-constexpr float kRecoverBeginRatio = 0.8f;
-
-// bodyLeanFrom/To の付け方（体=rig_->objectの傾き。武器スイングとは独立した軸で同じ動きの繰り返し感を消す）
+// bodyLeanFrom/To の付け方（体=rig_->objectの傾き、武器スイングとは独立した軸で同じ動きの繰り返し感を消す）
 //   ・横振り(武器スイングがZ軸)   → 体もZ軸で振りと同方向に、振りの約1/4の角度で追従して傾く
 //   ・突き/縦振り(武器スイングがX軸) → 体はX軸で振りかぶりで後ろに反る→ヒットで前に踏み込む
 //   ・打ち上げ技(launcher)        → 体はX軸で後ろに溜め→上へすくい上げる（他ステップと被らないよう常にX軸に統一）
@@ -73,7 +67,7 @@ constexpr MeleeAttackDef kDaggerAir[] = {
 };
 constexpr MeleeAttackDef kDaggerLauncher = { "dag_lau", 1.1f, 0.36f, 0.11f, 0.24f, 0.40f, 1.0f, 0.03f, 0.27f, true, FeelTier::kHeavy, 2.0f, true, { 70 * kDeg, 0, 0 }, { -110 * kDeg, 0, 0 }, { -18 * kDeg, 0, 0 }, { 22 * kDeg, 0, 0 } };
 
-// ── Hammer（ハンマー）  溜めの2段: 頭上から縦に叩きつける→体ごと一回転して振り抜く。空中は叩き落とし ──
+// ── Hammer（ハンマー）  溜めの2段: 頭上から縦に叩きつける→体ごと一回転して振り抜く、空中は叩き落とし ──
 constexpr MeleeAttackDef kHammerGround[] = {
     { "ham1", 1.0f, 0.70f, 0.32f, 0.40f, 0.50f, 1.0f, 0.30f, 0.10f, false, FeelTier::kHeavy, 1.0f, false, { -150 * kDeg, 0, 0 }, { 70 * kDeg, 0, 0 }, { -30 * kDeg, 0, 0 }, { 35 * kDeg, 0, 0 } },
     { "ham2", 1.65f, 0.86f, 0.36f, 0.58f, 0.68f, 1.25f, 0.65f, 0.30f, false, FeelTier::kClimax, 0.95f, false, { 0, 0, 150 * kDeg }, { 0, 0, -150 * kDeg }, { -10 * kDeg, 0, 24 * kDeg }, { 18 * kDeg, 0, -28 * kDeg }, 1.0f },
@@ -84,12 +78,12 @@ constexpr MeleeAttackDef kHammerAir[] = {
 };
 constexpr MeleeAttackDef kHammerLauncher = { "ham_lau", 1.2f, 0.75f, 0.34f, 0.55f, 0.45f, 1.0f, 0.08f, 0.40f, true, FeelTier::kHeavy, 1.0f, false, { 90 * kDeg, 0, 0 }, { -140 * kDeg, 0, 0 }, { -25 * kDeg, 0, 0 }, { 30 * kDeg, 0, 0 } };
 
-// ── Spear（槍）  リーチの4段: 突き→上段突き→一回転の薙ぎ払い→飛び込んで貫く ──────────────
+// ── Spear（槍）  リーチの4段: 突き→上段突き→一回転の薙ぎ払い→穂先の高さを変えて突きを重ね、最後に飛び込んで貫く ──
 constexpr MeleeAttackDef kSpearGround[] = {
     { "spr1", 1.0f, 0.32f, 0.11f, 0.15f, 0.70f, 1.15f, 0.14f, 0.02f, false, FeelTier::kMedium, 1.9f, true, { -80 * kDeg, 0, 0 }, { 75 * kDeg, 0, 0 }, { -12 * kDeg, 0, 0 }, { 20 * kDeg, 0, 0 } },
     { "spr2", 1.0f, 0.30f, 0.10f, 0.15f, 0.78f, 1.25f, 0.16f, 0.02f, false, FeelTier::kMedium, 2.0f, true, { -95 * kDeg, 0, 0 }, { 60 * kDeg, 0, 0 }, { -16 * kDeg, 0, 0 }, { 14 * kDeg, 0, 0 } },
     { "spr3", 1.2f, 0.44f, 0.16f, 0.28f, 0.30f, 1.55f, 0.30f, 0.08f, false, FeelTier::kStrong, 1.6f, true, { 0, 0, 160 * kDeg }, { 0, 0, -150 * kDeg }, { 0, 0, 26 * kDeg }, { 0, 0, -24 * kDeg }, 1.0f },
-    { "spr4", 1.9f, 0.52f, 0.20f, 0.36f, 1.80f, 1.65f, 0.55f, 0.08f, false, FeelTier::kHeavy, 1.5f, true, { -110 * kDeg, 0, 0 }, { 85 * kDeg, 0, 0 }, { -26 * kDeg, 0, 0 }, { 32 * kDeg, 0, 0 } },
+    { "spr4", 2.0f, 1.15f, 0.80f, 0.95f, 1.80f, 1.65f, 0.55f, 0.08f, false, FeelTier::kHeavy, 1.5f, true, { -110 * kDeg, 0, 0 }, { 85 * kDeg, 0, 0 }, { -26 * kDeg, 0, 0 }, { 32 * kDeg, 0, 0 }, 0.0f, false, 12, 0.10f, 0.15f, 2.0f },
 };
 constexpr MeleeAttackDef kSpearAir[] = {
     { "spr_a1", 1.0f, 0.30f, 0.10f, 0.19f, 0.0f, 1.15f, 0.08f, 0.10f, false, FeelTier::kMedium, 1.9f, true, { 0, 0, 140 * kDeg }, { 0, 0, -140 * kDeg }, { 0, 0, 18 * kDeg }, { 0, 0, -18 * kDeg } },
@@ -141,7 +135,7 @@ constexpr MeleeAttackDef kAxeAir[] = {
 constexpr MeleeAttackDef kAxeLauncher = { "axe_lau", 1.2f, 0.55f, 0.20f, 0.38f, 0.55f, 1.0f, 0.06f, 0.32f, true, FeelTier::kHeavy, 1.2f, true, { 80 * kDeg, 0, 0 }, { -140 * kDeg, 0, 0 }, { -20 * kDeg, 0, 0 }, { 26 * kDeg, 0, 0 } };
 
 // ── 剣舞（刀の固有技）  回転を織り交ぜた十連撃を自動で出し切り、溜めた一太刀で締める ──
-// 末尾2項目は bodyTurns（体のその場回転数）と finisher（締め扱い）。cancelTime は使わないので duration と同じにする
+// 末尾2項目は bodyTurns（体のその場回転数）と finisher（締め扱い）、cancelTime は使わないので duration と同じにする
 constexpr MeleeAttackDef kBladeDance[] = {
     // 回転斬り
     { "dnc1", 0.7f, 0.24f, 0.09f, 0.24f, 0.35f, 1.1f, 0.10f, 0.02f, false, FeelTier::kLight, 2.2f, true, { 0, 0, 120 * kDeg }, { 0, 0, -100 * kDeg }, { 0, 0, 20 * kDeg }, { 0, 0, -18 * kDeg }, 1.0f, false },
@@ -241,7 +235,9 @@ struct RuntimeComboSet {
 RuntimeComboSet CopyComboSet(const MeleeComboSet& source) {
     RuntimeComboSet result;
     result.ground.assign(source.ground.data, source.ground.data + source.ground.count);
-    result.air.assign(source.air.data, source.air.data + source.air.count);
+    if (source.air.count > 0) {
+        result.air.assign(source.air.data, source.air.data + source.air.count);
+    }
     if (source.launcher) {
         result.launcher = *source.launcher;
     }
@@ -265,6 +261,20 @@ constexpr JsonField<MeleeAttackDef> kAttackOverrideFields[] = {
     { nullptr, "rangeMult", &MeleeAttackDef::rangeMult },
     { nullptr, "knockX", &MeleeAttackDef::knockX },
     { nullptr, "knockY", &MeleeAttackDef::knockY },
+    { nullptr, "airControlled", &MeleeAttackDef::airControlled },
+    { nullptr, "airRelease", &MeleeAttackDef::airRelease },
+    { nullptr, "airWindupX", &MeleeAttackDef::airWindupX },
+    { nullptr, "airWindupY", &MeleeAttackDef::airWindupY },
+    { nullptr, "airStrikeX", &MeleeAttackDef::airStrikeX },
+    { nullptr, "airStrikeY", &MeleeAttackDef::airStrikeY },
+    { nullptr, "airPitchTurns", &MeleeAttackDef::airPitchTurns },
+    { nullptr, "airSweepRadius", &MeleeAttackDef::airSweepRadius },
+    { nullptr, "landingRadius", &MeleeAttackDef::landingRadius },
+    { nullptr, "landingHalfHeight", &MeleeAttackDef::landingHalfHeight },
+    { nullptr, "flurryHits", &MeleeAttackDef::flurryHits },
+    { nullptr, "flurryStart", &MeleeAttackDef::flurryStart },
+    { nullptr, "flurryDamageMult", &MeleeAttackDef::flurryDamageMult },
+    { nullptr, "bodyTurns", &MeleeAttackDef::bodyTurns },
     { nullptr, "animSpeed", &MeleeAttackDef::animSpeed },
 };
 
@@ -387,7 +397,7 @@ const ComboArray<MeleeAttackDef>& engine::game::GetSkillSequence(WeaponType type
     static constexpr ComboArray<MeleeAttackDef> kDaggerSequence = MakeComboArray(kDaggerFlurry);
     static constexpr ComboArray<MeleeAttackDef> kHammerSequence = MakeComboArray(kHammerWheel);
     static constexpr ComboArray<MeleeAttackDef> kNoSequence { };
-    // WeaponType の並び順。固有技が連撃でない武器は空の列
+    // WeaponType の並び順、固有技が連撃でない武器は空の列
     static constexpr std::array<const ComboArray<MeleeAttackDef>*, kWeaponTypeCount> kSequences = {
         &kSwordSequence, // Sword
         &kSpearSequence, // Spear
@@ -495,7 +505,7 @@ bool MeleeComboController::StartNextStep(bool launcherInput, bool airborne) {
 
 /** @brief 指定した段を新しい攻撃としてセットアップし、進行タイマー・段番号・各種状態フラグをリセットする */
 void MeleeComboController::StartStep(const MeleeAttackDef* def, int tableIdx, bool airMode, bool isLauncher) {
-    // 開始した段を記録する。
+    // 開始した段を記録する
     if (testCoverage::IsEnabled() && def != nullptr) {
         testCoverage::Cover("melee_step", def->id);
     }
@@ -503,10 +513,12 @@ void MeleeComboController::StartStep(const MeleeAttackDef* def, int tableIdx, bo
     stepIdx_ = tableIdx;
     stepDisplay_ = isLauncher ? 0 : tableIdx + 1;
     airMode_ = airMode;
+    airMotionEnded_ = false;
     launcherMode_ = isLauncher;
     timer_ = 0.0f;
     hitDone_ = false;
     extraHitsFired_ = 0;
+    flurryFired_ = 0;
     startPending_ = true;
     buffered_ = false;
     chainGraceTimer_ = 0.0f;
@@ -515,7 +527,7 @@ void MeleeComboController::StartStep(const MeleeAttackDef* def, int tableIdx, bo
 /** @brief 今のフレームに次の追加ヒットを出せるか */
 bool MeleeComboController::CanFireExtraHit() const {
     // 打ち上げ技は追加ヒットのたびに浮かせ直してしまい、固有技の連撃は元から手数が多いので対象外
-    if (extraHitsFired_ >= extraHits_ || launcherMode_ || active_->launcher || sequence_.data != nullptr) {
+    if (active_->landingRadius > 0.0f || extraHitsFired_ >= extraHits_ || launcherMode_ || active_->launcher || sequence_.data != nullptr) {
         return false;
     }
     const float nextHitTime = active_->hitTime + extraHitInterval_ * static_cast<float>(extraHitsFired_ + 1);
@@ -523,33 +535,50 @@ bool MeleeComboController::CanFireExtraHit() const {
 }
 
 /** @brief 1フレーム進める（ヒット発火・先行入力の消化・モーション終了処理） */
-void MeleeComboController::Update(float dt) {
+void MeleeComboController::Update(float dt, bool grounded) {
     justHit_ = false;
     justExtraHit_ = false;
+    justFlurryHit_ = false;
     justStarted_ = false;
     lungeDelta_ = 0.0f;
-    AdvanceStep(dt);
+    AdvanceStep(dt, grounded);
     // TryAttack()/StartSequence()でUpdate()より前に始まった段も、このフレームの開始として拾えるようにする
     justStarted_ = startPending_;
     startPending_ = false;
 }
 
-/** @brief Update()の本体。段の時間を進め、ヒット発火・先行入力の消化・連撃表の自動進行・終了処理を行う */
-void MeleeComboController::AdvanceStep(float dt) {
+/** @brief Update()の本体、段の時間を進め、ヒット発火・先行入力の消化・連撃表の自動進行・終了処理を行う */
+void MeleeComboController::AdvanceStep(float dt, bool grounded) {
     // 段が無い時は受付猶予だけを減らして終わる
     const std::optional<float> previousTime = AdvanceComboTime(active_ != nullptr, dt, timer_, chainGraceTimer_);
     if (!previousTime) {
         return;
     }
     const float prev = *previousTime;
-
-    // 前進（hitTime までに lungeDist を移動し切る。空中は制御を残すため前進しない）
-    if (!airMode_ && prev < active_->hitTime && active_->lungeDist > 0.0f) {
-        lungeDelta_ = active_->lungeDist * easing::ProgressDuring(prev, timer_, active_->hitTime);
+    airMotionEnded_ = airMotionEnded_ || grounded;
+    // 溜めを終えた姿勢で降下し、床に触れた更新で本ヒットの時刻へ進む
+    if (WaitingForLanding()) {
+        if (!grounded) {
+            timer_ = (std::min)(timer_, active_->airRelease);
+            return;
+        }
+        timer_ = (std::max)(timer_, active_->hitTime);
     }
 
-    // ヒット発火
-    if (!hitDone_ && timer_ >= active_->hitTime) {
+    // 前進（hitTime までに lungeDist を移動し切る、空中は制御を残すため前進しない）
+    // 連続突きの段は突きを重ねる間はその場に留まり、最後の当たりの直前の振りかぶり分だけで飛び込む
+    const float lungeFrom = active_->flurryHits > 0 ? active_->hitTime * kFlurryEndRatio : 0.0f;
+    if (!airMode_ && prev < active_->hitTime && timer_ > lungeFrom && active_->lungeDist > 0.0f) {
+        lungeDelta_ = active_->lungeDist * easing::ProgressDuring((std::max)(prev - lungeFrom, 0.0f), timer_ - lungeFrom, active_->hitTime - lungeFrom);
+    }
+
+    // ヒット発火（当たりの前は連続突き、当たりの後は追加ヒット）
+    if (CanFireFlurryHit()) {
+        ++flurryFired_;
+        justHit_ = true;
+        justExtraHit_ = true;
+        justFlurryHit_ = true;
+    } else if (!hitDone_ && timer_ >= active_->hitTime) {
         hitDone_ = true;
         justHit_ = true;
     } else if (hitDone_ && CanFireExtraHit()) {
@@ -561,6 +590,9 @@ void MeleeComboController::AdvanceStep(float dt) {
 
     // 先行入力の消化
     if (buffered_ && timer_ >= active_->cancelTime) {
+        if (active_->airControlled && grounded) {
+            bufferedAir_ = false;
+        }
         int idx = 0;
         bool launcher = false;
         const MeleeAttackDef* next = NextStep(bufferedLauncher_, bufferedAir_, idx, launcher);
@@ -599,8 +631,10 @@ void MeleeComboController::Reset() {
     timer_ = 0.0f;
     hitDone_ = false;
     extraHitsFired_ = 0;
+    flurryFired_ = 0;
     justHit_ = false;
     justExtraHit_ = false;
+    justFlurryHit_ = false;
     justStarted_ = false;
     startPending_ = false;
     buffered_ = false;
@@ -610,7 +644,7 @@ void MeleeComboController::Reset() {
     sequence_ = { };
 }
 
-/** @brief 進行中の段の経過割合（0〜1、段の長さに対する経過時間。攻撃していなければ0） */
+/** @brief 進行中の段の経過割合（0〜1、段の長さに対する経過時間、攻撃していなければ0） */
 float MeleeComboController::GetProgress() const {
     if (active_ == nullptr || active_->duration <= 0.0f) {
         return 0.0f;
@@ -630,7 +664,7 @@ void MeleeComboController::SetPreviewPose(const MeleeAttackDef* def, float norma
     hitDone_ = true; // プレビュー中にヒット扱いの処理が走らないようにする
 }
 
-/** @brief 連撃表を先頭から自動で最後まで出し切る（固有技用。途中の攻撃入力は受け付けない） */
+/** @brief 連撃表を先頭から自動で最後まで出し切る（固有技用、途中の攻撃入力は受け付けない） */
 void MeleeComboController::StartSequence(const ComboArray<MeleeAttackDef>& sequence) {
     Reset();
     if (sequence.count <= 0) {
@@ -640,49 +674,4 @@ void MeleeComboController::StartSequence(const ComboArray<MeleeAttackDef>& seque
     StartStep(&sequence_[0], 0, false, false);
 }
 
-/** @brief 段の定義に従った体のその場回転（ラジアン、体の向きに足す） */
-float MeleeComboController::GetBodyTurnOffset() const {
-    if (active_ == nullptr || active_->bodyTurns == 0.0f) {
-        return 0.0f;
-    }
-    // 振り抜きの終わりまでに回り切り、その後は正面へ戻った状態（整数回転なら見た目は元の向き）で構え直す
-    const float strikeEnd = (std::min)(active_->hitTime * kStrikeEndHitRatio, active_->duration * kStrikeEndDurationRatio);
-    const float t = easing::EaseOutCubic((std::min)(timer_ / strikeEnd, 1.0f));
-    return active_->bodyTurns * gameConstants::kTwoPi * t;
-}
-
-/** @brief GetBodyLeanOffset用: 振りかぶり→振り抜き→構え直しの3相でfrom/toを補間する */
-Vector3 MeleeComboController::BlendPhase(const Vector3& from, const Vector3& to) const {
-    // 振りかぶり → 振り抜き → 構え直し の3相をヒットタイミング基準で組む
-    const float windupEnd = active_->hitTime * kWindupEndRatio; // 振りかぶり完了
-    const float strikeEnd = (std::min)(active_->hitTime * kStrikeEndHitRatio, active_->duration * kStrikeEndDurationRatio); // 振り抜き完了
-    const float recoverBeg = active_->duration * kRecoverBeginRatio; // 構え直し開始
-
-    auto lerp3 = [](const Vector3& a, const Vector3& b, float t) -> Vector3 {
-        return { a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t };
-    };
-    const Vector3 neutral = { 0.0f, 0.0f, 0.0f };
-
-    if (timer_ < windupEnd) {
-        float t = easing::EaseOutQuad(timer_ / windupEnd);
-        return lerp3(neutral, from, t);
-    }
-    if (timer_ < strikeEnd) {
-        // 一番目立つ振り抜き。鋭さ重視で先に一気に動かす
-        float t = easing::EaseOutCubic((timer_ - windupEnd) / (strikeEnd - windupEnd));
-        return lerp3(from, to, t);
-    }
-    if (timer_ < recoverBeg) {
-        return to;
-    }
-    float t = easing::EaseInOutQuad((std::min)((timer_ - recoverBeg) / (active_->duration - recoverBeg), 1.0f));
-    return lerp3(to, neutral, t);
-}
-/** @brief 現在の体の傾きオフセットを返す（同じ振りかぶり→振り抜き→構え直しのタイミングで補間） */
-Vector3 MeleeComboController::GetBodyLeanOffset() const {
-    if (active_ == nullptr) {
-        return { 0.0f, 0.0f, 0.0f };
-    }
-    return BlendPhase(active_->bodyLeanFrom, active_->bodyLeanTo);
-}
 } // namespace engine::game

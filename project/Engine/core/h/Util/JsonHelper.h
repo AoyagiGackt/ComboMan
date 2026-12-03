@@ -17,7 +17,7 @@ class JsonHelper {
 public:
     /**
      * @brief 指定節のレコードを記載順にIDで検索し、一致した値または未知IDをコールバックへ渡す
-     * @note 対応表は変更せず、同じIDの複数レコードも順番どおり渡す。複数対象への適用は呼び出し側が行う
+     * @note 対応表は変更せず、同じIDの複数レコードも順番どおり渡す、複数対象への適用は呼び出し側が行う
      */
     template<class Targets, class Apply, class Unknown>
     static void VisitNamedOverrides(const nlohmann::json& root, const char* section,

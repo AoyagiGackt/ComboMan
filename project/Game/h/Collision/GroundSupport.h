@@ -9,7 +9,7 @@ namespace engine::game {
 /** @brief 接地面の候補として許容する足元からの段差 */
 inline constexpr float kGroundStepTolerance = 0.12f;
 
-/** @brief 体の水平範囲に重なる足元以下の最も高い床上面を返す。奥行き幅がゼロなら中心点で判定する */
+/** @brief 体の水平範囲に重なる足元以下の最も高い床上面を返す、奥行き幅がゼロなら中心点で判定する */
 inline std::optional<float> FindSupportingFloor(const Vector3& position, float halfWidth,
     float halfDepth, float footOffset, const std::vector<AABB>& blocks) {
     std::optional<float> highest;

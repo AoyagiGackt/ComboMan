@@ -41,7 +41,7 @@ void Player::ApplyHorizontalInput(Input* input, float step) {
     }
 }
 
-/** @brief 押している左右の向き（-1/+1、押していなければ0。両方なら左を優先） */
+/** @brief 押している左右の向き（-1/+1、押していなければ0、両方なら左を優先） */
 float Player::GetHeldMoveDirection(Input* input) const {
     for (const MoveInput& move : kMoveInputs) {
         if (input->PushAction(move.action)) {
@@ -107,13 +107,23 @@ void Player::GroundedPhysicsState::Update(Player& player, Input* input) const {
 
     // 回避中は回避の移動が位置を決めるので、通常の左右移動とジャンプは受け付けない
     // ワープ中も同じく、ワープの移動だけで進む（歩きを足すと決めた距離からずれて向きも変わる）
-    if (!player.IsRampaging() && !player.finisher_.charging && !player.dodge_.active && !player.warp_.active) {
+    const MeleeAttackDef* attack = player.meleeCombo_.AirMotion();
+    const bool airMotion = attack && !player.onGround_
+        && !player.explorationMode_ && !player.dodge_.active && !player.warp_.active
+        && !player.IsRampaging() && !player.finisher_.charging && !player.gunCombo_.GetActive();
+    if (airMotion) {
+        const bool released = player.meleeCombo_.AirReleased();
+        const float forward = released ? attack->airStrikeX : attack->airWindupX;
+        const float vertical = released ? attack->airStrikeY : attack->airWindupY;
+        player.pos_.x += player.lastDirX_ * forward * gameConstants::kFrameDeltaTime;
+        player.velocityY_ = vertical * gameConstants::kFrameDeltaTime;
+    } else if (!player.IsRampaging() && !player.finisher_.charging && !player.dodge_.active && !player.warp_.active) {
         // 歩くだけの状態（マップを移動する時）は、走りより遅い歩きの速さにする
         const float walkMult = player.explorationMode_ ? Tuning().walkSpeedRatio : 1.0f;
         player.ApplyHorizontalInput(input, Tuning().speed * speedMult * walkMult);
     }
 
-    if (player.onGround_ && !player.finisher_.charging && !player.dodge_.active) {
+    if (player.onGround_ && !player.meleeCombo_.WaitingForLanding() && !player.finisher_.charging && !player.dodge_.active) {
         if (input->TriggerAction(GameAction::kJump) || player.autoCombo_.ConsumeJumpRequest()) {
             // 打ち上げ直後は追撃用に高く跳べる（浮かせた敵にジャンプで追いつく）
             float followMult = (player.launchFollowTimer_ > 0.0f) ? Tuning().launchFollowJumpMult : 1.0f;
@@ -132,7 +142,7 @@ void Player::GroundedPhysicsState::Update(Player& player, Input* input) const {
         && player.gunCombo_.GetElapsedTime() < Tuning().gunAirFloatDuration;
     const float gravityScale = gunFloating
         ? std::clamp(Tuning().gunAirGravityScale, kZero, kNormalGravityScale) : kNormalGravityScale;
-    if (ApplyGravityAndClampY(player.pos_.y, player.velocityY_, Tuning().gravity * gravityScale, groundY, Tuning().ceilingY)) {
+    if (ApplyGravityAndClampY(player.pos_.y, player.velocityY_, airMotion ? kZero : Tuning().gravity * gravityScale, groundY, Tuning().ceilingY)) {
         player.onGround_ = true;
     }
 

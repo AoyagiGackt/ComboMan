@@ -12,7 +12,7 @@ namespace engine {
 
 /**
  * @brief 前回のバグ探しの記録と今のファイルを比べ、遊ぶステージと近くで試す配置物を決める
- * @note 記録は smoke_test/bug_hunt_state.json。最後まで回った時だけ、今の様子を bug_hunt_state_next.json へ書き、
+ * @note 記録は smoke_test/bug_hunt_state.json、最後まで回った時だけ、今の様子を bug_hunt_state_next.json へ書き、
  *       起動役（BugHunt）が全部の回を終えてから置き換える（何回も続けて回した時に2回目から何も回らなくならないように）
  */
 class BugHuntChanges {
@@ -33,6 +33,8 @@ public:
 
     /** @brief このステージを遊ぶか（Prepare していなければ全部遊ぶ） */
     bool IsStageSelected(const std::string& levelPath) const;
+    /** @brief 全ステージを対象にしているか */
+    bool SelectsAll() const { return selectAll_; }
     /** @brief 前回から増えた・変わった配置物の名前（前回の記録にこのステージが無ければ空） */
     std::vector<std::string> ChangedObjects(const std::string& levelPath) const;
     /** @brief 報告の 回した所 の行に出す説明 */
@@ -42,7 +44,7 @@ public:
     /** @brief どのステージを遊び、どの配置物を近くで試すかの選び方を書き出す（再生ファイルに入れて、同じ所を回せるようにする） */
     nlohmann::json ExportSelection() const;
     /**
-     * @brief 再生ファイルに入れておいた選び方をそのまま使う（今のファイルの様子とは比べない。次の記録も書かない）
+     * @brief 再生ファイルに入れておいた選び方をそのまま使う（今のファイルの様子とは比べない、次の記録も書かない）
      * @param stages 遊ぶ候補のステージ
      * @param selection ExportSelection() で書き出したもの
      */

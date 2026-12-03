@@ -40,9 +40,9 @@ const GunComboSet& GetGunComboSet(GunType type);
 
 /**
  * @brief 射撃コンボの進行を管理するコントローラ
- * @note MeleeComboController の銃版。K ボタンの受理（段送り/先行入力バッファ）、
- *       発砲タイミング発火、前後移動量、銃の構え→リコイルの回転オフセット算出までを担当する。
- *       弾のヒット判定・視覚弾の発射はシーン側が JustShot() と GetActive() を見て行う。
+ * @note MeleeComboController の銃版、K ボタンの受理（段送り/先行入力バッファ）、
+ *       発砲タイミング発火、前後移動量、銃の構え→リコイルの回転オフセット算出までを担当する
+ *       弾のヒット判定・視覚弾の発射はシーン側が JustShot() と GetActive() を見て行う
  */
 class GunComboController {
 public:

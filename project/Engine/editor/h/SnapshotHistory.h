@@ -79,12 +79,12 @@ public:
         return pending_.has_value();
     }
 
-    /** @brief 現在状態をRedoへ積み、直前の状態を返す */
+    /** @brief 現在状態をRedoへ積み直前の状態を返す */
     std::optional<Snapshot> Undo(Snapshot current) {
         return Transfer(undo_, redo_, std::move(current));
     }
 
-    /** @brief 現在状態をUndoへ積み、取り消した状態を返す */
+    /** @brief 現在状態をUndoへ積み取り消した状態を返す */
     std::optional<Snapshot> Redo(Snapshot current) {
         return Transfer(redo_, undo_, std::move(current));
     }

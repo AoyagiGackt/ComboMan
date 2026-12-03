@@ -23,7 +23,7 @@ constexpr float kDragSpeed = 1.0f;
 constexpr ImVec4 kSelectedLabelColor = { 1.0f, 0.85f, 0.2f, 1.0f };
 constexpr ImVec2 kEditorPanelSize = { 340.0f, 300.0f }; // パネルの初回の大きさ
 constexpr ImVec2 kEditorPanelPivot = { 1.0f, 1.0f }; // パネルの右下を基準に置く
-constexpr float kEditorPanelMargin = 320.0f; // 初回は右の列を避けて、ビューの右下へ置く
+constexpr float kEditorPanelMargin = 320.0f; // 初回は右の列を避けてビューの右下へ置く
 #endif
 
 /** @brief 名前ごとのUIレイアウトの表を返す */
@@ -57,7 +57,7 @@ bool& EditingEnabled() {
     return sEnabled;
 }
 
-/** @brief キーの "." より前（グループ名）。無ければ空文字 */
+/** @brief キーの "." より前（グループ名）、無ければ空文字 */
 std::string GroupOf(const std::string& key) {
     const size_t dot = key.find('.');
     return dot == std::string::npos ? std::string() : key.substr(0, dot);
@@ -180,7 +180,7 @@ Vector2 UILayout::Vec2(const std::string& key, const Vector2& defaultValue) {
     return { entry.value[0], entry.value[1] };
 }
 
-/** @brief 画面上の位置を取得する。エディタ表示中は印が出てドラッグで動かせる */
+/** @brief 画面上の位置を取得する、エディタ表示中は印が出てドラッグで動かせる */
 Vector2 UILayout::Pos(const std::string& key, const Vector2& defaultValue) {
     const float values[kVectorComponents] = { defaultValue.x, defaultValue.y };
     const Entry& entry = FindOrRegister(key, Kind::kPos, values);
@@ -269,7 +269,7 @@ int UILayout::SaveAllUnsaved() {
             continue;
         }
         layout->Save();
-        // 書き込みに失敗すると未保存のまま残るので、数えない
+        // 書き込みに失敗すると未保存のまま残るので数えない
         if (!layout->unsaved_) {
             ++savedCount;
         }
@@ -356,7 +356,7 @@ void UILayout::DrawEntries() {
         return;
     }
     ImGui::PushID(name_.c_str());
-    // 項目の値を、コード側で決めた既定値へ戻す
+    // 項目の値をコード側で決めた既定値へ戻す
     auto resetToDefault = [](Entry& entry) {
         const int count = ComponentsOf(entry.kind);
         std::copy(entry.defaultValue, entry.defaultValue + count, entry.value);
@@ -402,7 +402,7 @@ void UILayout::DrawEntries() {
             if (selected) {
                 ImGui::PushStyleColor(ImGuiCol_Text, kSelectedLabelColor);
             }
-            // Kind の並び順に、値を編集するウィジェット
+            // Kind の並び順に値を編集するウィジェット
             using ValueWidget = bool (*)(const char*, float*);
             // 大きさと位置はどちらも2つの数値を動かす同じ欄で編集する
             static constexpr ValueWidget kDragPair = [](const char* l, float* v) {
@@ -424,7 +424,7 @@ void UILayout::DrawEntries() {
             if (selected) {
                 ImGui::PopStyleColor();
             }
-            // パネルで位置の項目を触ったら、その項目の印を選ぶ
+            // パネルで位置の項目を触ったらその項目の印を選ぶ
             if (entry.kind == Kind::kPos && ImGui::IsItemActivated()) {
                 SelectedHandle() = { this, i, false };
             }

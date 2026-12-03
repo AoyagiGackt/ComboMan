@@ -68,7 +68,7 @@ void ParticleFieldLibrary::Emit(engine::graphics::ParticleManager* particles, co
     const float side = dirX >= 0.0f ? 1.0f : -1.0f;
     engine::graphics::ParticleField field;
     field.type = preset.type == kDirectionalType ? engine::graphics::ParticleFieldType::kDirectional : engine::graphics::ParticleFieldType::kRadial;
-    // 突進の引きずりは体の後ろに置き、進む向きへ流す
+    // 突進の引きずりは体の後ろに置き進む向きへ流す
     field.center = { position.x - side * preset.back, position.y + preset.height, position.z };
     field.direction = { side, 0.0f, 0.0f };
     field.radius = preset.radius;

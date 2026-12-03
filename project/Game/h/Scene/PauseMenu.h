@@ -25,9 +25,9 @@ class Player;
 
 /**
  * @brief Pauseキーで開閉する一時停止画面
- * @note シーンは毎フレーム Update() を呼び、true が返ったらゲームの更新を止める。
- *       描画は Draw() を FontRenderer::Draw() の前に呼ぶ（暗幕のスプライトと文字を積む）。
- *       退出項目の文言と遷移先はシーンごとに Initialize() で渡す。
+ * @note シーンは毎フレーム Update() を呼び、true が返ったらゲームの更新を止める
+ *       描画は Draw() を FontRenderer::Draw() の前に呼ぶ（暗幕のスプライトと文字を積む）
+ *       退出項目の文言と遷移先はシーンごとに Initialize() で渡す
  */
 class PauseMenu {
 public:
@@ -57,11 +57,11 @@ public:
     bool Update(engine::Input* input, bool canOpen = true);
 
     /**
-     * @brief コンボ練習の項目を出す（Initialize の後に呼ぶ。呼ばなければ項目は出ない）
-     * @param trial 練習の本体（非所有。シーンが持つ）
+     * @brief コンボ練習の項目を出す（Initialize の後に呼ぶ、呼ばなければ項目は出ない）
+     * @param trial 練習の本体（非所有、シーンが持つ）
      */
     void EnableComboTrial(ComboTrial* trial);
-    /** @brief 武器の合体の ON/OFF の項目を出す（オートコンボの下。本編のポーズだけで使う） */
+    /** @brief 武器の合体の ON/OFF の項目を出す（オートコンボの下、本編のポーズだけで使う） */
     void EnableWeaponFusionOption();
 
     /** @brief ポーズ中かを返す */
@@ -74,7 +74,7 @@ public:
 
     /**
      * @brief コマンド表の技の見本を演じるプレイヤーを渡す（渡さなければ見本は出さない）
-     * @param actor シーンのプレイヤー（非所有。一時停止中はゲームの更新が止まっている前提）
+     * @param actor シーンのプレイヤー（非所有、一時停止中はゲームの更新が止まっている前提）
      */
     void SetPreviewActor(Player* actor) {
         commandList_.SetPreviewActor(actor);

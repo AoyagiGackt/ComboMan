@@ -61,7 +61,7 @@ std::string ToUtf8(const std::filesystem::path& path) {
     return std::string(text.begin(), text.end());
 }
 
-/** @brief 小文字にした文字列を返す（英字だけ。日本語はそのまま） */
+/** @brief 小文字にした文字列を返す（英字だけ、日本語はそのまま） */
 std::string ToLower(const std::string& text) {
     std::string lower = text;
     std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) {
@@ -98,7 +98,7 @@ constexpr const char* kConflictPopup = "ほかで変更された項目";
 constexpr float kConflictWidth = 430.0f;
 constexpr float kConflictListHeight = 150.0f;
 
-/** @brief 同じフォルダに書き終えてから日本語名の保存先に移す。別名保存では既存ファイルを保護する */
+/** @brief 同じフォルダに書き終えてから日本語名の保存先に移す、別名保存では既存ファイルを保護する */
 bool WriteConfig(const std::filesystem::path& path, const Json& data, const Json* expected) {
     constexpr int kIndent = 2;
     wchar_t temporary[MAX_PATH] = {};
@@ -344,7 +344,7 @@ JsonConfigEditor::ReloadAllResult JsonConfigEditor::ReloadAll() {
     return result;
 }
 
-/** @brief 編集中の内容を書き出し、登録された読み直しを呼ぶ */
+/** @brief 編集中の内容を書き出し登録された読み直しを呼ぶ */
 void JsonConfigEditor::SaveEntry(FileEntry& entry, bool resolved, bool preferFile) {
     const auto path = Utf8Path(entry.path);
     std::ifstream file(path, std::ios::binary);
@@ -876,7 +876,7 @@ bool JsonConfigEditor::DrawArray(nlohmann::json& value, const std::string& path,
                 ImGui::TreePop();
             }
         } else {
-            // 入力欄は右端まで伸びるので、消すボタンは左に置く
+            // 入力欄は右端まで伸びるので消すボタンは左に置く
             if (ImGui::SmallButton("x")) {
                 removeIndex = static_cast<int>(i);
             }

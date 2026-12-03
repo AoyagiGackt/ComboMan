@@ -56,7 +56,7 @@ void EditorGamePreview::Capture(DirectXCommon& graphics, const StageEditor& edit
         DirectXCommon::MakeTransitionBarrier(texture_.Get(), D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE)
     };
     cmd->ResourceBarrier(2, after);
-    // ゲーム映像は小窓にだけ表示し、編集画面の背景は落ち着いた色にする。
+    // ゲーム映像は小窓にだけ表示し、編集画面の背景は落ち着いた色にする
     constexpr float kEditorBackgroundColor[] = { 0.018f, 0.022f, 0.032f, 1.0f };
     const float* background = kEditorBackgroundColor;
     cmd->ClearRenderTargetView(graphics.GetCurrentBackBufferHandle(), background, 0, nullptr);
