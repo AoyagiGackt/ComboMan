@@ -188,7 +188,7 @@ std::vector<Insight> CollectInsights(const History& history) {
                 + " 回攻撃を受けています。敵の並びがきつすぎないか見てみましょう", focusOf(section) });
         }
     }
-    // 長くいすぎた区間は、いた区間の平均と比べる
+    // 長くいすぎた区間はいた区間の平均と比べる
     if (seconds.size() >= kMinSectionsForSlow) {
         float total = 0.0f;
         for (const auto& [section, time] : seconds) {
@@ -204,7 +204,7 @@ std::vector<Insight> CollectInsights(const History& history) {
             }
         }
     }
-    // 目立つ順に並べ、出しすぎない
+    // 目立つ順に並べ出しすぎない
     std::stable_sort(insights.begin(), insights.end(), [](const Insight& a, const Insight& b) {
         return a.priority > b.priority;
     });
@@ -226,18 +226,18 @@ void DrawInsights(StageEditor& editor, const History& history) {
     for (const Run& run : history.runs) {
         total += run.seconds;
     }
-    ImGui::TextWrapped("1回のテストは平均 %.0f 秒でした。", total / static_cast<float>(history.runs.size()));
+    ImGui::TextWrapped("1回のテストは平均 %.0f 秒でした", total / static_cast<float>(history.runs.size()));
     if (history.runs.size() < kMinRunsForAdvice) {
-        ImGui::TextWrapped("記録が %zu 回だけなので、もう少し遊ぶと分かりやすくなります。", history.runs.size());
+        ImGui::TextWrapped("記録が %zu 回だけなので、もう少し遊ぶと分かりやすくなります", history.runs.size());
     }
     const std::vector<Insight> insights = CollectInsights(history);
     if (insights.empty()) {
-        ImGui::TextWrapped("目立って難しい所や、長くいすぎる所はありませんでした。");
+        ImGui::TextWrapped("目立って難しい所や、長くいすぎる所はありませんでした");
         return;
     }
     for (size_t index = 0; index < insights.size(); ++index) {
         ImGui::PushID(static_cast<int>(index));
-        // 見るボタンを先に置き、文はその横から折り返す
+        // 見るボタンを先に置き文はその横から折り返す
         if (ImGui::SmallButton("見る")) {
             editor.FocusEditorCamera(insights[index].focus);
         }
@@ -337,18 +337,18 @@ void ObservePlayer(const StageEditor& editor, const Vector3& position, bool defe
 /** @brief レベル単位の表示と保存操作をまとめる */
 void Controls(StageEditor& editor) {
     if (editor.GetLevelPath().empty()) {
-        ImGui::TextUnformatted("記録にはレベル名が必要です。");
+        ImGui::TextUnformatted("記録にはレベル名が必要です");
         return;
     }
     const auto path = PathFor(editor);
     auto& history = HistoryFor(path);
     ImGui::Checkbox("テスト記録を表示", &sShow);
     ImGui::Text("記録 %zu 回　黄は被弾、赤は敗北", history.runs.size());
-    ImGui::TextWrapped("下の帯が濃いほど、その区間に長くいました。");
+    ImGui::TextWrapped("下の帯が濃いほど、その区間に長くいました");
     DrawInsights(editor, history);
     ImGui::BeginDisabled(sOwner != nullptr);
     if (history.dirty) {
-        ImGui::TextWrapped("記録を保存できませんでした。");
+        ImGui::TextWrapped("記録を保存できませんでした");
         if (ImGui::Button("保存をやり直す")) {
             Save(path, history);
         }
@@ -377,7 +377,7 @@ void Controls(StageEditor& editor) {
             ImGui::CloseCurrentPopup();
         }
         if (history.clearFailed) {
-            ImGui::TextUnformatted("消去できませんでした。");
+            ImGui::TextUnformatted("消去できませんでした");
         }
         ImGui::EndPopup();
     }

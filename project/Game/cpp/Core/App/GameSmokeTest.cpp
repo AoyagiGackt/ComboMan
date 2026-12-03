@@ -4,6 +4,11 @@
  */
 #include "GameSmokeTest.h"
 #include "GameRules.h"
+#include "EnemyEntity.h"
+#include "Player.h"
+#include "PlayerBridge.h"
+#include "StageEditor.h"
+#include <limits>
 #include "Input.h"
 #include "MapScene.h"
 #include "WeaponManager.h"
@@ -17,11 +22,43 @@ namespace engine::game {
 namespace {
 constexpr const char* kDefaultScriptPath = "Resources/Config/smoke_test.json";
 constexpr const char* kBugHuntScriptPath = "BugHunt/bug_hunt.json"; // バグ探しの手順は BugHunt プロジェクトのフォルダに置く
-constexpr uint64_t kChoiceAnswerIntervalFrames = 90; // 選ぶ画面が出ている時に決定を押す間隔（約1.5秒。見張りの15秒より十分短く）
+constexpr uint64_t kChoiceAnswerIntervalFrames = 90; // 選ぶ画面が出ている時に決定を押す間隔（約1.5秒、見張りの15秒より十分短く）
 constexpr int kKeepAliveHpDivisor = 2; // keepPlayerAlive の時、体力がこの分の1を切ったら全快させる
 constexpr int kDefaultMaxVisitsPerStage = 12; // 1つのステージで近くへ移って試す配置物の数の上限の既定値
 constexpr float kDefaultVisitOffset = 1.5f; // 配置物からどれだけ左に移るかの既定値
 constexpr float kDefaultVisitRaise = 1.0f; // 配置物からどれだけ上に移るかの既定値（落ちて床に立つ）
+constexpr float kEnemyReach = 12.0f; // 敵との距離と近くにいる敵の判定に使う半径
+constexpr float kNearbyEnemyLimit = 8.0f; // 数える敵の上限
+constexpr float kBossBattleRange = 30.0f; // ステージのボスと戦っているとみなす距離
+constexpr float kWallReach = 12.0f; // 壁を探す距離
+constexpr float kFloorAhead = 1.0f; // 足元から前に調べる距離
+constexpr float kFloorDepth = 2.0f; // 足元から床を探す深さ
+constexpr float kFootTolerance = 0.15f; // 接地中の床の高さの許容差
+constexpr float kFrameTravel = 0.5f; // 速さの基準とする一更新の移動距離
+constexpr int kPressFrames = 2; // 一回の入力を押す長さ
+constexpr int kReleaseFrames = 2; // 続く入力の前に離す長さ
+constexpr int kWalkFrames = 12; // 一回の歩行の長さ
+
+/** @brief 範囲の下端から上端までの割合を返す */
+float Fraction(float value, float low, float high) {
+    return high > low ? std::clamp((value - low) / (high - low), 0.0f, 1.0f) : 0.0f;
+}
+
+/** @brief カメラが使う地形の範囲で位置をそろえる */
+Vector3 StagePosition(const StageEditor& editor, const Vector3& position) {
+    const auto terrain = editor.GetCameraBoundColliders();
+    if (terrain.empty()) {
+        return {};
+    }
+    auto bounds = terrain.front();
+    for (const auto& box : terrain) {
+        bounds.min.x = (std::min)(bounds.min.x, box.min.x);
+        bounds.max.x = (std::max)(bounds.max.x, box.max.x);
+        bounds.min.y = (std::min)(bounds.min.y, box.min.y);
+        bounds.max.y = (std::max)(bounds.max.y, box.max.y);
+    }
+    return { Fraction(position.x, bounds.min.x, bounds.max.x), Fraction(position.y, bounds.min.y, bounds.max.y), 0.0f };
+}
 } // namespace
 
 /** @brief 設定を返す */
@@ -200,7 +237,7 @@ bool GameSmokeTest::GrantBossWeapon(const std::string& weaponName, bool makeMain
     // 名前が無ければ、今のボスの枠の主軸とも相棒とも違う種類を、一覧の順に選ぶ（主軸を選ぶ画面を通すため）
     WeaponType type = list.front().type;
     if (weaponName == kNextWeaponName) {
-        // 一覧の順に1つずつ次の種類を渡す（今の主軸と同じならもう1つ先へ。どの武器のボスのコンボも順に試せる）
+        // 一覧の順に1つずつ次の種類を渡す（今の主軸と同じならもう1つ先へ、どの武器のボスのコンボも順に試せる）
         const int main = weapons->GetSlotWeaponIndex(WeaponManager::kBossSlot);
         size_t index = grantRotation_++ % list.size();
         if (static_cast<int>(index) == main) {
@@ -230,17 +267,18 @@ bool GameSmokeTest::GrantBossWeapon(const std::string& weaponName, bool makeMain
     return true;
 }
 
-/** @brief 武器の交換や主軸を選ぶ画面が出ていたら、決まった間隔で決定（交換は1つ目の枠）を押して閉じる */
+/** @brief 武器の交換や主軸を選ぶ画面（とどめの前の主軸選びも含む）が出ていたら、決まった間隔で決定（交換は1つ目の枠）を押して閉じる */
 void GameSmokeTest::BeforeAction() {
     const WeaponManager* weapons = WeaponManager::GetInstance();
-    const bool bossChoice = weapons->HasPendingBossChoice();
+    // とどめの前の主軸選びは持ち物に待ちが無いので、画面が止まっているかで見る
+    const bool bossChoice = weapons->HasPendingBossChoice() || SceneManager::GetInstance()->IsCurrentSceneWaitingForMenuChoice();
     const bool exchange = weapons->HasPendingWeapon();
     if (!bossChoice && !exchange) {
         return;
     }
     // 間隔の最初のフレームに押して、次のフレームに離す（押した瞬間の判定が1回だけ起きる）
     const uint64_t phase = runner_.GetTotalFrames() % kChoiceAnswerIntervalFrames;
-    const uint8_t key = bossChoice ? static_cast<uint8_t>(DIK_RETURN) : static_cast<uint8_t>(DIK_1);
+    const uint8_t key = exchange ? static_cast<uint8_t>(DIK_1) : static_cast<uint8_t>(DIK_RETURN);
     if (phase <= 1) {
         runner_.InjectKey(key, phase == 0);
     }
@@ -256,6 +294,115 @@ void GameSmokeTest::OnFrame() {
     if (runData->GetHp() * kKeepAliveHpDivisor <= runData->GetMaxHp()) {
         runData->Heal(runData->GetMaxHp());
     }
+}
+
+/** @brief エージェントに渡す状態の名前を観測と同じ順で返す */
+std::vector<std::string> GameSmokeTest::GetAgentStateNames() const {
+    return { "横位置", "高さ", "横速度", "縦速度", "接地", "体力割合", "敵との横距離", "敵との縦距離",
+        "敵の体力割合", "近くの敵数", "左壁距離", "右壁距離", "前方の床", "武器種類", "武器本数",
+        "コンボ段", "覚醒ゲージ", "覚醒中", "ボス戦中" };
+}
+
+/** @brief ステージを遊んでいる時だけ戦闘と地形を観測する */
+void GameSmokeTest::ObserveAgentState(std::vector<float>& out) const {
+    out.clear();
+    if (GetCurrentSceneName() != kGameplaySceneName || IsChangingScene()) {
+        return;
+    }
+    const auto* editor = StageEditor::GetActive();
+    const auto* player = PlayerBridge::GetInstance()->Get();
+    if (!editor || !player) {
+        return;
+    }
+    const auto pos = player->GetPosition();
+    const auto stage = StagePosition(*editor, pos);
+    const auto travel = player->GetFrameDisplacement();
+    float nearest = (std::numeric_limits<float>::max)();
+    float enemyX = 0.0f, enemyY = 0.0f, enemyHp = 0.0f, nearby = 0.0f;
+    const auto* run = RunData::GetInstance();
+    bool boss = run->IsFinalBossPending();
+    for (const auto& ref : editor->GetCombatEnemies()) {
+        if (!ref.enemy || ref.enemy->IsDefeated()) {
+            continue;
+        }
+        const auto target = ref.enemy->GetPosition();
+        const float dx = target.x - pos.x, dy = target.y - pos.y;
+        const float dz = target.z - pos.z;
+        const float squared = dx * dx + dy * dy + dz * dz;
+        boss = boss || (ref.isStageBoss && squared <= kBossBattleRange * kBossBattleRange);
+        if (squared <= kEnemyReach * kEnemyReach) {
+            ++nearby;
+        }
+        if (squared < nearest) {
+            nearest = squared;
+            enemyX = std::clamp(dx / kEnemyReach, -1.0f, 1.0f);
+            enemyY = std::clamp(dy / kEnemyReach, -1.0f, 1.0f);
+            enemyHp = Fraction(static_cast<float>(ref.enemy->GetHp()), 0.0f, static_cast<float>(ref.enemy->GetMaxHp()));
+        }
+    }
+    float left = kWallReach, right = kWallReach;
+    bool floor = false;
+    const float ahead = pos.x + kFloorAhead * player->GetLastDirX();
+    const auto body = player->GetCollider().aabb;
+    for (const auto& box : editor->GetTerrainColliders()) {
+        if (body.max.z < box.min.z || body.min.z > box.max.z) {
+            continue;
+        }
+        if (box.max.y > body.min.y + kFootTolerance && box.min.y < body.max.y) {
+            if (box.max.x <= pos.x) {
+                left = (std::min)(left, (std::max)(0.0f, body.min.x - box.max.x));
+            }
+            if (box.min.x >= pos.x) {
+                right = (std::min)(right, (std::max)(0.0f, box.min.x - body.max.x));
+            }
+        }
+        floor = floor || (ahead >= box.min.x && ahead <= box.max.x &&
+            box.max.y <= body.min.y + kFootTolerance && box.max.y >= body.min.y - kFloorDepth);
+    }
+    const auto* weapons = WeaponManager::GetInstance();
+    float count = 0.0f;
+    for (int slot = 0; slot <= WeaponManager::kBossSlot; ++slot) {
+        if (weapons->GetSlotWeaponIndex(slot) >= 0) {
+            ++count;
+        }
+    }
+    out = { stage.x, stage.y, std::clamp(travel.x / kFrameTravel, -1.0f, 1.0f),
+        std::clamp(travel.y / kFrameTravel, -1.0f, 1.0f), static_cast<float>(player->IsOnGround()),
+        Fraction(static_cast<float>(run->GetHp()), 0.0f, static_cast<float>(run->GetMaxHp())),
+        enemyX, enemyY, enemyHp, Fraction(nearby, 0.0f, kNearbyEnemyLimit), left / kWallReach, right / kWallReach,
+        static_cast<float>(floor), weapons->HasEquippedWeapon() ? static_cast<float>(weapons->GetCurrent().type) / kWeaponTypeCount : 0.0f,
+        count / (WeaponManager::kSlotCount + 1), Fraction(static_cast<float>(player->GetComboStep()), 0.0f, static_cast<float>(player->GetComboMax())),
+        player->GetAwakenGauge(), static_cast<float>(player->IsAwakened()), static_cast<float>(boss) };
+}
+
+/** @brief ステージの左端から右端までの進み具合を返す */
+float GameSmokeTest::GetAgentProgress() const {
+    if (GetCurrentSceneName() != kGameplaySceneName || IsChangingScene()) {
+        return 0.0f;
+    }
+    const auto* editor = StageEditor::GetActive();
+    const auto* player = PlayerBridge::GetInstance()->Get();
+    return editor && player ? StagePosition(*editor, player->GetPosition()).x : 0.0f;
+}
+
+/** @brief 同時押しと連続入力を含む操作を返す */
+std::vector<SmokeTestAgentAction> GameSmokeTest::GetAgentActions() const {
+    return {
+        { "左へ歩く", { { "A" } }, kWalkFrames, kReleaseFrames },
+        { "右へ歩く", { { "D" } }, kWalkFrames, kReleaseFrames },
+        { "ジャンプ", { { "W" } }, kPressFrames, kReleaseFrames },
+        { "攻撃", { { "L" } }, kPressFrames, kReleaseFrames },
+        { "打ち上げ", { { "S", "L" } }, kPressFrames, kReleaseFrames },
+        { "空中攻撃", { { "W" }, { "L" } }, kPressFrames, kReleaseFrames },
+        { "回避", { { "I" } }, kPressFrames, kReleaseFrames },
+        { "射撃", { { "K" } }, kPressFrames, kReleaseFrames },
+        { "固有技", { { "Space" } }, kPressFrames, kReleaseFrames },
+        { "武器を奪う", { { "J" } }, kPressFrames, kReleaseFrames },
+        { "持ち替え", { { "2" } }, kPressFrames, kReleaseFrames },
+        { "投げ", { { "LShift" } }, kPressFrames, kReleaseFrames },
+        { "覚醒", { { "R" } }, kPressFrames, kReleaseFrames },
+        { "フィニッシャー", { { "F" } }, kPressFrames, kReleaseFrames }
+    };
 }
 
 } // namespace engine::game

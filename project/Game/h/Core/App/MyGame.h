@@ -76,7 +76,7 @@ private:
     /** @brief 自動テストプレイ（--smoke-test で起動した時だけ動く） */
     SmokeTestRunner smokeTest_;
     game::GameSmokeTest gameSmokeTest_ { smokeTest_ }; ///< ゲーム固有のテスト手順
-    /** @brief 描画が遅れた時に、遅れた分だけ更新を回すための時計 */
+    /** @brief 描画が遅れた時に遅れた分だけ更新を回すための時計 */
     engine::FixedStepClock frameClock_ { engine::engineConstants::kFrameDeltaTime };
 };
 

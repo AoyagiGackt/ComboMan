@@ -60,9 +60,9 @@ struct CommandPreviewRenderer {
 
 /**
  * @brief コマンド表（Resources/Config/command_list.json）
- * @note 武器ごとの技に、全武器共通の操作（銃・回避・覚醒など）を後ろへ足して並べる。
- *       上で武器を切り替え、真ん中の一覧で技を選ぶと、下の欄にその技の説明が、右の欄にその技の見本が出る。
- *       まだ手に入れていない武器は名前も技も伏せる。
+ * @note 武器ごとの技に、全武器共通の操作（銃・回避・覚醒など）を後ろへ足して並べる
+ *       上で武器を切り替え、真ん中の一覧で技を選ぶと、下の欄にその技の説明が、右の欄にその技の見本が出る
+ *       まだ手に入れていない武器は名前も技も伏せる
  */
 class CommandListView {
 public:
@@ -77,14 +77,14 @@ public:
     void Initialize(FontRenderer* fontRenderer, engine::Audio* audio);
 
     /**
-     * @brief 見本で技を受ける的のモデルを読み込む（シーンの初期化で1回。呼ばなければ的は出さない）
+     * @brief 見本で技を受ける的のモデルを読み込む（シーンの初期化で1回、呼ばなければ的は出さない）
      * @param modelCommon 的のモデルの描画に使う（シーンが持つもの）
      */
     void InitializePreview(engine::graphics::ModelCommon* modelCommon);
 
     /**
      * @brief 見本を演じるプレイヤーを渡す（渡さなければ見本は出さない）
-     * @param actor 見本の姿勢を取らせるプレイヤー（非所有。開いている間はゲームの更新を止めておくこと）
+     * @param actor 見本の姿勢を取らせるプレイヤー（非所有、開いている間はゲームの更新を止めておくこと）
      */
     void SetPreviewActor(Player* actor) {
         previewActor_ = actor;
@@ -93,7 +93,7 @@ public:
     /** @brief 開いた時に呼ぶ（今装備している武器のページから始める） */
     void Open();
 
-    /** @brief 閉じた時に呼ぶ（見本の姿勢をやめて元に戻す。戻る操作で閉じた時は Update() の中で呼ばれる） */
+    /** @brief 閉じた時に呼ぶ（見本の姿勢をやめて元に戻す、戻る操作で閉じた時は Update() の中で呼ばれる） */
     void Close();
 
     /**
@@ -106,8 +106,8 @@ public:
     void Draw(const engine::Input* input);
 
     /**
-     * @brief 見本の欄にプレイヤーを3Dで描く（FontRenderer::Draw() の後に呼ぶ。見本が無ければ何もしない）
-     * @note 描画先とビューポートは渡された rtv の全画面に戻して終わる。パイプラインはモデル用のまま
+     * @brief 見本の欄にプレイヤーを3Dで描く（FontRenderer::Draw() の後に呼ぶ、見本が無ければ何もしない）
+     * @note 描画先とビューポートは渡された rtv の全画面に戻して終わる、パイプラインはモデル用のまま
      */
     void DrawPreview(const CommandPreviewRenderer& renderer);
 
@@ -145,7 +145,7 @@ private:
         float cameraHeight; ///< プレイヤーの中心から見たカメラの高さ
         float cameraPitch; ///< カメラの見下ろし角（ラジアン）
         float cameraFovY; ///< カメラの縦の画角（ラジアン）
-        float targetDistance; ///< 的を置く、プレイヤーの正面への距離
+        float targetDistance; ///< 的を置くプレイヤーの正面への距離
         float targetMinGap; ///< 踏み込んでも的とこれ以上は近づかない
         float targetMaxDistance; ///< 吹き飛んでもプレイヤーからこれ以上は離れない（欄の外へ出さない）
         float targetGravity; ///< 的に掛かる重力（毎フレームの速度の減り）

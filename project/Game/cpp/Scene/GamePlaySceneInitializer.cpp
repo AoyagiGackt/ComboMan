@@ -7,8 +7,18 @@
 #include "SceneVisualTuning.h"
 
 #include "AudioBridge.h"
+#include "EnemyBodyTuning.h"
+#include "GameSounds.h"
 #include "EnemyTuning.h"
 #include "GamePlayScene.h"
+#include "GamePlayBugWatcher.h"
+#include "BossBattleDirector.h"
+#include "ScreenBanner.h"
+#include "PlayerDefeat.h"
+#include "BossExecution.h"
+#include "FinalBossBattle.h"
+#include "KickedBombPool.h"
+#include "ThrownWeaponPool.h"
 #include "TestCoverage.h"
 
 #include "GameRules.h"
@@ -58,11 +68,16 @@ void GamePlaySceneInitializer::InitializeStageActors(GamePlayScene& scene) {
         scene.player_->ApplySkillMods(mods);
     }
 
+    // 敵の体は初めて出てきた時に読むと遊んでいる途中で止まるので、ステージを読み込む間に全部読んでおく
+    enemyBody::PreloadAll(scene.modelCommon_.get());
+    // 効果音も初めて鳴らした時に mp3 を読んで展開すると止まるので、ここで全部読んでおく
+    gameSounds::PreloadAll();
+
     // 主敵・武器持ち雑魚敵・収集物・壊せる物はすべてStageEditorに配置されたレベルJSONの実体を使う
-    // （OnEditorLevelLoaded()参照）。Initialize()の時点ではまだレベルJSONが未読み込みのためここでは生成しない。
+    // （OnEditorLevelLoaded()参照）、Initialize()の時点ではまだレベルJSONが未読み込みのためここでは生成しない
 }
 
-/** @brief 読み込んだステージに合わせて空の画像を選ぶ（レベルの JSON の sky。書いていないステージは既定の空） */
+/** @brief 読み込んだステージに合わせて空の画像を選ぶ（レベルの JSON の sky、書いていないステージは既定の空） */
 void GamePlayScene::ApplyStageSky() {
     sceneShared::ApplyStageSky(skydome_.get(), GetEditorLevelPath());
 }
@@ -78,17 +93,17 @@ void GamePlayScene::OnEditorLevelLoaded() {
     enemy_ = nullptr;
     weaponEnemies_.clear();
     enemyBullets_.clear();
-    kickedBombs_.Clear();
-    thrownWeapons_.Clear();
+    kickedBombs_->Clear();
+    thrownWeapons_->Clear();
     bossWaves_.clear();
     weaponFinisherPending_ = false;
     bossSlamWarningActive_ = false;
     floorElapsedSeconds_ = 0.0f;
-    banner_.Reset();
+    banner_->Reset();
     hasSafeGround_ = false;
     ResetAlly();
     ApplyStageSky();
-    bugWatcher_.ResetForLevel();
+    bugWatcher_->ResetForLevel();
     roomClearWatches_.clear();
     flyerHits_.clear();
     flyerChain_.clear();
@@ -106,7 +121,7 @@ void GamePlayScene::OnEditorLevelLoaded() {
     if (!stageIntroStarted_) {
         stageIntroStarted_ = true;
         if (IsFinalBossMode()) {
-            finalBoss_.Start(enemy_);
+            finalBoss_->Start(enemy_);
         } else {
             StartStageIntro();
         }
@@ -138,21 +153,21 @@ void GamePlayScene::BindEditorBoss() {
         Logger::LogWarning(GetEditorLevelPath() + ": isStageBoss=trueの配置物が複数あります（" + extraBoss->name + "は無視）");
     }
 
-    // 新しい実体にだけ、ボスの戦闘と演出を初期設定する
+    // 新しい実体にだけボスの戦闘と演出を初期設定する
     weaponStealTriggered_ = false;
-    bossExecution_.End(); // 前のボスへのとどめの途中で読み直した時に、演出を残さない
+    bossExecution_->End(); // 前のボスへのとどめの途中で読み直した時に、演出を残さない
     mainEnemyDefeatEffectEmitted_ = false;
     mainWeaponAbsorbing_ = false;
     bossSlamWarningActive_ = false;
     bossWeaponType_ = boss->weaponType;
     // ステージのボスは倒れると武器を地面に突き立てて膝をつき、とどめを待つ（ラスボス戦は専用の演出がある）
     enemy_->SetKneelOnDefeat(!IsFinalBossMode());
-    bossDirector_.Bind(enemy_, WeaponTypeName(boss->weaponType));
+    bossDirector_->Bind(enemy_, WeaponTypeName(boss->weaponType));
     bossMotion_.Reset();
     bossSlamRequested_ = false;
     // エディタでステージを開き直した時も、前のステージで飛ばした爆弾を残さない
-    kickedBombs_.Clear();
-    thrownWeapons_.Clear();
+    kickedBombs_->Clear();
+    thrownWeapons_->Clear();
     bossWaves_.clear();
     // NodeType の並び順に、そのマスのボスが使うHPの項目（戦闘マス以外は通常戦闘と同じ）
     static constexpr int GameRulesData::* kBossHpByNode[] = {
@@ -169,14 +184,14 @@ void GamePlayScene::BindEditorBoss() {
     if (runData->IsRunActive()) {
         enemy_->SetMaxHp(ScaledHp(maxHp, enemy_->GetHpScale()));
     }
-    enemy_->SetColor(rules.bossColor);
+    enemy_->SetWeaponColor(rules.bossColor);
 }
 
 /** @brief エディタが配置物の実体を作り直していたら、ボスとロック対象を含む参照を取得し直す */
 void GamePlayScene::SynchronizeEditorReferences() {
 #ifdef USE_IMGUI
     if (player_) {
-        stagePlaytest::ObservePlayer(GetStageEditor(), player_->GetPosition(), playerDefeat_.IsActive());
+        stagePlaytest::ObservePlayer(GetStageEditor(), player_->GetPosition(), playerDefeat_->IsActive());
     }
 #endif
     // 古い参照を参照解除せず、現存する実体の番号と照合する
@@ -193,13 +208,20 @@ void GamePlayScene::SynchronizeEditorReferences() {
     if (!lockIsAlive) {
         lockedEnemy_ = nullptr;
     }
+    const bool executing = bossExecution_->IsActive();
+    const auto previousBossId = bossInstanceId_;
     BindEditorBoss();
     SyncCombatEnemies();
+    if (executing && (!enemy_ || previousBossId != bossInstanceId_)) {
+        bossExecution_->End();
+        enemySlice_.Reset();
+        SetWeaponEnemyWeaponsHidden(false);
+    }
 }
 
 /** @brief StageEditorの戦闘対象一覧とweaponEnemies_を同期する（毎フレーム呼ぶ） */
 void GamePlayScene::SyncCombatEnemies() {
-    // 見た目の色分けは武器種別ごとに固定（倒せば何が手に入るかを見た目で予測できるように）
+    // 武器モデルに掛ける色を種類ごとに選ぶ
     // WeaponType の並び順と一致させる
     static constexpr Vector4 InitialActorsVisualSettings::* kEnemyColorByWeapon[] = {
         &InitialActorsVisualSettings::swordEnemyColor, // Sword
@@ -252,9 +274,9 @@ void GamePlayScene::SyncCombatEnemies() {
         entry.weaponType = ref.weaponType;
         entry.hasWeapon = ref.hasWeapon;
         entry.enemy->SetMaxHp(ScaledHp(entry.enemy->IsFlying() ? rules.flyingWeaponEnemyHp : rules.weaponEnemyHp, entry.enemy->GetHpScale()));
-        // flying/healerはSetArchetype()で付けた種別色（水色/緑）を優先し、武器色で上書きしない
+        // 専用の種類色を持つ敵は装備の表示色もそのまま使う
         if (!entry.enemy->HasArchetypeColor()) {
-            entry.enemy->SetColor(colorForWeapon(ref.weaponType));
+            entry.enemy->SetWeaponColor(colorForWeapon(ref.weaponType));
         }
         sceneShared::CreateHpBarSprites(spriteCommon_.get(), entry.hpBarBg, entry.hpBarFg,
             SceneVisualTuning::InitialActors().hpBarBackgroundColor);

@@ -1,7 +1,7 @@
 #include "Particle.hlsli"
 
 Texture2D<float4> gTexture : register(t1);
-Texture2D<float> gSceneDepth : register(t2); // 粒を描く前に写し取った、描き終えた物の深度
+Texture2D<float> gSceneDepth : register(t2); // 粒を描く前に写し取った描き終えた物の深度
 SamplerState gSampler : register(s0);
 
 // ソフトパーティクルの設定（C++ の SoftParticleConstants と同じ並び）
@@ -22,7 +22,7 @@ static const float kErodeSoftness = 0.18f; // 焼けて消える境目のぼか�
 static const float kHeatPower = 1.6f; // 濃い所ほど熱く見せる強さ（大きいほど芯だけが白い）
 static const float3 kHeatColor = float3(1.0f, 0.93f, 0.72f); // 一番熱い所の色
 static const float kHeatGlow = 1.35f; // 熱い所の明るさ
-static const float kHeatWhiten = 0.75f; // 熱い所の色を、粒の色から一番熱い色へ寄せる割合
+static const float kHeatWhiten = 0.75f; // 熱い所の色を粒の色から一番熱い色へ寄せる割合
 
 PixelShaderOutput main(VertexShaderOutput input)
 {
@@ -38,7 +38,7 @@ PixelShaderOutput main(VertexShaderOutput input)
     float4 textureColor = gTexture.Sample(gSampler, input.texcoord);
     output.color = input.color * textureColor;
 
-    // 濃さ（明るさ×不透明度）。焼け具合と熱さはこれを基準にする
+    // 濃さ（明るさ×不透明度）、焼け具合と熱さはこれを基準にする
     float density = textureColor.a * max(textureColor.r, max(textureColor.g, textureColor.b));
 
     // 熱さ: 濃い所ほど白く熱い色へ寄せ、薄い所は粒の色のまま（炎の芯と縁）

@@ -172,10 +172,10 @@ private:
     // Slimeモデルの実寸(高さ約1.93)を、これまでのブロック(1x1x1)に近い見た目サイズへ縮小する
     // （見た目・切断演出の両方で使うのでここで共有する）
     static constexpr float kDummyModelScale = 0.55f;
-    // d.pos は当たり判定AABB(DummyBounds、1x1x1)の中心。ブロックはそれ自体が中心原点だったので
-    // ずれなかったが、Slimeモデルの原点は足元(ローカルY≒0)にあるため、そのままd.posへ置くと
-    // 半分(0.5)ぶん宙に浮いて見える。見た目だけ下げてAABB下端＝地面に足元を合わせる。
-    // -0.5だけでもまだ僅かに浮いて見えたため、少し多めに下げている（要目視再確認）
+    // d.pos は当たり判定AABB(DummyBounds、1x1x1)の中心、ブロックはそれ自体が中心原点なので
+    // ずれないが、Slimeモデルの原点は足元(ローカルY≒0)にあるため、そのままd.posへ置くと
+    // 半分(0.5)ぶん宙に浮いて見える、見た目だけ下げてAABB下端＝地面に足元を合わせる
+    // -0.5だけでは僅かに浮いて見えるので、少し多めに下げている
     static constexpr float kDummyModelFootOffsetY = -0.65f;
 
     // 訓練用マネキン（動かない敵）
@@ -191,7 +191,7 @@ private:
         float knockVelY = 0.0f;
         float returnTimer = 0.0f; // 最後に被弾してからの秒数（超えたら中央へ戻る）
         bool sliced = false; // 切断演出中は本体モデルを非表示にする
-        float yaw = 0.0f; // 今の向き（縦軸まわり。プレイヤーの方へなめらかに振り向く）
+        float yaw = 0.0f; // 今の向き（縦軸まわり、プレイヤーの方へなめらかに振り向く）
 
         // HP バー用スプライト
         std::unique_ptr<Sprite> hpBarBg;
@@ -209,7 +209,7 @@ private:
     /** @brief メイン描画先（GetActiveRTVHandle）とビューポート/シザーを設定する */
     void SetupMainRenderTarget();
 
-    /** @brief プレイヤーを更新し、カメラをプレイヤーに追従させる */
+    /** @brief プレイヤーを更新しカメラをプレイヤーに追従させる */
     void UpdatePlayerAndCamera();
     /** @brief 影・境界ブロック・ワープポータルの演出を更新する */
     void UpdateEnvironment();
@@ -279,7 +279,7 @@ private:
     void DrawHud(bool nearReturnPortal);
     /** @brief 武器一覧と戻りポータルのラベルを描画する */
     void DrawWeaponHud(bool nearReturnPortal);
-    /** @brief F3で表示切替。プレイヤー/ダミー/ナイト/solidブロックの当たり判定をワイヤーフレームで描く */
+    /** @brief F3で表示切替、プレイヤー/ダミー/ナイト/solidブロックの当たり判定をワイヤーフレームで描く */
     void DrawColliderOverlay();
 
     DirectXCommon* dxCommon_ = nullptr;
@@ -304,7 +304,7 @@ private:
     ComboFeelDirector comboFeel_;
     /** @brief 段ごとの加算モーションの編集パネル（F7、プレビュー中はゲームを止める） */
     ComboMotionEditor motionEditor_;
-    /** @brief 射撃が当たる相手（銃口に一番近い1体。弾が敵を貫通しないようにする） */
+    /** @brief 射撃が当たる相手（銃口に一番近い1体、弾が敵を貫通しないようにする） */
     ShotTargetPicker gunShotPicker_;
     /** @brief プレイヤー中心の空間歪み（レンズ歪み+色収差） */
     SpaceDistortionEffect spaceWarp_;
@@ -321,7 +321,7 @@ private:
     /** @brief ステージの空を描く天球 */
     std::unique_ptr<Skydome> skydome_;
 
-    // 境界ブロック（level01.json から読み込む。本番ステージと共通の形状）
+    // 境界ブロック（level01.json から読み込む、本番ステージと共通の形状）
     Model* modelBlock_ = nullptr; // 実体はModelManagerが所有・共有する
     // 背景の街並みはStageEditorのkind="background"配置物（battletest.json）として管理する
     // C++側では生成しないため、エディタでの追加・削除がそのまま保存される
@@ -353,7 +353,7 @@ private:
     // ワープ演出
     float warpPulseTimer_ = 0.0f;
 
-    // スタイリッシュランク（右上表示。実際に命中した時だけ加点、同じ技の連発は減衰）
+    // スタイリッシュランク（右上表示、実際に命中した時だけ加点、同じ技の連発は減衰）
     StyleMeter styleMeter_;
 
     // 覚醒ゲージ UI

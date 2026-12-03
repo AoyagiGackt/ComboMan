@@ -37,7 +37,7 @@ GraphEditor* GraphEditor::GetInstance() {
 /** @brief 指定パスのグラフを読み込んで編集対象にする（失敗時は空のグラフになる） */
 void GraphEditor::Open(const std::string& path) {
     graphPath_ = path;
-    // 開くパスの入力欄も、開いたグラフに合わせる
+    // 開くパスの入力欄も開いたグラフに合わせる
     openPathInput_ = path;
     graph_ = graphIO::Load(path);
     ClearSelection();
@@ -114,7 +114,7 @@ void GraphEditor::RecordUndoSnapshotNow() {
     dirty_ = true;
 }
 
-/** @brief ドラッグ/テキスト編集の開始時に変更前を仮記録する。IsItemActivated() の直後に呼ぶ */
+/** @brief ドラッグ/テキスト編集の開始時に変更前を仮記録する、IsItemActivated() の直後に呼ぶ */
 void GraphEditor::BeginUndoCapture() {
     if (!history_.IsCapturing()) {
         history_.Begin(graph_);
@@ -127,7 +127,7 @@ void GraphEditor::MarkUndoDirty() {
     dirty_ = true;
 }
 
-/** @brief ドラッグ/テキスト編集の終了時に呼ぶ。実際に変化していた場合だけ Undo スタックへ確定する */
+/** @brief ドラッグ/テキスト編集の終了時に呼ぶ、実際に変化していた場合だけ Undo スタックへ確定する */
 void GraphEditor::CommitUndoCapture() {
     history_.Commit();
 }
@@ -336,7 +336,7 @@ void GraphEditor::SelectAllNodes() {
     SyncSelection();
 }
 
-/** @brief 消えたノードを選択から外し、基準ノードを選び直す */
+/** @brief 消えたノードを選択から外し基準ノードを選び直す */
 void GraphEditor::SyncSelection() {
     std::erase_if(selectedNodeIds_, [this](const std::string& id) {
         return graph_.nodes.count(id) == 0;
@@ -420,13 +420,13 @@ void GraphEditor::UpdateWarnings() {
             warnings_[id] = "開始ノードがありません。最初に動かすノードを選んで開始ノードに設定してください。";
         } else if (!depths.contains(id)) {
             warnings_[id] = incoming.contains(id)
-                ? "開始ノードからここまで実行の線が続いていません。"
+                ? "開始ノードからここまで実行の線が続いていません"
                 : "前のノードから実行の線が来ていません。左上の入力につないでください。";
         }
     }
 }
 
-/** @brief 点検結果から該当するノードを選び、画面の中央へ移す */
+/** @brief 点検結果から該当するノードを選び画面の中央へ移す */
 void GraphEditor::DrawInspection() {
     if (ImGui::Button("つなぎ忘れを点検")) {
         ImGui::OpenPopup("点検結果");
@@ -435,7 +435,7 @@ void GraphEditor::DrawInspection() {
         return;
     }
     if (warnings_.empty()) {
-        ImGui::TextUnformatted(graph_.nodes.empty() ? "ノードがありません。" : "すべてのノードに開始ノードから実行の線が続いています。");
+        ImGui::TextUnformatted(graph_.nodes.empty() ? "ノードがありません" : "すべてのノードに開始ノードから実行の線が続いています");
     }
     // 同じ種類のノードを番号で見分けられるようにする
     for (const auto& [id, reason] : warnings_) {

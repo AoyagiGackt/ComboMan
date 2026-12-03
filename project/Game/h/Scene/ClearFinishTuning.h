@@ -18,13 +18,13 @@ struct FinishSlash {
     float delay = 0.0f; ///< 静止が明けてから振り始めるまでの秒数
 };
 
-/** @brief クリアの決め演出の調整値（clear_finish.json。初期値はJSONに項目が無い時の既定値） */
+/** @brief クリアの決め演出の調整値（clear_finish.json、初期値はJSONに項目が無い時の既定値） */
 struct FinishTuning {
     // 決めの間の暗幕
     Vector4 dimColor = { 0.02f, 0.03f, 0.1f, 0.55f };
     float dimSeconds = 0.15f; ///< 暗幕が濃くなり切るまでの長さ
     // 細かい斬線（決めの一太刀の前に画面を斬り刻む）
-    int cutCount = 16; ///< 本数（最大。スプライトはこの数だけ作る）
+    int cutCount = 16; ///< 本数（最大、スプライトはこの数だけ作る）
     int cutCountJitter = 4; ///< 本数を毎回この数までの範囲で減らす
     float cutInterval = 0.045f; ///< 次の斬線までの間隔
     float cutIntervalJitter = 0.02f; ///< 間隔のばらつき（±）
@@ -48,11 +48,11 @@ struct FinishTuning {
     float slashHoldSeconds = 0.35f; ///< 決めの一太刀を振り終えてから割れ始めるまでの長さ
     float slashAngleJitter = 30.0f; ///< 決めの一太刀の傾きのばらつき（±度）
     float slashOffsetJitter = 0.1f; ///< 決めの一太刀が通る点を画面の中心からずらす量（±、画面に対する割合）
-    std::string slashFlash = "clear_slash"; ///< 振った瞬間の画面フラッシュ。hit_effects.json の flashes の項目の名前
-    std::string slashImpact = "clear_slash"; ///< 振った瞬間のカメラ揺れ。impacts の項目の名前
+    std::string slashFlash = "clear_slash"; ///< 振った瞬間の画面フラッシュ、hit_effects.json の flashes の項目の名前
+    std::string slashImpact = "clear_slash"; ///< 振った瞬間のカメラ揺れ、impacts の項目の名前
     std::string slashSound; ///< 振った瞬間に鳴らす音（空なら鳴らさない）
     // 弾の雨（決めの一発の前に画面へ浴びせる）
-    int sprayCount = 14; ///< 弾の数（最大。スプライトはこの数だけ作る）
+    int sprayCount = 14; ///< 弾の数（最大、スプライトはこの数だけ作る）
     int sprayCountJitter = 4; ///< 弾の数を毎回この数までの範囲で減らす
     float sprayInterval = 0.05f; ///< 次の弾までの間隔
     float sprayIntervalJitter = 0.02f; ///< 間隔のばらつき（±）
@@ -64,7 +64,7 @@ struct FinishTuning {
     // 決めの一発
     float gunSilenceSeconds = 0.4f; ///< 弾を浴びせ終えてから決めの一発までの静止
     float shotInterval = 0.12f; ///< 決めの一発が複数ある時の間隔
-    float holeSize = 220.0f; ///< 弾痕の大きさ（画面の座標。ひびの広がりも含めた画像の大きさ）
+    float holeSize = 220.0f; ///< 弾痕の大きさ（画面の座標、ひびの広がりも含めた画像の大きさ）
     float holePopScale = 1.15f; ///< 弾が入った瞬間の大きさ（元の何倍か）
     float holePopSeconds = 0.08f; ///< 元の大きさに縮むまでの長さ
     Vector4 holeColor = { 1.0f, 1.0f, 1.0f, 1.0f };
@@ -73,12 +73,12 @@ struct FinishTuning {
     Vector4 sparkColor = { 1.0f, 0.9f, 0.6f, 1.0f };
     float shotHoldSeconds = 0.35f; ///< 決めの一発が入ってから割れ始めるまでの長さ
     float shotJitter = 0.18f; ///< 決めの一発の位置のばらつき（±、画面に対する割合）
-    std::string shotFlash = "clear_shot"; ///< 弾が入った瞬間の画面フラッシュ。flashes の項目の名前
-    std::string shotImpact = "clear_shot"; ///< 弾が入った瞬間のカメラ揺れ。impacts の項目の名前
+    std::string shotFlash = "clear_shot"; ///< 弾が入った瞬間の画面フラッシュ、flashes の項目の名前
+    std::string shotImpact = "clear_shot"; ///< 弾が入った瞬間のカメラ揺れ、impacts の項目の名前
     std::string shotSound; ///< 弾が入った瞬間に鳴らす音（空なら鳴らさない）
     // 割れる
     // 爆弾: 画面のあちこちで小さな爆発が続き、静止の後に画面の真ん中で大爆発
-    int blastCount = 7; ///< 小さな爆発の数（最大。スプライトはこの数だけ作る）
+    int blastCount = 7; ///< 小さな爆発の数（最大、スプライトはこの数だけ作る）
     int blastCountJitter = 2; ///< 数を毎回この数までの範囲で減らす
     float blastInterval = 0.11f; ///< 次の爆発までの間隔
     float blastIntervalJitter = 0.05f; ///< 間隔のばらつき（±）
@@ -111,7 +111,7 @@ struct FinishConfig {
     std::vector<Vector2> shots = { kScreenCenterUV };
 };
 
-/** @brief 読み込み済みの設定を取得する（初回に読む。変更は次回起動時に反映） */
+/** @brief 読み込み済みの設定を取得する（初回に読む、変更は次回起動時に反映） */
 const FinishConfig& Config();
 
 /** @brief 読み込み済みの調整値を取得する */

@@ -82,6 +82,15 @@ void Reload() {
     Cues() = LoadCues();
 }
 
+/** @brief sounds.json に書いた音を全部読み込んでおく（ステージの読み込み中に呼ぶ、読み込み済みの音は読み直さない） */
+void PreloadAll() {
+    for (const auto& [key, cue] : Cues()) {
+        if (!cue.path.empty() && !AudioBridge::GetInstance()->Preload(cue.path)) {
+            Logger::LogWarning("GameSounds: 先読みできませんでした: " + key + " " + cue.path);
+        }
+    }
+}
+
 /** @brief 場面に割り当てた効果音を鳴らす（パスが空なら何もしない） */
 void Play(SoundCue cue) {
     const size_t index = static_cast<size_t>(cue);

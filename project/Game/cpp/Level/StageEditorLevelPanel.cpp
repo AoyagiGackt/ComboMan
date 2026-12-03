@@ -17,7 +17,7 @@ namespace engine::game {
 namespace {
 constexpr const char* kSkyFolder = "Resources/SkyDome/"; // 空の画像を置く場所
 constexpr const char* kSkyImageExtension = ".png"; // 空の画像の拡張子
-constexpr const char* kDefaultSkyFile = "skySphere.png"; // 既定の空（sky が空の時に使う画像。一覧には出さない）
+constexpr const char* kDefaultSkyFile = "skySphere.png"; // 既定の空（sky が空の時に使う画像、一覧には出さない）
 constexpr const char* kGraphFolder = "Resources/Graphs/"; // グラフを置く場所
 constexpr const char* kGraphExtension = ".json"; // グラフの拡張子
 constexpr const char* kResidentGraphSuffix = "main"; // 常駐グラフを新しく作る時の名前の後ろ
@@ -133,7 +133,7 @@ void StageEditor::RenderSkyPicker() {
     ImGui::TextDisabled("空の画像は repos/tools/gen_sky.js で作る");
 }
 
-/** @brief グラフを一覧から選ぶ欄（allowNone なら なし も選べる）。選び直したら true */
+/** @brief グラフを一覧から選ぶ欄（allowNone なら なし も選べる）、選び直したら true */
 bool StageEditor::RenderGraphPathPicker(const char* id, std::string& path, bool allowNone) {
     bool changed = false;
     const std::string current = path.empty() ? std::string("なし") : FileNameOf(path);

@@ -18,7 +18,7 @@ constexpr size_t kCircleCount = 6; ///< 同時に出せる円の数（範囲斬�
 constexpr float kFloorLift = 0.03f; ///< 床と重なってちらつかないよう浮かせる高さ
 constexpr float kLayFlat = -gameConstants::kHalfPi; ///< 板を X 軸回りに倒して表を上へ向ける角度
 
-/** @brief 板の実体を作る（光を当てず、色と画像だけで見せる） */
+/** @brief 板の実体を作る（光を当てず色と画像だけで見せる） */
 std::unique_ptr<Object3d> CreateMark(ModelCommon* modelCommon, const char* texture) {
     auto object = std::make_unique<Object3d>();
     object->Initialize(modelCommon);
@@ -29,7 +29,7 @@ std::unique_ptr<Object3d> CreateMark(ModelCommon* modelCommon, const char* textu
 }
 } // namespace
 
-/** @brief 印のモデルを読み込み、使い回す実体を作る */
+/** @brief 印のモデルを読み込み使い回す実体を作る */
 void FinalBossTelegraph::Initialize(ModelCommon* modelCommon) {
     circles_.resize(kCircleCount);
     for (Mark& mark : circles_) {

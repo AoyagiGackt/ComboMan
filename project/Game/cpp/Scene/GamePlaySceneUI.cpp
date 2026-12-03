@@ -4,6 +4,17 @@
  * @note GamePlayScene のHUD表示だけを GamePlayScene.cpp から分けて置いている（クラスは GamePlayScene のまま）
  */
 #include "GamePlayScene.h"
+#include "BossBattleDirector.h"
+#include "ScreenBanner.h"
+#include "StageIntro.h"
+#include "GuidePanel.h"
+#include "PlayerDefeat.h"
+#include "BossExecution.h"
+#include "FinalBossBattle.h"
+#include "ClearFinish.h"
+#include "PauseMenu.h"
+#include "ScriptEffectReceiver.h"
+#include "StyleMeter.h"
 #include "HitEffectLibrary.h"
 #include "WeaponSlotHud.h"
 #include "AwakenGaugeHud.h"
@@ -84,7 +95,7 @@ void GamePlayScene::DrawHudSprites() {
     // DrawStyleUI()内で毎フレーム更新している）
     // ラスボスの体力は画面下のバーで見せるので、頭上には出さない
     // 名乗りが済んだステージボスも、画面下のバーで見せる
-    if (enemy_ && !enemy_->IsDefeated() && !finalBoss_.IsActive() && !bossDirector_.IsEngaged()) {
+    if (enemy_ && !enemy_->IsDefeated() && !finalBoss_->IsActive() && !bossDirector_->IsEngaged()) {
         bossHpBarBg_->Draw();
         bossHpBarFg_->Draw();
     }
@@ -103,7 +114,7 @@ void GamePlayScene::DrawHudSprites() {
         bossSlamWarningSprite_->Draw();
     }
 
-    styleRankHud_.DrawHud(); // 右上ランクの進捗バー（BattleTestSceneと同じ見た目）
+    styleRankHud_->DrawHud(); // 右上ランクの進捗バー（BattleTestSceneと同じ見た目）
     DrawWeaponSlotHud();
 
     sceneEditor_.DrawUIElements();
@@ -115,19 +126,19 @@ void GamePlayScene::DrawOverlaysAndUI() {
 
     // 一時停止中と開始演出・やられ演出・最初の操作説明の間はHUDを隠す
     // ボスへのとどめの演出の間も、HPバーなどは映さない
-    if (hudReady_ && !pauseMenu_.IsPaused() && !stageIntro_.IsPlaying() && !playerDefeat_.IsActive() && !clearTriggered_
-        && !finalBoss_.BlocksGameplay() && !stageGuide_.IsShowing() && !bossExecution_.IsActive()) {
+    if (hudReady_ && !pauseMenu_->IsPaused() && !stageIntro_->IsPlaying() && !playerDefeat_->IsActive() && !clearTriggered_
+        && !finalBoss_->BlocksGameplay() && !stageGuide_->IsShowing() && !bossExecution_->IsActive()) {
         DrawHudSprites();
     }
-    // ラスボス戦の体力バー・黒帯・名乗り（演出の間も出す）。ステージボスの画面下のバーは、とどめの間は出さない
-    if (!pauseMenu_.IsPaused() && !playerDefeat_.IsActive() && !clearTriggered_ && !bossExecution_.IsActive()) {
-        finalBoss_.DrawHud();
-        if (!finalBoss_.IsActive() && bossDirector_.IsEngaged()) {
+    // ラスボス戦の体力バー・黒帯・名乗り（演出の間も出す）、ステージボスの画面下のバーは、とどめの間は出さない
+    if (!pauseMenu_->IsPaused() && !playerDefeat_->IsActive() && !clearTriggered_ && !bossExecution_->IsActive()) {
+        finalBoss_->DrawHud();
+        if (!finalBoss_->IsActive() && bossDirector_->IsEngaged()) {
             stageBossHud_.Draw();
         }
     }
-    stageIntro_.Draw();
-    playerDefeat_.Draw();
+    stageIntro_->Draw();
+    playerDefeat_->Draw();
 
     // 大技中と解放フレーム（凍結画面のキャプチャ前）だけ暗転を重ねる
     // 解放後の暗さは砕け散る凍結画面が持ち去るので、素の世界には重ねない
@@ -153,29 +164,29 @@ void GamePlayScene::DrawOverlaysAndUI() {
         finisherShatter_.Apply();
     }
 
-    if (pauseMenu_.IsPaused()) {
-        pauseMenu_.Draw(input_);
-    } else if (!stageIntro_.IsPlaying() && !playerDefeat_.IsActive() && !clearTriggered_ && !stageGuide_.IsShowing() && ShowsStageGuideText()
-        && !bossExecution_.IsActive()) {
-        // ゲームプレイ UI テキスト（レベルJSONの案内文）。ボスへのとどめの演出の間は出さない
+    if (pauseMenu_->IsPaused()) {
+        pauseMenu_->Draw(input_);
+    } else if (!stageIntro_->IsPlaying() && !playerDefeat_->IsActive() && !clearTriggered_ && !stageGuide_->IsShowing() && ShowsStageGuideText()
+        && !bossExecution_->IsActive()) {
+        // ゲームプレイ UI テキスト（レベルJSONの案内文）、ボスへのとどめの演出の間は出さない
         GetStageEditor().DrawUIText(fontRenderer_);
     }
     // 1面の最初の操作説明（文字と同じく最後に積んで、HUD の上に出す）
-    if (!pauseMenu_.IsPaused()) {
-        stageGuide_.Draw(fontRenderer_, *input_);
+    if (!pauseMenu_->IsPaused()) {
+        stageGuide_->Draw(fontRenderer_, *input_);
     }
     fontRenderer_.Draw();
-    if (pauseMenu_.IsPaused()) {
-        pauseMenu_.DrawCommandPreview({ dxCommon_, modelCommon_.get(), objectCommon_.get(), shadowManager_.get(), srvManager_,
+    if (pauseMenu_->IsPaused()) {
+        pauseMenu_->DrawCommandPreview({ dxCommon_, modelCommon_.get(), objectCommon_.get(), shadowManager_.get(), srvManager_,
             GetActiveRTVHandle() });
         spriteCommon_->CommonDrawSettings();
     }
 
     // クリアの決め演出: 暗幕・斬線・弾痕を重ね、割り始めるフレームでその画面を撮って破片を重ねる
     // （以降のフレームは DrawClearOverlayIfNeeded() が結果画面の上に破片を重ねる）
-    if (clearTriggered_ && clearFinish_.IsActive() && clearFinish_.ShowsGameFrame()) {
+    if (clearTriggered_ && clearFinish_->IsActive() && clearFinish_->ShowsGameFrame()) {
         spriteCommon_->CommonDrawSettings();
-        clearFinish_.DrawStrikeOverlay();
+        clearFinish_->DrawStrikeOverlay();
         if (glassShatter_.NeedCapture()) {
             // 色の加工中はオフスクリーンへ描いているので、そこから写してそこへ重ねる
             sceneShared::BindCaptureTarget(glassShatter_, { imageFilter_, grayscaleEffect_, hsvFilter_ });
@@ -189,7 +200,7 @@ void GamePlayScene::DrawOverlaysAndUI() {
 // HUD描画
 // ══════════════════════════════════════════════════════
 
-/** @brief ラン中だけ、プレイヤーの体力の数値を描画する */
+/** @brief ラン中だけプレイヤーの体力の数値を描画する */
 void GamePlayScene::DrawRogueliteHUD() {
     auto* rd = RunData::GetInstance();
     if (!rd->IsRunActive()) {
@@ -285,23 +296,23 @@ void GamePlayScene::DrawStyleUI() {
     // 文字を積み直し、HPバー・ステージ案内・ラン情報・スタイルランクを更新する
     fontRenderer_.Reset();
     // 開始演出が終わった直後は GO! の文字がまだ消えていないので、HUD と一緒に積む
-    stageIntro_.QueueText(fontRenderer_);
+    stageIntro_->QueueText(fontRenderer_);
 
     UpdateEnemyHpBars();
     UpdateAllyHud();
     UpdatePlayerHpBar();
     DrawStageGuide();
     DrawRogueliteHUD();
-    styleRankHud_.UpdateHud(fontRenderer_); // 右上のスタイリッシュランク（BattleTestSceneと同じ体裁）
+    styleRankHud_->UpdateHud(fontRenderer_); // 右上のスタイリッシュランク（BattleTestSceneと同じ体裁）
 
-    // 基本ルートは常時見せ、コンボ開始後は現在地点と次の入力へ表示を切り替える。
-    // トレーニングで覚えた操作を本編でも同じ順番で再確認できる導線にする。
+    // 基本ルートは常時見せ、コンボ開始後は現在地点と次の入力へ表示を切り替える
+    // トレーニングで覚えた操作を本編でも同じ順番で再確認できる導線にする
     if (WeaponManager::GetInstance()->HasEquippedWeapon()) {
         const Vector2 guidePosition = layout.Pos("combo_guide.pos", kGuidePosition);
         const float guideX = guidePosition.x;
         const float guideY = guidePosition.y;
         // コンボ前は推奨ルートを、コンボ中は進み具合と次の一手を出す
-        const bool chainActive = styleRankHud_.GetHitCount() > 0 || player_->IsMeleeAttacking();
+        const bool chainActive = styleRankHud_->GetHitCount() > 0 || player_->IsMeleeAttacking();
         const int step = (std::max)(player_->GetComboStep(), 1);
         const int maxStep = (std::max)(player_->GetComboMax(), 1);
         // 打ち上げて空中へ行く武器と、地上の締めで戦う武器で案内を分ける（締めの説明は weapon_finishers.json の guide）
@@ -321,8 +332,8 @@ void GamePlayScene::DrawStyleUI() {
         if (!chainActive) {
             head = { L"推奨コンボルート", guideTitleScale, guideTitleColor, 0.0f };
             const std::wstring route = hasLauncher
-                ? finalBoss_.ExpandPrompts(L"[{Attack}] x2  >  [{Down}+{Attack}] 打ち上げ  >  [{Jump}] ジャンプ  >  [{Attack}] 空中追撃  >  [{Shoot}] 射撃")
-                : finalBoss_.ExpandPrompts(L"[{Attack}] 連打  >  ") + finisherGuide + finalBoss_.ExpandPrompts(L"  >  [{Skill}] 固有技  >  [{Shoot}] 射撃");
+                ? finalBoss_->ExpandPrompts(L"[{Attack}] x2  >  [{Down}+{Attack}] 打ち上げ  >  [{Jump}] ジャンプ  >  [{Attack}] 空中追撃  >  [{Shoot}] 射撃")
+                : finalBoss_->ExpandPrompts(L"[{Attack}] 連打  >  ") + finisherGuide + finalBoss_->ExpandPrompts(L"  >  [{Skill}] 固有技  >  [{Shoot}] 射撃");
             body = { route, guideRouteScale, guideRouteColor, guideRouteOffsetY };
         } else {
             std::wstring progress = L"コンボ  ";
@@ -331,7 +342,7 @@ void GamePlayScene::DrawStyleUI() {
             }
             head = { progress, guideProgressScale, guideProgressColor, 0.0f };
 
-            // 次の一手の案内（上の行から順に見て、最初に当てはまった案内を出す。最後の行は必ず当てはまる）
+            // 次の一手の案内（上の行から順に見て、最初に当てはまった案内を出す、最後の行は必ず当てはまる）
             struct GuideState {
                 bool airborne;
                 int step;
@@ -369,7 +380,7 @@ void GamePlayScene::DrawStyleUI() {
             const GuideState state = { !player_->IsOnGround(), step, maxStep };
             for (const NextHint& hint : kNextHints) {
                 if (hint.applies(state)) {
-                    body = { finalBoss_.ExpandPrompts(hasLauncher ? hint.text : hint.noLauncherText), guideNextScale, hint.color,
+                    body = { finalBoss_->ExpandPrompts(hasLauncher ? hint.text : hint.noLauncherText), guideNextScale, hint.color,
                         guideNextOffsetY };
                     break;
                 }
@@ -388,19 +399,19 @@ void GamePlayScene::DrawStyleUI() {
     }
     // 武器の疲労警告・ノードグラフのメッセージ・武器一覧・操作説明
     DrawWeaponFatigueWarning();
-    scriptEffects_.DrawMessage(fontRenderer_, kLayoutName);
+    scriptEffects_->DrawMessage(fontRenderer_, kLayoutName);
     DrawWeaponListPanel();
     // ラスボス戦の間は、戦闘の前の操作説明と同じ闘技場の操作を出す
-    if (finalBoss_.IsActive()) {
+    if (finalBoss_->IsActive()) {
         sceneShared::DrawControlsPanel(fontRenderer_, layout.Pos("controls.pos", kGameplayControlsAnchor),
-            L"-- " + finalBoss_.ControlsTitle() + L" --", finalBoss_.ControlsRows());
+            L"-- " + finalBoss_->ControlsTitle() + L" --", finalBoss_->ControlsRows());
     } else {
         // 右上のランクの下に、よく使う操作だけを短く出す（全部はポーズの操作説明で見せる）
         DrawShortControls();
     }
     hud_.QueueText(fontRenderer_);
     DrawWeaponStealPrompts(weaponStealPromptScale, weaponStealPromptColor);
-    banner_.Draw(fontRenderer_, kLayoutName);
+    banner_->Draw(fontRenderer_, kLayoutName);
     DrawOffscreenEnemyGuide();
     DrawAllyMark();
 
@@ -445,7 +456,7 @@ void GamePlayScene::DrawWeaponSlotHud() {
 /** @brief 満杯時の武器交換入力を処理する */
 void GamePlayScene::UpdateWeaponExchange() {
     auto* wm = WeaponManager::GetInstance();
-    if (!wm->HasPendingWeapon()) {
+    if (!wm->HasPendingWeapon() || !IsWeaponChoiceOpen()) {
         return;
     }
 
@@ -469,7 +480,7 @@ void GamePlayScene::UpdateWeaponExchange() {
 /** @brief 満杯時の武器交換画面を描画する */
 void GamePlayScene::DrawWeaponExchange() {
     auto* wm = WeaponManager::GetInstance();
-    if (!wm->HasPendingWeapon()) {
+    if (!wm->HasPendingWeapon() || !IsWeaponChoiceOpen()) {
         return;
     }
 
@@ -519,7 +530,7 @@ void GamePlayScene::DrawWeaponExchange() {
 
 /** @brief 一時停止メニューの項目を登録する（退出はステージセレクトへ戻る） */
 void GamePlayScene::SetupPauseMenu() {
-    pauseMenu_.Initialize(spriteCommon_.get(), &fontRenderer_, audio_, kLayoutName,
+    pauseMenu_->Initialize(spriteCommon_.get(), &fontRenderer_, audio_, kLayoutName,
         { "ステージセレクト", [] {
              auto* rd = RunData::GetInstance();
              // ラスボス戦の間は保存しない（最後のステージのクリアでコンティニューは消してあり、刀だけの一時的な持ち物を残さないため）
@@ -529,7 +540,7 @@ void GamePlayScene::SetupPauseMenu() {
              }
              SceneFlow::GetInstance()->Transition(kSceneName, "pause_quit", "MAP");
          } });
-    pauseMenu_.InitializeCommandPreview(modelCommon_.get());
-    pauseMenu_.EnableWeaponFusionOption();
+    pauseMenu_->InitializeCommandPreview(modelCommon_.get());
+    pauseMenu_->EnableWeaponFusionOption();
 }
 } // namespace engine::game

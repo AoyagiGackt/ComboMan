@@ -1,7 +1,7 @@
 /**
  * @file SmokeTestMonitors.h
  * @brief 自動テストプレイの間、ゲームの中身とは別の見えにくい不具合（D3D12 の警告・重い更新・メモリの増え方・プールの溢れ）を見張る部品を定義するファイル
- * @note 見つけた物は SmokeTestRunner::ReportIssue で知らせ、まとめは報告の最後に書く。
+ * @note 見つけた物は SmokeTestRunner::ReportIssue で知らせ、まとめは報告の最後に書く
  *       おかしな所が初めて見つかった時は、その時の画面を PNG で保存する
  */
 #pragma once
@@ -31,7 +31,7 @@ public:
 
     /**
      * @brief 見張りを始める（デバッグレイヤーの受け口を登録し、エラーで止めないようにする）
-     * @param dxCommon 描画の基盤（画面の保存と GPU のメモリの量に使う。nullptr ならその2つはしない）
+     * @param dxCommon 描画の基盤（画面の保存と GPU のメモリの量に使う、nullptr ならその2つはしない）
      * @param settings 決め事
      * @param runTag 保存する画面のフォルダ名に使う、この回の印（時刻など）
      */
@@ -47,12 +47,14 @@ public:
      * @param scene 今の画面の名前
      */
     void EndUpdate(bool settled, const std::string& scene);
+    /** @brief 今の更新を重さの数えから外す（自動テスト自身の重い調べ物をした更新を、ゲームの重さと間違えないように） */
+    void SkipCurrentUpdate();
     /**
      * @brief ステージに入って落ち着いた時に、メモリの量を測る（最初に入った時より増え続けていたら知らせる）
      * @param label ステージの名前（報告に出す）
      */
     void OnStageEntered(const std::string& label);
-    /** @brief プールが溢れた回数を見て、初めて溢れたプールを知らせる（毎フレーム呼んでよい。重い処理は間を空ける） */
+    /** @brief プールが溢れた回数を見て、初めて溢れたプールを知らせる（毎フレーム呼んでよい、重い処理は間を空ける） */
     void CheckPools(uint64_t frame);
     /**
      * @brief おかしな所が初めて見つかった時に、その時の画面を保存するよう頼む
@@ -60,7 +62,7 @@ public:
      * @return 保存する場所（上限を超えた・保存できない時は空）
      */
     std::string RequestScreenshot(size_t index);
-    /** @brief 報告の最後に、重さ・メモリ・プールのまとめを書く */
+    /** @brief 報告の最後に重さ・メモリ・プールのまとめを書く */
     void WriteSummary(std::ostream& out) const;
 
 private:

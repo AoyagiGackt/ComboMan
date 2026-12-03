@@ -30,7 +30,7 @@ SmokeTestReplay::Checkpoint GameSmokeTest::Capture(uint64_t frame) const {
     SmokeTestReplay::Checkpoint checkpoint;
     checkpoint.frame = frame;
     SmokeTestFingerprint fingerprint;
-    // 画面と、何回切り替わったか
+    // 画面と何回切り替わったか
     const SceneManager* scenes = SceneManager::GetInstance();
     fingerprint.MixText(scenes->GetCurrentSceneName());
     fingerprint.MixInt(scenes->GetSceneSwitchCount());

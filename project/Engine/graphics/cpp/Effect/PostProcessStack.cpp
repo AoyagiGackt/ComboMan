@@ -17,14 +17,14 @@ bool Contains(const std::vector<std::string>& names, const std::string& name) {
     return std::find(names.begin(), names.end(), name) != names.end();
 }
 
-/** @brief 設定の差し替えと名前の表（どの列からも共通。エディタと描画はどちらもメインのスレッドから触る） */
+/** @brief 設定の差し替えと名前の表（どの列からも共通、エディタと描画はどちらもメインのスレッドから触る） */
 struct SharedConfig {
     bool hasOverride = false; ///< 設定ファイルの代わりの中身があるか
     nlohmann::json overrideConfig; ///< 設定ファイルの代わりの中身
     uint32_t version = 1; ///< 差し替えるたびに増やす（列はこれが変わったら読み直す）
     std::vector<std::string> knownNames; ///< 一度でも登録された名前（登録した順）
-    std::vector<std::pair<std::string, std::string>> displayNames; ///< 名前と、エディタに出す名前
-    std::vector<std::pair<std::string, std::string>> stackDisplayNames; ///< 場面の列の名前と、エディタに出す名前
+    std::vector<std::pair<std::string, std::string>> displayNames; ///< 名前とエディタに出す名前
+    std::vector<std::pair<std::string, std::string>> stackDisplayNames; ///< 場面の列の名前とエディタに出す名前
     std::string activeStackName; ///< 一番最近に掛けた場面の列の名前
 };
 
@@ -71,13 +71,13 @@ std::vector<std::string> ReadNames(const nlohmann::json& value) {
 
 }
 
-/** @brief 列の名前を覚えて、設定ファイルから順番を読む */
+/** @brief 列の名前を覚えて設定ファイルから順番を読む */
 void PostProcessStack::Initialize(const std::string& stackName) {
     stackName_ = stackName;
     ReloadOrder();
 }
 
-/** @brief 同じ名前があれば差し替え、無ければ足す */
+/** @brief 同じ名前があれば差し替え無ければ足す */
 void PostProcessStack::Register(const std::string& name, ActiveFunction isActive, ApplyFunction apply) {
     auto found = std::find_if(stages_.begin(), stages_.end(), [&name](const Stage& stage) {
         return stage.name == name;
@@ -88,7 +88,7 @@ void PostProcessStack::Register(const std::string& name, ActiveFunction isActive
         return;
     }
     stages_.push_back({ name, std::move(isActive), std::move(apply) });
-    // エディタで足す候補にするため、名前を覚えておく
+    // エディタで足す候補にするため名前を覚えておく
     if (!Contains(Shared().knownNames, name)) {
         Shared().knownNames.push_back(name);
     }
@@ -113,11 +113,11 @@ void PostProcessStack::RegisterBuiltins(SrvManager* srvManager) {
     });
 }
 
-/** @brief 決めた順番で、止めていなくて今掛ける物だけを掛ける */
+/** @brief 決めた順番で止めていなくて今掛ける物だけを掛ける */
 void PostProcessStack::Execute(const std::function<void()>& restoreTarget) {
     // エディタで今の画面がどの場面かを見せるため、掛けた場面を覚えておく
     Shared().activeStackName = stackName_;
-    // エディタで順番が変わっていたら、掛ける前に読み直す
+    // エディタで順番が変わっていたら掛ける前に読み直す
     if (loadedConfigVersion_ != Shared().version) {
         ReloadOrder();
     }
@@ -169,7 +169,7 @@ const PostProcessStack::Stage* PostProcessStack::FindStage(const std::string& na
     return nullptr;
 }
 
-/** @brief 順番に無い登録済みの物を後ろに足す（掛け忘れを防ぐ。順番を決めたい時は設定に書く） */
+/** @brief 順番に無い登録済みの物を後ろに足す（掛け忘れを防ぐ、順番を決めたい時は設定に書く） */
 void PostProcessStack::AppendUnlistedStages() {
     for (const Stage& stage : stages_) {
         if (Contains(order_, stage.name)) {

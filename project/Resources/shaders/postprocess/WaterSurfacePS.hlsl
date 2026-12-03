@@ -115,7 +115,7 @@ float4 main(PixelInput input) : SV_TARGET {
         cos(world.x * kBendFrequencyX - clockTime * kBendCrossSpeed));
     distortion.x += slope * kSlopeGain;
     float2 shiftedUv = input.uv + distortion * animation.z * (kDepthBendBase + kDepthBendGain * normalizedDepth);
-    // 水面より上の画素を屈折で引き込まないよう深さで縦方向を制限する。
+    // 水面より上の画素を屈折で引き込まないよう深さで縦方向を制限する
     shiftedUv.y = max(shiftedUv.y, input.uv.y - depth / (kTwo * view.w));
     float3 refracted = ReadBackground(shiftedUv);
     float tintDepth = saturate(depth / max(detail.x, kEpsilon));
@@ -131,7 +131,7 @@ float4 main(PixelInput input) : SV_TARGET {
     float foam = kOne - smoothstep(foamWidth * kHalf, foamWidth * kFoamOuter, abs(depth - foamWidth * kFoamOffset));
     foam *= detail.y * (kFoamBreakBase + kFoamBreakGain * sin(world.x * kFoamFrequency + animation.x * kFoamSpeed));
     color = lerp(color, kFoamColor, saturate(foam));
-    // 水面と側面の境界を画素幅でなじませて波形の輪郭を保つ。
+    // 水面と側面の境界を画素幅でなじませて波形の輪郭を保つ
     float coverage = saturate(depth / max(fwidth(depth), kEpsilon));
     float bankDistance = min(world.x - bounds.x, bounds.y - world.x);
     coverage *= saturate(bankDistance / max(fwidth(world.x), kEpsilon));

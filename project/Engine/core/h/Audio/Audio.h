@@ -76,7 +76,7 @@ public:
     void PlayMenuSelect();
     /**
      * @brief キーから曲を引く表の JSON ファイルを設定して読み込む（{ "キー": "曲のパス", ... }）
-     * @note どのファイルを使い、どんなキーを書くかはゲームが決める。設定しない間は表が空になる
+     * @note どのファイルを使い、どんなキーを書くかはゲームが決める、設定しない間は表が空になる
      */
     static void SetBgmTablePath(const std::string& path);
     /**
@@ -204,13 +204,13 @@ public:
 private:
     /** @brief 読み込み済みの音を取得する */
     const SoundData& GetCachedSound(const std::string& filename);
-    // シーンを離れた後も再生中のSEが参照できるよう、音声システム側で保持する。
+    // シーンを離れた後も再生中のSEが参照できるよう、音声システム側で保持する
     std::unordered_map<std::string, SoundData> soundCache_;
     /** @brief SourceVoice を生成するヘルパー */
     IXAudio2SourceVoice* CreateSourceVoice(const WAVEFORMATEX& format, AudioBus bus, IXAudio2VoiceCallback* callback = nullptr);
     /** @brief ファイルまたはパックから音声の読み込みを始める */
     static HRESULT OpenReader(const std::string& path, Microsoft::WRL::ComPtr<IMFSourceReader>& reader, WAVEFORMATEX& format);
-    /** @brief 次の音声サンプルを末尾に追加し、終端を通知する */
+    /** @brief 次の音声サンプルを末尾に追加し終端を通知する */
     static HRESULT AppendSample(IMFSourceReader* reader, std::vector<byte>& bytes, bool& ended);
     /** @brief 空いたバッファに曲の続きを補充する */
     void FillStream();
@@ -227,8 +227,8 @@ private:
     float ApplyPosition(IXAudio2SourceVoice* voice, UINT32 channels, const Vector3& position) const;
 
     static constexpr size_t kBusCount = static_cast<size_t>(AudioBus::kCount); ///< 出力先の数
-    static constexpr float kDefaultNear = 1.0f; ///< audio.json が無い時の、減衰が始まる距離
-    static constexpr float kDefaultFar = 30.0f; ///< audio.json が無い時の、無音になる距離
+    static constexpr float kDefaultNear = 1.0f; ///< audio.json が無い時の減衰が始まる距離
+    static constexpr float kDefaultFar = 30.0f; ///< audio.json が無い時の無音になる距離
     std::array<IXAudio2SubmixVoice*, kBusCount> buses_{}; ///< BGM・SE・声の出力先（全部マスターへ出る）
     std::array<float, kBusCount> busVolumes_{1.0f, 1.0f, 1.0f}; ///< 出力先ごとの音量
     float masterVolume_ = 1.0f; ///< 全体の音量

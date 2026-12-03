@@ -34,7 +34,7 @@ void CreateBlendPipelines(ID3D12Device* device, const D3D12_GRAPHICS_PIPELINE_ST
     const std::wstring& namePrefix,
     Microsoft::WRL::ComPtr<ID3D12PipelineState> (&pipelines)[static_cast<size_t>(BlendMode::kCount)]);
 
-// パイプラインごとのルート引数の契約。シェーダーレジスタ番号とは区別する。
+// パイプラインごとのルート引数の契約、シェーダーレジスタ番号とは区別する
 namespace modelRootSlot {
 inline constexpr UINT kMaterial = 0;
 inline constexpr UINT kTransform = 1;
@@ -180,7 +180,7 @@ constexpr D3D12_INPUT_ELEMENT_DESC MakeInstanceRowElement(const char* semanticNa
 }
 
 /**
- * @brief まとめ描き用の頂点レイアウト（標準の4つ＋1体ごとの行列4つ。Object3dInstancedVS.hlsl と合わせる）
+ * @brief まとめ描き用の頂点レイアウト（標準の4つ＋1体ごとの行列4つ、Object3dInstancedVS.hlsl と合わせる）
  * @note 行列の並びは Object3d の変換行列（wvp・world・worldInverseTranspose・lightVP）と同じ
  */
 inline constexpr D3D12_INPUT_ELEMENT_DESC kInstancedInputLayout[] = {
@@ -257,7 +257,7 @@ struct RenderTargetFormats {
     DXGI_FORMAT srv; ///< シェーダーから読む時の形式
 };
 
-/** @brief シーンを描き込むオフスクリーン（ポストエフェクトの描き込み先など）の形式。描画先の PSO と同じシーンの色バッファの形式にする */
+/** @brief シーンを描き込むオフスクリーン（ポストエフェクトの描き込み先など）の形式、描画先の PSO と同じシーンの色バッファの形式にする */
 inline constexpr RenderTargetFormats kSceneColorTargetFormats = {
     DirectXCommon::kSceneColorFormat, DirectXCommon::kSceneColorFormat, DirectXCommon::kSceneColorFormat
 };
@@ -301,7 +301,7 @@ D3D12_ROOT_PARAMETER MakeSrvTableParam(const D3D12_DESCRIPTOR_RANGE* range, D3D1
 
 /**
  * @brief 標準の静的サンプラー2本（s0: リニアWRAP、s1: シャドウマップPCF比較）を作る
- * @param s0MaxLod s0のMaxLOD。0=常に最高解像度ミップのみ / D3D12_FLOAT32_MAX=全ミップ使用
+ * @param s0MaxLod s0のMaxLOD、0=常に最高解像度ミップのみ / D3D12_FLOAT32_MAX=全ミップ使用
  */
 std::array<D3D12_STATIC_SAMPLER_DESC, 2> MakeDefaultSamplers(float s0MaxLod);
 
@@ -326,7 +326,7 @@ D3D12_RENDER_TARGET_BLEND_DESC MakeBlendDesc(BlendMode mode);
 
 /**
  * @brief 3D描画の標準PSO設定を埋めたひな形を作る
- * @note カリングなし・深度書き込みあり(LESS_EQUAL/D24S8)・シーンの色バッファ（浮動小数点）のレンダーターゲット1枚・三角形リスト。
+ * @note カリングなし・深度書き込みあり(LESS_EQUAL/D24S8)・シーンの色バッファ（浮動小数点）のレンダーターゲット1枚・三角形リスト
  * VS / PS / RootSignature / InputLayout / BlendState は呼び出し側で設定する
  */
 D3D12_GRAPHICS_PIPELINE_STATE_DESC MakeDefault3dPsoDesc();
@@ -468,7 +468,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateFullscreenPipeline(DirectXComm
 
 /**
  * @brief 画面の写し取り先を、バックバッファの中でゲームの絵がある範囲（余白を除いた部分）と同じ大きさにそろえる
- * @note 大きさが違う時だけ作り直す（全画面への切り替えなどでバックバッファの大きさが変わった後の最初の1回）。SRV の番号は使い回す
+ * @note 大きさが違う時だけ作り直す（全画面への切り替えなどでバックバッファの大きさが変わった後の最初の1回）、SRV の番号は使い回す
  */
 void MatchCaptureTextureToGameArea(DirectXCommon* dxCommon, SrvManager* srvManager,
     Microsoft::WRL::ComPtr<ID3D12Resource>& captureTexture, uint32_t textureSrvIndex);

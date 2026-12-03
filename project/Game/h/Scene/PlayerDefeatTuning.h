@@ -10,7 +10,7 @@
 
 namespace engine::game {
 
-/** @brief やられ演出の調整値（player_defeat.json。初期値はJSONに項目が無い時の既定値） */
+/** @brief やられ演出の調整値（player_defeat.json、初期値はJSONに項目が無い時の既定値） */
 struct DefeatTuning {
     // カメラ
     float closeZoom = 0.55f; ///< 寄った時の引き（ふだんの距離に対する割合）
@@ -43,8 +43,8 @@ struct DefeatTuning {
     std::string weaponLandSparks = "land_dust"; ///< 武器が床に落ちた時の砂ぼこり（sparks）
     // 敵の上で跳ねる
     float enemyClearance = 1.3f; ///< 倒れ込む位置と敵の中心の横の距離がこれより近いと、体が敵に埋まるとみなす
-    float enemyTopOffset = 1.0f; ///< 敵の上で跳ねる時の高さ（敵の中心から上へ）。高さの差がこれ以上の敵は避けない
-    float bounceExtraDistance = 0.6f; ///< 跳ねた先を、埋まらない距離からさらにこれだけ離す
+    float enemyTopOffset = 1.0f; ///< 敵の上で跳ねる時の高さ（敵の中心から上へ）、高さの差がこれ以上の敵は避けない
+    float bounceExtraDistance = 0.6f; ///< 跳ねた先を埋まらない距離からさらにこれだけ離す
     float enemyBounceSeconds = 0.45f; ///< 敵の上で跳ねてから床に落ちるまでの長さ
     float enemyBounceHeight = 1.4f; ///< 敵の上で跳ねる弧の高さ
     float enemyBounceSpinTurns = 1.0f; ///< 跳ねている間に後ろへ回る回数
@@ -67,7 +67,7 @@ struct DefeatTuning {
     float struggleShakeSpeed = 45.0f; ///< 震えの速さ（ラジアン毎秒）
     std::string reachArm = "UpperArm.R"; ///< 空へ伸ばす腕の付け根のボーン
     std::string reachForearm = "LowerArm.R"; ///< 空へ伸ばす腕の肘から先のボーン（肘を伸ばす）
-    Vector3 reachDirection = { 0.0f, 0.35f, 1.0f }; ///< 腕を伸ばす向き（モデルの座標。+Zが体の前で、仰向けでは空になる）
+    Vector3 reachDirection = { 0.0f, 0.35f, 1.0f }; ///< 腕を伸ばす向き（モデルの座標、+Zが体の前で、仰向けでは空になる）
     float reachWeight = 0.85f; ///< 腕を目標の向きへ寄せる割合（1で真っすぐその向き）
     float reachForearmWeight = 0.9f; ///< 肘から先を目標の向きへ寄せる割合
     float reachShake = 0.15f; ///< 伸ばした腕の震えの大きさ（向きに足す横と縦のぶれ）

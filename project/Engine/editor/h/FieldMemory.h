@@ -13,7 +13,7 @@ namespace engine::editor {
 
 /**
  * @brief 編集する変数ごとに、最初に見た時の値を覚えておく
- * @note 変数の場所で見分けるので、毎フレーム同じ変数を直接編集する部品に使う（一時変数の写しには使えない）。
+ * @note 変数の場所で見分けるので、毎フレーム同じ変数を直接編集する部品に使う（一時変数の写しには使えない）
  *       使い方: if (memory.Track(ImGui::DragFloat(...), value, "説明")) { 反映 }
  */
 class FieldMemory {
@@ -27,7 +27,7 @@ public:
      */
     template <class T>
     bool Track(bool changed, T& value, const char* help) {
-        // 初めて見た変数は、その時の値を戻す先として覚える
+        // 初めて見た変数はその時の値を戻す先として覚える
         const void* key = &value;
         if (!originals_.contains(key)) {
             originals_[key] = value;
@@ -61,7 +61,7 @@ private:
     /** @brief 戻すメニューの名前（変数の場所と組み合わせて見分ける） */
     static constexpr const char* kMenuId = "##fieldMemoryMenu";
 
-    std::unordered_map<const void*, std::any> originals_; ///< 変数の場所と、最初に見た時の値
+    std::unordered_map<const void*, std::any> originals_; ///< 変数の場所と最初に見た時の値
 };
 
 } // namespace engine::editor

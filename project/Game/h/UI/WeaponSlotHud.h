@@ -10,7 +10,7 @@
 #include <array>
 
 namespace engine::game {
-/** @brief 武器枠・実物アイコン・選択演出をまとめて管理する。 */
+/** @brief 武器枠・実物アイコン・選択演出をまとめて管理する */
 class WeaponSlotHud final : public IHudWidget {
 public:
     void Initialize(const HudServices& services) override;
@@ -61,6 +61,7 @@ private:
         float flash = 0.0f; ///< 武器を手に入れた直後の光り（0〜1）
         int partnerIndex = -1; ///< 合体している素材の武器の番号（合体していなければ -1）
         Vector3 cameraPosition {};
+        Vector3 cameraRotation {}; ///< カメラの向き（闘技場のようにカメラが回る所でも、アイコンを画面の枠の前に置く）
     };
     /** @brief 武器の3Dモデルを枠の位置に浮かべる */
     void ShowModelIcon(Slot& slot, const SlotIconState& state);

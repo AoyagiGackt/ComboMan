@@ -65,7 +65,7 @@ private:
     bool carriesChildren_;
 };
 
-/** @brief 乗ると光ってから崩れ落ち、しばらくして戻る床 */
+/** @brief 乗ると光ってから崩れ落ちしばらくして戻る床 */
 class FallMotion : public GimmickMotion {
 public:
     /** @brief 経過時間から落下の位置を求める */

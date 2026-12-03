@@ -62,7 +62,7 @@ void BattleTestSceneRenderer::Draw(BattleTestScene& scene) {
     scene.GetStageEditor().DrawObjects();
 
     // トーンマップ・空間のゆがみ・締めの放射ブラーを、post_process.json の順に UI より先に掛ける
-    // （画面を写し取って掛けるので、バックバッファへ直接描いている時だけ。1つ掛けるごとに描画先を戻す）
+    // （画面を写し取って掛けるので、バックバッファへ直接描いている時だけ、1つ掛けるごとに描画先を戻す）
     if (drawingToBackBuffer) {
         scene.postProcess_.Execute([&scene] {
             scene.SetupMainRenderTarget();
@@ -93,7 +93,7 @@ void BattleTestSceneRenderer::Draw(BattleTestScene& scene) {
         scene.finisherOverlay_->Update();
         scene.finisherOverlay_->Draw();
     }
-    // 斬撃線を重ねてから、凍結画面の割れ演出を合成する
+    // 斬撃線を重ねてから凍結画面の割れ演出を合成する
     SlashMark::GetInstance()->Draw();
     if (scene.finisherShatter_.IsActive() && drawingToBackBuffer) {
         if (scene.finisherShatter_.NeedCapture()) {

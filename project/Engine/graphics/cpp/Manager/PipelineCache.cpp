@@ -4,6 +4,7 @@
  * @note ファイルの書き換えを調べて作り直す処理は PipelineCacheHotReload.cpp に分けている（クラスは同じ）
  */
 #include "PipelineCache.h"
+#include "LoadTrace.h"
 #include "DirectXCommon.h"
 #include "EngineAssert.h"
 #include "Logger.h"
@@ -73,7 +74,7 @@ uint64_t HashGraphicsDesc(const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc) {
     for (const D3D12_SHADER_BYTECODE* stage : { &desc.VS, &desc.PS, &desc.DS, &desc.HS, &desc.GS }) {
         hash = HashBytecode(hash, *stage);
     }
-    // 頂点の並びは名前の文字と、名前以外の項目を混ぜる
+    // 頂点の並びは名前の文字と名前以外の項目を混ぜる
     for (UINT i = 0; i < desc.InputLayout.NumElements; ++i) {
         D3D12_INPUT_ELEMENT_DESC element = desc.InputLayout.pInputElementDescs[i];
         if (element.SemanticName != nullptr) {
@@ -111,7 +112,7 @@ std::vector<char> ReadLibraryFile() {
 }
 } // namespace
 
-/** @brief 保存したファイルを読み、パイプラインの入れ物を作る */
+/** @brief 保存したファイルを読みパイプラインの入れ物を作る */
 void PipelineCache::Initialize(engine::DirectXCommon* dxCommon) {
     ENGINE_ASSERT(dxCommon);
     dxCommon_ = dxCommon;
@@ -165,7 +166,7 @@ void PipelineCache::Finalize() {
     dxCommon_ = nullptr;
 }
 
-/** @brief 名前で保存した物を探し、無ければ作って保存する */
+/** @brief 名前で保存した物を探し無ければ作って保存する */
 template <class Desc, class LoadFn, class CreateFn>
 Microsoft::WRL::ComPtr<ID3D12PipelineState> PipelineCache::LoadOrCreate(const std::wstring& name, const Desc& desc, LoadFn load, CreateFn create) {
     const auto start = std::chrono::steady_clock::now();
@@ -177,6 +178,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> PipelineCache::LoadOrCreate(const st
         hit = SUCCEEDED(load(name.c_str(), desc, pipeline));
     }
     if (!hit) {
+        loadTrace::Scope trace("パイプライン", name);
         pipeline = create(desc);
         if (pipeline && library_) {
             std::scoped_lock lock(libraryMutex_);

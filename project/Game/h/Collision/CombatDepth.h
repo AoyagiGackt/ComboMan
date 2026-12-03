@@ -1,7 +1,7 @@
 /**
  * @file CombatDepth.h
  * @brief 当たり判定の奥行きの幅を1か所で切り替える（横スクロールでは今までどおり、奥行きにも動く型では位置の前後だけ）
- * @note 横スクロールの当たりの箱は奥行きを決まった薄い幅で作る。奥行きにも動く型の時だけ SetBand で幅を決め、
+ * @note 横スクロールの当たりの箱は奥行きを決まった薄い幅で作る、奥行きにも動く型の時だけ SetBand で幅を決め、
  *       箱を作った所で Apply を呼ぶと、その物の奥行きの前後に箱を合わせる
  */
 #pragma once
@@ -15,7 +15,7 @@ inline float sBandHalfDepth = 0.0f;
 /** @brief 半分の幅から、2つの物の奥行きが当たる差（両側の分）を出す倍率 */
 inline constexpr float kBothSides = 2.0f;
 
-/** @brief 当たりの奥行きの半分の幅を決める（0 で切り替えをやめる。毎フレーム型から決め直す） */
+/** @brief 当たりの奥行きの半分の幅を決める（0 で切り替えをやめる、毎フレーム型から決め直す） */
 inline void SetBand(float halfDepth) {
     sBandHalfDepth = halfDepth > 0.0f ? halfDepth : 0.0f;
 }

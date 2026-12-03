@@ -83,7 +83,7 @@ public:
     }
 };
 
-/** @brief 背景モデル（当たり判定なし、モデル未指定でもよい） */
+/** @brief 背景モデル（当たり判定なしモデル未指定でもよい） */
 class BackgroundKind : public ObjectKind {
 public:
     /** @brief 背景の種類として初期化する */
@@ -129,7 +129,7 @@ public:
     }
 };
 
-/** @brief 動く床や扉など、有効化フラグで動き出す仕掛け */
+/** @brief 動く床や扉など有効化フラグで動き出す仕掛け */
 class GimmickKind : public ActivatableVisualKind {
 public:
     /** @brief 仕掛けの種類として初期化する */
@@ -408,7 +408,7 @@ public:
     }
     /** @brief 設定に合わせて敵の実体を作り直す（不要なら消す） */
     void PrepareEnemyInstance(StageEditor& editor, int index) const override {
-        ClearEnemyInstances(editor, index, false, true);
+        ClearEnemyInstances(editor, index, false, !IsEditingView(editor));
         EnsureBasicEnemyInstance(editor, index);
     }
 #ifdef USE_IMGUI
@@ -417,8 +417,12 @@ public:
         DrawEnemyTypeFields(editor, desc, structuralDirty, capture);
         DrawEnemyMovementFields(desc, capture);
         DrawEnemyLooksFields(editor, desc, structuralDirty);
-        // isStageBossはEnemyEntity生成には関わらないメタデータなのでstructuralDirtyは不要
-        capture(ImGui::Checkbox("ステージボス（倒して奪取するとクリア）", &desc.isStageBoss));
+        bool stageBoss = desc.isStageBoss;
+        if (ImGui::Checkbox("ステージボス（倒して奪取するとクリア）", &stageBoss)) {
+            RecordUndo(editor);
+            desc.isStageBoss = stageBoss;
+            structuralDirty = true;
+        }
     }
 #endif
 };
@@ -477,7 +481,8 @@ public:
     void PrepareEnemyInstance(StageEditor& editor, int index) const override {
         // 出現前は実体を作らず、有効化フラグが立ってから出す（作り終えた敵は残す）
         const bool knight = SpawnsKnight(DescAt(editor, index));
-        ClearEnemyInstances(editor, index, knight, !knight);
+        const bool keepExisting = !IsEditingView(editor);
+        ClearEnemyInstances(editor, index, keepExisting && knight, keepExisting && !knight);
         if (!IsRuntimeActive(editor, index)) {
             return;
         }
@@ -489,7 +494,7 @@ public:
     }
     /** @brief 有効になった瞬間に、まだ出していない敵を出す（出した時 true） */
     bool UpdateBeforeEnemy(StageEditor& editor, int index, float) const override {
-        // 有効になった瞬間に、まだ出していない敵を出す
+        // 有効になった瞬間にまだ出していない敵を出す
         if (HasEnemyInstance(editor, index)) {
             return false;
         }
@@ -498,7 +503,7 @@ public:
     }
 
 private:
-    /** @brief 出現する敵がナイトか（それ以外は一般敵。敵の性格名はEnemyEntityへそのまま渡す） */
+    /** @brief 出現する敵がナイトか（それ以外は一般敵、敵の性格名はEnemyEntityへそのまま渡す） */
     static bool SpawnsKnight(const ObjectDesc& desc) {
         const int typeIndex = FindSpawnTypeIndex(desc.spawnType);
         return typeIndex >= 0 && kSpawnTypes[typeIndex].knight;
@@ -574,7 +579,7 @@ const ObjectKind& ObjectKind::Of(const std::string& name) {
             return *kind;
         }
     }
-    // 初めての名前は登録する。種類は一覧に入れた名前の文字列を指すので、追加してから作る
+    // 初めての名前は登録する、種類は一覧に入れた名前の文字列を指すので、追加してから作る
     sUnknownKinds.emplace_back(name, nullptr);
     sUnknownKinds.back().second = std::make_unique<GenericKind>(sUnknownKinds.back().first.c_str());
     return *sUnknownKinds.back().second;

@@ -1,7 +1,7 @@
 /**
  * @file ElementEffect.cpp
  * @brief 武器属性ごとの命中演出と振り中オーラの実装
- * @note 属性ごとの見た目は Resources/Config/element_effects.json に、上から順に重ねる層の並びとして書く。
+ * @note 属性ごとの見た目は Resources/Config/element_effects.json に、上から順に重ねる層の並びとして書く
  *       層の種類（リング・ばらまき・扇・斬線・細長い光・漂う粒・吸い込み）ごとにクラスを分け、
  *       JSONの "type" から対応するクラスを作る
  */
@@ -57,7 +57,7 @@ struct LayerColor {
     int altPhase = 0;
     float altChance = 0.0f;
 
-    /** @brief この層で使う色を返す（武器色か固定色。別色がある時は段番号と確率で切り替える） */
+    /** @brief この層で使う色を返す（武器色か固定色、別色がある時は段番号と確率で切り替える） */
     Vector4 Pick(const Vector4& weapon, int index, std::mt19937& rng) const {
         const Vector4 base = useWeapon ? weapon : fixed;
         if (!hasAlt) {
@@ -123,7 +123,7 @@ class IElementLayer {
 public:
     /** @brief 派生クラスを基底クラスから正しく破棄できるようにする仮想デストラクタ */
     virtual ~IElementLayer() = default;
-    /** @brief 命中位置 pos に、この層の粒を出す */
+    /** @brief 命中位置 pos にこの層の粒を出す */
     virtual void Emit(const ElementEffectContext& ctx, const Vector3& pos, const Vector4& weaponColor, float scale) const = 0;
 };
 
@@ -172,7 +172,7 @@ public:
     }
 };
 
-/** @brief 左右へばらまく粒の設定（横速度は ±speedX、上向きは riseMin〜riseMax。riseMax 省略時は riseMin） */
+/** @brief 左右へばらまく粒の設定（横速度は ±speedX、上向きは riseMin〜riseMax、riseMax 省略時は riseMin） */
 struct ScatterParams {
     float speedX = 0.0f;
     float riseMin = 0.0f;
@@ -251,7 +251,7 @@ public:
     }
 };
 
-/** @brief 斬線の設定（右向きと左向きで角度を変える。angleLeft 省略時は angleRight と同じ） */
+/** @brief 斬線の設定（右向きと左向きで角度を変える、angleLeft 省略時は angleRight と同じ） */
 struct SlashParams {
     float angleRight = 0.0f;
     float angleLeft = 0.0f;

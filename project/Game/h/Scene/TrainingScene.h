@@ -96,7 +96,7 @@ public:
 private:
     /** @brief Initialize()の下請け マネージャ取得・各種Common初期化・カメラ生成を行う */
     void InitializeCoreSystems();
-    /** @brief Initialize()の下請け 境界ブロック・ワープポータルを初期化する（背景のビルはtraining.jsonに置く） */
+    /** @brief Initialize()の下請け ワープポータルを初期化する */
     void InitializeStageModels();
     /** @brief Initialize()の下請け プレイヤーと弾丸プールを初期化する */
     void InitializePlayerAndBullets();
@@ -110,7 +110,7 @@ private:
 
     /** @brief プレイヤーとスピン連射弾を更新する */
     void UpdatePlayerAndBullets();
-    /** @brief カメラ追従、影、境界ブロック、PBRデモ、ワープポータル演出を更新する */
+    /** @brief カメラ追従、影、ワープポータル演出を更新する */
     void UpdateCameraAndEnvironment();
     /** @brief HUD全体（武器一覧・デバッグ情報・操作説明・覚醒ゲージ）を描画する */
     void DrawHud(bool nearWarpPortal);
@@ -134,9 +134,8 @@ private:
     /** @brief ステージの空を描く天球 */
     std::unique_ptr<Skydome> skydome_;
 
-    // 境界ブロック
+    // 武器とポータルに使うモデル
     Model* modelBlock_ = nullptr; // 実体はModelManagerが所有・共有する
-    std::vector<std::unique_ptr<Object3d>> borderBlocks_;
 
     // ワープポータル（テストステージへ）
     std::vector<std::unique_ptr<Object3d>> warpPortalBlocks_;

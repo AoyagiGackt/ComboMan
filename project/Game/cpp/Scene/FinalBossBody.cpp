@@ -13,7 +13,7 @@
 namespace engine::game {
 namespace {
 constexpr float kStrikeHalfDepth = 0.5f; ///< 攻撃の判定の奥行きの半分（プレイヤーと同じ z=0 の線の上）
-constexpr float kPhantomBackOffset = 0.9f; ///< 剣を並べる、ボスの背後への距離
+constexpr float kPhantomBackOffset = 0.9f; ///< 剣を並べるボスの背後への距離
 constexpr float kArcEdgeScale = 2.0f; ///< 並びの端（u=±0.5）で持ち上げを0にする倍率
 constexpr float kPhantomArc = 0.6f; ///< 並べた剣の真ん中を持ち上げる高さ
 constexpr float kPhantomAimHeight = 0.2f; ///< 狙うプレイヤーの体の高さ
@@ -71,7 +71,7 @@ void FinalBossBattle::SummonPhantoms(int count) {
     const int usable = (std::min)(count, static_cast<int>(phantoms_.size()));
     const HitEffectPlayer fx(links_.particles, links_.shaker, links_.rng);
     for (int i = 0; i < usable; ++i) {
-        // 並びの中での位置（-0.5〜0.5）。横（奥行き）へ広げ、真ん中を高くする
+        // 並びの中での位置（-0.5〜0.5）、横（奥行き）へ広げ、真ん中を高くする
         const float u = usable > 1 ? static_cast<float>(i) / static_cast<float>(usable - 1) - 0.5f : 0.0f;
         PhantomBlade& blade = phantoms_[static_cast<size_t>(i)];
         blade.position = { bossX_ - bossFacing_ * kPhantomBackOffset,
@@ -87,7 +87,7 @@ void FinalBossBattle::SummonPhantoms(int count) {
     }
 }
 
-/** @brief 並べた剣を進め、撃ち出し、プレイヤーへ当てる */
+/** @brief 並べた剣を進め撃ち出しプレイヤーへ当てる */
 void FinalBossBattle::UpdatePhantoms(float deltaTime) {
     const FinalBossTuning& t = Tune();
     const Vector3 player = links_.player->GetPosition();

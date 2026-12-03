@@ -14,7 +14,7 @@ class SrvManager;
 /**
  * @brief 3D を描き終えた後・UI の前に、画面全体へ掛けるエフェクトを順に掛ける列
  * @note エフェクトは名前を付けて Register で登録し、掛ける順番と止める物は
- *       Resources/Config/post_process.json の stacks.<列の名前> で決める（順番をコードに書かない）。
+ *       Resources/Config/post_process.json の stacks.<列の名前> で決める（順番をコードに書かない）
  *       1つ掛けるごとに、渡された復帰処理で描画先とパイプラインを戻す（自前の PSO を使うエフェクトの後に
  *       戻し忘れると、次の描画が違うルートシグネチャで走って落ちるため）
  */
@@ -58,7 +58,7 @@ public:
     /** @brief 設定ファイルを読み直す（エディタで順番を変えた後に呼ぶ） */
     void ReloadOrder();
 
-    /** @brief 掛ける順番の名前の並び（止めた物も含む。設定に無い登録済みの物は後ろに足してある） */
+    /** @brief 掛ける順番の名前の並び（止めた物も含む、設定に無い登録済みの物は後ろに足してある） */
     const std::vector<std::string>& GetOrder() const {
         return order_;
     }
@@ -74,7 +74,7 @@ public:
      * @note 渡した後、どの列も次の Execute で読み直す
      */
     static void SetConfigOverride(const nlohmann::json& config);
-    /** @brief 渡した中身をやめて、設定ファイルを読み直させる */
+    /** @brief 渡した中身をやめて設定ファイルを読み直させる */
     static void ClearConfigOverride();
 
     /**
@@ -96,7 +96,7 @@ public:
     static void SetStackDisplayName(const std::string& stackName, const std::string& displayName);
     /** @brief 場面の列の表示名を返す（付けていなければ設定ファイルの名前のまま） */
     static std::string GetStackDisplayName(const std::string& stackName);
-    /** @brief 一番最近に掛けた場面の列の名前（今の画面がどの場面か。まだ無ければ空） */
+    /** @brief 一番最近に掛けた場面の列の名前（今の画面がどの場面か、まだ無ければ空） */
     static std::string GetActiveStackName();
 
 private:
@@ -109,7 +109,7 @@ private:
 
     /** @brief 名前で登録済みのエフェクトを探す（無ければ nullptr） */
     const Stage* FindStage(const std::string& name) const;
-    /** @brief 登録済みなのに順番に無い物を後ろに足し、知らせる */
+    /** @brief 登録済みなのに順番に無い物を後ろに足し知らせる */
     void AppendUnlistedStages();
 
     /** @brief 設定ファイルの stacks の下の名前 */

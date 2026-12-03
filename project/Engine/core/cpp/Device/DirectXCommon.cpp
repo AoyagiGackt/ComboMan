@@ -136,7 +136,7 @@ void DirectXCommon::PreDraw() {
     // GPU が使い終えたフレームで捨てられた資源を、ここで本当に手放す
     deferredReleaseQueue_.ReleaseCompleted(fence_->GetCompletedValue());
 
-    // GPUの使用が完了した定数領域を再利用する。
+    // GPUの使用が完了した定数領域を再利用する
     frameUploadAllocator_.BeginFrame(backBufferIndex);
     bundleRecorder_.BeginFrame(backBufferIndex);
 
@@ -152,7 +152,7 @@ void DirectXCommon::PreDraw() {
     commandList_->OMSetRenderTargets(1, &sceneColorRtv, false, &dsvHandle);
     SetActiveDepthTarget(DepthTarget::kBackBuffer);
 
-    // 縦横比が異なる画面のレターボックス部分は黒でクリアする。
+    // 縦横比が異なる画面のレターボックス部分は黒でクリアする
     static constexpr float kClearColor[] = { 0.0f, 0.0f, 0.0f, 1.0f };
     commandList_->ClearRenderTargetView(sceneColorRtv, kClearColor, 0, nullptr);
 
@@ -161,7 +161,7 @@ void DirectXCommon::PreDraw() {
     commandList_->ClearDepthStencilView(GetDsvHandle(), D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
 
     // ビューポートとシザー矩形の設定
-    // 縦横比を保ち、バックバッファに収まる最大サイズで描画する。
+    // 縦横比を保ち、バックバッファに収まる最大サイズで描画する
     D3D12_VIEWPORT viewport = GetCenteredClientViewport();
     commandList_->RSSetViewports(1, &viewport);
 
@@ -186,7 +186,7 @@ void DirectXCommon::PostDraw() {
     commandQueue_->ExecuteCommandLists(1, commandLists);
 
     // このフレームで使ったアロケータの完了目印としてフェンス値を積む
-    // （ここでは待たない。実際に待つのは、次にこのバックバッファを使い回す時＝PreDraw側）
+    // （ここでは待たない、実際に待つのは、次にこのバックバッファを使い回す時＝PreDraw側）
     ++fenceValue_;
     hr = commandQueue_->Signal(fence_.Get(), fenceValue_);
     if (FAILED(hr)) {
@@ -204,7 +204,7 @@ void DirectXCommon::PostDraw() {
     CaptureRequestedScreenshot(backBufferIndex);
 
     // フリップ (画面更新)
-    // VSyncオフ時はSyncInterval=0。ティアリング許可済みならALLOW_TEARINGを付けて真の非同期表示にする
+    // VSyncオフ時はSyncInterval=0、ティアリング許可済みならALLOW_TEARINGを付けて真の非同期表示にする
     const UINT syncInterval = vsyncEnabled_ ? 1 : 0;
     const UINT presentFlags = (!vsyncEnabled_ && tearingSupported_) ? DXGI_PRESENT_ALLOW_TEARING : 0;
     {
@@ -223,7 +223,7 @@ void DirectXCommon::PostDraw() {
         ENGINE_ASSERT(SUCCEEDED(hr));
     }
 
-    // FPS固定（GPU が動いている間に CPU 側で余った時間を使って待機）。速回しの時は待たない
+    // FPS固定（GPU が動いている間に CPU 側で余った時間を使って待機）、速回しの時は待たない
     if (frameLimitEnabled_) {
         UpdateFixFPS();
     }
@@ -310,7 +310,7 @@ D3D12_RECT DirectXCommon::GetBackBufferScissorRect() const {
     return rect;
 }
 
-/** @brief 縦横比を保って画面内の最大サイズへ拡大し、中央に配置するビューポートを取得する。 */
+/** @brief 縦横比を保って画面内の最大サイズへ拡大し、中央に配置するビューポートを取得する */
 D3D12_VIEWPORT DirectXCommon::GetCenteredClientViewport() const {
     return GetBackBufferViewport();
 }

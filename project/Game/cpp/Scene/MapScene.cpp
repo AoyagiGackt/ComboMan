@@ -80,7 +80,7 @@ float PortalProgress(float elapsed, float seconds) {
 }
 } // namespace
 
-// ステージの並びごとの種類（最初は通常、途中は強敵、最後はボス。先へ進むほどボスのHPが上がる）
+// ステージの並びごとの種類（最初は通常、途中は強敵、最後はボス、先へ進むほどボスのHPが上がる）
 static constexpr RunData::NodeType kFirstFloorType = RunData::NodeType::kCombat;
 static constexpr RunData::NodeType kMiddleFloorType = RunData::NodeType::kElite;
 static constexpr RunData::NodeType kLastFloorType = RunData::NodeType::kBoss;
@@ -88,9 +88,6 @@ static constexpr RunData::NodeType kLastFloorType = RunData::NodeType::kBoss;
 // 選んでいるマスを明るくする量と、まだ行けない入口の色
 static constexpr float kNodeSelectedBrighten = 0.25f;
 static constexpr Vector4 kPortalLockedColor = { 0.12f, 0.12f, 0.16f, 1.0f };
-
-// 背景・地面
-static constexpr Vector4 kBackgroundColor = { 0.05f, 0.05f, 0.08f, 1.0f };
 
 // 3Dの舞台
 static constexpr float kCameraY = 4.8f;
@@ -160,14 +157,8 @@ void MapScene::Initialize(DirectXCommon* dxCommon, Input* input, Audio* audio) {
     audio_->PlaySceneBGM(bgmKey::kStageSelect);
 }
 
-/** @brief Initialize()の下請け 背景・ノード・地面のUIスプライトを初期化する */
+/** @brief Initialize()の下請け フォントと解放演出とポーズ画面を初期化する */
 void MapScene::InitializeUiSprites() {
-    bgSprite_ = std::make_unique<Sprite>();
-    bgSprite_->Initialize(spriteCommon_.get(), "Resources/white.png");
-    bgSprite_->SetPosition({ 0.0f, 0.0f });
-    bgSprite_->SetSize({ gameConstants::kScreenWidth, gameConstants::kScreenHeight });
-    bgSprite_->SetColor(kBackgroundColor);
-
     fontRenderer_.Initialize(spriteCommon_.get());
     liberation_.Initialize(spriteCommon_.get());
     // 一時停止画面（ほかの場面と同じく、音量やコマンド表を見られるようにする）
@@ -185,10 +176,11 @@ void MapScene::InitializeRenderFoundationAndPlayer() {
         { modelCommon_, objectCommon_, shadowManager_, camera_ });
 
     camera_->SetTranslate({ kInitialCameraX, kCameraY, gameConstants::kCameraDistanceZ });
+    skydome_ = CreateStageSky(modelCommon_.get(), camera_.get());
 
     player_ = std::make_unique<Player>();
     player_->Initialize(modelCommon_.get());
-    // マップでは戦わないので、武器を持たずに歩く
+    // マップでは戦わないので武器を持たずに歩く
     player_->SetExplorationMode(true);
     player_->SetHorizontalBounds(kPlayerMinX, kPlayerMaxX);
     player_->SetPosition({ stageWorldX_[0], kPlayerGroundY, 0.0f });
@@ -214,8 +206,8 @@ void MapScene::InitializeStageObjects() {
 
 /** @brief Initialize()の下請け フロア構成を組み、現在のフロアに応じた開始位置へプレイヤーを置く(クリア済みならCLEARへ遷移) */
 void MapScene::InitializeFloorsAndStartPosition() {
-    // ステージ数はgame_rules.jsonのlevelPathsに追従する（ローグライク時代のフロア構成は撤回済み）。
-    // 最初のステージは通常、途中は強敵、最後はボス扱いにして、先へ進むほどボスのHPを上げる。
+    // ステージ数はgame_rules.jsonのlevelPathsに追従する（ローグライク時代のフロア構成は撤回済み）
+    // 最初のステージは通常、途中は強敵、最後はボス扱いにして、先へ進むほどボスのHPを上げる
     // ポータルの座標はstageWorldX_の数までが上限
     const int stageCount = std::clamp(static_cast<int>(GameRules::GetInstance()->Get().levelPaths.size()), 1, static_cast<int>(stageWorldX_.size()));
     floors_.assign(static_cast<size_t>(stageCount), std::vector<RunData::NodeType> { kMiddleFloorType });
@@ -271,7 +263,7 @@ void MapScene::Finalize() {
 
 /** @brief 入力によるノード選択と遷移判定を更新する */
 void MapScene::Update() {
-    // 一時停止（解放演出と入口の出入りの間は開かない）。戻るボタンでも閉じるので、タイトルへ戻る判定より先に見る
+    // 一時停止（解放演出と入口の出入りの間は開かない）、戻るボタンでも閉じるので、タイトルへ戻る判定より先に見る
     pauseMenu_.SetPreviewActor(player_.get()); // コマンド表の技の見本はこのプレイヤーが演じる
     const bool canPause = !liberation_.IsPlaying() && portalMotion_ == PortalMotion::kNone;
     const bool paused = pauseMenu_.Update(input_, canPause);
@@ -303,6 +295,7 @@ void MapScene::Update() {
         : movingThroughPortal ? UpdatePortalMotion() : MovePlayer();
     const float cameraX = liberating ? liberation_.CameraX() : playerPos.x;
     camera_->SetTranslate({ std::clamp(cameraX, kCameraMinX, kCameraMaxX), kCameraY, gameConstants::kCameraDistanceZ });
+    skydome_->Update(camera_.get());
     player_->RefreshVisualTransforms();
 
     // 影の行列を更新し、通常モデルとスキンモデルの両方へ渡す
@@ -425,7 +418,7 @@ Vector3 MapScene::UpdatePortalMotion() {
 
 /** @brief Update()の下請け 入力でプレイヤーを動かし、通路の端で止めた位置を返す */
 Vector3 MapScene::MovePlayer() {
-    // 向きを決める注視点は、今向いている方の少し先に置く
+    // 向きを決める注視点は今向いている方の少し先に置く
     const Vector3& currentPos = player_->GetPosition();
     player_->Update(input_, { currentPos.x + player_->GetLastDirX() * kPlayerFacingTargetDistance, currentPos.y, 0.0f });
     Vector3 playerPos = player_->GetPosition();
@@ -546,7 +539,7 @@ void MapScene::UpdateTutorialPortal() {
         color.y += (sPortalTune.glowColor.y - color.y) * glow;
         color.z += (sPortalTune.glowColor.z - color.z) * glow;
     }
-    // 下端をステージの入口とそろえて、少し小さく置く
+    // 下端をステージの入口とそろえて少し小さく置く
     const Vector3 scale = { kPortalScale.x * kTutorialPortalScale, kPortalScale.y * kTutorialPortalScale, kPortalScale.z };
     const float bottom = kPortalY - kPortalScale.y * 0.5f;
     tutorialPortal_->SetPosition({ GameRules::GetInstance()->Get().tutorialPortalX, bottom + scale.y * 0.5f, kPortalZ });
@@ -582,7 +575,7 @@ void MapScene::Draw() {
         return;
     }
 
-    // 入口の上のステージ名と、選択中の入口の説明
+    // 入口の上のステージ名と選択中の入口の説明
     const int floor = rd->GetFloor();
     if (floor < static_cast<int>(floors_.size())) {
         DrawStagePortalLabels(floor);
@@ -610,6 +603,7 @@ void MapScene::Draw() {
 
 /** @brief エディタ表示中（移動停止中）もカメラ移動に合わせてプレイヤーと入口ポータルの行列だけ更新する */
 void MapScene::RefreshVisualTransformsForEditor() {
+    skydome_->Update(camera_.get());
     player_->RefreshVisualTransforms();
     for (auto& portal : portalObjects_) {
         portal->Update();
@@ -629,22 +623,7 @@ void MapScene::DrawShadowPass() {
 
 /** @brief Draw()の下請け 背景・街並み・地面ブロック・入口ポータル・プレイヤーを3D描画する */
 void MapScene::DrawWorld() {
-    UILayout& layout = UILayout::Get(kLayoutName);
-    const Vector4 backgroundColor = layout.Color("background.color", kBackgroundColor);
-    ID3D12GraphicsCommandList* commandList = dxCommon_->GetCommandList();
-
-    // シャドウパスが設定した専用DSVから通常画面のRTVとDSVへ描画先を戻す
-    dxCommon_->SetBackBufferRenderTarget();
-
-    // 背景を描画してから本編と同じ3D描画状態へ切り替える
-    spriteCommon_->CommonDrawSettings();
-    bgSprite_->SetColor(backgroundColor);
-    bgSprite_->Update();
-    bgSprite_->Draw();
-
-    modelCommon_->CommonDrawSettings();
-    objectCommon_->SetDefaultLight(commandList);
-    shadowManager_->SetShadowMap(commandList, engine::Services().srvManager);
+    DrawStageSky(dxCommon_, { modelCommon_, objectCommon_, shadowManager_, camera_ }, *skydome_);
 
     const int floor = RunData::GetInstance()->GetFloor();
     if (floor < static_cast<int>(floors_.size())) {

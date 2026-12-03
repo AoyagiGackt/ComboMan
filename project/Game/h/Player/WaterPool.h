@@ -54,7 +54,7 @@ private:
     SpriteCommon* spriteCommon_ = nullptr;
     ParticleManager* pm_ = nullptr;
 
-    // 波形と描画資源は初期化時に確保して再利用する。
+    // 波形と描画資源は初期化時に確保して再利用する
     engine::graphics::WaterSurfaceEffect waterEffect_;
     std::array<float, engine::graphics::WaterSurfaceEffect::kMaxSamples> heights_{};
     std::array<float, engine::graphics::WaterSurfaceEffect::kMaxSamples> velocities_{};

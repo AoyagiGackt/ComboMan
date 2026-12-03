@@ -113,7 +113,7 @@ void GraphEditor::DrawTemplateMenu() {
     if (!ImGui::BeginMenu("お手本から追加")) {
         return;
     }
-    // 一覧を開いた時にフォルダを調べ直す（ファイルを置くだけで増やせる。開いている間は読んだ内容を使う）
+    // 一覧を開いた時にフォルダを調べ直す（ファイルを置くだけで増やせる、開いている間は読んだ内容を使う）
     if (ImGui::IsWindowAppearing() || templates_.empty()) {
         templates_.clear();
         std::vector<std::string> paths;
@@ -123,7 +123,7 @@ void GraphEditor::DrawTemplateMenu() {
                 paths.push_back(file.path().generic_string());
             }
         }
-        // ファイル名の順に並べ、毎回同じ順で出す
+        // ファイル名の順に並べ毎回同じ順で出す
         std::sort(paths.begin(), paths.end());
         for (const std::string& path : paths) {
             templates_.push_back(graphIO::Load(path));
@@ -158,7 +158,7 @@ void GraphEditor::DrawAddNodeMenu() {
 
         // メニュー項目を出し、マウスを乗せたら説明、押したらそのノードを追加する
         auto drawItem = [&](const std::string& type) {
-            // 日本語名で並べ、右に type 名を薄く添える
+            // 日本語名で並べ右に type 名を薄く添える
             const std::string label = GraphNodeLabels::TypeName(type) + "##" + type;
             bool clicked = ImGui::MenuItem(label.c_str(), type.c_str());
             if (ImGui::IsItemHovered()) {
@@ -246,7 +246,7 @@ void GraphEditor::DrawAddNodeMenu() {
             c.x = pendingAddX_;
             c.y = pendingAddY_;
             graph_.comments[id] = std::move(c);
-            // ノードの選択は外し、作ったコメント枠だけを選ぶ
+            // ノードの選択は外し作ったコメント枠だけを選ぶ
             ClearSelection();
             selectedCommentId_ = id;
         }
@@ -277,11 +277,11 @@ void GraphEditor::DrawComments(ImDrawList* dl) {
         constexpr ImU32 kSelectedBorderColor = IM_COL32(255, 255, 255, 255); // 選択中のコメントは白い枠
         const ImU32 borderCol = (id == selectedCommentId_) ? kSelectedBorderColor : baseCol;
 
-        // 塗りを先に描き、枠をその上に重ねる
+        // 塗りを先に描き枠をその上に重ねる
         dl->AddRectFilled(screenMin, screenMax, fillCol, GraphEditorDrawingStyle::kNodeCornerRadius * zoom_);
         dl->AddRect(screenMin, screenMax, borderCol, GraphEditorDrawingStyle::kNodeCornerRadius * zoom_, 0, kCommentBorderThickness * zoom_);
 
-        // つかんで動かす帯だと分かるよう、ヘッダーを濃く塗る
+        // つかんで動かす帯だと分かるようヘッダーを濃く塗る
         dl->AddRectFilled(screenMin, rect.headerMax, commentColor(kCommentHeaderAlpha), GraphEditorDrawingStyle::kNodeCornerRadius * zoom_);
 
         // テキスト編集欄（ヘッダーの下、ボックス幅いっぱい）
@@ -504,7 +504,7 @@ void GraphEditor::UpdateCommentDrag() {
     MarkUndoDirty();
 }
 
-/** @brief 押したまま続く範囲選択を進め、選択枠を描く */
+/** @brief 押したまま続く範囲選択を進め選択枠を描く */
 void GraphEditor::UpdateBoxSelect(ImDrawList* dl) {
     if (drag_.kind != CanvasDragKind::kBoxSelect) {
         return;

@@ -183,7 +183,7 @@ void SceneEditor::ChangeState(Selection sel) {
 // リリースビルドでは引数を無視して何もしない
 void SceneEditor::Update(const EditContext& ctx, engine::Input* input) {
 #ifdef USE_IMGUI
-    // F3 か、F8 のエディタ一覧のボタンで開閉する
+    // F3 か F8 のエディタ一覧のボタンで開閉する
     const bool hubToggle = editor::EditorHub::GetInstance()->Offer("scene", "シーンエディタ", "F3",
         "画面に出ている物の位置やカメラを動かし、スコアやシーンの切り替えも試せます", visible_);
     if ((input && input->TriggerKey(DIK_F3)) || hubToggle) {
@@ -334,7 +334,7 @@ void SceneEditor::RenderSceneControls(const EditContext& ctx) {
         if (ImGui::Button("ランキングを全部消す")) {
             ImGui::OpenPopup(kResetPopup);
         }
-        const std::string message = "保存済みのランキング " + std::to_string(ranking.size()) + " 件を全部消します。";
+        const std::string message = "保存済みのランキング " + std::to_string(ranking.size()) + " 件を全部消します";
         if (graphics::editorUI::ConfirmModal(kResetPopup, message.c_str(), "全部消す") == graphics::editorUI::ConfirmResult::kOk) {
             ScoreManager::GetInstance()->ResetAllScores();
         }
@@ -415,7 +415,7 @@ void SceneEditor::RenderCameraControl(const EditContext& ctx) {
 void SceneEditor::NoneState::RenderInspector(const EditContext&, SceneEditor&) {
 #ifdef USE_IMGUI
     ImGui::TextDisabled("何も選んでいません");
-    graphics::editorUI::TextDisabledWrapped("配置一覧で編集する物をクリックしてください。");
+    graphics::editorUI::TextDisabledWrapped("配置一覧で編集する物をクリックしてください");
 #endif
 }
 
@@ -594,7 +594,7 @@ void SceneEditor::UIElementState::RenderInspector(const EditContext& ctx, SceneE
     // 編集はスプライトの値を直接読み書きする
     UIEntry& entry = editor.uiElements_[idx];
     Sprite* sp = entry.sprite.get();
-    // 何を編集中か分かるよう、色付きの見出しを出す
+    // 何を編集中か分かるよう色付きの見出しを出す
     constexpr ImVec4 kHeadingColor = { 1.0f, 0.5f, 1.0f, 1.0f };
     ImGui::TextColored(kHeadingColor, "画面の部品");
     if (editor.uiDirty_) {

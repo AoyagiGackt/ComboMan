@@ -17,7 +17,7 @@
     "remainThickness": 1.5,
     "flash": "",
     "impact": "clear_cut",
-    "sound": "Resources/SE/slash.mp3"
+    "sound": "Resources/SE/Attack/slash.mp3"
   },
   "blade": {
     "silenceSeconds": 0.45,
@@ -36,7 +36,7 @@
     "offsetJitter": 0.1,
     "flash": "clear_slash",
     "impact": "clear_slash",
-    "sound": "Resources/SE/superSlash.mp3"
+    "sound": "Resources/SE/Attack/superSlash.mp3"
   },
   "spray": {
     "count": 14,
@@ -47,7 +47,7 @@
     "holeScale": 0.6,
     "flash": "",
     "impact": "clear_spray",
-    "sound": "Resources/SE/shoot.mp3"
+    "sound": "Resources/SE/Attack/shoot.mp3"
   },
   "gun": {
     "silenceSeconds": 0.4,
@@ -64,7 +64,7 @@
     "shotJitter": 0.18,
     "flash": "clear_shot",
     "impact": "clear_shot",
-    "sound": "Resources/SE/shoot.mp3"
+    "sound": "Resources/SE/Attack/shoot.mp3"
   },
   "shatter": {
     "seconds": 3.2,

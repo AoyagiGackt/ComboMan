@@ -22,7 +22,7 @@ namespace {
     constexpr float kMinCheckpointRadius = 0.1f;
     constexpr char kDefaultAxis = 'x';
 
-    // 1つの値で済む項目の対応表（省略された項目は各構造体の既定値のまま）。
+    // 1つの値で済む項目の対応表（省略された項目は各構造体の既定値のまま）
     // 名前で書く種類（type / motionMode / motionEase / textSpace）と軸の文字（axis）は個別に読み書きする
     constexpr JsonField<ObjectDesc> kObjectFields[] = {
         { nullptr, "enabled", &ObjectDesc::enabled },
@@ -158,7 +158,7 @@ LevelData levelLoader::Load(const std::string& path) {
     LevelData data;
 
     // ファイルが存在しない/壊れている場合、JsonHelper::Load()はnull型のjsonを返す
-    // （空オブジェクト{}ではない）。.value()/operator[]はobject型以外に呼ぶとtype_errorを投げるため、
+    // （空オブジェクト{}ではない）、.value()/operator[]はobject型以外に呼ぶとtype_errorを投げるため、
     // ここで空のLevelDataとして扱う（新規レベルを起動時に自動作成するようなシーンで必須のガード）
     if (!j.is_object()) {
         return data;
@@ -184,7 +184,7 @@ LevelData levelLoader::Load(const std::string& path) {
             desc.activationRadius = (std::max)(desc.activationRadius, kMinCheckpointRadius);
         });
     data.flagGraphs = ReadList(j.value("flagGraphs", nlohmann::json::array()), kFlagGraphFields, NoExtra<nlohmann::json, FlagGraphBinding>);
-    // ゲームの型と道は、書いてあるレベルだけが持つ
+    // ゲームの型と道は書いてあるレベルだけが持つ
     data.gameMode = j.value(kGameModeKey, std::string());
     data.path = ReadList(j.value(kPathKey, nlohmann::json::array()), kPathPointFields, NoExtra<nlohmann::json, PathPointDesc>);
     return data;
@@ -283,7 +283,7 @@ LevelSpawnResult levelLoader::Spawn(const LevelData& data, ModelCommon* modelCom
         Model* model = getModel(desc.model, desc.texture);
         Vector3 basePos = worldPositionOf(desc);
 
-        // 1個置くか、axis方向へ count 個並べる
+        // 1個置くか axis方向へ count 個並べる
         const int copies = PlacementCopyCount(desc);
         for (int i = 0; i < copies; ++i) {
             const Vector3 pos = PlacementInstancePosition(desc, basePos, i);

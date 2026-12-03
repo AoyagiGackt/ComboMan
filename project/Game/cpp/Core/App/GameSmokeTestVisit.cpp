@@ -46,7 +46,7 @@ bool GameSmokeTest::CheckTrainingWeapon(const SmokeTestStep& step) {
     }
     const std::string weaponName = WeaponName(step);
     if (step.action == "visitTrainingPickup") {
-        // 並んでいる実物の位置に移す。装備は次のシーン更新の接触判定で決まる。
+        // 並んでいる実物の位置に移す、装備は次のシーン更新の接触判定で決まる
         static constexpr std::pair<WeaponType, float> kPositions[] = {
             { WeaponType::kGreatsword, 16.5f }, { WeaponType::kScythe, 19.5f }, { WeaponType::kAxe, 22.5f }
         };
@@ -113,7 +113,7 @@ void GameSmokeTest::SkipFloor(int floor) {
     runner_.AddLog("    ステージ " + std::to_string(floor + 1) + " は前回から変えていないので飛ばす");
 }
 
-/** @brief 最後のステージの後にラスボス戦へ入る（変えていなければ、ここで手順を終える。終わったら true） */
+/** @brief 最後のステージの後にラスボス戦へ入る（変えていなければ、ここで手順を終える、終わったら true） */
 bool GameSmokeTest::EnterFinalBoss(const SmokeTestStep& step) {
     SceneManager* scenes = SceneManager::GetInstance();
     // 最後のステージのクリアから画面が切り替わっている途中なら、落ち着くまで待つ
@@ -142,7 +142,7 @@ bool GameSmokeTest::EnterFinalBoss(const SmokeTestStep& step) {
     return true;
 }
 
-/** @brief visitChanged の手順を1フレーム進める（変えた配置物の近くへ1つずつ移り、決めた秒数だけ操作する。終わったら true） */
+/** @brief visitChanged の手順を1フレーム進める（変えた配置物の近くへ1つずつ移り、決めた秒数だけ操作する、終わったら true） */
 bool GameSmokeTest::UpdateVisit(const SmokeTestStep& step) {
     if (runner_.GetStepFrame() == 0) {
         BuildVisitTargets();

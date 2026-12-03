@@ -10,7 +10,7 @@ namespace engine::game {
 /**
  * @brief プレイテストの手応えを数値で振り返るための実行ログ
  * @note 演出やバランス調整の判断材料にするため、GamePlaySceneがGAMEOVER/CLEARへ
- *       遷移する直前に1行だけ記録する。ファイルはExe実行ディレクトリ直下の
+ *       遷移する直前に1行だけ記録する、ファイルはExe実行ディレクトリ直下の
  *       playtest_log.csv に追記され、存在しなければヘッダー行から作成される
  */
 class PlaytestLog {

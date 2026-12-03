@@ -3,6 +3,8 @@
  * @brief GamePlayScene のうち、武器の属性が敵に残る状態（燃焼・凍結など）、武器を手に入れた瞬間の演出、武器の合体と砕け、名前の表示
  */
 #include "GamePlayScene.h"
+#include "ScreenBanner.h"
+#include "StyleMeter.h"
 #include "UiTheme.h"
 #include "TestCoverage.h"
 
@@ -24,7 +26,7 @@ namespace engine::game {
 namespace {
 
 // 合体した武器が砕けた時の演出
-constexpr float kFusionBannerOffsetY = 80.0f; // 2行の区画案内の下に、合体の知らせを出す
+constexpr float kFusionBannerOffsetY = 80.0f; // 2行の区画案内の下に合体の知らせを出す
 constexpr Vector3 kFusionBreakFlashTint = { 1.0f, 0.35f, 0.25f }; // 砕けた時の閃光の色
 constexpr float kFusionBreakBurstStrength = 1.6f; // 破片と属性の弾けの大きさ
 
@@ -49,14 +51,14 @@ bool GamePlayScene::ShouldEmitIdleAura() {
     }
     // ランクが高い時は毎フレームではなく確率で出し、覚醒中より控えめにまとわせる
     const auto& visuals = HitEffectLibrary::GetInstance()->SceneParticles();
-    if (styleRankHud_.GetRankIndex() < visuals.idleAuraMinRank) {
+    if (styleRankHud_->GetRankIndex() < visuals.idleAuraMinRank) {
         return false;
     }
     std::uniform_real_distribution<float> chanceD(0.0f, 1.0f);
     return chanceD(rng_) < visuals.idleAuraRankChance;
 }
 
-/** @brief 当てた敵に属性の状態を付ける。同じ属性なら残り時間を延ばし、違う属性なら上書きする */
+/** @brief 当てた敵に属性の状態を付ける、同じ属性なら残り時間を延ばし、違う属性なら上書きする */
 void GamePlayScene::ApplyElementStatus(EnemyEntity* enemy, const std::string& element, const Vector4& color) {
     if (enemy == nullptr || enemy->IsDefeated()) {
         return;
@@ -122,7 +124,7 @@ void GamePlayScene::UpdateElementStatus(EnemyEntity& enemy, float dt) {
         return;
     }
     const ElementStatusDef& def = effect->Status();
-    // 継続ダメージ（間隔ごとに少しずつ。倒すのは攻撃が当たった時の流れに任せる）
+    // 継続ダメージ（間隔ごとに少しずつ、倒すのは攻撃が当たった時の流れに任せる）
     if (def.tickInterval > 0.0f) {
         status.tickTimer -= dt;
         while (status.tickTimer <= 0.0f) {
@@ -214,14 +216,40 @@ void GamePlayScene::AcquireBossWeapon(WeaponType type) {
         PlayWeaponAcquireEffect(type);
         return;
     }
+    // とどめの前に選んでいれば、その答えで合体する（画面はもう出さない）
+    if (preChosenBossKeep_) {
+        wm->ChooseBossMain(*preChosenBossKeep_);
+        preChosenBossKeep_.reset();
+        PlayWeaponFusionEffect(WeaponManager::kBossSlot, true);
+        return;
+    }
     // 主軸を選ぶ画面は、今の主軸のままを選んだ状態から始める
     bossChoiceKeepCurrent_ = true;
 }
 
-/** @brief 合体の主軸を選ぶ画面の入力（左右で選び、決定で決める。ゲームは止めておく） */
+/** @brief とどめの演出の前に合体の主軸を選ぶ必要があれば、選ぶ画面を開く（開いたら true） */
+bool GamePlayScene::OpenPreExecutionChoice() {
+    if (preChosenBossKeep_ || !enemy_->IsKneeling() || IsFinalBossMode()) {
+        return false;
+    }
+    if (!WeaponManager::GetInstance()->NeedsBossMainChoice(bossWeaponType_, GameSettingsManager::GetInstance()->Get().weaponFusion)) {
+        return false;
+    }
+    preExecutionChoice_ = true;
+    bossChoiceKeepCurrent_ = true;
+    return true;
+}
+
+/** @brief 武器を選ぶ画面（入れ替え・合体の主軸）を出してゲームを止めるか（空中で取った時は、宙で止まらないように着地を待つ） */
+bool GamePlayScene::IsWeaponChoiceOpen() const {
+    const WeaponManager* wm = WeaponManager::GetInstance();
+    return preExecutionChoice_ || ((wm->HasPendingWeapon() || wm->HasPendingBossChoice()) && player_->IsOnGround());
+}
+
+/** @brief 合体の主軸を選ぶ画面の入力（左右で選び、決定で決める、ゲームは止めておく） */
 void GamePlayScene::UpdateBossMainChoice() {
     WeaponManager* wm = WeaponManager::GetInstance();
-    if (!wm->HasPendingBossChoice()) {
+    if (!(wm->HasPendingBossChoice() || preExecutionChoice_) || !IsWeaponChoiceOpen()) {
         return;
     }
     if (input_->TriggerMenuLeft() || input_->TriggerMenuRight()) {
@@ -232,6 +260,13 @@ void GamePlayScene::UpdateBossMainChoice() {
         return;
     }
     audio_->PlayMenuSelect();
+    // とどめの前に選んだ時は答えを覚えて、奪うボタンが押されたものとしてとどめへ進める
+    if (preExecutionChoice_) {
+        preExecutionChoice_ = false;
+        preChosenBossKeep_ = bossChoiceKeepCurrent_;
+        queuedSteal_ = true;
+        return;
+    }
     wm->ChooseBossMain(bossChoiceKeepCurrent_);
     PlayWeaponFusionEffect(WeaponManager::kBossSlot, true);
 }
@@ -239,7 +274,7 @@ void GamePlayScene::UpdateBossMainChoice() {
 /** @brief 合体の主軸を選ぶ画面を描く */
 void GamePlayScene::DrawBossMainChoice() {
     const WeaponManager* wm = WeaponManager::GetInstance();
-    if (!wm->HasPendingBossChoice()) {
+    if (!(wm->HasPendingBossChoice() || preExecutionChoice_) || !IsWeaponChoiceOpen()) {
         return;
     }
     const auto& list = wm->GetList();
@@ -248,7 +283,7 @@ void GamePlayScene::DrawBossMainChoice() {
         return;
     }
     const WeaponType current = list[currentIndex].type;
-    const WeaponType incoming = wm->GetPendingBossWeapon().type;
+    const WeaponType incoming = preExecutionChoice_ ? bossWeaponType_ : wm->GetPendingBossWeapon().type;
     UILayout& layout = UILayout::Get(kLayoutName);
     const float centerY = layout.Float("boss_choice.y", kBossChoiceY);
     const float titleScale = layout.Float("boss_choice.title_scale", kBossChoiceTitleScale);
@@ -286,7 +321,7 @@ void GamePlayScene::PlayWeaponFusionEffect(int slot, bool bossWeapon) {
     const Vector4 partnerColor = ColorFromArray(partner->effectColor);
     const Vector3 playerPos = player_->GetPosition();
     const Vector3 chest = { playerPos.x, playerPos.y + HitEffectLibrary::GetInstance()->SceneParticles().chestHeight, playerPos.z };
-    // 2本の色の輪を重ね、相棒の色で画面を光らせて揺らす
+    // 2本の色の輪を重ね相棒の色で画面を光らせて揺らす
     const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
     fx.Ring("absorb", chest, { .tint = ColorRgb(baseColor) });
     fx.Ring("weapon_switch", chest, { .tint = ColorRgb(partnerColor) });
@@ -302,7 +337,7 @@ void GamePlayScene::PlayWeaponFusionEffect(int slot, bool bossWeapon) {
     RunData::GetInstance()->RecordFusion(static_cast<int>(base.type), static_cast<int>(partner->type), bossWeapon);
     // ボスの武器どうしの合体は見出しを変える
     const std::wstring heading = bossWeapon ? L"ボス武器の合体 " : L"合体 ";
-    banner_.Show(heading + WeaponTypeLabel(base.type) + L"＋" + WeaponTypeLabel(partner->type), partnerColor, kFusionBannerOffsetY);
+    banner_->Show(heading + WeaponTypeLabel(base.type) + L"＋" + WeaponTypeLabel(partner->type), partnerColor, kFusionBannerOffsetY);
     hud_.Notify(HudEvent::kWeaponAcquired);
 }
 
@@ -351,7 +386,7 @@ void GamePlayScene::PlayWeaponFusionBreakEffect(const WeaponData& weapon, const 
     if (const IElementEffect* effect = IElementEffect::Find(partner.element)) {
         effect->EmitHit(ElementContext(), chest, ColorFromArray(partner.effectColor), kFusionBreakBurstStrength);
     }
-    banner_.Show(std::wstring(WeaponTypeLabel(weapon.type)) + (baseRemains ? L"の合体が解けた" : L"が砕けた"), Theme().danger, kFusionBannerOffsetY);
+    banner_->Show(std::wstring(WeaponTypeLabel(weapon.type)) + (baseRemains ? L"の合体が解けた" : L"が砕けた"), Theme().danger, kFusionBannerOffsetY);
     hud_.Notify(HudEvent::kWeaponAcquired);
 }
 

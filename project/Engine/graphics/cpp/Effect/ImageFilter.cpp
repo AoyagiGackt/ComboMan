@@ -99,7 +99,7 @@ void ImageFilter::InitConstantBuffers(DirectXCommon* dxCommon, uint32_t width, u
     cbH_->texelSizeY = rh;
     cbH_->dirX = 1.0f;
     cbH_->dirY = 0.0f;
-    // 縦方向: 同じ大きさで、y 方向へずらす向き
+    // 縦方向: 同じ大きさで y 方向へずらす向き
     cbV_->texelSizeX = rw;
     cbV_->texelSizeY = rh;
     cbV_->dirX = 0.0f;
@@ -139,7 +139,7 @@ void ImageFilter::InitConstantBuffers(DirectXCommon* dxCommon, uint32_t width, u
     void* dissolveMapped = nullptr;
     dissolveCbResource_->Map(0, nullptr, &dissolveMapped);
     dissolveCb_ = reinterpret_cast<DissolveParams*>(dissolveMapped);
-    // しきい値 0 は何も消えていない状態。消える境目に付ける縁の幅と色も読む
+    // しきい値 0 は何も消えていない状態、消える境目に付ける縁の幅と色も読む
     dissolveCb_->threshold = GraphicsTuning::Float("dissolve.threshold", 0.0f, 0.0f, 1.0f);
     dissolveCb_->edgeWidth = GraphicsTuning::Positive("dissolve.edgeWidth", kDefaultDissolveEdgeWidth);
     const Vector4 dissolveColor = GraphicsTuning::Color("dissolve.edgeColor", kDefaultDissolveColor);
@@ -171,7 +171,7 @@ void ImageFilter::InitConstantBuffers(DirectXCommon* dxCommon, uint32_t width, u
 void ImageFilter::InitRootSignatures(DirectXCommon* dxCommon) {
     ID3D12Device* device = dxCommon->GetDevice();
 
-    // 内部解像度の絵をバックバッファの大きさへ引き伸ばして描くので、点で拾うと粗くなる。線形で補間する
+    // 内部解像度の絵をバックバッファの大きさへ引き伸ばして描くので、点で拾うと粗くなる、線形で補間する
     D3D12_STATIC_SAMPLER_DESC sampler = pipelineHelper::MakePixelSampler(D3D12_FILTER_MIN_MAG_MIP_LINEAR,
         D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_TEXTURE_ADDRESS_MODE_CLAMP);
 
@@ -484,7 +484,7 @@ void ImageFilter::SetSigma(float s) {
     RebuildKernel();
 }
 
-/** @brief 均等な重みを書き込み、半径を返す */
+/** @brief 均等な重みを書き込み半径を返す */
 int ImageFilter::BoxFilterMode::BuildKernel(const ImageFilter& filter, float* weights) const {
     // 中心と左右のサンプルへ均等に重みを配る
     const int radius = std::clamp(filter.boxRadius_, 0, kMaxBlurRadius);
@@ -495,9 +495,9 @@ int ImageFilter::BoxFilterMode::BuildKernel(const ImageFilter& filter, float* we
     return radius;
 }
 
-/** @brief 合計1の正規分布の重みを書き込み、半径を返す */
+/** @brief 合計1の正規分布の重みを書き込み半径を返す */
 int ImageFilter::GaussianFilterMode::BuildKernel(const ImageFilter& filter, float* weights) const {
-    // 正規分布の重みを求め、合計が1になるよう割る
+    // 正規分布の重みを求め合計が1になるよう割る
     const float sigma = (std::max)(filter.gaussianSigma_, kMinGaussianSigma);
     const int radius = std::clamp(static_cast<int>(sigma * kGaussianRadiusScale), 1, kMaxBlurRadius);
     const float variance = 2.0f * sigma * sigma;

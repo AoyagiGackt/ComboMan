@@ -1,7 +1,7 @@
 /**
  * @file EnemyEffectLibrary.h
  * @brief 敵の種類ごとの攻撃とやられの GPU パーティクル演出（Resources/Config/enemy_effects.json）
- * @note 層の書き方は element_effects.json と同じ（ParticleLayerList）。種類に無い項目は default を使う
+ * @note 層の書き方は element_effects.json と同じ（ParticleLayerList）、種類に無い項目は default を使う
  */
 #pragma once
 #include "ElementEffect.h"
@@ -24,14 +24,14 @@ struct EnemyEffectSet {
     Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f }; ///< 層の color が weapon の時の色（その敵らしい色）
     ParticleLayerList attack; ///< 攻撃を出した瞬間の層
     ParticleLayerList defeat; ///< やられた瞬間の層
-    std::string attackField; ///< 攻撃を出した瞬間に置く場（particle_fields.json の名前。空なら置かない）
+    std::string attackField; ///< 攻撃を出した瞬間に置く場（particle_fields.json の名前、空なら置かない）
     std::string defeatField; ///< やられた瞬間に置く場
 };
 
 /** @brief 敵の種類ごとの攻撃とやられの演出 */
 class EnemyEffectLibrary {
 public:
-    /** @brief 演出を出す先（シーンの部品を借りる。非所有） */
+    /** @brief 演出を出す先（シーンの部品を借りる、非所有） */
     struct Target {
         engine::graphics::ParticleManager* particles = nullptr;
         std::mt19937* rng = nullptr;
@@ -41,7 +41,7 @@ public:
     static std::string KindOf(const EnemyEntity& enemy);
     /**
      * @brief 攻撃を出した瞬間の演出を出す
-     * @param kind     敵の種類の名前（KindOf の結果。ボスは Boss）
+     * @param kind     敵の種類の名前（KindOf の結果、ボスは Boss）
      * @param position 出す位置
      * @param facingX  攻撃の向き（+1 で +X）
      */

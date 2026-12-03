@@ -6,7 +6,7 @@
 #include "EngineContext.h"
 #include "GameAudio.h"
 #include "GameActions.h"
-// 乱数の種を共通の窓口から取得する。
+// 乱数の種を共通の窓口から取得する
 #include "RandomSeed.h"
 #include "GameSounds.h"
 #include "FinisherEffects.h"
@@ -60,7 +60,7 @@ static constexpr float kComboTrialHintShadowOffset = 1.5f;
 // 水しぶき
 
 
-// HUD（既定の配置。F2のエディタで動かした値は Resources/Config/UI/battletest.json に保存される）
+// HUD（既定の配置、F2のエディタで動かした値は Resources/Config/UI/battletest.json に保存される）
 static constexpr const char* kLayoutName = "battletest";
 static constexpr Vector2 kBattleControlsAnchor = { 1020.0f, 12.0f };
 static constexpr Vector2 kColliderLabelPosition = { 12.0f, 84.0f };
@@ -112,7 +112,7 @@ void BattleTestScene::InitializeStageModels() {
     // （エディタのHierarchy/Inspectorから通常の配置物と同じく選択・移動・削除・保存ができる）
 
     // 境界ブロック・トリガーは本番ステージと同じ level01.json から読み込む
-    // （GetEditorLevelPath()経由でBaseScene::Init()が自動でOpen()する。F2でその場編集も可能）
+    // （GetEditorLevelPath()経由でBaseScene::Init()が自動でOpen()する、F2でその場編集も可能）
 
     sceneShared::CreateWarpPortalBlocks(modelCommon_.get(), modelBlock_,
         { BattleTestTune().warpReturnX, BattleTestTune().dummyGroundY, 0.0f }, SceneVisualTuning::Battle().warpPortalBlockCount,
@@ -233,7 +233,7 @@ void BattleTestScene::UpdateHpBars() {
     const float hpBarAlpha = layout.Float("enemy_hp_bar.alpha", SceneVisualTuning::Battle().hpBarAlpha);
     const Vector3& cam = camera_->GetTranslate();
 
-    // 的も敵なので、本編の敵と同じ危険の色で見せる
+    // 的も敵なので本編の敵と同じ危険の色で見せる
     const sceneShared::HpBarStyle style { { barW, barH }, barUp,
         uiDraw::Faded(layout.Color("enemy_hp_bar.color", Theme().danger), hpBarAlpha) };
     for (auto& dummy : dummies_) {
@@ -363,7 +363,7 @@ void BattleTestScene::RefreshVisualTransformsForEditor() {
         DrawHud(false);
     }
 }
-/** @brief プレイヤーを更新し、カメラをプレイヤーに追従させる */
+/** @brief プレイヤーを更新しカメラをプレイヤーに追従させる */
 void BattleTestScene::UpdatePlayerAndCamera() {
     const auto stageColliders = GetStageEditor().GetSolidColliders();
     // 乱舞のターゲット ロック中ならその対象、そうでなければ最も近いダミー
@@ -391,7 +391,8 @@ void BattleTestScene::UpdatePlayerAndCamera() {
         }
         // コンボ練習の間は自分の入力で出せたかを見るので、オートコンボを設定に関係なく止める
         player_->SetAutoComboSuppressed(comboTrial_.IsActive());
-        player_->UpdateWeaponThrow(input_, stageColliders);
+        // 投げた武器は敵の体では止めず、地形だけで止める
+        player_->UpdateWeaponThrow(input_, GetStageEditor().GetTerrainColliders());
         if (player_->HasWeaponInFlight()) {
             for (auto& dummy : dummies_) {
                 if (dummy.hp > 0.0f && player_->ConsumeWeaponThrowHit(DummyBounds(dummy)) > 0.0f) {
@@ -493,7 +494,7 @@ void BattleTestScene::DrawHud(bool nearReturnPortal) {
 void BattleTestScene::DrawWeaponHud(bool nearReturnPortal) {
     UILayout& layout = UILayout::Get(kLayoutName);
     const Vector2 warpLabelOffset = layout.Vec2("portal.label_offset", kWarpLabelOffset);
-    // ポータルとコライダー表示の文字サイズを取得する。
+    // ポータルとコライダー表示の文字サイズを取得する
     const float hintScale = layout.Float("weapon_list.hint_scale", SceneVisualTuning::Battle().hintScale);
     // 左上にはステージ名の見出しと、コンボ練習の案内を出す（武器は左下の武器スロットHUDで分かる）
     const Vector2 weaponHudAnchor = layout.Pos("weapon_list.pos", kDefaultHudWeaponAnchor);
@@ -522,13 +523,13 @@ void BattleTestScene::DrawWeaponHud(bool nearReturnPortal) {
             hintScale, layout.Color("collider_label.color", SceneVisualTuning::Battle().colliderLabelColor));
     }
 }
-/** @brief F3で表示切替。プレイヤー/ダミー/ナイト/solidブロックの当たり判定をワイヤーフレームで描く */
+/** @brief F3で表示切替、プレイヤー/ダミー/ナイト/solidブロックの当たり判定をワイヤーフレームで描く */
 void BattleTestScene::DrawColliderOverlay() {
     diagnosticsDraw::SetCamera(camera_->GetViewProjectionMatrix(),
         static_cast<float>(WinApp::kClientWidth), static_cast<float>(WinApp::kClientHeight));
     // プレイヤー（緑）
     diagnosticsDraw::DrawCollider(player_->GetCollider(), diagnosticsDraw::kColorGreen);
-    // 訓練マネキン（生存中のみ、シアン）
+    // 訓練マネキン（生存中のみシアン）
     for (const auto& d : dummies_) {
         if (d.hp > 0.0f) {
             diagnosticsDraw::DrawAABB(DummyBounds(d), diagnosticsDraw::kColorCyan);

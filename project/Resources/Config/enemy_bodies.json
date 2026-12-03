@@ -1,0 +1,70 @@
+{
+  "_comment": "人型の敵の体（モデル）を、持っている武器とステージのボスかどうかで選ぶ表。bodies=体の一覧（directory/file=骨付きのモデル texture=貼る画像 shape=斬った時の破片に使う休みの姿勢の形 scale=騎士の模型を1とした大きさ idle/run/attack=待機・走り・攻撃のアニメ knightMotions=ボスの技の動きのアニメを騎士の名前のまま使うか）。体の名前 knight は元からある騎士の模型で、bodies に書かなくても使える。weapons=武器の種類ごとに使う体（body）と、その武器に合わせたアニメの上書き。boss=ステージのボスの体（武器に関係なくこれを使う、消すと武器の体を使う）。motionAnimations=ボスの技の動きが指す騎士のアニメの名前を、騎士でない体のアニメへ読み替える表。KayKit の体は repos/tools/convert_kaykit_character.js で変換したもの（手に持つ物を外し、骨の名前を騎士にそろえてある）。読み直しは次に出てくる敵から効く",
+  "bodies": {
+    "kk_knight": {
+      "directory": "Resources/Enemies/Knight", "file": "Knight.gltf", "texture": "Resources/Enemies/Knight/Knight_texture.png",
+      "shape": "Resources/Enemies/Knight/Knight.obj", "scale": 2.3,
+      "idle": "Idle", "run": "Running_A", "attack": "1H_Melee_Attack_Slice_Diagonal"
+    },
+    "barbarian": {
+      "directory": "Resources/Enemies/Barbarian", "file": "Barbarian.gltf", "texture": "Resources/Enemies/Barbarian/Barbarian_texture.png",
+      "shape": "Resources/Enemies/Barbarian/Barbarian.obj", "scale": 2.3,
+      "idle": "2H_Melee_Idle", "run": "Running_A", "attack": "2H_Melee_Attack_Chop"
+    },
+    "rogue": {
+      "directory": "Resources/Enemies/Rogue", "file": "Rogue.gltf", "texture": "Resources/Enemies/Rogue/Rogue_texture.png",
+      "shape": "Resources/Enemies/Rogue/Rogue.obj", "scale": 2.3,
+      "idle": "Idle", "run": "Running_B", "attack": "1H_Melee_Attack_Stab"
+    },
+    "mage": {
+      "directory": "Resources/Enemies/Mage", "file": "Mage.gltf", "texture": "Resources/Enemies/Mage/Mage_texture.png",
+      "shape": "Resources/Enemies/Mage/Mage.obj", "scale": 2.3,
+      "idle": "Idle", "run": "Running_A", "attack": "Spellcast_Shoot"
+    },
+    "skeleton_warrior": {
+      "directory": "Resources/Enemies/Skeleton_Warrior", "file": "Skeleton_Warrior.gltf", "texture": "Resources/Enemies/Skeleton_Warrior/Skeleton_Warrior_texture.png",
+      "shape": "Resources/Enemies/Skeleton_Warrior/Skeleton_Warrior.obj", "scale": 2.3,
+      "idle": "2H_Melee_Idle", "run": "Running_A", "attack": "2H_Melee_Attack_Chop"
+    },
+    "skeleton_rogue": {
+      "directory": "Resources/Enemies/Skeleton_Rogue", "file": "Skeleton_Rogue.gltf", "texture": "Resources/Enemies/Skeleton_Rogue/Skeleton_Rogue_texture.png",
+      "shape": "Resources/Enemies/Skeleton_Rogue/Skeleton_Rogue.obj", "scale": 2.3,
+      "idle": "Idle", "run": "Running_B", "attack": "Throw"
+    },
+    "skeleton_mage": {
+      "directory": "Resources/Enemies/Skeleton_Mage", "file": "Skeleton_Mage.gltf", "texture": "Resources/Enemies/Skeleton_Mage/Skeleton_Mage_texture.png",
+      "shape": "Resources/Enemies/Skeleton_Mage/Skeleton_Mage.obj", "scale": 2.3,
+      "idle": "Idle", "run": "Running_A", "attack": "2H_Melee_Attack_Slice"
+    },
+    "skeleton_minion": {
+      "directory": "Resources/Enemies/Skeleton_Minion", "file": "Skeleton_Minion.gltf", "texture": "Resources/Enemies/Skeleton_Minion/Skeleton_Minion_texture.png",
+      "shape": "Resources/Enemies/Skeleton_Minion/Skeleton_Minion.obj", "scale": 2.3,
+      "idle": "Idle", "run": "Running_A", "attack": "Throw"
+    }
+  },
+  "weapons": {
+    "Sword": { "body": "kk_knight" },
+    "Spear": { "body": "skeleton_rogue" },
+    "Hammer": { "body": "skeleton_warrior" },
+    "Dagger": { "body": "rogue", "attack": "Dualwield_Melee_Attack_Stab" },
+    "Ball": { "body": "skeleton_minion" },
+    "Greatsword": { "body": "kk_knight", "idle": "2H_Melee_Idle", "attack": "2H_Melee_Attack_Slice" },
+    "Scythe": { "body": "skeleton_mage" },
+    "Axe": { "body": "barbarian" }
+  },
+  "boss": { "body": "barbarian", "attack": "2H_Melee_Attack_Spin" },
+  "motionAnimations": {
+    "Death": "Death_A",
+    "Idle": "Idle",
+    "Idle_swordLeft": "2H_Melee_Idle",
+    "Idle_swordRight": "2H_Melee_Idle",
+    "Jump": "Jump_Full_Short",
+    "Roll": "Dodge_Forward",
+    "Roll_sword": "Dodge_Forward",
+    "Run": "Running_A",
+    "Run_swordAttack": "1H_Melee_Attack_Slice_Diagonal",
+    "Run_swordRight": "Running_B",
+    "swordAttackJump": "2H_Melee_Attack_Chop",
+    "Walking": "Walking_A"
+  }
+}

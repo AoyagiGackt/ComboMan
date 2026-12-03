@@ -8,7 +8,7 @@ namespace engine::game {
 
 /** @brief 水場の色と環境粒子の調整値 */
 struct WaterVisualSettings {
-    // 水面シミュレーションと光学表現の既定値。
+    // 水面シミュレーションと光学表現の既定値
     static constexpr int kDefaultWavePointCount = 64;
     int wavePointCount = kDefaultWavePointCount;
     static constexpr float kDefaultWaveSpring = 28.0f;

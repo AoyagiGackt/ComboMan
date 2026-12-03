@@ -10,6 +10,9 @@
 #include "Object3d.h"
 #include "Object3dCommon.h"
 #include "ShadowManager.h"
+#include "EngineContext.h"
+#include "SceneShared.h"
+#include "Skydome.h"
 #include "SkinnedObject3d.h"
 #include "Player.h"
 #include "SpriteCommon.h"
@@ -185,6 +188,28 @@ void BaseScene::BuildRenderFoundation(DirectXCommon* dxCommon, engine::graphics:
     // カメラ位置は各シーンの設定から適用する
     targets.camera = std::make_unique<Camera>();
     Object3d::SetCommonCamera(targets.camera.get());
+}
+
+/** @brief レベルの空を読み込み初回描画に使う行列を更新する */
+std::unique_ptr<engine::graphics::Skydome> BaseScene::CreateStageSky(engine::graphics::ModelCommon* modelCommon,
+    engine::graphics::Camera* camera) {
+    auto sky = std::make_unique<engine::graphics::Skydome>();
+    sky->InitializeDefault(modelCommon);
+    sceneShared::ApplyStageSky(sky.get(), GetEditorLevelPath());
+    sceneShared::ConnectStageSkyToEditor(GetStageEditor(), sky.get());
+    sky->Update(camera);
+    return sky;
+}
+
+/** @brief 通常の描画先とモデル描画設定を復元して空を描く */
+void BaseScene::DrawStageSky(DirectXCommon* dxCommon, const RenderFoundationTargets& targets,
+    engine::graphics::Skydome& sky) {
+    dxCommon->SetBackBufferRenderTarget();
+    auto* commandList = dxCommon->GetCommandList();
+    targets.modelCommon->CommonDrawSettings();
+    targets.objectCommon->SetDefaultLight(commandList);
+    targets.shadowManager->SetShadowMap(commandList, engine::Services().srvManager);
+    sky.Draw();
 }
 
 /** @brief SceneManagerが呼ぶ描画の入口（非virtual） */

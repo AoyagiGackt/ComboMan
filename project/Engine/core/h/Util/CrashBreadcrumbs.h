@@ -1,7 +1,7 @@
 /**
  * @file CrashBreadcrumbs.h
  * @brief 落ちる直前に何をしていたか（押したキー・画面の切り替え・ゲームの出来事）を最後の数十件だけ覚えておく記録
- * @note 落ちた時に CrashHandler がこの記録をクラッシュの報告へ書き出す。
+ * @note 落ちた時に CrashHandler がこの記録をクラッシュの報告へ書き出す
  *       例外の中から読むので、記録はヒープを使わない固定の箱に入れ、ロックも取らない
  */
 #pragma once
@@ -16,7 +16,7 @@ class CrashBreadcrumbs {
 public:
     static constexpr size_t kCapacity = 64; ///< 覚えておく件数（古いものから上書きする）
     static constexpr size_t kCategorySize = 16; ///< 種類の名前の最大の長さ（終端を含む）
-    static constexpr size_t kTextSize = 120; ///< 内容の最大の長さ（終端を含む。長いものは切る）
+    static constexpr size_t kTextSize = 120; ///< 内容の最大の長さ（終端を含む、長いものは切る）
 
     /** @brief 1件の記録 */
     struct Entry {
@@ -39,7 +39,7 @@ public:
     static uint64_t Frame();
 
     /**
-     * @brief 覚えている記録を古い順に渡す（例外の中からも呼べる。ヒープを使わない）
+     * @brief 覚えている記録を古い順に渡す（例外の中からも呼べる、ヒープを使わない）
      * @param visit 1件ごとに呼ぶ処理
      */
     template <class Visit>

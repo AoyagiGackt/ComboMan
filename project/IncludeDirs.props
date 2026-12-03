@@ -18,7 +18,7 @@
     <!-- エンジン: 数学 -->
     <EngineIncludeDirs>$(IncludeRootDir)Engine\math\h</EngineIncludeDirs>
     <!-- エンジン: 基盤（ウィンドウ・デバイス・入力・音・時間など） -->
-    <EngineIncludeDirs>$(EngineIncludeDirs);$(EngineCoreH);$(EngineCoreH)\App;$(EngineCoreH)\Audio;$(EngineCoreH)\AutoTest;$(EngineCoreH)\Collision;$(EngineCoreH)\Device;$(EngineCoreH)\Input;$(EngineCoreH)\Object;$(EngineCoreH)\Time;$(EngineCoreH)\Util;$(EngineCoreH)\Window</EngineIncludeDirs>
+    <EngineIncludeDirs>$(EngineIncludeDirs);$(EngineCoreH);$(EngineCoreH)\App;$(EngineCoreH)\Audio;$(EngineCoreH)\AutoTest;$(EngineCoreH)\AutoTest\Agent;$(EngineCoreH)\Collision;$(EngineCoreH)\Device;$(EngineCoreH)\Input;$(EngineCoreH)\Object;$(EngineCoreH)\Time;$(EngineCoreH)\Util;$(EngineCoreH)\Window</EngineIncludeDirs>
     <!-- エンジン: 描画 -->
     <EngineIncludeDirs>$(EngineIncludeDirs);$(EngineGraphicsH);$(EngineGraphicsH)\2D;$(EngineGraphicsH)\3D;$(EngineGraphicsH)\Camera;$(EngineGraphicsH)\Diagnostics;$(EngineGraphicsH)\Effect;$(EngineGraphicsH)\ImGui;$(EngineGraphicsH)\Light;$(EngineGraphicsH)\Manager;$(EngineGraphicsH)\Offscreen;$(EngineGraphicsH)\Particle;$(EngineGraphicsH)\Skeleton;$(EngineGraphicsH)\Text;$(EngineGraphicsH)\UI</EngineIncludeDirs>
     <!-- エンジン: スクリプトとエディタの共通部品。graphics の cpp の中にも、別の cpp から読むヘッダーが置いてある -->

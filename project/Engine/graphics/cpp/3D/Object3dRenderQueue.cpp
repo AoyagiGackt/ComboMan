@@ -49,7 +49,7 @@ void Object3dRenderQueue::Sort(const Vector3& cameraPosition) {
     if (!sSortingEnabled) {
         return;
     }
-    // 並べ替えに使う値を、描く物の今の状態から取る
+    // 並べ替えに使う値を描く物の今の状態から取る
     for (Entry& entry : entries_) {
         entry.model = entry.object->GetModel();
         entry.translucent = entry.object->IsTranslucent();
@@ -124,7 +124,7 @@ void Object3dRenderQueue::DrawRange(size_t begin, size_t end) {
         i += groupSize;
     }
     rangeStats_[begin] = stats;
-    // 診断パネル用に、全部の列の分を足しておく
+    // 診断パネル用に全部の列の分を足しておく
     sFrameDrawn += stats.drawn;
     sFrameDrawCalls += stats.drawCalls;
     sFrameInstanced += stats.instancedObjects;

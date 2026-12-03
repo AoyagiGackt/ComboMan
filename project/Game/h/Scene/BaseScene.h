@@ -15,6 +15,7 @@ namespace engine::graphics {
 class ModelCommon;
 class Object3dCommon;
 class ShadowManager;
+class Skydome;
 class SrvManager;
 class Camera;
 class ParticleManager;
@@ -38,7 +39,7 @@ class BaseScene {
 public:
     /**
      * @brief コンストラクタ（stageEditor_の生成をBaseScene.cpp側に閉じ込めるため明示宣言）
-     * @note StageEditorはここではforward宣言のみ（class StageEditor;）。
+     * @note StageEditorはここではforward宣言のみ（class StageEditor;）
      * StageEditorの中身（unique_ptr<KnightEnemy>/<EnemyEntity>）が、BaseSceneを使う
      * 無関係な翻訳単位（SceneManager.cpp等）にまで漏れ出してEnemyEntity等の完全な定義を
      * 要求してしまう（C2027）のを防ぐため、BaseScene自身もStageEditorをポインタで持つ
@@ -46,14 +47,14 @@ public:
     BaseScene();
 
     /**
-     * @brief 仮想デストラクタ（定義はBaseScene.cpp。理由はコンストラクタのコメント参照）
+     * @brief 仮想デストラクタ（定義はBaseScene.cpp、理由はコンストラクタのコメント参照）
      */
     virtual ~BaseScene();
 
     /**
      * @brief SceneManagerが呼ぶ初期化の入口（非virtual）
      * @note Initialize()（派生の本来の初期化）を呼んだ後、GetEditorLevelPath()等のフックを見て
-     * 必要ならStageEditorのOpen()/RegisterExternalEntity()を自動で行う。
+     * 必要ならStageEditorのOpen()/RegisterExternalEntity()を自動で行う
      * 派生シーンはこれまで通りInitialize()をoverrideするだけでよい（エディタ不要ならフックは無視してよい）
      */
     void Init(DirectXCommon* dxCommon, Input* input, Audio* audio);
@@ -61,7 +62,7 @@ public:
     /**
      * @brief SceneManagerが毎フレーム呼ぶ更新の入口（非virtual）
      * @note StageEditorがF2で表示中なら、派生のUpdate()を呼ばずに一時停止状態にする
-     * （UpdateObjects()＋RefreshVisualTransformsForEditor()のみ）。非表示ならUpdate()を呼んだ後
+     * （UpdateObjects()＋RefreshVisualTransformsForEditor()のみ）、非表示ならUpdate()を呼んだ後
      * UpdateObjects()を呼ぶ（オブジェクトの親子追従・enemy系AIの本更新は毎フレーム必要なため）
      */
     void Tick();
@@ -74,7 +75,7 @@ public:
      * @param input 入力管理のポインタ
      * @param audio 音響管理のポインタ
      * @note シーン開始時に一度だけ呼ばれ、必要なリソースのロードなどを行います
-     * @note SceneManagerから直接は呼ばれない（Init()経由）。呼び出しは変わらずInit()からのみ
+     * @note SceneManagerから直接は呼ばれない（Init()経由）、呼び出しは変わらずInit()からのみ
      */
     virtual void Initialize(DirectXCommon* dxCommon, Input* input, Audio* audio) = 0;
 
@@ -88,11 +89,11 @@ public:
     /**
      * @brief SceneManagerが呼ぶ描画の入口（非virtual）
      * @note 派生のDraw()を呼んだ直後に、StageEditorの配置物をフレーム最後に上乗せで自動描画する
-     * （GetStageEditor().DrawObjects()は自己完結型＝呼び出し位置のPSO状態に依存しない）。
+     * （GetStageEditor().DrawObjects()は自己完結型＝呼び出し位置のPSO状態に依存しない）
      * その代償として配置物はシャドウパス／ポストエフェクトの対象外になり、HUDテキスト等の
      * 2Dスプライトより後に描かれる＝画面手前のUIパネルにブロックが重なって隠す形になり得る
      * （途中の正しい位置で影・エフェクト込み、かつHUDより手前で描きたい場合は、
-     * Draw()内のHUD/フォント描画より前で自分でDrawObjects()を呼ぶこと。呼べばここでの自動呼び出しは
+     * Draw()内のHUD/フォント描画より前で自分でDrawObjects()を呼ぶこと、呼べばここでの自動呼び出しは
      * 自動でスキップされる＝StageEditor::WasObjectsDrawnThisFrame()）
      */
     void Render();
@@ -156,7 +157,7 @@ public:
 
     /**
      * @brief エディタから操作するプレイヤーを返す
-     * @note プレイヤーが存在するシーンだけオーバーライドする（既定は nullptr）。
+     * @note プレイヤーが存在するシーンだけオーバーライドする（既定は nullptr）
      * 位置・見た目の受け渡しは、BaseScene がこれを通して共通に行う
      */
     virtual Player* GetEditorPlayer() const {
@@ -168,7 +169,7 @@ public:
 
     /**
      * @brief ホットキーオーバーレイ（画面左下のキー一覧）に足すシーン固有の行
-     * @return 追加行が無ければnullptr（既定）。例: "F3: シーン調整パネル"
+     * @return 追加行が無ければnullptr（既定）、例: "F3: シーン調整パネル"
      */
     virtual const char* GetHotkeyOverlayExtra() const {
         return nullptr;
@@ -177,11 +178,15 @@ public:
     virtual bool ShouldShowHotkeyOverlay() const {
         return true;
     }
-    // ここから下はStageEditorの自動配線用フック。既定値のままなら何もしない（安全）
+    /** @brief 選ぶ画面を出して、決定が押されるまでゲームを止めているか（自動テストプレイが決定を押すのに使う） */
+    virtual bool IsWaitingForMenuChoice() const {
+        return false;
+    }
+    // ここから下はStageEditorの自動配線用フック、既定値のままなら何もしない（安全）
 
     /**
      * @brief Init()が自動でOpen()するレベルJSONのパス
-     * @return 空文字なら自動Open()しない（既定）。ファイルが無ければ空のレベルとして起動する
+     * @return 空文字なら自動Open()しない（既定）、ファイルが無ければ空のレベルとして起動する
      */
     virtual std::string GetEditorLevelPath() const {
         return { };
@@ -200,8 +205,8 @@ public:
     /**
      * @brief GetEditorLevelPath()等のフックでOpen()が自動実行された直後に呼ばれる
      * @note Initialize()の時点ではまだレベルJSONが未読み込みのため、StageEditorに配置された
-     * 敵等（GetCombatEnemies()等）をInitialize()内で参照することはできない。それらを読みたい
-     * シーンはこのフックをoverrideして拾うこと。既定は何もしない（安全）
+     * 敵等（GetCombatEnemies()等）をInitialize()内で参照することはできない、それらを読みたい
+     * シーンはこのフックをoverrideして拾うこと、既定は何もしない（安全）
      */
     virtual void OnEditorLevelLoaded() { }
 
@@ -273,6 +278,14 @@ protected:
     /** @brief シーン固有のカメラ位置を適用する前に3D描画の土台を構築する */
     static void BuildRenderFoundation(DirectXCommon* dxCommon, engine::graphics::SrvManager* srvManager,
         const RenderFoundationTargets& targets);
+
+    /** @brief レベルの空を作りカメラとエディタに合わせる */
+    std::unique_ptr<engine::graphics::Skydome> CreateStageSky(engine::graphics::ModelCommon* modelCommon,
+        engine::graphics::Camera* camera);
+
+    /** @brief 影の描画先から通常画面へ戻しワールドの先頭に空を描く */
+    static void DrawStageSky(DirectXCommon* dxCommon, const RenderFoundationTargets& targets,
+        engine::graphics::Skydome& sky);
 
 private:
     std::unique_ptr<StageEditor> stageEditor_;

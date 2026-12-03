@@ -1,7 +1,7 @@
 /**
  * @file SceneEffectBridge.h
  * @brief シーンが所有する演出（カメラシェイク等）をノードグラフから呼ぶための橋渡し
- * @note CameraShakerは各シーンのメンバなので、シーンがInitializeでハンドラを登録し、Finalizeで解除する。
+ * @note CameraShakerは各シーンのメンバなので、シーンがInitializeでハンドラを登録し、Finalizeで解除する
  * 登録が無い間に呼ばれても何もしない（グラフ側はシーンの種類を知らなくてよい）
  */
 #pragma once

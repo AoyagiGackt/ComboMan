@@ -28,7 +28,7 @@ struct CombatEnemyRef {
     WeaponType weaponType;
     bool hasWeapon = true; ///< falseなら武器を持たないモンスター（倒しても奪う物が無く、消えて覚醒ゲージになる）
     bool isStageBoss = false;
-    EnemyEntity* enemy = nullptr; // 非所有。StageEditorのobjects_が生存させる
+    EnemyEntity* enemy = nullptr; // 非所有、StageEditorのobjects_が生存させる
 };
 
 /** @brief 敵グループの全滅を待つ条件が見ている敵1体の様子（自動テストプレイの見張り用） */
@@ -57,11 +57,11 @@ struct BreakableSettings {
     float radius;
     int playerDamage;
     int enemyDamage;
-    bool isWall; ///< 当たり判定ありで爆風なしの物（壊せる壁）。壊すと敵を巻き込みながら吹き飛ぶ
+    bool isWall; ///< 当たり判定ありで爆風なしの物（壊せる壁）、壊すと敵を巻き込みながら吹き飛ぶ
     std::string_view name;
 };
 
-/** @brief 壊せる配置物への操作。HPと破壊フラグの格納先は外部へ公開しない */
+/** @brief 壊せる配置物への操作、HPと破壊フラグの格納先は外部へ公開しない */
 class BreakableRef {
 public:
     /** @brief 配置物が所有する実体と状態に対する非所有の操作を構築する */
@@ -84,7 +84,7 @@ public:
     }
     /** @brief 外見の色を更新し描画行列へ反映する */
     void SetColor(const Vector4& color) const;
-    /** @brief 1回の攻撃を受け、HPが尽きたか返す */
+    /** @brief 1回の攻撃を受け HPが尽きたか返す */
     bool TakeHit() const {
         return --*hp_ <= 0;
     }
@@ -124,7 +124,7 @@ enum class GameModeFix {
     kNone, ///< 自動では直せない
     kResetMode, ///< 見つからない型をやめて横スクロールに戻す
     kPlaceKind, ///< 足りない種類の配置物を画面の中央に置く
-    kWidenFloor, ///< 当たり判定のある物の奥行きを、動ける幅まで広げる
+    kWidenFloor, ///< 当たり判定のある物の奥行きを動ける幅まで広げる
     kAddPathPoints, ///< 道の点を2つ以上にする
     kFixPathSpeed, ///< 速さが0の道の点を既定の速さにする
 };
@@ -172,7 +172,7 @@ struct DragStartTransform {
 
 /** @brief ビューのドラッグ状態 */
 struct ViewDragState {
-    int activeDragAxis = 0; ///< ハンドルを掴んだドラッグ中の軸（0: 自由 / 1: X / 2: Y / 3: Z）。離すと0に戻る
+    int activeDragAxis = 0; ///< ハンドルを掴んだドラッグ中の軸（0: 自由 / 1: X / 2: Y / 3: Z）、離すと0に戻る
     bool rotateDragging = false; ///< 回転ツールのドラッグ中か
     bool scaleDragging = false; ///< 拡縮ツールのドラッグ中か
     bool scaleUniform = false; ///< 拡縮ドラッグが全軸同時か
@@ -194,10 +194,10 @@ struct ViewDragState {
     float dragLastMouseX = 0.0f; ///< 最後に分かったマウス位置（ウィンドウ外で座標が取れない時に使う）
     float dragLastMouseY = 0.0f; ///< 編集状態の値
     bool dragThresholdPassed = false; ///< 遊びの距離を超えて実際に動かし始めたか
-    int clickPendingIndex = -1; ///< 選択中の物を押した時の番号。動かさず離したら選択を確定する
+    int clickPendingIndex = -1; ///< 選択中の物を押した時の番号、動かさず離したら選択を確定する
     bool clickPendingAdditive = false; ///< 押した時にCtrlを押していたか（動かさず離したら選択から外す）
     float rotateAccumRadians = 0.0f; ///< 回転ドラッグの開始からの累積角度
-    float rotateLastAngle = 0.0f; ///< 前フレームの、ハンドル中心から見たマウスの角度
+    float rotateLastAngle = 0.0f; ///< 前フレームのハンドル中心から見たマウスの角度
     bool rotateAngleValid = false; ///< rotateLastAngle が有効か
     bool hoverHandleActive = false; ///< マウスが変形ハンドルの上にあるか
     int hoverAxis = 0; ///< マウス直下のハンドルの軸（0: 中央 / 1: X / 2: Y / 3: Z）

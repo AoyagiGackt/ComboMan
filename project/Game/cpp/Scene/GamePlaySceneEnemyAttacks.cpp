@@ -3,6 +3,10 @@
  * @brief 敵・ギミックの更新とプレイヤーへの被弾処理
  */
 #include "GamePlayScene.h"
+#include "KickedBombPool.h"
+#include "WeaponFatigueTracker.h"
+#include "ShotTargetPicker.h"
+#include "ComboFeelDirector.h"
 #include "FeelTier.h"
 #include "CombatDepth.h"
 #include "StageEditorPlaytest.h"
@@ -64,7 +68,7 @@ struct BreakablePulseStyle {
         GraphicsTuning::Float("breakable.wallHintB", 0.1f, 0.0f, 1.0f) };
 };
 
-/** @brief 描画設定を初回だけ読み込み、フレーム間で共有する */
+/** @brief 描画設定を初回だけ読み込みフレーム間で共有する */
 const BreakablePulseStyle& BreakablePulse() {
     static const BreakablePulseStyle kStyle;
     return kStyle;
@@ -90,7 +94,7 @@ float WeaponHitSlowSeconds(WeaponType type) {
 
 /** @brief 壊せる物の当たり判定の箱をワールド座標で返す */
 AABB BreakableBounds(const BreakableRef& barrel) {
-    // 攻撃判定と射撃の的選びで同じ大きさを使う。見た目の箱よりわずかに広く当たりを取り、かすった攻撃も拾う
+    // 攻撃判定と射撃の的選びで同じ大きさを使う、見た目の箱よりわずかに広く当たりを取り、かすった攻撃も拾う
     const BreakableSettings desc = barrel.Settings();
     const float halfExtentX = kUnitHalfExtent * std::abs(desc.scale.x) + CombatTune().breakableHitPadding;
     const float halfExtentY = kUnitHalfExtent * std::abs(desc.scale.y) + CombatTune().breakableHitPadding;
@@ -105,7 +109,7 @@ AABB BreakableBounds(const BreakableRef& barrel) {
 /** @brief 撃ったフレームに、ボス・道中の敵・壊せる物から銃口に一番近い1体を射撃の的に選ぶ */
 void GamePlayScene::BuildGunShotTarget() {
     if (!player_->JustFired()) {
-        gunShotPicker_.Clear();
+        gunShotPicker_->Clear();
         return;
     }
     // 銃の射程（射撃コンボの段の倍率込み）で前方と少しの後方を候補範囲にする
@@ -113,28 +117,28 @@ void GamePlayScene::BuildGunShotTarget() {
     const GunShotDef* shot = player_->GetActiveGunShot();
     const Vector3& playerPos = player_->GetPosition();
     const float rangeX = wm->GetRanged().range * ((shot != nullptr) ? shot->rangeMult : 1.0f);
-    gunShotPicker_.Begin(playerPos, player_->GetLastDirX(),
+    gunShotPicker_->Begin(playerPos, player_->GetLastDirX(),
         sceneShared::MakeDirectionalShotRange(playerPos, player_->GetLastDirX(), rangeX, CombatTune().gunBackRange));
 
     // 弾は最初に当たった相手で止まる（ボス・道中の敵・壊せる物の中から銃口に一番近い1つだけが的）
     if (enemy_ && !enemy_->IsDefeated() && enemy_->IsVisible()) {
-        gunShotPicker_.Consider(enemy_, GetEnemyHitBox());
+        gunShotPicker_->Consider(enemy_, GetEnemyHitBox());
     }
     for (const auto& entry : weaponEnemies_) {
         if (entry.enemy->IsDefeated()) {
             continue;
         }
-        gunShotPicker_.Consider(entry.enemy, EnemyHitBoxAt(entry.enemy->GetPosition()));
+        gunShotPicker_->Consider(entry.enemy, EnemyHitBoxAt(entry.enemy->GetPosition()));
     }
     for (const BreakableRef& barrel : GetStageEditor().GetBreakables()) {
-        gunShotPicker_.Consider(barrel.TargetIdentity(), BreakableBounds(barrel));
+        gunShotPicker_->Consider(barrel.TargetIdentity(), BreakableBounds(barrel));
     }
 }
 
-/** @brief 道中の武器敵を更新し、攻撃と武器奪取を処理する */
+/** @brief 道中の武器敵を更新し攻撃と武器奪取を処理する */
 void GamePlayScene::UpdateWeaponEnemies() {
     // entry.enemyの物理/アニメーション更新自体はStageEditor所有のためGetStageEditor().UpdateObjects()
-    // （BaseScene::Tick()がUpdate()の直後に呼ぶ）が担う。ここではヒット判定・武器奪取だけを行う
+    // （BaseScene::Tick()がUpdate()の直後に呼ぶ）が担う、ここではヒット判定・武器奪取だけを行う
     // 一振りで何体に当たってもスタイルは一回分だけ入れる（群れに当てるだけで上がりすぎないように）
     bool meleeStyleAwarded = false;
     bool skillStyleAwarded = false;
@@ -159,59 +163,6 @@ void GamePlayScene::UpdateWeaponEnemies() {
     }
 }
 
-/** @brief 道中の武器敵に、このフレームの近接・射撃・固有技のどれが当たったかを調べる */
-GamePlayScene::WeaponEnemyHit GamePlayScene::DetectWeaponEnemyHit(const WeaponEnemyEntry& entry, const AABB& enemyBounds) const {
-    const Vector3& playerPos = player_->GetPosition();
-    const auto* wm = WeaponManager::GetInstance();
-    WeaponEnemyHit result;
-    // 近接: 武器の届く範囲の箱と敵の箱が重なったか
-    if (wm->HasEquippedWeapon() && player_->JustComboHit()) {
-        const AABB range = sceneShared::MakeDirectionalShotRange(
-            playerPos, player_->GetLastDirX(), wm->GetCurrent().range,
-            wm->GetCurrent().range * CombatTune().skillRearReachMult);
-        AABB airFriendlyRange = range;
-        if (!player_->IsOnGround()) {
-            // 空中では上下と横を少し広げ、高さが合わずに空振りするのを減らす
-            WidenAirMeleeRange(airFriendlyRange, playerPos,
-                CombatTune().weaponEnemyAirRangeHalfHeight, CombatTune().weaponEnemyAirRangeWidthPadding);
-        }
-        result.hit = Collision::CheckCollision(airFriendlyRange, enemyBounds);
-        result.melee = result.hit;
-    }
-    if (!result.hit && player_->JustFired()) {
-        // 弾は手前の相手で止まるので、射撃の的に選ばれた時だけ当たる
-        result.hit = gunShotPicker_.IsTarget(entry.enemy) && combatDepth::IsNear(playerPos.z, entry.enemy->GetPosition().z);
-        result.gun = result.hit;
-    }
-    // 固有技: プレイヤーを中心にした横長の範囲に入っていたか
-    if (!result.hit && player_->JustWeaponSkillHit()) {
-        const float skillRadius = SkillRadiusFor(CombatTune().weaponEnemySkillRadius, player_->JustGreatswordSlam());
-        result.hit = Collision::CheckCollision(SkillRangeAround(playerPos, skillRadius), enemyBounds);
-        // スピン連射は手数の多い射撃扱い、それ以外の固有技は必殺の一撃として扱う
-        result.skill = result.hit && !player_->JustSpinShot();
-        result.gun = result.hit && player_->JustSpinShot();
-    }
-    return result;
-}
-
-/** @brief 命中時のダメージ量を武器・段・固有技から計算する */
-int GamePlayScene::ComputeWeaponEnemyDamage(const WeaponEnemyHit& hit) const {
-    const auto* wm = WeaponManager::GetInstance();
-    // 段の倍率は近接の段定義から、素手なら素手の基礎ダメージを使う
-    const float damageMult = hit.attack != nullptr ? hit.attack->damageMult : 1.0f;
-    const float baseDamage = wm->HasEquippedWeapon() ? wm->GetCurrent().damage : CombatTune().unarmedBaseDamage;
-    // 大剣の叩きつけは固定ダメージ（ボスから技を奪っていれば上乗せ）
-    const int slamBonus = (player_->JustGreatswordSlam() && HasBossSlamTechnique())
-        ? GameRules::GetInstance()->Get().bossTechniqueBonusDamage
-        : 0;
-    const float rawDamage = player_->JustGreatswordSlam()
-        ? static_cast<float>(CombatTune().weaponEnemySlamBaseDamage + slamBonus)
-        : baseDamage * damageMult / CombatTune().meleeDamageDivisor * (hit.skill ? CombatTune().weaponEnemySkillDamageMult : 1.0f);
-    // 覚醒などの全体倍率をかけ、最低でも1は入れる
-    const float fusionMult = (hit.melee || hit.skill) ? FusionDamageMult() : 1.0f;
-    return (std::max)(1, static_cast<int>(std::round(rawDamage * CurrentDamageMult() * fusionMult)));
-}
-
 /** @brief 命中した武器敵にダメージ・吹き飛び・のけぞりを与え、演出を出す */
 void GamePlayScene::ApplyWeaponEnemyHit(WeaponEnemyEntry& entry, WeaponEnemyHit& hit) {
     const Vector3& playerPos = player_->GetPosition();
@@ -224,7 +175,7 @@ void GamePlayScene::ApplyWeaponEnemyHit(WeaponEnemyEntry& entry, WeaponEnemyHit&
                                     ? wm->GetCurrent().knockbackMult
                                     : 1.0f)
         * player_->GetAwakenedKnockbackMult() * CombatTune().knockbackScale
-        * (hit.extraHit ? CombatTune().awakenExtraHitKnockScale : 1.0f);
+        * (hit.extraHit ? MeleeExtraHitKnockScale(player_->JustComboFlurryHit(), CombatTune().awakenExtraHitKnockScale) : 1.0f);
     hit.comboFinisher = hit.melee && !hit.extraHit && IsMeleeFinisher(wm->GetCurrent().type, hit.attack, wm->IsCurrentFused(), wm->IsBossSlotSelected());
     // 固有技は締めと同じく大きく吹き飛ばす
     hit.blowAway = hit.comboFinisher || hit.skill;
@@ -232,7 +183,7 @@ void GamePlayScene::ApplyWeaponEnemyHit(WeaponEnemyEntry& entry, WeaponEnemyHit&
     hit.fired = hit.gun && player_->JustFired();
     const bool skillSequence = hit.melee && player_->IsSkillSequenceActive();
     const int fatigueIndex = skillSequence ? -1 : hit.melee ? WeaponFatigueTracker::HeldMeleeIndex() : (hit.fired ? WeaponFatigueTracker::GunIndex() : -1);
-    hit.fatigueMult = weaponFatigue_.DamageMult(fatigueIndex);
+    hit.fatigueMult = weaponFatigue_->DamageMult(fatigueIndex);
     // 自動テストの網羅のまとめに数える
     if (hit.gun && testCoverage::IsEnabled()) {
         testCoverage::Cover("gun", GunTypeName(wm->GetRanged().type));
@@ -240,7 +191,7 @@ void GamePlayScene::ApplyWeaponEnemyHit(WeaponEnemyEntry& entry, WeaponEnemyHit&
         testCoverage::Cover("weapon", WeaponTypeName(wm->GetCurrent().type));
     }
     entry.enemy->TakeDamageScaled(static_cast<float>(damage) * hit.fatigueMult);
-    weaponFatigue_.RegisterHit(fatigueIndex, hit.melee ? CombatTune().weaponFatiguePerHit : CombatTune().gunFatiguePerHit);
+    weaponFatigue_->RegisterHit(fatigueIndex, hit.melee ? CombatTune().weaponFatiguePerHit : CombatTune().gunFatiguePerHit);
 
     // 吹き飛び: 固有技の連続技の締めは倒して場外まで飛ばし、それ以外は段ごとの高さで押し出す
     // （生きたまま壁の向こうへ落ちると部屋の残りの敵に数えられて扉が開かない）
@@ -251,8 +202,12 @@ void GamePlayScene::ApplyWeaponEnemyHit(WeaponEnemyEntry& entry, WeaponEnemyHit&
     } else {
         // 手前へ引き寄せる段（鎌の刈り込みなど）は押し出す向きを反転する
         const float knockSign = hit.melee ? MeleeKnockDirSign(hit.attack) : 1.0f;
-        entry.enemy->ApplyComboReaction(player_->GetLastDirX() * knockSign * knockbackMult, knockY,
-            player_->JustWeaponSwitchHit(), playerPos.x, hit.blowAway);
+        const float knockXScale = hit.melee ? CombatTune().meleeKnockXScale : 1.0f;
+        if (hit.melee && hit.attack && hit.attack->airControlled && knockY < float{} && !entry.enemy->IsDefeated() && entry.enemy->IsLaunched()) {
+            entry.enemy->Launch(knockY);
+        }
+        entry.enemy->ApplyComboReaction(player_->GetLastDirX() * knockSign * knockbackMult * knockXScale, knockY,
+            player_->JustWeaponSwitchHit() || (hit.melee && hit.attack && hit.attack->airSweepRadius > 0.0f), playerPos.x, hit.blowAway);
     }
     // のけぞり: 近接は段ごとの長さ、銃と固有技は調整値の長さ
     if (hit.melee) {
@@ -267,7 +222,7 @@ void GamePlayScene::ApplyWeaponEnemyHit(WeaponEnemyEntry& entry, WeaponEnemyHit&
     }
     EmitWeaponEnemyHitEffects(entry.enemy->GetPosition(), hit);
     ApplyWeaponEnemyElementStatus(*entry.enemy, hit);
-    // 合体している武器なら相棒の属性も乗せ、耐久を減らす
+    // 合体している武器なら相棒の属性も乗せ耐久を減らす
     if (hit.melee || hit.skill) {
         ApplyFusionHit(entry.enemy, hit.skill ? CombatTune().skillElementScale : 1.0f);
     }
@@ -308,9 +263,9 @@ void GamePlayScene::EmitWeaponEnemyHitEffects(const Vector3& enemyPos, const Wea
         EmitWeaponStyleHit(enemyPos, hit.comboFinisher || hit.skill);
     }
     if (hit.melee) {
-        comboFeel_.OnMeleeHit(hit.attack, hit.comboFinisher, enemyPos, elementColor, player_->GetLastDirX(), camera_.get());
+        comboFeel_->OnMeleeHit(hit.attack, hit.comboFinisher, enemyPos, elementColor, player_->GetLastDirX(), camera_.get());
     }
-    // 属性ごとの追加演出（銃は銃の属性、それ以外は手持ち武器の属性）。効きが落ちた武器では出さない
+    // 属性ごとの追加演出（銃は銃の属性、それ以外は手持ち武器の属性）、効きが落ちた武器では出さない
     // 何で当てたかごとの属性演出（上の行から順に見て、当てはまった1つだけを出す）
     /** @brief 命中の種類ごとに適用する属性演出の規則 */
     struct ElementalHitRule {
@@ -367,7 +322,7 @@ void GamePlayScene::UpdateMonsterVanish(WeaponEnemyEntry& entry) {
     if (entry.vanishTimer > 0.0f) {
         return;
     }
-    // 消える瞬間に輪と星を出し、以後は奪取済みとして扱う
+    // 消える瞬間に輪と星を出し以後は奪取済みとして扱う
     const Vector3 vanishPos = entry.enemy->GetPosition();
     const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
     fx.Ring("monster_vanish", vanishPos);
@@ -461,7 +416,7 @@ void GamePlayScene::ApplyWeaponAcquireResult(WeaponManager::AcquireResult result
 
 /** @brief レベルに配置された壊せる物（kind=="breakable"）のヒット判定・爆発ダメージ・演出を処理する */
 void GamePlayScene::UpdateExplosiveBarrels() {
-    // 収集物（pickup）の回収はStageEditor側が行う。ここでは壊せる物（breakable）のヒット判定と爆風ダメージだけを担当する
+    // 収集物（pickup）の回収はStageEditor側が行う、ここでは壊せる物（breakable）のヒット判定と爆風ダメージだけを担当する
     const Vector3& playerPos = player_->GetPosition();
     const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
     const auto* wm = WeaponManager::GetInstance();
@@ -493,11 +448,12 @@ void GamePlayScene::UpdateExplosiveBarrels() {
             const AABB range = sceneShared::MakeDirectionalRange(
                 playerPos, player_->GetLastDirX(), wm->GetCurrent().range,
                 wm->GetCurrent().range * CombatTune().skillRearReachMult);
-            hit = Collision::CheckCollision(range, barrelBounds);
+            const std::optional<AABB> bladeRange = NarrowMeleeRangeToBlade(range);
+            hit = bladeRange && Collision::CheckCollision(*bladeRange, barrelBounds);
         }
         if (!hit && player_->JustFired()) {
             // 弾は手前の相手で止まるので、射撃の的に選ばれた時だけ当たる
-            hit = gunShotPicker_.IsTarget(barrel.TargetIdentity());
+            hit = gunShotPicker_->IsTarget(barrel.TargetIdentity());
         }
         if (!hit && player_->JustWeaponSkillHit()) {
             AABB range = {
@@ -546,7 +502,7 @@ void GamePlayScene::UpdateExplosiveBarrels() {
 void GamePlayScene::UpdatePlayerEnemyContactHit(float dt) {
     const Vector3& ppos = player_->GetPosition();
 
-    // 敵との当たり判定（倒れた敵・消えた敵の体には当たらない。倒した後も判定が残って止めと揺れが出続けないように）
+    // 敵との当たり判定（倒れた敵・消えた敵の体には当たらない、倒した後も判定が残って止めと揺れが出続けないように）
     hitCooldown_ -= dt;
     if (!enemy_ || enemy_->IsDefeated() || !enemy_->IsVisible()) {
         return;
@@ -607,7 +563,7 @@ void GamePlayScene::UpdateEnemyAttackOnPlayer(float dt) {
             dir.x /= len;
             dir.y /= len;
         }
-        // 狙った向きに弾を作り、銃口の輪を出す
+        // 狙った向きに弾を作り銃口の輪を出す
         EnemyBullet bullet;
         bullet.pos = epos;
         bullet.vel = { dir.x * EnemyTuning::GetInstance()->Bullet().speed, dir.y * EnemyTuning::GetInstance()->Bullet().speed, 0.0f };
@@ -621,7 +577,7 @@ void GamePlayScene::UpdateEnemyAttackOnPlayer(float dt) {
         fireBulletFrom(entry.enemy);
     }
 
-    // 飛んでいる弾を進め、寿命が尽きたら消す
+    // 飛んでいる弾を進め寿命が尽きたら消す
     for (auto it = enemyBullets_.begin(); it != enemyBullets_.end();) {
         EnemyBullet& bullet = *it;
         bullet.vel.y -= bullet.gravity * dt;
@@ -647,7 +603,7 @@ void GamePlayScene::UpdateEnemyAttackOnPlayer(float dt) {
             continue;
         }
 
-        // 回避中に弾が体を通過したらジャスト回避。弾はそのまま飛び続ける（避けた感を残す）
+        // 回避中に弾が体を通過したらジャスト回避、弾はそのまま飛び続ける（避けた感を残す）
         if (TryJustDodge(bullet.pos)) {
             ++it;
             continue;

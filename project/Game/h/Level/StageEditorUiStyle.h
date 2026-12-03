@@ -71,8 +71,8 @@ inline constexpr float kAuxPanelHeightRatio = 0.4f;
 inline constexpr float kOverlapEpsilon = 0.01f;
 
 // ビューポートでの選択・ドラッグ
-inline constexpr float kZDragPerPixel = 0.0015f; // Shift+ドラッグのZ移動。マウス垂直1pxあたりの移動量（カメラ距離1.0・720p基準）
-inline constexpr float kPickRadiusPx = 24.0f; // クリックで選ぶ最大の距離（画面px）。これより遠いものは選ばない
+inline constexpr float kZDragPerPixel = 0.0015f; // Shift+ドラッグのZ移動、マウス垂直1pxあたりの移動量（カメラ距離1.0・720p基準）
+inline constexpr float kPickRadiusPx = 24.0f; // クリックで選ぶ最大の距離（画面px）、これより遠いものは選ばない
 inline constexpr float kPickMarkerPriorityPx = 12.0f; // 印までこの距離以内なら、モデル外形で当たった物より優先して選ぶ
 inline constexpr float kDragStartThresholdPx = 4.0f; // 押してからこの距離を超えるまでは動かさない（クリックだけで物がずれるのを防ぐ）
 
@@ -86,6 +86,23 @@ inline constexpr float kSpawnMarkerHalf = 0.4f; // spawn_pointを示す赤い枠
 inline constexpr float kMotionEndMarkerRadius = 0.2f; // ギミック可動域の端に出す十字の大きさ
 
 #ifdef USE_IMGUI
+inline constexpr ImU32 kSelectionColor = IM_COL32(255, 220, 76, 255);
+inline constexpr ImU32 kSelectionBackdrop = IM_COL32(36, 31, 12, 230);
+inline constexpr ImU32 kSelectedRowFill = IM_COL32(104, 77, 17, 255);
+
+/** @brief 選択中の行をビューの枠と同じ色で示す */
+inline bool SelectionRow(const char* label, bool selected, ImVec2 size = {}) {
+    if (!selected) {
+        return ImGui::Selectable(label, false, ImGuiSelectableFlags_None, size);
+    }
+    ImGui::PushStyleColor(ImGuiCol_Header, kSelectedRowFill);
+    ImGui::PushStyleColor(ImGuiCol_Text, kSelectionColor);
+    const bool clicked = ImGui::Selectable(label, true, ImGuiSelectableFlags_None, size);
+    constexpr int kRowColors = 2;
+    ImGui::PopStyleColor(kRowColors);
+    return clicked;
+}
+
 using editor::uiStyle::kOkColor;
 using editor::uiStyle::kWarningColor;
 using editor::uiStyle::kNoticeColor;

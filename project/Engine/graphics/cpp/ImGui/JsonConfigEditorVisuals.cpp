@@ -19,7 +19,7 @@ constexpr float kHeaderValue = 0.55f; ///< 見出しの色の明るさ
 constexpr float kHeaderAlpha = 0.55f; ///< 見出しの色の濃さ
 constexpr float kHeaderHoverBoost = 0.2f; ///< 見出しにカーソルを乗せた時に足す濃さ
 constexpr int kHeaderColorCount = 3; ///< 見出しで差し替える色の数（ふだん・乗せた時・押した時）
-constexpr float kFileMarkRadius = 4.0f; ///< ファイル一覧の、すぐ反映されるかの丸の半径
+constexpr float kFileMarkRadius = 4.0f; ///< ファイル一覧のすぐ反映されるかの丸の半径
 constexpr float kFileMarkWidth = 14.0f; ///< 丸のために空ける幅
 
 /** @brief 数値だけの配列か（色やベクトルは1つの値として数える） */
@@ -102,7 +102,7 @@ bool JsonConfigEditor::DrawSectionHeader(const std::string& label, const std::st
     return opened;
 }
 
-/** @brief 保存時から変えた値の数（入れ子の中まで数える。保存時に無かった値も1つと数える） */
+/** @brief 保存時から変えた値の数（入れ子の中まで数える、保存時に無かった値も1つと数える） */
 int JsonConfigEditor::CountChanges(const nlohmann::json& value, const nlohmann::json* saved) {
     if (saved == nullptr) {
         return CountValues(value);

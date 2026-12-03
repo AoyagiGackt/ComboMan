@@ -27,8 +27,8 @@ private:
     GamepadRumble() = default;
     /** @brief 変更された強さを送信する */
     void Send(float low, float high);
-    float low_ = 0.0f; ///< 低い揺れのモーターの強さ（揺れ始めの値。0〜1）
-    float high_ = 0.0f; ///< 高い揺れのモーターの強さ（揺れ始めの値。0〜1）
+    float low_ = 0.0f; ///< 低い揺れのモーターの強さ（揺れ始めの値、0〜1）
+    float high_ = 0.0f; ///< 高い揺れのモーターの強さ（揺れ始めの値、0〜1）
     float remainingSeconds_ = 0.0f; ///< 揺れの残りの秒数（実時間）
     float durationSeconds_ = 0.0f; ///< 今の揺れ全体の長さ（残りとの比で弱めていく）
     uint16_t sentLow_ = 0; ///< 最後にパッドへ送った低い揺れの値（同じ値は送り直さない）

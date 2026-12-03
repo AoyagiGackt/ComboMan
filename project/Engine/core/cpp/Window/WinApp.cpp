@@ -4,6 +4,7 @@
  */
 #include "WinApp.h"
 #include "ImGuiManager.h"
+#include "SmokeTestExperimentLog.h"
 using namespace engine;
 using namespace engine::graphics;
 
@@ -18,6 +19,7 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hwnd, UINT msg
 namespace engine {
 namespace {
 constexpr UINT kTimerResolutionMs = 1; // Sleep などの待ち時間の精度（ミリ秒）
+constexpr const wchar_t* kBugHuntFlag = L"--bug-hunt"; // バグ探しの起動（窓を後ろに出して、作業中の窓から前を奪わない）
 
 /** @brief 画面上のウィンドウの位置と大きさ */
 struct WindowPlacement {
@@ -54,7 +56,7 @@ LRESULT CALLBACK WinApp::WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM 
     switch (uMsg) {
         // ウィンドウが破棄された
     case WM_DESTROY:
-        // OSに対して、アプリの終了を伝える
+        // OSに対してアプリの終了を伝える
         PostQuitMessage(0);
         return 0;
 
@@ -128,7 +130,14 @@ void WinApp::Initialize(bool visible) {
 
     // ウィンドウを表示する（裏で素材を準備するだけの起動では出さない）
     if (visible) {
-        ShowWindow(hwnd_, SW_NORMAL);
+        // バグ探しは何度も起動し直すので、そのたびに前へ出て作業の手が止まらないよう、前を奪わずに一番後ろへ置く
+        // 動きを見るための再生（--replay）はふつうに前へ出す
+        if (experimentLog::Arguments().remaining.find(kBugHuntFlag) != std::wstring::npos) {
+            ShowWindow(hwnd_, SW_SHOWNOACTIVATE);
+            SetWindowPos(hwnd_, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        } else {
+            ShowWindow(hwnd_, SW_NORMAL);
+        }
     }
 
     // システムタイマーの分解能を上げる

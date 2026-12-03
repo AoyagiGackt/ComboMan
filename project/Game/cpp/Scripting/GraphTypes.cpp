@@ -110,7 +110,7 @@ constexpr std::array<MathOpDef, 4> kMathOps = { {
     },
 } };
 
-/** @brief 記号から表の添字を引く。見つからなければ -1 */
+/** @brief 記号から表の添字を引く、見つからなければ -1 */
 /** @brief 演算の表から記号に一致する番号を探す（無ければ -1） */
 template <class Def, size_t N>
 int FindOpIndex(const std::array<Def, N>& table, const std::string& symbol) {
@@ -221,7 +221,7 @@ constexpr JsonField<GraphComment> kCommentFields[] = {
 
 /** @brief グラフのファイルを読み込む */
 GraphDesc engine::game::graphIO::Load(const std::string& path) {
-    // 読めなかった時は空のグラフを返し、エラーを記録する
+    // 読めなかった時は空のグラフを返しエラーを記録する
     GraphDesc graph;
     nlohmann::json j = JsonHelper::Load(path);
     if (j.empty()) {

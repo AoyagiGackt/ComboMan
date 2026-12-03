@@ -24,7 +24,7 @@ constexpr float kKnightModelScale = 0.2f;
 
 constexpr const char* kSwordModelPath = "Resources/Knight/OBJ/Sword.obj";
 constexpr const char* kSwordTexture = "Resources/Knight/OBJ/SwordPalette.png";
-// モデル身長は約4.35。ナイトの体格に対して手頃な長さ(約0.6)に縮小
+// モデル身長は約4.35、ナイトの体格に対して手頃な長さ(約0.6)に縮小
 constexpr float kSwordScale = 0.14f;
 // ナイトのローカル空間での構え位置・傾き（要目視調整、facingSignでX/Zとひねりを反転）
 constexpr Vector3 kSwordOffset = { 0.35f, 0.75f, 0.15f };
@@ -66,6 +66,7 @@ constexpr float kRimPower = 3.0f;
 constexpr float kRimIntensity = 0.6f;
 
 // 被弾・撃破
+constexpr float kHitFlashBrightness = 2.0f; ///< 被弾直後の白い光の明るさ
 constexpr float kHitFlashDuration = 0.12f;
 constexpr Vector4 kDefeatedColor = { 0.4f, 0.4f, 0.4f, 1.0f };
 constexpr float kKnockbackGravity = 0.02f;
@@ -75,7 +76,7 @@ constexpr float kDroppedSwordTilt = 1.45f;
 
 // 吸収演出
 constexpr float kBodyAbsorbDelay = 0.1f; // 剣より遅れて体が吸い込まれ始めるまでの割合
-constexpr float kAbsorbGlowStartRed = 0.5f; // 光の色の始まり。進行に応じて1.0へ寄せる
+constexpr float kAbsorbGlowStartRed = 0.5f; // 光の色の始まり、進行に応じて1.0へ寄せる
 constexpr float kAbsorbGlowStartGreen = 0.85f;
 constexpr float kSwordTrailScaleStart = 0.35f;
 constexpr float kSwordTrailScaleEnd = 0.12f;
@@ -96,7 +97,7 @@ float EaseInQuad(float t) {
 }
 // engine::Lerp(Vector3,Vector3,float) と同名だと、KnightEnemyがengine::game所属のため
 // メンバ関数内の非修飾名探索がengine名前空間側で先に見つかって止まってしまい、
-// こちらの無名名前空間版（float版）に届かない。衝突を避けるため別名にする
+// こちらの無名名前空間版（float版）に届かない、衝突を避けるため別名にする
 float LerpF(float a, float b, float t) {
     return a + (b - a) * t;
 }
@@ -107,9 +108,14 @@ KnightEnemy::KnightEnemy()
     : state_(&StateOf<IdleState>()) {
 }
 
-/** @brief モデルを読み込み、出現位置に置いて初期化する */
-void KnightEnemy::Initialize(ModelCommon* modelCommon, const Vector3& spawnPos) {
-    // 地面に立たせ、予備動作の状態から始める
+/** @brief モデルを読み込み出現位置に置いて初期化する */
+void KnightEnemy::Initialize(ModelCommon* modelCommon, const Vector3& spawnPos, bool stageBoss) {
+    look_ = EnemyLook::Create(WeaponType::kSword, true, stageBoss);
+    baseColor_ = look_.BodyColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+    bodyScale_ = kKnightModelScale * look_.scale;
+    swordScale_ = kSwordScale * look_.scale;
+    swordOffset_ = kSwordOffset * look_.scale;
+    // 地面に立たせ予備動作の状態から始める
     pos_ = spawnPos;
     groundY_ = spawnPos.y;
     needsFloorSearch_ = true;
@@ -136,12 +142,12 @@ void KnightEnemy::Initialize(ModelCommon* modelCommon, const Vector3& spawnPos) 
     object_->SetAnimation(attackAnimation_);
     playingAttackAnimation_ = true;
     // 抑制的な色のリムライト  目立つ発光ではなく、わずかに暗い紫のリムに留める（本体と剣で共通）
-    auto applyRimLight = [](auto& object) {
+    auto applyRimLight = [&](auto& object) {
         object.SetEnableLighting(true);
-        object.SetRimColor(kRimColor);
-        object.SetRimPower(kRimPower);
-        object.SetRimIntensity(kRimIntensity);
-        object.SetEnableRim(true);
+        object.SetRimColor(stageBoss ? look_.rimColor : kRimColor);
+        object.SetRimPower(stageBoss ? look_.rimPower : kRimPower);
+        object.SetRimIntensity(stageBoss ? look_.rimIntensity : kRimIntensity);
+        object.SetEnableRim(!stageBoss || look_.rimIntensity > 0.0f);
     };
     applyRimLight(*object_);
 
@@ -151,6 +157,9 @@ void KnightEnemy::Initialize(ModelCommon* modelCommon, const Vector3& spawnPos) 
     swordObject_->Initialize(modelCommon);
     swordObject_->SetModel(swordModel_);
     applyRimLight(*swordObject_);
+    object_->SetColor(baseColor_);
+    object_->SetScale({ bodyScale_, bodyScale_, bodyScale_ });
+    swordObject_->SetScale({ swordScale_, swordScale_, swordScale_ });
 
     // 最初の状態の姿勢で配置する
     state_->ApplyTransforms(*this);
@@ -185,7 +194,7 @@ void KnightEnemy::TakeDamage(int damage, float knockDirX, float knockY) {
     }
 }
 
-/** @brief 武器の吸収を開始する。IsAwaitingSteal() が true の時だけ受け付ける */
+/** @brief 武器の吸収を開始する、IsAwaitingSteal() が true の時だけ受け付ける */
 bool KnightEnemy::TryBeginAbsorb() {
     if (!state_->IsAwaitingSteal()) {
         return false;
@@ -257,8 +266,18 @@ void KnightEnemy::FollowFloor(const std::vector<AABB>& blocks) {
 
 /** @brief AI（Idle/Telegraph/Dash/Recover）または吸収演出を1フレーム進める */
 void KnightEnemy::Update(ParticleManager* pm, const Vector3& playerPos) {
+    if (IsAlive()) {
+        if (const auto intensity = look_.AdvancePulse(rimPhase_, gameConstants::kFrameDeltaTime)) {
+            object_->SetRimIntensity(*intensity);
+            swordObject_->SetRimIntensity(*intensity);
+        }
+    }
     if (hitFlash_ > 0.0f) {
         hitFlash_ = (std::max)(0.0f, hitFlash_ - gameConstants::kFrameDeltaTime);
+        if (IsAlive()) {
+            constexpr Vector4 kFlashColor = { kHitFlashBrightness, kHitFlashBrightness, kHitFlashBrightness, 1.0f };
+            object_->SetColor(Lerp(baseColor_, kFlashColor, hitFlash_ / kHitFlashDuration));
+        }
     }
 
     // 打ち上げ等でノックバック中はAIを一時停止する（さもないと空中でDash等の地上移動が割り込む）
@@ -331,7 +350,7 @@ public:
         return false;
     }
 };
-/** @brief 撃破後に灰色で凍結し、武器を奪われるのを待つ状態 */
+/** @brief 撃破後に灰色で凍結し武器を奪われるのを待つ状態 */
 class KnightEnemy::DefeatedState : public FallenState {
 public:
     /** @brief 倒された後は何も進めない */
@@ -380,7 +399,7 @@ void KnightEnemy::IdleState::Update(KnightEnemy& knight, ParticleManager*, const
     }
 }
 
-/** @brief 剣を引いて構え、予備動作が終わったら突進へ移る */
+/** @brief 剣を引いて構え予備動作が終わったら突進へ移る */
 void KnightEnemy::TelegraphState::Update(KnightEnemy& knight, ParticleManager*, const Vector3&) const {
     float t = std::clamp(knight.stateTimer_ / Tuning().telegraphDuration, 0.0f, 1.0f);
     knight.swordSwing_ = LerpF(knight.swordSwing_, kSwordPullBack, kTelegraphSwordFollowRate);
@@ -398,7 +417,7 @@ void KnightEnemy::DashState::Update(KnightEnemy& knight, ParticleManager* pm, co
         knight.yaw_ = (knight.dashTarget_.x >= knight.dashStart_.x) ? gameConstants::kHalfPi : -gameConstants::kHalfPi;
     }
     knight.swordSwing_ = LerpF(knight.swordSwing_, kSwordSwingFwd, kDashSwordFollowRate);
-    // 派手な閃光とは対照的な、暗い靄の軌跡
+    // 派手な閃光とは対照的な暗い靄の軌跡
     if (pm) {
         pm->EmitTrail(kDashSmokeEmitterName, { knight.pos_.x, knight.pos_.y + kDashSmokeHeight, knight.pos_.z },
             kDashSmokeColor, kDashSmokeSize, kDashSmokeLifetime);
@@ -408,7 +427,7 @@ void KnightEnemy::DashState::Update(KnightEnemy& knight, ParticleManager* pm, co
     }
 }
 
-/** @brief 剣を戻し、硬直が終わったら待機へ戻る */
+/** @brief 剣を戻し硬直が終わったら待機へ戻る */
 void KnightEnemy::RecoverState::Update(KnightEnemy& knight, ParticleManager*, const Vector3&) const {
     knight.swordSwing_ = LerpF(knight.swordSwing_, 0.0f, kRecoverSwordFollowRate);
     if (knight.stateTimer_ >= Tuning().recoverDuration) {
@@ -429,6 +448,12 @@ void KnightEnemy::ChangeState(const IState& next) {
     stateTimer_ = 0.0f;
 }
 
+/** @brief 手に持つ剣の描画位置を返す */
+Vector3 KnightEnemy::SwordPosition() const {
+    const float facing = yaw_ >= 0.0f ? 1.0f : -1.0f;
+    return { pos_.x + facing * swordOffset_.x, pos_.y + swordOffset_.y, pos_.z + swordOffset_.z };
+}
+
 /** @brief 武器がプレイヤーへ吸い込まれる演出を進める */
 void KnightEnemy::UpdateAbsorb(ParticleManager* pm, const Vector3& playerPos) {
     // 吸収の進み具合（0〜1）を加速する曲線で使う
@@ -436,12 +461,8 @@ void KnightEnemy::UpdateAbsorb(ParticleManager* pm, const Vector3& playerPos) {
     float eased = EaseInQuad(t);
 
     // 剣は手元からプレイヤーの胸の高さへ飛ぶ
-    float facingSign = (yaw_ >= 0.0f) ? 1.0f : -1.0f;
-    Vector3 handPos = {
-        pos_.x + facingSign * kSwordOffset.x,
-        pos_.y + kSwordOffset.y,
-        pos_.z + kSwordOffset.z
-    };
+    const float facingSign = (yaw_ >= 0.0f) ? 1.0f : -1.0f;
+    const Vector3 handPos = SwordPosition();
     Vector3 target = { playerPos.x, playerPos.y + 0.5f, playerPos.z };
 
     Vector3 swordFlyPos = {
@@ -457,7 +478,7 @@ void KnightEnemy::UpdateAbsorb(ParticleManager* pm, const Vector3& playerPos) {
         LerpF(pos_.y, target.y, bodyEased),
         LerpF(pos_.z, target.z, bodyEased)
     };
-    float bodyScale = kKnightModelScale * (1.0f - bodyEased);
+    float bodyScale = bodyScale_ * (1.0f - bodyEased);
 
     // 剣・体ともに光の粒に変わりながら吸い込まれていく軌跡
     Vector4 glowColor = { LerpF(kAbsorbGlowStartRed, 1.0f, t), LerpF(kAbsorbGlowStartGreen, 1.0f, t), 1.0f, 1.0f };
@@ -466,10 +487,10 @@ void KnightEnemy::UpdateAbsorb(ParticleManager* pm, const Vector3& playerPos) {
         pm->EmitTrail("bt_weapon_orb", bodyFlyPos, glowColor, LerpF(kBodyTrailScaleStart, kBodyTrailScaleEnd, bodyEased), kBodyTrailLifetime);
     }
 
-    // 剣は飛びながら少しずつ縮み、光の色に変わる
+    // 剣は飛びながら少しずつ縮み光の色に変わる
     swordObject_->SetPosition(swordFlyPos);
     swordObject_->SetRotation({ 0.0f, yaw_, facingSign * kSwordBaseTilt });
-    const float swordAbsorbScale = kSwordScale * (1.0f - kSwordAbsorbShrink * t);
+    const float swordAbsorbScale = swordScale_ * (1.0f - kSwordAbsorbShrink * t);
     swordObject_->SetScale({ swordAbsorbScale, swordAbsorbScale, swordAbsorbScale });
     swordObject_->SetColor(glowColor);
     swordObject_->Update();
@@ -491,27 +512,15 @@ void KnightEnemy::UpdateAbsorb(ParticleManager* pm, const Vector3& playerPos) {
 void KnightEnemy::ApplyStandingTransforms(bool defeatedPose) {
     float facingSign = (yaw_ >= 0.0f) ? 1.0f : -1.0f;
 
-    if (!defeatedPose) {
-        // 被弾直後は白く明滅させ、ヒットがはっきり伝わるようにする
-        float f = hitFlash_ / kHitFlashDuration;
-        object_->SetColor({ 1.0f + f, 1.0f + f, 1.0f + f, 1.0f });
-    }
-
     object_->SetPosition(pos_);
     const float defeatedLean = defeatedPose ? facingSign * kDefeatedBodyLean : 0.0f;
     object_->SetRotation({ 0.0f, yaw_, defeatedLean });
-    object_->SetScale({ kKnightModelScale, kKnightModelScale, kKnightModelScale });
     object_->Update();
 
-    Vector3 swordPos = {
-        pos_.x + facingSign * kSwordOffset.x,
-        pos_.y + kSwordOffset.y,
-        pos_.z + kSwordOffset.z
-    };
+    Vector3 swordPos = SwordPosition();
     swordObject_->SetPosition(swordPos);
     const float droppedSwordTilt = defeatedPose ? facingSign * kDroppedSwordTilt : facingSign * (kSwordBaseTilt + swordSwing_);
     swordObject_->SetRotation({ 0.0f, yaw_, droppedSwordTilt });
-    swordObject_->SetScale({ kSwordScale, kSwordScale, kSwordScale });
     swordObject_->Update();
 }
 

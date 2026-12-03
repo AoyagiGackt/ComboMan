@@ -13,10 +13,10 @@ struct ObjectDesc;
 
 /** @brief 敵の種類1つぶんの定義 */
 struct EnemyTypeDef {
-    std::string id; ///< 保存用の名前（英数字）。配置物の enemyType に入る
+    std::string id; ///< 保存用の名前（英数字）、配置物の enemyType に入る
     std::string label; ///< エディタに出す名前
     std::string behavior = "basic"; ///< 動き方（EnemyEntity の性格名: basic=歩く flying=飛ぶ healer=回復役）
-    std::string look; ///< 見た目（enemy_params.json の visuals の名前。空なら騎士）
+    std::string look; ///< 見た目（enemy_params.json の visuals の名前、空なら騎士）
     std::string weapon; ///< 持たせて奪わせる武器（空なら持たない）
     float hpScale = 1.0f; ///< HPの倍率
     float damageScale = 1.0f; ///< 攻撃力の倍率
@@ -37,7 +37,7 @@ public:
     const std::vector<EnemyTypeDef>& Types() const {
         return types_;
     }
-    /** @brief 一覧を書き換える（エディタから。保存は Save() で行う） */
+    /** @brief 一覧を書き換える（エディタから、保存は Save() で行う） */
     std::vector<EnemyTypeDef>& MutableTypes() {
         return types_;
     }

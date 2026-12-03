@@ -51,22 +51,25 @@ constexpr float kTaglineScale = 1.2f;
 constexpr Vector2 kListPos = { 60.0f, 184.0f };
 constexpr float kListWidth = 800.0f;
 constexpr float kRowHeight = 42.0f;
-constexpr int kVisibleRows = 9;
+constexpr int kVisibleRows = 8; // 長い説明が下の欄に収まるよう、一覧は8行にして説明の欄を広く取る
 constexpr float kRowScale = 1.4f;
 constexpr float kRowTextInset = 16.0f; // 行の左右の余白
 constexpr float kNameColumn = 150.0f; // 技名を書き始める位置（行の左端から）
 constexpr float kRowTextOffsetY = 10.0f; // 行の上端から文字までの余白
-constexpr Vector2 kDetailPos = { 60.0f, 576.0f };
+constexpr Vector2 kDetailPos = { 60.0f, 534.0f }; // 一覧の下端（184 + 42 x 8）のすぐ下
 constexpr float kDetailWidth = 1160.0f;
 constexpr float kDetailHeight = 92.0f;
 constexpr Vector2 kPreviewPos = { 876.0f, 184.0f }; // 技の見本の欄（一覧の右）
-constexpr Vector2 kPreviewSize = { 344.0f, 378.0f };
+constexpr Vector2 kPreviewSize = { 344.0f, 336.0f }; // 一覧と同じ高さ
 constexpr Vector2 kPreviewLabelOffset = { 12.0f, 10.0f }; // 欄の左上から見出しまで
 constexpr float kPreviewLabelScale = 1.1f;
 constexpr Vector2 kPreviewEmptyOffset = { 24.0f, 170.0f }; // 見本の無い技の案内の位置
 constexpr float kPreviewEmptyScale = 1.2f;
 constexpr float kDetailScale = 1.3f;
 constexpr float kDetailPadding = 14.0f;
+constexpr float kDetailBottomMargin = 8.0f; // 説明の欄の下端と操作の案内の間
+constexpr float kDetailMinScale = 1.0f; // 長い説明が欄に収まらない時に小さくしてよい下限
+constexpr float kDetailScaleStep = 0.05f; // 収まるまで文字を小さくする1回分
 constexpr Vector2 kHelpPos = { 60.0f, 686.0f };
 constexpr float kHelpScale = 1.0f;
 
@@ -87,7 +90,7 @@ constexpr float kDepthClearValue = 1.0f;
 constexpr const char* kTargetModelPath = "Resources/AnimatedMonsterPackby@Quaternius/OBJ/Slime.obj";
 constexpr const char* kTargetTexturePath = "Resources/AnimatedMonsterPackby@Quaternius/OBJ/SlimePalette.png";
 constexpr float kTargetModelScale = 0.55f;
-constexpr float kTargetFootOffsetY = -0.65f; // モデルは足元が原点なので、的の中心から下げて置く
+constexpr float kTargetFootOffsetY = -0.65f; // モデルは足元が原点なので的の中心から下げて置く
 constexpr float kTargetYawOffset = -gameConstants::kHalfPi; // スライムのモデルの正面を右向きに合わせる補正
 constexpr float kTargetFlashSeconds = 0.12f;
 constexpr Vector4 kTargetFlashColor = { 1.6f, 1.6f, 1.6f, 1.0f };
@@ -108,7 +111,7 @@ constexpr float kDefaultTargetDragY = 0.88f;
 constexpr float kDefaultAirHeight = 1.2f;
 
 /**
- * @brief その武器の近接の段をIDで探す（地上・空中・打ち上げ。見つからなければnullptr）
+ * @brief その武器の近接の段をIDで探す（地上・空中・打ち上げ、見つからなければnullptr）
  * @param outAir 見つかった段が空中コンボの段なら true
  */
 const MeleeAttackDef* FindMeleeStep(WeaponType type, const std::string& id, bool& outAir) {
@@ -128,7 +131,7 @@ const MeleeAttackDef* FindMeleeStep(WeaponType type, const std::string& id, bool
     return nullptr;
 }
 
-/** @brief 見本を描く時の深度と、画面全体にあたるビューポート */
+/** @brief 見本を描く時の深度と画面全体にあたるビューポート */
 struct PreviewTarget {
     D3D12_CPU_DESCRIPTOR_HANDLE dsv; ///< 描画先と組になる深度
     D3D12_VIEWPORT screen; ///< UI の座標 (0,0)〜(画面幅,画面高さ) にあたる範囲
@@ -386,7 +389,7 @@ void CommandListView::RebuildRows() {
     if (weaponIndex_ < 0 || weaponIndex_ >= static_cast<int>(list.size())) {
         return;
     }
-    // 持っていない武器は技を伏せ、共通の操作だけを見せる
+    // 持っていない武器は技を伏せ共通の操作だけを見せる
     if (WeaponManager::GetInstance()->IsUnlocked(weaponIndex_)) {
         const auto sheet = sheets_.find(list[weaponIndex_].type);
         if (sheet != sheets_.end()) {
@@ -538,10 +541,25 @@ void CommandListView::Draw(const Input* input) {
     const Vector2 detailPos = layout.Pos("detail.pos", kDetailPos);
     const float detailScale = layout.Float("detail.scale", kDetailScale);
     const float detailWidth = layout.Float("detail.width", kDetailWidth);
-    font.DrawPanel(detailPos.x, detailPos.y, detailWidth, kDetailHeight, layout.Color("detail.panel", Theme().panel));
+    // 説明の行数に合わせて欄を下へ伸ばし、画面の下端を越える時だけ収まるまで文字を小さくする
+    std::wstring detail;
+    float detailTextScale = detailScale;
+    float panelHeight = kDetailHeight;
     if (cursor_ >= 0 && cursor_ < static_cast<int>(rows_.size())) {
-        const std::wstring detail = WrapText(expand(rows_[cursor_]->detail), detailWidth - kDetailPadding * 2.0f, detailScale);
-        font.DrawStringW(detail, detailPos.x + kDetailPadding, detailPos.y + kDetailPadding, detailScale, Theme().text);
+        const std::wstring source = expand(rows_[cursor_]->detail);
+        const float maxPanelHeight = layout.Pos("help.pos", kHelpPos).y - kDetailBottomMargin - detailPos.y;
+        while (true) {
+            detail = WrapText(source, detailWidth - kDetailPadding * 2.0f, detailTextScale);
+            panelHeight = (std::max)(kDetailHeight, FontRenderer::MeasureStringW(detail, detailTextScale).y + kDetailPadding * 2.0f);
+            if (panelHeight <= maxPanelHeight || detailTextScale <= kDetailMinScale) {
+                break;
+            }
+            detailTextScale = (std::max)(kDetailMinScale, detailTextScale - kDetailScaleStep);
+        }
+    }
+    font.DrawPanel(detailPos.x, detailPos.y, detailWidth, panelHeight, layout.Color("detail.panel", Theme().panel));
+    if (!detail.empty()) {
+        font.DrawStringW(detail, detailPos.x + kDetailPadding, detailPos.y + kDetailPadding, detailTextScale, Theme().text);
     }
 
     // ── 技の見本の欄（プレイヤーの3D描画は DrawPreview() がこの上へ重ねる） ──
@@ -559,14 +577,14 @@ void CommandListView::Draw(const Input* input) {
 
     // ── 操作の案内 ──
     const Vector2 helpPos = layout.Pos("help.pos", kHelpPos);
-    // 戻るは Backspace（パッドは B）。ESC はアプリの終了に使われているので案内しない
+    // 戻るは Backspace（パッドは B）、ESC はアプリの終了に使われているので案内しない
     const bool gamepad = (input != nullptr) && input->IsUsingGamepad();
     const std::wstring backLabel = gamepad ? L"B" : L"Backspace";
     font.DrawStringW(L"←→: 武器を切り替え    ↑↓: 技を選ぶ    " + backLabel + L": 戻る", helpPos.x, helpPos.y,
         layout.Float("help.scale", kHelpScale), Theme().textDim);
 }
 
-/** @brief 見本の欄にプレイヤーを3Dで描く（FontRenderer::Draw() の後に呼ぶ。見本が無ければ何もしない） */
+/** @brief 見本の欄にプレイヤーを3Dで描く（FontRenderer::Draw() の後に呼ぶ、見本が無ければ何もしない） */
 void CommandListView::DrawPreview(const CommandPreviewRenderer& renderer) {
     const bool ready = renderer.dxCommon != nullptr && renderer.modelCommon != nullptr && renderer.objectCommon != nullptr
         && renderer.shadowManager != nullptr && renderer.srvManager != nullptr;

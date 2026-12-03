@@ -28,8 +28,8 @@ inline bool ReadFiniteFloat(const nlohmann::json& value, float& result) {
 }
 
 /**
- * @brief プリセットの見た目と指定された座標成分を適用する。不正な設定では配置データを変更しない
- * @note 名前・種類・有効化フラグは呼び出し側が管理する。座標の未指定成分は現在のビュー中心を保つ
+ * @brief プリセットの見た目と指定された座標成分を適用する、不正な設定では配置データを変更しない
+ * @note 名前・種類・有効化フラグは呼び出し側が管理する、座標の未指定成分は現在のビュー中心を保つ
  */
 inline bool TryApply(const nlohmann::json& document, const char* key, ObjectDesc& desc) {
     if (!document.is_object()) {
@@ -47,7 +47,7 @@ inline bool TryApply(const nlohmann::json& document, const char* key, ObjectDesc
         return false;
     }
 
-    // 全項目の検証が終わるまで、呼び出し側の配置データには反映しない。
+    // 全項目の検証が終わるまで、呼び出し側の配置データには反映しない
     ObjectDesc candidate = desc;
     candidate.model = preset["model"].get<std::string>();
     candidate.texture = preset["texture"].get<std::string>();

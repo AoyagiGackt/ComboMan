@@ -29,7 +29,7 @@ public:
      * @return なし
      */
     void Update();
-    /** @brief 弾を消して、使い回せるように空きにする */
+    /** @brief 弾を消して使い回せるように空きにする */
     void Kill(int index) {
         slots_[index].active = false;
     }

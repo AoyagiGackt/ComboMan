@@ -290,14 +290,7 @@ void TitleScene::DrawDemoShadowPass() {
 
 /** @brief 背景デモの本描画（3Dワールド） */
 void TitleScene::DrawDemoWorld() {
-    ID3D12GraphicsCommandList* commandList = dxCommon_->GetCommandList();
-    // 影のパスの描画先から通常画面へ戻す
-    dxCommon_->SetBackBufferRenderTarget();
-
-    modelCommon_->CommonDrawSettings();
-    objectCommon_->SetDefaultLight(commandList);
-    shadowManager_->SetShadowMap(commandList, engine::Services().srvManager);
-    skydome_->Draw();
+    DrawStageSky(dxCommon_, { modelCommon_, objectCommon_, shadowManager_, camera_ }, *skydome_);
     for (auto& dummy : demoDummies_) {
         if (!dummy.defeated) {
             dummy.object->Draw();
@@ -312,15 +305,15 @@ void TitleScene::DrawDemoWorld() {
 
 /** @brief シーンの終了処理 */
 void TitleScene::Finalize() {
-    // デモ用のグループを残すと、本編が同名のグループを生成する際に停止する。
-    // シーン切り替え元でGPUの完了を待ってから呼ばれるので、安全に解放できる。
+    // デモ用のグループを残すと、本編が同名のグループを生成する際に停止する
+    // シーン切り替え元でGPUの完了を待ってから呼ばれるので、安全に解放できる
     if (particleManager_) {
         particleManager_->ClearAllGroups();
         particleManager_->ClearFields();
         particleManager_ = nullptr;
     }
     // デモ用に全解放していた武器を元に戻し、自動操作用のオーバーライドも解除する
-    // （NEW GAME では退避先をランの開始状態に差し替え済み。CONTINUE/TRAINING は既に戻し済みで、二重に戻しても無害）
+    // （NEW GAME では退避先をランの開始状態に差し替え済み、CONTINUE/TRAINING は既に戻し済みで、二重に戻しても無害）
     WeaponManager::GetInstance()->RestoreSnapshot(weaponManagerSnapshot_);
     input_->ClearActionOverrides();
 }

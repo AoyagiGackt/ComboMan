@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "DirectXCommon.h"
-// 乱数の種を共通の窓口から取得する。
+// 乱数の種を共通の窓口から取得する
 #include "RandomSeed.h"
 #include "MakeAffine.h"
 #include <random>

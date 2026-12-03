@@ -56,7 +56,7 @@ public:
      * @brief ライト・シャドウマップのルート引数を再バインドする
      * @note OutlineEffect 等でルートシグネチャを切り替えた後、CommonDrawSettings() で通常の
      *       ルートシグネチャに戻しただけではライト(slot3)/シャドウマップ(slot4)は未初期化のままになる
-     *       （ルートシグネチャの切り替えは全スロットの束縛を破棄するため）。
+     *       （ルートシグネチャの切り替えは全スロットの束縛を破棄するため）
      *       通常描画に戻す際は CommonDrawSettings() の直後にこれを呼ぶこと
      */
     static void RebindCommonLighting(ID3D12GraphicsCommandList* cmd);
@@ -103,7 +103,7 @@ public:
 
     /**
      * @brief 並べ替えた順に続けて描く時の描画（Object3dRenderQueue から呼ぶ）
-     * @param boundModel 直前に頂点とテクスチャを設定したモデル。同じなら設定し直さず、描いた後は自分のモデルになる
+     * @param boundModel 直前に頂点とテクスチャを設定したモデル、同じなら設定し直さず、描いた後は自分のモデルになる
      * @return 描いたら true（モデル無し・画面外で飛ばしたら false）
      * @note ライトとシャドウマップの設定は、呼び出し側が並びの最初に1回だけ行う
      */

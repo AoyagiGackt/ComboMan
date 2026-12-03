@@ -1,7 +1,7 @@
 /**
  * @file TitleDemoTuning.h
  * @brief タイトル背景デモ（自動で戦うプレイヤーと的）の調整値を Resources/Config/title_demo.json から読む設定
- * @note 項目を足す時は構造体と kTitleDemoFields に1行ずつ足す。命中演出の見た目は hit_effects.json の title_ で始まるレシピ
+ * @note 項目を足す時は構造体と kTitleDemoFields に1行ずつ足す、命中演出の見た目は hit_effects.json の title_ で始まるレシピ
  */
 #pragma once
 #include "JsonFieldTable.h"

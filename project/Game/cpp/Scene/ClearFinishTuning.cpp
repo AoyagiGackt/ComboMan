@@ -148,7 +148,7 @@ FinishConfig LoadConfig() {
 }
 } // namespace
 
-/** @brief 読み込み済みの設定（初回に読む。変更は次回起動時に反映） */
+/** @brief 読み込み済みの設定（初回に読む、変更は次回起動時に反映） */
 const FinishConfig& Config() {
     static const FinishConfig kConfig = LoadConfig();
     return kConfig;

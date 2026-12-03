@@ -14,7 +14,7 @@ class ModelCommon;
 
 /**
  * @brief 素材を参照する設定をたどり、ディスクとパックの不足を調べる
- * @note pak には全シーンを1回 Init した時に読んだ素材しか入らないので、途中で初めて読む素材が漏れる。
+ * @note pak には全シーンを1回 Init した時に読んだ素材しか入らないので、途中で初めて読む素材が漏れる
  *       Resources の JSON に書かれた素材を全部集め、pak を作る最後に足りない物を読み込んで足す
  */
 class AssetReferenceScanner {

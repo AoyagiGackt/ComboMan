@@ -1,5 +1,5 @@
 /** @file FinalBossArena.cpp
- * @brief 石床と発光する縁、外周の柱と粒を描く。
+ * @brief 石床と発光する縁、外周の柱と粒を描く
  */
 #include "FinalBossArena.h"
 #include "EngineContext.h"
@@ -42,7 +42,7 @@ constexpr float kDefaultParticleSize = 0.07f;
 constexpr Vector4 kStoneColor = { 0.12f, 0.13f, 0.18f, 1.0f };
 constexpr Vector4 kCalmColor = { 0.65f, 0.75f, 1.0f, 1.0f };
 constexpr Vector4 kRageColor = { 1.0f, 0.12f, 0.2f, 1.0f };
-/** @brief 闘技場の見た目の調整値。 */
+/** @brief 闘技場の見た目の調整値 */
 struct Tuning {
     float radius = kDefaultRadius;
     float floorY = kDefaultFloorY;
@@ -91,7 +91,7 @@ constexpr JsonField<Tuning> kFields[] = {
 };
 } // namespace
 
-/** @brief 設定と共有モデルから全装飾を生成する。 */
+/** @brief 設定と共有モデルから全装飾を生成する */
 void FinalBossArena::Initialize(const Setup& setup) {
     if (!pieces_.empty()) {
         return;
@@ -112,7 +112,7 @@ void FinalBossArena::Initialize(const Setup& setup) {
         return;
     }
     auto* model = engine::Services().models->GetOrLoad(setup.modelCommon, kModel, kTexture);
-    /** @brief 単位立方体から装飾を追加する。 */
+    /** @brief 単位立方体から装飾を追加する */
     const auto add = [&](const Vector3& position, const Vector3& scale, float yaw, bool glow) {
         Piece piece;
         piece.object = std::make_unique<engine::graphics::Object3d>();
@@ -127,7 +127,7 @@ void FinalBossArena::Initialize(const Setup& setup) {
         piece.glow = glow;
         pieces_.push_back(std::move(piece));
     };
-    // 円の弦幅を持つ帯を敷き、同一平面の重なりを避ける。
+    // 円の弦幅を持つ帯を敷き同一平面の重なりを避ける
     const int slices = std::clamp(tune.floorSlices, 1, kMaxPieces);
     const float diameter = radius_ + radius_;
     const float sliceDepth = diameter / static_cast<float>(slices);
@@ -156,7 +156,7 @@ void FinalBossArena::Initialize(const Setup& setup) {
     }
     particles_ = setup.particles;
     if (particles_) {
-        // シーンを抜ける時に全グループが消されるので、名前は固定でよい。
+        // シーンを抜ける時に全グループが消されるので、名前は固定でよい
         particleGroup_ = kParticleGroup;
         particles_->CreateParticleGroup(particleGroup_, kWhite);
         particles_->SetAdditiveBlend(particleGroup_, true);
@@ -164,18 +164,18 @@ void FinalBossArena::Initialize(const Setup& setup) {
     Update(0.0f);
 }
 
-/** @brief 中心と回転角を保持する。 */
+/** @brief 中心と回転角を保持する */
 void FinalBossArena::SetFrame(const Vector3& center, float yaw) {
     center_ = center;
     yaw_ = yaw;
 }
 
-/** @brief 発光の補間量を範囲内に収める。 */
+/** @brief 発光の補間量を範囲内に収める */
 void FinalBossArena::SetRage(float amount) {
     rage_ = std::clamp(amount, 0.0f, 1.0f);
 }
 
-/** @brief 行ベクトルを使う既存の回転行列で配置する。 */
+/** @brief 行ベクトルを使う既存の回転行列で配置する */
 Vector3 FinalBossArena::ToScene(const Vector3& local) const {
     const auto rotation = MakeRotateYMatrix(yaw_);
     return { center_.x + local.x * rotation.m[0][0] + local.z * rotation.m[2][0],
@@ -183,7 +183,7 @@ Vector3 FinalBossArena::ToScene(const Vector3& local) const {
         center_.z + local.x * rotation.m[0][2] + local.z * rotation.m[2][2] };
 }
 
-/** @brief 時間と外部フレームから明滅と全行列を更新する。 */
+/** @brief 時間と外部フレームから明滅と全行列を更新する */
 void FinalBossArena::Update(float deltaTime) {
     const float dt = (std::max)(deltaTime, 0.0f);
     time_ += dt;
@@ -202,7 +202,7 @@ void FinalBossArena::Update(float deltaTime) {
     if (!particles_) {
         return;
     }
-    // 長いフレームでも放出数を制限し、既存の粒用資源を使う。
+    // 長いフレームでも放出数を制限し、既存の粒用資源を使う
     emitClock_ = (std::min)(emitClock_ + dt, particleInterval_ * kMaxEmissions);
     while (emitClock_ >= particleInterval_) {
         emitClock_ -= particleInterval_;
@@ -214,21 +214,21 @@ void FinalBossArena::Update(float deltaTime) {
     }
 }
 
-/** @brief 最新カメラの行列を反映して描画する。 */
+/** @brief 最新カメラの行列を反映して描画する */
 void FinalBossArena::Draw() {
     for (auto& piece : pieces_) {
-        // カメラ更新の順序によらず描画直前の行列を使う。
+        // カメラ更新の順序によらず描画直前の行列を使う
         piece.object->Update();
         piece.object->Draw();
     }
 }
 
-/** @brief 歩ける半径を返す。 */
+/** @brief 歩ける半径を返す */
 float FinalBossArena::GetRadius() const {
     return radius_;
 }
 
-/** @brief 中心の高さを含む床上面を返す。 */
+/** @brief 中心の高さを含む床上面を返す */
 float FinalBossArena::GetFloorY() const {
     return center_.y + floorY_;
 }

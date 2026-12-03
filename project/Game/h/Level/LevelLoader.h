@@ -35,13 +35,13 @@ enum class MotionEase { kLinear,
 enum class TextSpace { kScreen, ///< position.x/yをスクリーンpx座標として使う
     kWorld }; ///< ワールド座標をカメラ基準で画面へ投影する
 
-// レベルJSONに書く文字列（enum の並び順と一致させる。エディタのコンボ表示にも使う）
+// レベルJSONに書く文字列（enum の並び順と一致させる、エディタのコンボ表示にも使う）
 inline constexpr const char* kPlacementTypeNames[] = { "static", "row" };
 inline constexpr const char* kMotionModeNames[] = { "loop", "pingpong", "once" };
 inline constexpr const char* kMotionEaseNames[] = { "linear", "smooth" };
 inline constexpr const char* kTextSpaceNames[] = { "screen", "world" };
 
-/** @brief spawn_point が出す敵の種類（name は JSON の spawnType の値。敵の性格名としてそのまま EnemyEntity へ渡す） */
+/** @brief spawn_point が出す敵の種類（name は JSON の spawnType の値、敵の性格名としてそのまま EnemyEntity へ渡す） */
 struct SpawnTypeDef {
     const char* name;
     const char* label; ///< エディタでの表示名
@@ -63,7 +63,7 @@ inline int FindSpawnTypeIndex(const std::string_view& name) {
 
 /** @brief event_condition が成立した時に立てる GameFlags の接頭辞（後ろに条件の名前が付く） */
 inline constexpr std::string_view kConditionFlagPrefix = "condition_";
-/** @brief 条件の名前から、成立時に立つフラグ名を作る */
+/** @brief 条件の名前から成立時に立つフラグ名を作る */
 inline std::string ConditionFlagName(const std::string& conditionName) {
     return std::string(kConditionFlagPrefix) + conditionName;
 }
@@ -104,9 +104,9 @@ struct ObjectDesc {
     std::string parent; // 親オブジェクトのname（空なら親なし）子のpositionは親からの相対位置になる
     PlacementType type = PlacementType::kStatic;
     // "prop"（既定、見た目のみのObject3d）| "enemy_knight"（KnightEnemy実体を生成）| "enemy_basic"（EnemyEntity実体を生成）
-    // | "ui_text"（Object3dを生成せず、StageEditor::DrawUITextがFontRendererで文字列を描画する。以下のtext系フィールド専用）
-    // | "pickup"（触れると回収される収集物。pickup系フィールド専用）
-    // | "breakable"（攻撃で壊れて周囲にダメージを撒く設置物。breakable系フィールド専用）
+    // | "ui_text"（Object3dを生成せず、StageEditor::DrawUITextがFontRendererで文字列を描画する、以下のtext系フィールド専用）
+    // | "pickup"（触れると回収される収集物、pickup系フィールド専用）
+    // | "breakable"（攻撃で壊れて周囲にダメージを撒く設置物、breakable系フィールド専用）
     // enemy系はStageEditorが実際にHPを持つ敵インスタンスとして生成する（model/texture/type/axis/count/stepは無視される）
     std::string kind = "prop";
     std::string model; // OBJ ファイルパス
@@ -125,7 +125,7 @@ struct ObjectDesc {
     std::string gimmickMotion = "none"; // none、move_x、move_y、rotate_y、rotate_z、fall、blink、custom
     float motionAmount = 3.0f; // ギミック移動量または回転量をワールド単位またはラジアンで指定する
     float motionSpeed = 1.0f; // ギミック演出速度を毎秒単位で指定する
-    // "custom"専用（任意方向の移動と回転を組み合わせた汎用モーション。新しい動きをコード無しで作る）
+    // "custom"専用（任意方向の移動と回転を組み合わせた汎用モーション、新しい動きをコード無しで作る）
     Vector3 motionAxis = { 1.0f, 0.0f, 0.0f }; // 移動方向（motionAmount倍して往復・周回する）
     Vector3 motionRotation = { }; // 進行度1.0に対する回転量（ラジアン）
     MotionMode motionMode = MotionMode::kLoop;
@@ -138,25 +138,25 @@ struct ObjectDesc {
     float patrolSpeed = 1.5f; // 巡回速度をワールド単位毎秒で指定する
     bool meshCollider = false; // terrainの表示メッシュから三角形単位AABBを同期する
     // "enemy_basic" 専用（GamePlayScene等が武器奪取ギミックの対象を判別するのに使う）
-    std::string weaponType; // 空なら武器を持たない一般敵。"Sword"等ならその武器を持ち、倒してJキーで奪取できる
+    std::string weaponType; // 空なら武器を持たない一般敵、"Sword"等ならその武器を持ち、倒してJキーで奪取できる
     bool isStageBoss = false; // trueならこの敵を倒して奪取するとステージクリア条件が成立する（HPはRunDataのノード種別で自動調整）
-    std::string enemyModel; // 敵の見た目。空なら騎士、enemy_params.json の visuals の名前（"Slime" など）ならそのモンスター（武器を持たない敵になる）
-    std::string enemyType; // エディタの「敵を作る」で作った種類の名前（表示用。値は配置時に下の項目へ写してある）
+    std::string enemyModel; // 敵の見た目、空なら騎士、enemy_params.json の visuals の名前（"Slime" など）ならそのモンスター（武器を持たない敵になる）
+    std::string enemyType; // エディタの「敵を作る」で作った種類の名前（表示用、値は配置時に下の項目へ写してある）
     float enemyHpScale = 1.0f; // HPの倍率
     float enemyDamageScale = 1.0f; // 攻撃力の倍率
     float enemySpeedScale = 1.0f; // 近づく速さの倍率
 
-    // "pickup" 専用（プレイヤーが触れると回収され、覚醒ゲージが増える収集物。回収時にpickup_<name>フラグが立つ）
+    // "pickup" 専用（プレイヤーが触れると回収され、覚醒ゲージが増える収集物、回収時にpickup_<name>フラグが立つ）
     float pickupRadius = 1.0f; // 回収判定の半径
     float pickupGaugeAmount = 0.2f; // 回収時に増える覚醒ゲージ量
     Vector4 pickupColor = { 0.3f, 0.9f, 1.0f, 1.0f }; // 表示色（脈動の基準色）
 
-    // "breakable" 専用（攻撃で壊すと周囲にダメージを撒く設置物。破壊時にbroken_<name>フラグが立つ）
+    // "breakable" 専用（攻撃で壊すと周囲にダメージを撒く設置物、破壊時にbroken_<name>フラグが立つ）
     int breakableHp = 2; // 何回攻撃を当てると壊れるか
     float breakableRadius = 3.0f; // 爆発が届く範囲の半径
     int breakablePlayerDamage = 4; // 範囲内のプレイヤーが受けるダメージ
     int breakableEnemyDamage = 3; // 範囲内の敵が受けるダメージ
-    Vector4 breakableColor = { 1.0f, 0.92f, 0.88f, 1.0f }; // 表示色（脈動の基準色。モデルの色に掛けるので白寄りにする）
+    Vector4 breakableColor = { 1.0f, 0.92f, 0.88f, 1.0f }; // 表示色（脈動の基準色、モデルの色に掛けるので白寄りにする）
     // PlacementType::kRow 専用
     char axis = 'x'; // 並べる軸  'x' | 'y' | 'z'
     int count = 1; // 個数
@@ -210,7 +210,7 @@ Vector3 ResolveWorldPosition(const ObjectDesc& desc, const FindParent& findParen
 }
 
 /**
- * @brief ワールド位置 world を、desc の親から見た位置へ直す（ResolveWorldPosition の逆。親が無ければそのまま返す）
+ * @brief ワールド位置 world を、desc の親から見た位置へ直す（ResolveWorldPosition の逆、親が無ければそのまま返す）
  * @param findParent 親の名前から配置情報を引く関数（見つからなければ nullptr を返す）
  */
 template <class FindParent>
@@ -239,7 +239,7 @@ inline constexpr PlacementAxis kPlacementAxes[] = {
     { 'x', &Vector3::x }, { 'y', &Vector3::y }, { 'z', &Vector3::z },
 };
 
-/** @brief 配列配置に使う軸の添字を返す。未知の軸はXとして扱う */
+/** @brief 配列配置に使う軸の添字を返す、未知の軸はXとして扱う */
 inline size_t PlacementAxisIndex(char axis) {
     for (size_t i = 0; i < std::size(kPlacementAxes); ++i) {
         if (axis == kPlacementAxes[i].name) {
@@ -372,7 +372,7 @@ struct FlagGraphBinding {
     std::string graphPath; // 起動するグラフJSONのパス
 };
 
-/** @brief 道に沿って進むステージの、道の1点 */
+/** @brief 道に沿って進むステージの道の1点 */
 struct PathPointDesc {
     Vector3 position = { }; ///< 通る位置
     float speed = 4.0f; ///< この点での進む速さ（ワールド単位/秒）
@@ -388,10 +388,10 @@ struct LevelData {
     Vector3 enemySpawn = { 28.0f, 0.4f, 0.0f };
     std::string graphPath; // レベル読込直後から常駐で走るグラフJSONのパス（空なら無し）
     std::vector<FlagGraphBinding> flagGraphs; // フラグの立ち上がりで起動するグラフ一覧
-    std::string sky; // 空の画像（正距円筒、Resources/SkyDome/sky_～.png。空なら既定の空）
-    std::string gameMode; // ゲームの型の id（Resources/Config/GameModes。空なら横スクロール）
+    std::string sky; // 空の画像（正距円筒、Resources/SkyDome/sky_～.png、空なら既定の空）
+    std::string gameMode; // ゲームの型の id（Resources/Config/GameModes、空なら横スクロール）
     std::vector<PathPointDesc> path; // 道に沿って進む型で使う道（通る順）
-    std::string comment; // ファイルの説明書き（_comment。ゲームでは使わず、保存しても消えないように持っておく）
+    std::string comment; // ファイルの説明書き（_comment、ゲームでは使わず、保存しても消えないように持っておく）
 };
 
 // Spawn() の戻り値Model と Object3d の所有権を持つ

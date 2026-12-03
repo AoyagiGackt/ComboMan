@@ -23,9 +23,9 @@ enum class WeaponType;
 
 /**
  * @brief 加算モーションのエディタ（F7）
- * @note プレビュー中はゲームの更新を止め、選んだ段を指定時刻の姿勢で見せる。
- *       角度を動かすとその時刻にキーが打たれ、すぐ見た目に反映される。
- *       データは ComboMotionLibrary（Resources/Config/combo_motion.json）に保存する。
+ * @note プレビュー中はゲームの更新を止め、選んだ段を指定時刻の姿勢で見せる
+ *       角度を動かすとその時刻にキーが打たれ、すぐ見た目に反映される
+ *       データは ComboMotionLibrary（Resources/Config/combo_motion.json）に保存する
  */
 class ComboMotionEditor {
 public:
@@ -54,7 +54,7 @@ private:
     void DrawClipHistoryControls(MotionClip& clip);
     /** @brief ウィンドウにフォーカスがある時の再生と時刻送りのキーを処理する */
     void HandlePlaybackKeys();
-    /** @brief 全クリップをファイルへ保存し、結果を表示する */
+    /** @brief 全クリップをファイルへ保存し結果を表示する */
     void SaveClips();
     /** @brief ボーンの一覧を描く */
     void DrawBoneList(const Player& player, const MotionClip& clip);

@@ -223,7 +223,7 @@ void VideoPlayer::Update() {
 // 毎フレーム呼ぶスプライトとしてスクリーンに動画フレームを描画する
 void VideoPlayer::Draw() {
     if (isNewFrame_) {
-        // 新しいフレームを描画前にもアップロードする。
+        // 新しいフレームを描画前にもアップロードする
         UploadFrame(currentFootprint_);
 
         isNewFrame_ = false; // フラグをリセットして次のフレームを待つ

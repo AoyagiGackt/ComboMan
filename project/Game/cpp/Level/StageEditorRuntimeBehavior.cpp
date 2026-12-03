@@ -102,7 +102,7 @@ void StageEditor::EvaluateEventConditions(float dt) {
 
 /** @brief 有効化フラグと遅延から全配置物の実行状態を更新する */
 void StageEditor::UpdateRuntimeActivation(float dt) {
-    // 対象ごとの遅延を評価する。有効化は成立後に待ち、無効化は成立後も遅延中だけ維持する
+    // 対象ごとの遅延を評価する、有効化は成立後に待ち、無効化は成立後も遅延中だけ維持する
     for (auto& entry : objects_) {
         const ObjectDesc& desc = entry.desc;
         // フラグの立ち上がりを遅延より先に検出し、扉の揺れ始めを通知する
@@ -154,7 +154,7 @@ void StageEditor::UpdateRuntimeActivation(float dt) {
 /** @brief 実行中の配置物一件へ種別固有の更新を適用する */
 void StageEditor::UpdateRuntimeEntry(ObjectEntry& entry, ParticleManager* pm,
     const Vector3& playerPos, float dt) {
-    // 有効な物だけを動かす。種類ごとの処理 → 敵 → グラフ移動 → 種類独自の処理 の順に任せる
+    // 有効な物だけを動かす、種類ごとの処理 → 敵 → グラフ移動 → 種類独自の処理 の順に任せる
     if (!entry.runtimeActive) {
         return;
     }
@@ -178,7 +178,7 @@ void StageEditor::UpdateRuntimeEntry(ObjectEntry& entry, ParticleManager* pm,
         return;
     }
 
-    // 子も一緒に回す仕掛けの子は、親側で同じ一時回転中に更新する。ここで更新し直すと元位置へ戻ってしまう。
+    // 子も一緒に回す仕掛けの子は、親側で同じ一時回転中に更新する、ここで更新し直すと元位置へ戻ってしまう
     if (!entry.desc.parent.empty()) {
         for (const auto& candidate : objects_) {
             const GimmickMotion* parentMotion = ObjectKind::Of(candidate.desc.kind).MotionOf(candidate.desc);
@@ -193,11 +193,11 @@ void StageEditor::UpdateRuntimeEntry(ObjectEntry& entry, ParticleManager* pm,
     const Vector3 authoredRotation = entry.desc.rotation;
     const GimmickMotion* motion = kind.MotionOf(entry.desc);
     if (motion) {
-        // 経過時間から今のずれを求め、編集値に一時的に足す
+        // 経過時間から今のずれを求め編集値に一時的に足す
         const GimmickPose pose = motion->Evaluate(entry.desc, entry.runtimeTimer);
         entry.desc.position = entry.desc.position + pose.position;
         entry.desc.rotation = entry.desc.rotation + pose.rotation;
-        // 動きに合わせた演出がある種類なら、今の位置で出す
+        // 動きに合わせた演出がある種類なら今の位置で出す
         motion->EmitEffects(pm, entry.desc, WorldPositionOf(entry.desc), entry.runtimeTimer, entry.fallFloorWasSolid);
     }
     // ずらした値で描画用の行列を作る
@@ -213,7 +213,7 @@ void StageEditor::UpdateRuntimeEntry(ObjectEntry& entry, ParticleManager* pm,
             }
         }
     }
-    // 保存用の編集値を元に戻し、描画用の行列を更新する
+    // 保存用の編集値を元に戻し描画用の行列を更新する
     entry.desc.position = authoredPosition;
     entry.desc.rotation = authoredRotation;
     for (auto& obj : entry.instances) {
@@ -223,7 +223,7 @@ void StageEditor::UpdateRuntimeEntry(ObjectEntry& entry, ParticleManager* pm,
 
 /** @brief enemy系エントリ1つぶんの毎フレーム処理 */
 void StageEditor::UpdateEnemyEntry(ObjectEntry& entry, ParticleManager* pm, const Vector3& playerPos) {
-    // 詠唱（回復発動までのタメ）の間に被弾すると中断できる。数値はenemy_params.jsonのbasic節で調整する
+    // 詠唱（回復発動までのタメ）の間に被弾すると中断できる、数値はenemy_params.jsonのbasic節で調整する
     const BasicEnemyTuning& tuning = EnemyTuning::GetInstance()->Basic();
     const float kHealerPulseSeconds = tuning.healerPulseSeconds;
     const float kHealerCastSeconds = tuning.healerCastSeconds;
@@ -262,7 +262,7 @@ void StageEditor::UpdateEnemyEntry(ObjectEntry& entry, ParticleManager* pm, cons
             if (entry.enemy->IsHealer() && !entry.enemy->IsDefeated()) {
                 const int hpNow = entry.enemy->GetHp();
                 if (entry.healChanneling && hpNow < entry.healChannelHpAtStart) {
-                    // 詠唱中にHPが減った＝回復を中断された。サイクルを最初からやり直させる
+                    // 詠唱中にHPが減った＝回復を中断された、サイクルを最初からやり直させる
                     // （プレイヤーの直接攻撃に限らず、爆発バレルの爆風などダメージ源は問わない仕様）
                     entry.healChanneling = false;
                     entry.healTimer = 0.0f;
@@ -273,7 +273,7 @@ void StageEditor::UpdateEnemyEntry(ObjectEntry& entry, ParticleManager* pm, cons
                 } else {
                     entry.healTimer += gameConstants::kFrameDeltaTime;
                     if (!entry.healChanneling && entry.healTimer >= kHealerPulseSeconds - kHealerCastSeconds) {
-                        // 詠唱開始。ここから完了までの間に被弾すると上のブロックで中断される
+                        // 詠唱開始、ここから完了までの間に被弾すると上のブロックで中断される
                         entry.healChanneling = true;
                         entry.healChannelHpAtStart = hpNow;
                         if (pm) {
@@ -285,7 +285,7 @@ void StageEditor::UpdateEnemyEntry(ObjectEntry& entry, ParticleManager* pm, cons
                         entry.healTimer = 0.0f;
                         entry.healChanneling = false;
                         const Vector3 healerPos = entry.enemy->GetPosition();
-                        // 回復対象のHP状態にかかわらず、回復行動そのものを緑の波で知らせる。
+                        // 回復対象のHP状態にかかわらず、回復行動そのものを緑の波で知らせる
                         if (pm) {
                             pm->EmitRing("heal_pulse", healerPos + SceneVisualTuning::Level().healerEffectOffset,
                                 kHealerRange, SceneVisualTuning::Level().pulseRingColor, SceneVisualTuning::Level().pulseRingCount, SceneVisualTuning::Level().pulseRingLifetime, SceneVisualTuning::Level().pulseRingSize);
@@ -388,7 +388,7 @@ bool StageEditor::UpdatePatrol(ObjectEntry& entry) {
     // 敵本体と配置情報の両方へ位置を書き戻し、見た目の行列を更新する
     enemy->SetPosition(position);
     entry.desc.position = position;
-    // 歩いて回っているので走るアニメにする（汎用の敵だけ。ナイトは自分の状態でアニメを決める）
+    // 歩いて回っているので走るアニメにする（汎用の敵だけ、ナイトは自分の状態でアニメを決める）
     if (entry.enemy) {
         entry.enemy->PlayHeldAnimation(true);
     }

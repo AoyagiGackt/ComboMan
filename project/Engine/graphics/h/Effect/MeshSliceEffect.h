@@ -35,9 +35,10 @@ public:
      * @param worldPos 破片群のワールド原点（対象モデルの表示位置）
      * @param scale    対象モデルの表示スケール
      * @param seed     切断面の乱数シード
-     * @param explosive true なら斬られた時の静止とずれを飛ばし、すぐ強く吹き飛ばす（爆発で砕けた見せ方。断面は炎の色に光る）
+     * @param explosive true なら斬られた時の静止とずれを飛ばし、すぐ強く吹き飛ばす（爆発で砕けた見せ方、断面は炎の色に光る）
      */
-    void Start(const Model* model, const Vector3& worldPos, const Vector3& scale, uint32_t seed, bool explosive = false);
+    void Start(const Model* model, const Vector3& worldPos, const Vector3& scale, uint32_t seed, bool explosive = false,
+        const Vector3& rotation = {}, const Vector4& color = { 1.0f, 1.0f, 1.0f, 1.0f });
 
     /**
      * @brief タイムラインと破片の運動を進め、定数バッファを書き込む毎フレーム呼ぶ
@@ -128,7 +129,7 @@ private:
         std::vector<SliceVertex>& outTris, std::vector<Vector3>* outCutPoints);
 
     /**
-     * @brief 2頂点(位置・法線・UV等)を線形補間する。ClipTriangleが平面との交点を作る際に使う
+     * @brief 2頂点(位置・法線・UV等)を線形補間する、ClipTriangleが平面との交点を作る際に使う
      * @param a 始点側の頂点
      * @param b 終点側の頂点
      * @param t 補間係数（0でa、1でb）
@@ -152,6 +153,8 @@ private:
     std::vector<Piece> pieces_;
     std::string textureFilePath_;
 
+    Vector3 rotation_ {}; ///< 切断したモデルの向き
+    Vector4 bodyColor_ {}; ///< 切断した表面の色
     Vector3 worldPos_ = { };
     Vector3 scale_ = { 1.0f, 1.0f, 1.0f };
     float meshRadius_ = 1.0f;

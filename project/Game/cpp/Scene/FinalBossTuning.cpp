@@ -20,6 +20,8 @@ constexpr JsonField<FinalBossTuning> kFinalBossFields[] = {
     { "stage", "introLine", &FinalBossTuning::introLine },
     { "stage", "rageLine", &FinalBossTuning::rageLine },
     { "stage", "stealLine", &FinalBossTuning::stealLine },
+    { "stage", "gatherLine", &FinalBossTuning::gatherLine },
+    { "stage", "forgeLine", &FinalBossTuning::forgeLine },
     { "guide", "title", &FinalBossTuning::guideTitle },
     { "guide", "lines", &FinalBossTuning::guide },
     { "guide", "confirm", &FinalBossTuning::guideConfirm },

@@ -3,6 +3,8 @@
  * @brief ステージボス戦（ひるみ値・第2段階・突進やダッシュ・画面上の体力バー）をシーンへつなぐ
  */
 #include "GamePlayScene.h"
+#include "BossBattleDirector.h"
+#include "FinalBossBattle.h"
 #include "CombatDepth.h"
 #include "EnemyTuning.h"
 #include "HitEffectLibrary.h"
@@ -19,16 +21,19 @@ constexpr float kStageHalfDepth = 0.5f; // 2.5Dステージの奥行き半分
 constexpr float kBossWallBandBottom = 0.2f; // ボスの足元からこの高さより上に掛かる箱を壁とみなす（低い段差は床として越える）
 constexpr float kBossWallBandTop = 1.0f; // 壁とみなす高さの上端（ボスの足元から）
 constexpr float kBossBodyHalfWidth = 0.4f; // 壁に当たったかを調べる時のボスの体の半分の幅
+constexpr float kBossHeadHeight = 2.0f; // 天井に当たるかを調べる時の、足元から頭のてっぺんまでの高さ（ステージのボスは大きく見せているので見た目に合わせる）
+constexpr float kBossCeilingMargin = 0.2f; // 跳んだ時に天井との間に空けておく隙間
+constexpr float kNoCeiling = 1.0e6f; // 頭上に何も無い時に返す上がれる高さ
 constexpr float kBossGroundProbeDepth = 0.6f; // ボスの位置からこの深さまでに床の上面が無ければ、足場の外とみなす
 constexpr float kBossSightThickness = 0.1f; // ボスからプレイヤーが見えるかを調べる横に細い箱の厚さ
 constexpr float kBossWarningPulseSeconds = 0.12f; // 身構えている間に輪を出す間隔
 constexpr float kBossTrailSeconds = 0.04f; // 走っている間に火花を出す間隔
 constexpr float kWaveSparkSeconds = 0.05f; // 衝撃波が走る所に土煙を出す間隔
-constexpr float kLeapHitHalfHeight = 1.5f; // 跳びかかりの着地の周りで、上下に届く半分の高さ
-constexpr float kVortexDebrisSeconds = 0.03f; // 渦が引き寄せている間に、まわりから土煙を出す間隔
+constexpr float kLeapHitHalfHeight = 1.5f; // 跳びかかりの着地の周りで上下に届く半分の高さ
+constexpr float kVortexDebrisSeconds = 0.03f; // 渦が引き寄せている間にまわりから土煙を出す間隔
 constexpr float kVortexDebrisRingRatio = 0.85f; // 土煙を出す円の半径（引き寄せる半径に対する割合）
 constexpr float kVortexDebrisSpreadY = 1.2f; // 土煙を出す高さのばらつき（渦の中心から上下）
-constexpr float kVortexWarningSeconds = 0.18f; // 引き寄せている間に、中心から輪を出す間隔
+constexpr float kVortexWarningSeconds = 0.18f; // 引き寄せている間に中心から輪を出す間隔
 constexpr float kVortexMinPullDistance = 0.3f; // これより中心に近いプレイヤーは引き寄せない（中心で震えないように）
 constexpr float kVortexPullReachY = 2.5f; // 渦の中心から上下にこの高さまでのプレイヤーを引き寄せる
 constexpr float kVortexBurstHalfHeight = 1.5f; // 弾けた時に上下に届く半分の高さ
@@ -60,7 +65,23 @@ bool GamePlayScene::IsBossBlockedAt(const Vector3& position) const {
     return !hasGround;
 }
 
-/** @brief ボスとプレイヤーの間に、壁や閉じた扉が無いか（ボスの体の高さで横に細い箱を通して調べる。低い段差は越えられるので数えない） */
+/** @brief 足元の高さ footY で fromX〜toX を通る時、頭が天井や足場の下面に当たるまでに上がれる高さ（無ければ大きな値） */
+float GamePlayScene::BossHeadroom(float fromX, float toX, float footY) const {
+    const float left = (std::min)(fromX, toX) - kBossBodyHalfWidth;
+    const float right = (std::max)(fromX, toX) + kBossBodyHalfWidth;
+    const float head = footY + kBossHeadHeight;
+    float headroom = kNoCeiling;
+    for (const AABB& solid : GetStageEditor().GetSolidColliders()) {
+        // 頭より上に下面がある、通り道の上の箱だけを天井とみなす（体の高さに掛かる壁は横の判定に任せる）
+        if (solid.max.x < left || solid.min.x > right || solid.min.y < head) {
+            continue;
+        }
+        headroom = (std::min)(headroom, solid.min.y - head - kBossCeilingMargin);
+    }
+    return headroom;
+}
+
+/** @brief ボスとプレイヤーの間に、壁や閉じた扉が無いか（ボスの体の高さで横に細い箱を通して調べる、低い段差は越えられるので数えない） */
 bool GamePlayScene::BossCanSeePlayer() const {
     if (enemy_ == nullptr) {
         return false;
@@ -68,7 +89,7 @@ bool GamePlayScene::BossCanSeePlayer() const {
     return !IsWallBetweenEnemyAndPlayer(enemy_->GetPosition());
 }
 
-/** @brief 敵とプレイヤーの間に、壁や閉じた扉があるか */
+/** @brief 敵とプレイヤーの間に壁や閉じた扉があるか */
 bool GamePlayScene::IsWallBetweenEnemyAndPlayer(const Vector3& enemyPosition) const {
     const float playerX = player_->GetPosition().x;
     const float sightY = enemyPosition.y + kBossWallBandTop;
@@ -83,7 +104,7 @@ bool GamePlayScene::IsWallBetweenEnemyAndPlayer(const Vector3& enemyPosition) co
 
 /** @brief ボス戦の進行役を1フレーム進め、起きたことに合わせて演出と当たり判定を出す */
 void GamePlayScene::UpdateStageBoss(float dt) {
-    if (!enemy_ || finalBoss_.IsActive()) {
+    if (!enemy_ || finalBoss_->IsActive()) {
         return;
     }
     const BossBattleTuning& tuning = BossBattleTuningStore::Get();
@@ -92,15 +113,18 @@ void GamePlayScene::UpdateStageBoss(float dt) {
     input.isBlocked = [this](const Vector3& position) {
         return IsBossBlockedAt(position);
     };
+    input.headroom = [this](float fromX, float toX, float footY) {
+        return BossHeadroom(fromX, toX, footY);
+    };
     input.canSeePlayer = BossCanSeePlayer();
     BossFrameOutput output;
-    bossDirector_.Update(dt, input, output);
+    bossDirector_->Update(dt, input, output);
     KeepStageBossOnGround();
     // 今の技と区切りに合わせた動きをボスの体へ渡す（倒れたら外し、膝をつく姿勢に任せる）
     if (enemy_->IsDefeated()) {
         enemy_->ClearMotion();
     } else {
-        enemy_->SetMotionFrame(bossMotion_.Update(bossDirector_.BossKey(), output.motion, dt));
+        enemy_->SetMotionFrame(bossMotion_.Update(bossDirector_->BossKey(), output.motion, dt));
     }
 
     const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
@@ -117,7 +141,7 @@ void GamePlayScene::UpdateStageBoss(float dt) {
         fx.Flash(tuning.rageFlash);
         fx.Ring(tuning.rageRing, bossPosition);
         enemy_->SetColor(tuning.rageColor);
-        // 咆哮の風圧で、まわりの粒を渦を巻きながら吹き飛ばす
+        // 咆哮の風圧でまわりの粒を渦を巻きながら吹き飛ばす
         ParticleFieldLibrary::Emit(pm_, "boss_roar", bossPosition);
     }
     if (output.slamRequested) {
@@ -173,7 +197,7 @@ void GamePlayScene::UpdateStageBoss(float dt) {
     UpdateBossWaves(dt);
     // 走っている間は足元に火花を残し、体が当たったらダメージ
     if (output.rushing) {
-        // 走る後ろに、足元の火花や土煙を引きずる場を置く
+        // 走る後ろに足元の火花や土煙を引きずる場を置く
         ParticleFieldLibrary::Emit(pm_, "boss_charge", bossPosition, output.rushDirX);
         bossTrailTimer_ -= dt;
         if (bossTrailTimer_ <= 0.0f) {
@@ -181,7 +205,7 @@ void GamePlayScene::UpdateStageBoss(float dt) {
             fx.Sparks(output.charging ? tuning.chargeTrailSparks : tuning.dashTrailSparks, bossPosition);
         }
         if (StrikePlayerFromBoss(EnemyHitBoxAt(bossPosition), bossPosition, output.strikeDamage)) {
-            bossDirector_.OnStrikeLanded();
+            bossDirector_->OnStrikeLanded();
         }
     }
     UpdateStageBossHud(dt);
@@ -189,7 +213,7 @@ void GamePlayScene::UpdateStageBoss(float dt) {
 
 /**
  * @brief ボスがふだんの動き（追いかける・ひるんで吹き飛ぶ）で壁にめり込むか足場の外へ出たら、最後に立てていた所へ戻す
- * @note ボスは地形に合わせて高さを変えないので、追いかけて段差や足場の端を越えると宙に浮く。技の動きは進行役が自分で止める
+ * @note ボスは地形に合わせて高さを変えないので、追いかけて段差や足場の端を越えると宙に浮く、技の動きは進行役が自分で止める
  */
 void GamePlayScene::KeepStageBossOnGround() {
     if (enemy_ == nullptr || enemy_->IsDefeated() || enemy_->IsScripted() || enemy_->IsLaunched()) {
@@ -206,22 +230,22 @@ void GamePlayScene::KeepStageBossOnGround() {
     }
 }
 
-/** @brief 当てた攻撃でボスが吹き飛んだりのけぞったりするか（ステージボスはひるんでいる間だけ。ラスボスは今までどおり） */
+/** @brief 当てた攻撃でボスが吹き飛んだりのけぞったりするか（ステージボスはひるんでいる間だけ、ラスボスは今までどおり） */
 bool GamePlayScene::BossReactsToHits() const {
-    return finalBoss_.IsActive() || bossDirector_.AllowsReaction();
+    return finalBoss_->IsActive() || bossDirector_->AllowsReaction();
 }
 
 /** @brief 画面上の体力バーを更新する */
 void GamePlayScene::UpdateStageBossHud(float dt) {
     FinalBossHud::State state;
-    const bool engaged = enemy_ != nullptr && bossDirector_.IsEngaged() && !enemy_->IsDefeated() && !finalBoss_.IsActive();
+    const bool engaged = enemy_ != nullptr && bossDirector_->IsEngaged() && !enemy_->IsDefeated() && !finalBoss_->IsActive();
     state.visibleBar = engaged;
     state.hpRatio = (enemy_ != nullptr && enemy_->GetMaxHp() > 0)
         ? static_cast<float>(enemy_->GetHp()) / static_cast<float>(enemy_->GetMaxHp())
         : 0.0f;
-    state.rage = bossDirector_.IsRaging();
+    state.rage = bossDirector_->IsRaging();
     // 名前は体力バーの上にだけ出す（登場の演出は出さないので、黒帯や画面中央の名前は使わない）
-    state.bossName = StringUtility::ConvertString(bossDirector_.Profile().name);
+    state.bossName = StringUtility::ConvertString(bossDirector_->Profile().name);
     stageBossHud_.Update(state, dt);
 }
 
@@ -254,7 +278,7 @@ void GamePlayScene::UpdateBossWaves(float dt) {
             wave.struck = true;
         }
     }
-    // 走り切ったか、壁や足場の端に来た衝撃波は消す
+    // 走り切ったか壁や足場の端に来た衝撃波は消す
     bossWaves_.erase(std::remove_if(bossWaves_.begin(), bossWaves_.end(),
                          [&](const BossWave& wave) {
                              return wave.traveled >= tuning.waveDistance || IsBossBlockedAt({ wave.x, wave.y, 0.0f });
@@ -293,13 +317,13 @@ void GamePlayScene::UpdateBossVortexPull(float dt, const Vector3& bossPosition, 
         const float ring = tuning.vortexPullRadius * kVortexDebrisRingRatio;
         fx.Sparks(tuning.vortexDebris, { center.x + std::cos(angle) * ring, center.y + heightDist(rng_), center.z });
     }
-    // 中心から輪を出して、弾けるまでの間を見せる
+    // 中心から輪を出して弾けるまでの間を見せる
     bossVortexWarningTimer_ -= dt;
     if (bossVortexWarningTimer_ <= 0.0f) {
         bossVortexWarningTimer_ = kVortexWarningSeconds;
         fx.Ring(tuning.vortexWarningRing, center, { .speed = tuning.vortexBurstRadius });
     }
-    // プレイヤーを中心へ寄せる（中心に近いほど強く、弾ける直前ほど強い。歩けば逆らえる程度）
+    // プレイヤーを中心へ寄せる（中心に近いほど強く、弾ける直前ほど強い、歩けば逆らえる程度）
     const Vector3& playerPosition = player_->GetPosition();
     const float dx = center.x - playerPosition.x;
     const float distance = std::abs(dx);
@@ -331,7 +355,7 @@ void GamePlayScene::BurstBossVortex(const Vector3& bossPosition) {
 
 /** @brief ボスの叩きつけの範囲（第2段階で広がる） */
 float GamePlayScene::BossSlamRadius() const {
-    return EnemyTuning::GetInstance()->BossSlam().radius * bossDirector_.SlamRadiusMult();
+    return EnemyTuning::GetInstance()->BossSlam().radius * bossDirector_->SlamRadiusMult();
 }
 
 } // namespace engine::game

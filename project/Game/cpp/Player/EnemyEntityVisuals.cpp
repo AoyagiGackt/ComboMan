@@ -5,10 +5,89 @@
 #include "BossExecutionTuning.h"
 #include "EnemyTuning.h"
 #include "GameConstants.h"
+#include "MeshSliceEffect.h"
 #include <algorithm>
 #include <cmath>
 namespace engine::game {
-/** @brief 落とした武器を地面まで落とし、寝かせた姿勢で置く */
+/** @brief 表示中の体のモデルと描画変換を破片に引き継ぐ */
+void EnemyEntity::StartSlice(engine::graphics::MeshSliceEffect& effect, uint32_t seed, bool explosive) const {
+    if (monsterObject_) {
+        const auto& transform = monsterObject_->GetTransform();
+        effect.Start(monsterObject_->GetModel(), transform.translate, transform.scale, seed, explosive, transform.rotate, bodyColor_);
+    } else {
+        effect.Start(model_, object_->GetPosition(), object_->GetScale(), seed, explosive, object_->GetRotation(), bodyColor_);
+    }
+}
+
+/** @brief 脈動する縁の強さだけを描画モデルへ反映する */
+void EnemyEntity::UpdateRimPulse(float dt) {
+    if (const auto intensity = look_.AdvancePulse(rimPhase_, dt)) {
+        object_->SetRimIntensity(*intensity);
+        weaponObject_->SetRimIntensity(*intensity);
+        if (monsterObject_) {
+            monsterObject_->SetRimIntensity(*intensity);
+        }
+    }
+}
+
+/** @brief 装備と配置に応じて体と武器の描画を初期化する */
+void EnemyEntity::ApplySpawnLook(bool hasWeapon, bool stageBoss) {
+    monsterHasWeapon_ = monsterObject_ && hasWeapon;
+    look_ = EnemyLook::Create(weaponType_, hasWeapon, stageBoss);
+    baseColor_ = look_.BodyColor(weaponBaseColor_);
+    SetBodyColor(baseColor_);
+    SetBodyScale(1.0f);
+    weaponScale_ = weaponScale_ * look_.scale;
+    weaponObject_->SetScale(weaponScale_);
+    if (stageBoss) {
+        SetRimGlow(look_.rimColor, look_.rimPower, look_.rimIntensity);
+    }
+}
+
+/** @brief 体格に合わせて足元から手元までの距離を決める */
+Vector3 EnemyEntity::HandPosition(const Vector3& foot) const {
+    return { foot.x + facingSign_ * kWeaponOffsetX * look_.scale, foot.y + kWeaponOffsetY * look_.scale, foot.z + kWeaponOffsetZ * look_.scale };
+}
+
+/** @brief 体格と一時的な膨らみを人型とモンスターの描画倍率へ写す */
+void EnemyEntity::SetBodyScale(float punch) {
+    const float ratio = look_.scale * punch;
+    const float scale = kBodyScale * body_.scale * ratio;
+    object_->SetScale({ scale, scale, scale });
+    if (monsterObject_) {
+        const float monsterSize = monsterScale_ * ratio;
+        monsterObject_->SetScale({ monsterSize, monsterSize, monsterSize });
+    }
+}
+
+/** @brief 通常時は生成時の体色と大きさを保ち、一時的な演出が終わる時に戻す */
+void EnemyEntity::UpdateBodyAppearance() {
+    const bool transient = hitFlashTimer_ > 0.0f || healFlashTimer_ > 0.0f || IsTelegraphing();
+    if (!transient && !defeated_ && !restoreAppearance_) {
+        return;
+    }
+    restoreAppearance_ = transient || defeated_;
+    hitFlashTimer_ = (std::max)(hitFlashTimer_ - gameConstants::kFrameDeltaTime, 0.0f);
+    const float flash = hitFlashTimer_ / kHitFlashDuration;
+    const float warn = IsTelegraphing() ? kTelegraphTintStrength : 0.0f;
+    /** @brief 予備動作と被弾と回復の色を基準色に重ねる */
+    const auto effectColor = [&](const Vector4& base, bool advanceHeal) {
+        if (defeated_) {
+            return kDefeatedColor;
+        }
+        Vector4 color = Lerp(Lerp(base, kTelegraphTint, warn), kHitFlashColor, flash);
+        color.w = base.w;
+        return ApplyHealGlow(color, advanceHeal);
+    };
+    SetBodyColor(effectColor(baseColor_, true));
+    weaponObject_->SetColor(effectColor(weaponBaseColor_, false));
+    const float punch = 1.0f + kHitScalePunch * flash;
+    if (object_->GetScale().x != kBodyScale * body_.scale * (look_.scale * punch)) {
+        SetBodyScale(punch);
+    }
+}
+
+/** @brief 落とした武器を地面まで落とし寝かせた姿勢で置く */
 void EnemyEntity::UpdateDroppedWeapon() {
     if (!weaponDropped_ || droppedWeaponLanded_) {
         return;
@@ -28,11 +107,12 @@ Vector3 EnemyEntity::VisualPosition() const {
     if (IsKneeling()) {
         const BossKneelTuning& kneel = BossExecutionTuningStore::Get().kneel;
         const float breath = std::sin(offerTimer_ * kneel.breathSpeed) * kneel.breathAmount;
-        return { pos_.x, pos_.y - EnemyTuning::GetInstance()->Basic().corpseFootOffset - kneel.sink + breath, pos_.z };
+        return { pos_.x, pos_.y - EnemyTuning::GetInstance()->Basic().corpseFootOffset - kneel.sink * look_.scale + breath, pos_.z };
     }
     // 倒れた体は床に寝かせた時にめり込まないよう浮かせてあるので、下げない
     if (defeated_) {
-        return pos_;
+        const float clearance = EnemyTuning::GetInstance()->Basic().corpseFootOffset;
+        return { pos_.x, pos_.y + clearance * (look_.scale - 1.0f), pos_.z };
     }
     return { pos_.x, pos_.y - EnemyTuning::GetInstance()->Basic().corpseFootOffset, pos_.z };
 }
@@ -43,7 +123,7 @@ void EnemyEntity::PlaceWeapon(const Vector3& bodyPos) {
         weaponObject_->SetPosition(droppedWeaponPos_);
         return;
     }
-    weaponObject_->SetPosition({ bodyPos.x + facingSign_ * kWeaponOffsetX, bodyPos.y + kWeaponOffsetY, bodyPos.z + kWeaponOffsetZ });
+    weaponObject_->SetPosition(HandPosition(bodyPos));
 }
 
 /** @brief 武器を奪いに行く位置（落とした武器があればそこ、倒れていれば寝た体の真ん中、それ以外は足元） */
@@ -81,7 +161,10 @@ void EnemyEntity::UpdateOfferedWeapon(bool advance) {
     const Vector3 from = weaponObject_->GetTransform().translate;
     const Vector3 base = GetWeaponPickupPosition();
     const float hover = std::sin(offerTimer_ * kOfferHoverSpeed) * kOfferHoverAmplitude;
-    const Vector3 to = { base.x, base.y + kOfferHeight + hover, base.z };
+    // 真上に天井があれば、その下に収める（ふだんは回収位置より下げないが、低い足場の下では刺さらないよう回収位置より下げてでも天井の下に収める）
+    // 回収位置が低い段差の中にあれば、段差の上面より上に浮かべる（天井の下に収める方を優先する）
+    const float offerY = (std::min)((std::max)({ base.y + kOfferHeight + hover, base.y, offerFloorY_ }), offerCeilingY_);
+    const Vector3 to = { hasOfferX_ ? offerX_ : base.x, offerY, base.z };
     weaponObject_->SetPosition({ from.x + (to.x - from.x) * eased, from.y + (to.y - from.y) * eased, from.z + (to.z - from.z) * eased });
     weaponObject_->SetRotation({ kOfferTilt, offerTimer_ * kOfferSpinSpeed, 0.0f });
     const float scale = 1.0f + (kOfferScaleBoost - 1.0f) * eased;
@@ -117,7 +200,7 @@ void EnemyEntity::ApplyKneelPose() {
 void EnemyEntity::PlaceKneelWeapon() {
     const BossKneelTuning& kneel = BossExecutionTuningStore::Get().kneel;
     const float facingYaw = facingSign_ >= 0.0f ? gameConstants::kHalfPi : -gameConstants::kHalfPi;
-    weaponObject_->SetPosition({ pos_.x + facingSign_ * kneel.weaponOffset.x, pos_.y + kneel.weaponOffset.y, pos_.z + kneel.weaponOffset.z });
+    weaponObject_->SetPosition({ pos_.x + facingSign_ * kneel.weaponOffset.x * look_.scale, pos_.y + kneel.weaponOffset.y * look_.scale, pos_.z + kneel.weaponOffset.z * look_.scale });
     weaponObject_->SetRotation({ 0.0f, facingYaw + weaponBaseYaw_, kneel.weaponTilt });
     weaponObject_->SetScale(weaponScale_);
     // 撃破後の灰色ではなく、白と淡い青の間で明滅させて抜き取れることを目立たせる
@@ -140,12 +223,12 @@ void EnemyEntity::UpdateDuringHitStop() {
     Vector3 visualPos = VisualPosition();
     if (hitFlashTimer_ > 0.0f) {
         // 殴られた敵だけを白く光らせたまま左右に小刻みに震わせる
+        restoreAppearance_ = true;
         ++hitStopShakeFrame_;
         visualPos.x += (hitStopShakeFrame_ % 2 == 0 ? 1.0f : -1.0f) * kHitStopShakeAmplitude;
         SetBodyColor(defeated_ ? kDefeatedColor : kHitFlashColor);
         weaponObject_->SetColor(defeated_ ? kDefeatedColor : kHitFlashColor);
-        const float punchedScale = kBodyScale * (1.0f + kHitScalePunch);
-        object_->SetScale({ punchedScale, punchedScale, punchedScale });
+        SetBodyScale(1.0f + kHitScalePunch);
     }
     // ボスの技の動きで持ち上げていたら、止まっている間もその高さを保つ
     if (motionApplied_) {
@@ -159,7 +242,7 @@ void EnemyEntity::UpdateDuringHitStop() {
     object_->SetAnimSpeed(0.0f);
     object_->Update();
     object_->SetAnimSpeed(animSpeed);
-    // 技の動きの最中は、武器を手元に付けたままにする
+    // 技の動きの最中は武器を手元に付けたままにする
     PlaceMotionWeapon();
     UpdateOfferedWeapon(false);
     weaponObject_->Update();
@@ -175,6 +258,9 @@ void EnemyEntity::RefreshVisualTransforms() {
     if (!defeated_) {
         PlaceWeapon(visualPos);
         PlaceMotionWeapon();
+        weaponObject_->Update();
+    } else if (IsKneeling() && !weaponPulled_) {
+        PlaceKneelWeapon();
         weaponObject_->Update();
     }
     SyncMonsterVisual(false);
@@ -220,7 +306,7 @@ Vector4 EnemyEntity::ApplyHealGlow(const Vector4& color, bool advance) {
     if (advance) {
         healFlashTimer_ = (std::max)(healFlashTimer_ - gameConstants::kFrameDeltaTime, 0.0f);
     }
-    // 光り始めが一番強く、時間とともに元の色へ戻す
+    // 光り始めが一番強く時間とともに元の色へ戻す
     const float glow = healFlashTimer_ / tuning.healFlashSeconds;
     const Vector4& green = tuning.healFlashColor;
     return { color.x + (green.x - color.x) * glow, color.y + (green.y - color.y) * glow, color.z + (green.z - color.z) * glow, color.w };
@@ -256,7 +342,7 @@ void EnemyEntity::UpdateScripted() {
     justFiredAttack_ = false;
     justStartedTelegraph_ = false;
     knockVelX_ = 0.0f;
-    hitFlashTimer_ = (std::max)(hitFlashTimer_ - gameConstants::kFrameDeltaTime, 0.0f);
+    UpdateBodyAppearance();
     // 向きと位置を反映して行列を更新する
     const float facingYaw = facingSign_ >= 0.0f ? gameConstants::kHalfPi : -gameConstants::kHalfPi;
     object_->SetRotation({ 0.0f, facingYaw, 0.0f });

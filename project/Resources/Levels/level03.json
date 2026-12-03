@@ -436,7 +436,7 @@
       "texture": "Resources/block/terrain/terrain_palette_night.png",
       "position": [
         20,
-        1.15,
+        0.02,
         0
       ],
       "scale": [

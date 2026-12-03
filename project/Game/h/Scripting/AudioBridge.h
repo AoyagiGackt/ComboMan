@@ -30,6 +30,11 @@ public:
     /** @brief SEを再生する（未ロードなら初回のみファイルを読み込みキャッシュする） */
     void PlaySE(const std::string& path, float volume);
 
+    /** @brief 鳴らす前に読み込んでおく（初めて鳴らした時に読み込みで止まらないように、読めたら true） */
+    bool Preload(const std::string& path) {
+        return LoadOrGet(path) != nullptr;
+    }
+
     /** @brief BGMを再生する（前のBGMは自動停止） */
     void PlayBGM(const std::string& path, bool loop);
 

@@ -34,7 +34,7 @@ constexpr float kMinDragSpeed = 0.001f; // 値が小さい時の感度の下限
 constexpr float kZeroValueDragSpeed = 0.01f; // 値が0の時は桁が分からないので少し大きめに動かす
 constexpr float kMinIntDragSpeed = 0.2f;
 
-// 掴んでいるドラッグ項目と、掴んだ時点で決めた感度
+// 掴んでいるドラッグ項目と掴んだ時点で決めた感度
 ImGuiID sFrozenDragItem = 0;
 float sFrozenDragSpeed = 0.0f;
 
@@ -259,7 +259,7 @@ void ShowHotkeyOverlay(bool nodeEditorOpen, bool stageEditorOpen, const char* ex
     const ImGuiViewport* vp = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + kToastInset, vp->Pos.y + vp->Size.y - kToastInset),
         ImGuiCond_Always, ImVec2(0.0f, 1.0f));
-    // 背景を明るい色のブロック上に表示することがあるため、白文字だけでは埋もれる。
+    // 背景を明るい色のブロック上に表示することがあるため、白文字だけでは埋もれる
     // 背景を濃いめにし、文字も白ではなく視認性の高い暖色(アンバー)にして常に読めるようにする
     ImGui::SetNextWindowBgAlpha(kToastOpacity);
 

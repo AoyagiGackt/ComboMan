@@ -48,7 +48,7 @@ bool StageEditor::PickViewportTarget(float mouseX, float mouseY, SelKind& outKin
             bestIdx = index;
         }
     };
-    // 画面上の点とマウスの距離を比べる（印のすぐ近くなら直接当たった扱い。それ以外は今までで一番近ければ候補を入れ替える）
+    // 画面上の点とマウスの距離を比べる（印のすぐ近くなら直接当たった扱い、それ以外は今までで一番近ければ候補を入れ替える）
     auto considerScreen = [&](float screenX, float screenY, SelKind kind, int index) {
         const float dx = screenX - mouseX;
         const float dy = screenY - mouseY;
@@ -165,7 +165,7 @@ void StageEditor::HandleViewportClick(float mouseX, float mouseY) {
         return;
     }
 
-    // 2. 画面UIの印（3Dの配置物より手前に表示されているので先に見る。Altで無視できる）
+    // 2. 画面UIの印（3Dの配置物より手前に表示されているので先に見る、Altで無視できる）
     UILayout* uiLayout = nullptr;
     size_t uiIndex = 0;
     if (!linkingParent && PickUILayoutHandle(mouseX, mouseY, uiLayout, uiIndex)) {
@@ -241,7 +241,7 @@ void StageEditor::CaptureDragStart(float mouseX, float mouseY) {
         }
         viewDrag_.dragStarts.push_back(start);
     };
-    // 主選択を先頭に、複数選択の残りを続けて控える
+    // 主選択を先頭に複数選択の残りを続けて控える
     addStart(selIndex_);
     if (selKind_ == SelKind::kObject) {
         for (int index : selectedObjectIndices_) {
@@ -292,7 +292,7 @@ bool StageEditor::UpdateActiveViewportDrag(float mouseX, float mouseY) {
         FinishViewportDrag(mouseX, mouseY);
         return true;
     }
-    // 範囲選択は矩形を描くだけなので、離すまで何もしない
+    // 範囲選択は矩形を描くだけなので離すまで何もしない
     if (viewDrag_.boxSelecting) {
         return true;
     }
@@ -316,6 +316,22 @@ bool StageEditor::UpdateActiveViewportDrag(float mouseX, float mouseY) {
     return true;
 }
 
+/** @brief 配置物のクリックを一覧とビューで同じ選択状態へ反映する */
+void StageEditor::SelectClickedObject(int index, bool additive) {
+    const auto selected = std::find(selectedObjectIndices_.begin(), selectedObjectIndices_.end(), index);
+    if (additive && selected != selectedObjectIndices_.end()) {
+        selectedObjectIndices_.erase(selected);
+        if (selectedObjectIndices_.empty()) {
+            ClearSelection();
+            return;
+        }
+        selIndex_ = selectedObjectIndices_.back();
+    } else {
+        SelectionKindOf(SelKind::kObject).SelectFromClick(*this, index, additive);
+    }
+    UILayout::SetSelectedHandle(nullptr, 0);
+}
+
 /** @brief ドラッグ・範囲選択を確定して状態を戻す */
 void StageEditor::FinishViewportDrag(float mouseX, float mouseY) {
     // 実際に動かしていた場合だけ1回分のUndoとして確定する
@@ -327,14 +343,7 @@ void StageEditor::FinishViewportDrag(float mouseX, float mouseY) {
     }
     // 選択中の物を動かさずに離した: Ctrl付きなら選択から外し、Ctrl無しならその1つだけを選択する
     if (viewDrag_.clickPendingIndex >= 0 && !viewDrag_.dragThresholdPassed) {
-        if (!viewDrag_.clickPendingAdditive) {
-            selectedObjectIndices_ = { viewDrag_.clickPendingIndex };
-        } else {
-            selectedObjectIndices_.erase(std::remove(selectedObjectIndices_.begin(), selectedObjectIndices_.end(), viewDrag_.clickPendingIndex),
-                selectedObjectIndices_.end());
-            selIndex_ = selectedObjectIndices_.empty() ? -1 : selectedObjectIndices_.back();
-            selKind_ = selectedObjectIndices_.empty() ? SelKind::kNone : SelKind::kObject;
-        }
+        SelectClickedObject(viewDrag_.clickPendingIndex, viewDrag_.clickPendingAdditive);
     }
     ResetViewportDragState();
 }
@@ -353,7 +362,7 @@ void StageEditor::ResetViewportDragState() {
     ClearViewportHover();
 }
 
-/** @brief ドラッグ中の選択物を移動させる（Shift中はマウス垂直移動をZ移動、それ以外はXY平面移動。複数選択は同じ量だけ動かす） */
+/** @brief ドラッグ中の選択物を移動させる（Shift中はマウス垂直移動をZ移動、それ以外はXY平面移動、複数選択は同じ量だけ動かす） */
 void StageEditor::UpdateViewportDrag(float mouseX, float mouseY) {
     ImGuiIO& io = ImGui::GetIO();
     const bool mouseMoved = (io.MouseDelta.x != 0.0f || io.MouseDelta.y != 0.0f);
@@ -384,7 +393,7 @@ void StageEditor::UpdateViewportDrag(float mouseX, float mouseY) {
         if (camera_) {
             camDist = (std::max)(1.0f, std::abs(camera_->GetTranslate().z));
         }
-        // Zの矢印を掴んでいる時は矢印の向きに沿って動かす。それ以外はマウスの上下で動かす
+        // Zの矢印を掴んでいる時は矢印の向きに沿って動かす、それ以外はマウスの上下で動かす
         const float pixels = viewDrag_.activeDragAxis == stageEditorUiStyle::kGizmoAxisZ
             ? AxisDragPixels(viewDrag_.activeDragAxis, io.MouseDelta.x, io.MouseDelta.y)
             : -io.MouseDelta.y;
@@ -480,7 +489,7 @@ void StageEditor::PlacePart(const ObjectDesc& part, const Vector3& position, boo
     SelectLastObject();
 }
 
-/** @brief 運ぶ部品の設定を保持し、画像へ渡す種類を登録する */
+/** @brief 運ぶ部品の設定を保持し画像へ渡す種類を登録する */
 void StageEditor::PlacementSource(const char* label, const ObjectDesc& desc) {
     if (ImGui::BeginDragDropSource()) {
         draggedPart_ = desc;

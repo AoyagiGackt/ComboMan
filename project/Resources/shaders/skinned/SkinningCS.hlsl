@@ -12,7 +12,7 @@ struct InputVertex {
 };
 
 // ModelCommon の入力レイアウト (POSITION/TEXCOORD/NORMAL/TANGENT) と一致させる
-/** @brief 標準描画の入力と一致する、接線付きの計算結果 */
+/** @brief 標準描画の入力と一致する接線付きの計算結果 */
 struct OutputVertex {
     float4 position;
     float2 texcoord;

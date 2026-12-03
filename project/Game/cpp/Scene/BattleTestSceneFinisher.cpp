@@ -5,7 +5,7 @@
 #include "BattleTestScene.h"
 #include "FeelTier.h"
 #include "EngineContext.h"
-// 乱数の種を共通の窓口から取得する。
+// 乱数の種を共通の窓口から取得する
 #include "RandomSeed.h"
 #include "GameSounds.h"
 #include "SceneVisualTuning.h"
@@ -88,15 +88,22 @@ bool BattleTestScene::UpdateFinisherSlash() {
 /** @brief UpdateFinisherSlash()の下請け 斬撃線を1本表示し、全マネキンに拘束ヒットを与える */
 void BattleTestScene::UpdateFinisherSlashLine() {
     auto* tm = engine::Services().time;
-    // カメラ視界全体にランダムな位置を高速で斬り刻む
+    // 持っている武器ごとの刻み方で、画面を高速で斬り刻む
     static std::mt19937 sRng { engine::randomSeed::Next() };
-    const finisherEffects::BeatSlash slash = finisherEffects::SpawnBeatSlash(sRng, camera_->GetTranslate(), finisherLineIdx_);
+    const auto* wm = WeaponManager::GetInstance();
+    const finisherEffects::BeatSlash slash = finisherEffects::SpawnBeatSlash(sRng, {
+        .cameraPos = camera_->GetTranslate(),
+        .focus = player_->GetPosition(),
+        .lineIndex = finisherLineIdx_,
+        .weapon = wm->GetCurrent().type,
+        .weaponColor = ColorFromArray(wm->GetCurrent().effectColor),
+    });
     finisherSlashes_.push_back(slash);
     const Vector3 slashCenter = { slash.center.x, slash.center.y, 0.0f };
     sceneShared::EmitFinisherSlashLine(pm_, "bt_sword_slash", "bt_hit_spark", slashCenter, slash.angle, slash.length);
     gameSounds::Play(SoundCue::kFinisherBeat);
 
-    // 空間にガラス質の刃を明滅させ、歪みを脈動させる
+    // 空間にガラス質の刃を明滅させ歪みを脈動させる
     finisherEffects::EmitBeatBlades(bladeFlash_, slashCenter);
     spaceWarp_.AddImpulse(BattleTestTune().beatWarpImpulse);
 

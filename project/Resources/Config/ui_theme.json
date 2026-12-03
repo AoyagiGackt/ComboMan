@@ -13,6 +13,7 @@
   "panel": {
     "color": [0.04, 0.05, 0.11, 0.78],
     "edgeColor": [1.0, 0.80, 0.30, 0.85],
+    "backingColor": [0.0, 0.0, 0.02, 0.94],
     "selectedColor": [0.16, 0.30, 0.58, 0.95],
     "disabledColor": [0.10, 0.10, 0.14, 0.55],
     "overlayColor": [0.01, 0.01, 0.04, 0.72],
@@ -25,10 +26,10 @@
     "lowHpRatio": 0.3
   },
   "text": {
-    "small": 1.0,
-    "body": 1.2,
-    "heading": 1.5,
-    "title": 2.2,
+    "small": 1.2,
+    "body": 1.35,
+    "heading": 1.6,
+    "title": 2.4,
     "shadowOffset": 2.0
   }
 }

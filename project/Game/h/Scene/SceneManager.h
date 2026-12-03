@@ -76,7 +76,7 @@ public:
     const std::string& GetDebugStartScene() const {
         return debugStartScene_;
     }
-    /** @brief Debug開始シーンを設定ファイルへ保存する。失敗時はfalse */
+    /** @brief Debug開始シーンを設定ファイルへ保存する、失敗時はfalse */
     bool SetDebugStartScene(const std::string& sceneName);
     /** @brief Debug の開始シーンとして選べる数を返す */
     static int GetDebugStartSceneCount();
@@ -128,6 +128,11 @@ public:
      */
     bool CurrentScenePostEffectsSupported() const {
         return currentScene_ && currentScene_->SupportsPostEffects();
+    }
+
+    /** @brief 今の画面が選ぶ画面を出して、決定が押されるまで止まっているか */
+    bool IsCurrentSceneWaitingForMenuChoice() const {
+        return currentScene_ && currentScene_->IsWaitingForMenuChoice();
     }
 
     /** @brief 今の画面の名前を返す（"TITLE" "MAP" "GAMEPLAY" など） */

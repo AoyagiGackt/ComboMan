@@ -194,7 +194,7 @@ void CheckEditorHistory(testReport::TestResults& results) {
 /** @brief HUDの描画と通知と破棄の呼び出し順を記録するテスト用ウィジェット */
 class RecordingWidget final : public IHudWidget {
 public:
-    /** @brief 番号と、呼ばれた順を書く一覧を受け取る */
+    /** @brief 番号と呼ばれた順を書く一覧を受け取る */
     RecordingWidget(int id, std::vector<int>& calls) : id_(id), calls_(calls) {}
     /** @brief 破棄されたことを負の番号で記録する */
     ~RecordingWidget() override {

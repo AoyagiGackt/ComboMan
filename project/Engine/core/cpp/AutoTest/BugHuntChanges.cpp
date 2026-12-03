@@ -17,8 +17,8 @@ namespace fs = std::filesystem;
 constexpr const char* kStatePath = "smoke_test/bug_hunt_state.json"; // 前回の記録（起動役が置き換える）
 constexpr const char* kNextStatePath = "smoke_test/bug_hunt_state_next.json"; // 今回の様子（最後まで回った時だけ書く）
 constexpr const char* kStateDirectory = "smoke_test";
-constexpr const char* kGlobalKey = "global"; // 記録の中の、全部に効くファイルの印
-constexpr const char* kStagesKey = "stages"; // 記録の中の、ステージごとの様子
+constexpr const char* kGlobalKey = "global"; // 記録の中の全部に効くファイルの印
+constexpr const char* kStagesKey = "stages"; // 記録の中のステージごとの様子
 constexpr const char* kFilesKey = "files";
 constexpr const char* kObjectsKey = "objects";
 constexpr const char* kExeKey = "exe"; // 記録の中で exe の印に使う名前
@@ -173,7 +173,7 @@ bool BugHuntChanges::IsStageSelected(const std::string& levelPath) const {
 
 /** @brief 前回から増えた・変わった配置物の名前（前回の記録にこのステージが無ければ空） */
 std::vector<std::string> BugHuntChanges::ChangedObjects(const std::string& levelPath) const {
-    // 再生の時は、記録した時と同じ配置物を返す
+    // 再生の時は記録した時と同じ配置物を返す
     if (imported_) {
         const auto imported = importedChanges_.find(levelPath);
         return imported != importedChanges_.end() ? imported->second : std::vector<std::string>();
@@ -236,9 +236,17 @@ void BugHuntChanges::WriteNextState() const {
     }
     std::error_code error;
     fs::create_directories(kStateDirectory, error);
-    std::ofstream file(kNextStatePath);
-    if (file) {
+    // 同時に回すほかの回が同じファイルを書いても混ざらないよう、自分だけの仮のファイルに書いてから置き換える
+    const fs::path temporary = std::string(kNextStatePath) + "." + std::to_string(GetCurrentProcessId()) + ".tmp";
+    {
+        std::ofstream file(temporary);
+        if (!file) {
+            return;
+        }
         file << ToJson().dump(kJsonIndent);
+    }
+    if (!MoveFileExW(temporary.wstring().c_str(), fs::path(kNextStatePath).wstring().c_str(), MOVEFILE_REPLACE_EXISTING)) {
+        fs::remove(temporary, error);
     }
 }
 

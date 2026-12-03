@@ -214,7 +214,7 @@ void ClearScene::Finalize() {
 
 // 更新
 
-/** @brief 演出を進める。決定キーで演出を飛ばし、すべて出ていればタイトルへ戻る */
+/** @brief 演出を進める、決定キーで演出を飛ばし、すべて出ていればタイトルへ戻る */
 void ClearScene::Update() {
     time_ += gameConstants::kFrameDeltaTime;
     backdrop_.Update(gameConstants::kFrameDeltaTime);
@@ -254,7 +254,7 @@ float ClearScene::RevealEndTime() const {
 
 // 描画
 
-/** @brief 背景の上に、演出の進み具合に合わせて文字と板を描く */
+/** @brief 背景の上に演出の進み具合に合わせて文字と板を描く */
 void ClearScene::Draw() {
     UILayout& layout = UILayout::Get(kLayoutName);
     // エディタ表示中はUpdate()が止まるので、配置を確かめられるよう全部出した状態で描く
@@ -275,7 +275,7 @@ void ClearScene::Draw() {
     fontRenderer_.Draw();
 }
 
-/** @brief 全ステージクリアの見出しと、広がる線を積む */
+/** @brief 全ステージクリアの見出しと広がる線を積む */
 void ClearScene::QueueTitle(UILayout& layout, float time) {
     const ClearSceneTuning& tune = Tune();
     const float amount = RevealAmount(time, tune.titleDelay, tune.titleSeconds);
@@ -317,7 +317,7 @@ void ClearScene::QueueStageRows(UILayout& layout, float time) {
         return;
     }
 
-    // 日本語の見出しと各行の実測幅から、列の間隔を確保する。
+    // 日本語の見出しと各行の実測幅から、列の間隔を確保する
     float stageWidth = FontRenderer::MeasureStringW(L"ステージ", kHeaderScale).x;
     float timeWidth = FontRenderer::MeasureStringW(L"タイム", kHeaderScale).x;
     for (const auto& record : stageRecords_) {
@@ -358,7 +358,7 @@ void ClearScene::QueueStageRows(UILayout& layout, float time) {
     }
 }
 
-/** @brief 数え上がる合計スコアと、合計時間・最高ランクを積む */
+/** @brief 数え上がる合計スコアと合計時間・最高ランクを積む */
 void ClearScene::QueueTotal(UILayout& layout, float time) {
     const ClearSceneTuning& tune = Tune();
     const float start = TotalStartTime();
@@ -409,7 +409,7 @@ void ClearScene::QueueRanking(UILayout& layout, float time) {
     uiDraw::Plate(fontRenderer_, panelPosition.x, panelPosition.y, panelSize.x, panelSize.y, panelAmount);
     uiDraw::ShadowText(fontRenderer_, L"ランキング", position.x, position.y + kHeaderOffsetY, kHeaderScale, Faded(Theme().textDim, panelAmount));
 
-    // 上位から順に出し、今回のスコアの行だけ色を変える
+    // 上位から順に出し今回のスコアの行だけ色を変える
     bool highlighted = false;
     const int rowCount = (std::min)(static_cast<int>(ranking_.size()), kRankingRows);
     for (int i = 0; i < rowCount; ++i) {
@@ -448,7 +448,7 @@ void ClearScene::QueuePrompt(UILayout& layout, float time) {
     if (time < RevealEndTime()) {
         return;
     }
-    // ゆっくり明滅させて、押せる状態だと分かるようにする
+    // ゆっくり明滅させて押せる状態だと分かるようにする
     const float wave = (1.0f + std::sin(time_ * tune.promptBlinkSpeed)) * kHalf;
     const float alpha = 1.0f - tune.promptBlinkDepth * wave;
     QueueCentered(fontRenderer_, L"決定でタイトルへ", kScreenCenterX, y, layout.Float("prompt.scale", kPromptScale),

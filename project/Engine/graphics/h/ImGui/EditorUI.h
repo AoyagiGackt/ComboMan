@@ -42,7 +42,7 @@ enum class ConfirmResult {
 
 /**
  * @brief 確認モーダル（破棄・上書きなど取り返しのつかない操作の前に挟む）
- * @note 開くのは呼び出し側の ImGui::OpenPopup(popupId)。
+ * @note 開くのは呼び出し側の ImGui::OpenPopup(popupId)
  * 同じウィンドウスコープ内で毎フレーム呼び、戻り値がOkのフレームだけ処理を実行する
  */
 ConfirmResult ConfirmModal(const char* popupId, const char* message,

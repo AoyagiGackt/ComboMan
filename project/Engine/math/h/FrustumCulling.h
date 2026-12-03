@@ -103,7 +103,7 @@ inline void ComputeVertexBounds(const std::vector<Vertex>& vertices, Vector3& bo
  */
 inline bool IsPaddedBoxOutsideClipSpace(const Matrix4x4& worldViewProjection,
     const Vector3& boxMin, const Vector3& boxMax, float paddingRatio) {
-    // 各軸の大きさに割合を掛けた分だけ、両側へ広げる
+    // 各軸の大きさに割合を掛けた分だけ両側へ広げる
     const Vector3 padding = {
         (boxMax.x - boxMin.x) * paddingRatio,
         (boxMax.y - boxMin.y) * paddingRatio,

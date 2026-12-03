@@ -86,7 +86,7 @@ public:
     /** @brief 敵に残る状態の設定 */
     virtual const ElementStatusDef& Status() const = 0;
 
-    /** @brief 武器名の前に付ける属性の呼び名（炎の・氷の など。無ければ空） */
+    /** @brief 武器名の前に付ける属性の呼び名（炎の・氷の など、無ければ空） */
     virtual const std::wstring& DisplayName() const = 0;
 
     /**

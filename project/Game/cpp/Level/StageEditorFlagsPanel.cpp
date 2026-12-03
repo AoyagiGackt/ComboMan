@@ -1,7 +1,7 @@
 /**
  * @file StageEditorFlagsPanel.cpp
  * @brief ステージエディタのフラグとチェックポイントのパネルを実装するファイル
- * @note StageEditorContentPanels.cppからさらに分割したファイルクラス自体はStageEditorのまま、
+ * @note StageEditorContentPanels.cppからさらに分割したファイル、クラス自体はStageEditorのまま、
  * 定義の置き場所だけを分けている
  */
 #include "StageEditor.h"
@@ -71,7 +71,7 @@ void StageEditor::RenderFlagsPanel() {
                 checkpoint.activationRadius = (std::max)(checkpoint.activationRadius, editorUi::kMinRadius);
             }
 
-            // ここでは番号を覚えるだけにして、消すのはループの後
+            // ここでは番号を覚えるだけにして消すのはループの後
             if (ImGui::Button("削除", ImVec2(-1.0f, 0.0f))) {
                 removeIndex = i;
             }

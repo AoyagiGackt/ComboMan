@@ -76,7 +76,7 @@ void Collect(const Json& value, const Json::json_pointer& pointer,
     }
 }
 
-/** @brief 既知の場面を日本語にし、未知のキーはそのまま返す */
+/** @brief 既知の場面を日本語にし未知のキーはそのまま返す */
 std::string SceneName(const std::string& key) {
     static const std::pair<const char*, const char*> kNames[] = {
         { "dodge", "回避" }, { "swing", "近接攻撃の各段を振った時" },
@@ -170,7 +170,7 @@ bool SaveChanges(const char* path, const Json& original, const Json& edited) {
         return false;
     }
     const Json changes = Json::diff(original, edited);
-    // 同じ項目が外部で変わっていたら上書きせず、未保存のままにする。
+    // 同じ項目が外部で変わっていたら上書きせず、未保存のままにする
     for (const auto& change : changes) {
         const Json::json_pointer pointer(change.at("path").get<std::string>());
         if (original.contains(pointer)) {
@@ -305,7 +305,7 @@ void SoundAssignEditor::Draw(bool* open) {
             DrawComment(root);
             std::string removeKey;
             if (!root.is_object() || root.empty()) {
-                ImGui::TextUnformatted("sounds.json を読み込めませんでした。");
+                ImGui::TextUnformatted("sounds.json を読み込めませんでした");
             } else if (ImGui::BeginTable("Sounds", kSoundColumns, ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable)) {
                 ImGui::TableSetupColumn("場面");
                 ImGui::TableSetupColumn("ファイル");
@@ -385,7 +385,7 @@ void SoundAssignEditor::Draw(bool* open) {
                     }
                     ImGui::EndDisabled();
                     if (blank || exists) {
-                        editorUI::TextDisabledWrapped("%s", blank ? "打撃の種類を選ぶか入力してください。" : "この場面にはすでに登録されています。");
+                        editorUI::TextDisabledWrapped("%s", blank ? "打撃の種類を選ぶか入力してください" : "この場面にはすでに登録されています");
                     }
                     ImGui::PopID();
                 }
@@ -396,7 +396,7 @@ void SoundAssignEditor::Draw(bool* open) {
             auto& root = edited_[kBgmIndex];
             DrawComment(root);
             if (!root.is_object() || root.empty()) {
-                ImGui::TextUnformatted("bgm.json を読み込めませんでした。");
+                ImGui::TextUnformatted("bgm.json を読み込めませんでした");
             } else if (ImGui::BeginTable("Bgm", kBgmColumns, ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable)) {
                 ImGui::TableSetupColumn("場面");
                 ImGui::TableSetupColumn("ファイル");
@@ -430,7 +430,7 @@ void SoundAssignEditor::Draw(bool* open) {
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("演出ごとの音")) {
-            ImGui::TextWrapped("演出ごとの音は保存後、次回起動時に反映されます。");
+            ImGui::TextWrapped("演出ごとの音は保存後、次回起動時に反映されます");
             for (size_t i = kEffectsBegin; i < edited_.size(); ++i) {
                 ImGui::PushID(kConfigPaths[i]);
                 if (ImGui::CollapsingHeader(kConfigPaths[i])) {

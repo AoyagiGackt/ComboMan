@@ -1,7 +1,7 @@
 /**
  * @file BossMotion.h
  * @brief ステージボスの技ごとの動き（体の傾き・腕の向き・武器の角度のキー）と、その再生役を定義するファイル
- * @note 中身は Resources/Config/boss_motion.json。ボス（武器種別名）ごと、技ごとに、身構え・動いている間・隙の3つの区切りでキーを持つ
+ * @note 中身は Resources/Config/boss_motion.json、ボス（武器種別名）ごと、技ごとに、身構え・動いている間・隙の3つの区切りでキーを持つ
  */
 #pragma once
 #include "Vector3.h"
@@ -15,7 +15,7 @@ namespace engine::game {
 struct BossMotionReach {
     std::string bone; ///< 骨の名前
     Vector3 direction = { 0.0f, 1.0f, 0.0f }; ///< 伸ばす向き（長さは問わない）
-    float weight = 0.0f; ///< 寄せる割合（0で元のアニメのまま、1でこの向き）
+    float weight = 0.0f; ///< 寄せる割合（0で元のアニメのまま 1でこの向き）
 };
 
 /** @brief ある瞬間のボスの姿勢 */
@@ -38,7 +38,7 @@ struct BossMotionKey {
 struct BossMotionClip {
     std::string anim; ///< 下に流すアニメの名前（空なら今のアニメのまま）
     float animSpeed = 1.0f; ///< 下に流すアニメの速さ
-    float loopSeconds = 0.0f; ///< 繰り返す長さ（0なら経過割合で進める。構えの息づかいなどに使う）
+    float loopSeconds = 0.0f; ///< 繰り返す長さ（0なら経過割合で進める、構えの息づかいなどに使う）
     std::vector<BossMotionKey> keys; ///< 時刻順のキー
 
     /** @brief キーがあるか */
@@ -52,7 +52,7 @@ struct BossMotionClip {
 /** @brief 技の区切り */
 enum class BossMotionStage {
     kWindup, ///< 身構え
-    kAction, ///< 動いている間（突進・ダッシュ・跳んでいる間。構え・咆哮・ひるみもここ）
+    kAction, ///< 動いている間（突進・ダッシュ・跳んでいる間、構え・咆哮・ひるみもここ）
     kRecover, ///< 技の後の隙（投げ・衝撃波・叩きつけは身構えの次がすぐここなので、最初のキーが打ち込んだ瞬間の姿勢）
 };
 
@@ -141,7 +141,7 @@ private:
     float loopTime_ = 0.0f; ///< 繰り返す動きの経過秒数
 };
 
-/** @brief 2つの姿勢の間（t=0でa、1でb。片方にしか無い骨は、無い側を寄せない姿勢として扱う） */
+/** @brief 2つの姿勢の間（t=0でa、1でb、片方にしか無い骨は、無い側を寄せない姿勢として扱う） */
 BossPose LerpBossPose(const BossPose& a, const BossPose& b, float t);
 
 } // namespace engine::game

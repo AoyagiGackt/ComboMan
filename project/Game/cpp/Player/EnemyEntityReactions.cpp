@@ -33,7 +33,7 @@ void EnemyEntity::DropCorpseTo(const std::optional<float>& floorY, bool allowFal
         return; // 最初から床の無い所で倒れた体と、落としてはいけない体は、その高さに留める
     }
     if (pos_.y <= targetY) {
-        // もう床の上にいる。乗っている床が上がった時は、めり込まないよう上がった分だけ一緒に持ち上げる
+        // もう床の上にいる、乗っている床が上がった時は、めり込まないよう上がった分だけ一緒に持ち上げる
         if (previousFloorY && targetY > *previousFloorY && pos_.y < targetY) {
             pos_.y = (std::min)(pos_.y + (targetY - *previousFloorY), targetY);
             RefreshVisualTransforms();
@@ -56,7 +56,7 @@ void EnemyEntity::DropCorpseTo(const std::optional<float>& floorY, bool allowFal
 }
 /** @brief 上方向の初速を与えて打ち上げる */
 void EnemyEntity::Launch(float velY) {
-    // 台本で動かしている間は、位置を台本だけが決める
+    // 台本で動かしている間は位置を台本だけが決める
     if (IsScripted()) {
         return;
     }
@@ -134,7 +134,7 @@ void EnemyEntity::ResolveAirborneTerrain(const std::vector<engine::AABB>& solids
             }
         }
     }
-    // 着地する高さ: 真下で一番高い床（跳ねて高い段に乗った時はその上、段の外へ出た時は下の床）。床が無ければ今のまま
+    // 着地する高さ: 真下で一番高い床（跳ねて高い段に乗った時はその上、段の外へ出た時は下の床）、床が無ければ今のまま
     if (const auto floor = FindSupportingFloor(pos_, halfWidth, 0.0f, footOffset, solids)) {
         launchOriginY_ = *floor + footOffset;
     }
@@ -169,19 +169,144 @@ void EnemyEntity::DropWeapon() {
     }
     weaponDropped_ = true;
     droppedWeaponLanded_ = false;
-    droppedWeaponPos_ = { pos_.x + facingSign_ * kWeaponOffsetX, pos_.y + kWeaponOffsetY, pos_.z + kWeaponOffsetZ };
+    droppedWeaponPos_ = weaponObject_->GetTransform().translate;
     droppedWeaponVelY_ = kDroppedWeaponPopY;
     droppedWeaponSpin_ = 0.0f;
-    // 打ち上げ中なら打ち上げ前の足元、地上ならいまの足元を地面とみなす
-    droppedWeaponGroundY_ = (isLaunched_ ? launchOriginY_ : pos_.y) + kDroppedWeaponRestHeight;
+    // 打ち上げ中なら打ち上げ前の足元、地上ならいまの足元を地面とみなす（手元より上にはしない、地形に合わせるまでの仮の高さ）
+    droppedWeaponGroundY_ = (std::min)((isLaunched_ ? launchOriginY_ : pos_.y) + kDroppedWeaponRestHeight, droppedWeaponPos_.y);
 }
+/** @brief 落としている途中の武器を地形に合わせる（箱の中で手を離れたら体の上へ戻し、上の箱で止め、真下の床に置く） */
+void EnemyEntity::ResolveDroppedWeaponTerrain(const std::vector<engine::AABB>& solids) {
+    // 撃破後に浮かべる武器は、壁・天井・段差に刺さらない位置と高さの範囲に収める（生き返った時は前の位置を使わない）
+    if (defeated_ && !weaponPulled_) {
+        PlaceOfferClearOfTerrain(solids);
+    } else if (!defeated_) {
+        hasOfferX_ = false;
+    }
+    if (!weaponDropped_ || droppedWeaponLanded_) {
+        return;
+    }
+    const auto spansWeapon = [this](const engine::AABB& block) {
+        return droppedWeaponPos_.x > block.min.x && droppedWeaponPos_.x < block.max.x
+            && droppedWeaponPos_.z >= block.min.z && droppedWeaponPos_.z <= block.max.z;
+    };
+    const auto containsWeapon = [&](const engine::AABB& block) {
+        return spansWeapon(block) && droppedWeaponPos_.y > block.min.y && droppedWeaponPos_.y < block.max.y;
+    };
+    // 壁際や低い足場の横では、向いている側へずらした手元が箱の中に入るので、体の真上へ戻す
+    // 体の真上も箱の中なら（体ごと壁に押し付けられた時）、近い方の箱の横の外へよける
+    if (std::any_of(solids.begin(), solids.end(), containsWeapon)) {
+        droppedWeaponPos_.x = pos_.x;
+        droppedWeaponPos_.x = StepOutOfBlocksX(droppedWeaponPos_.x, droppedWeaponPos_.y, droppedWeaponPos_.z, solids);
+    }
+    // 跳ね上がっている間に、このフレームで上の箱の下面を越えたら、その下で止めて落とし始める
+    if (droppedWeaponVelY_ > 0.0f) {
+        const float before = droppedWeaponPos_.y - droppedWeaponVelY_;
+        for (const engine::AABB& block : solids) {
+            if (spansWeapon(block) && block.min.y >= before - kHeadHitMargin && block.min.y < droppedWeaponPos_.y) {
+                droppedWeaponPos_.y = block.min.y - kHeadHitMargin;
+                droppedWeaponVelY_ = 0.0f;
+                break;
+            }
+        }
+    }
+    // 置く高さ: 真下で一番高い床（足場から外へ落とした時は下の床、浮いた足場の下で落とした時は足場ではなく下の床）
+    if (const auto floor = FindSupportingFloor(droppedWeaponPos_, 0.0f, 0.0f, 0.0f, solids)) {
+        droppedWeaponGroundY_ = *floor + kDroppedWeaponRestHeight;
+    }
+}
+/** @brief 高さ y で x が箱の中にあれば、近い方の箱の横の外へずらした x を返す */
+float EnemyEntity::StepOutOfBlocksX(float x, float y, float z, const std::vector<engine::AABB>& solids) {
+    // よけた先が隣の箱の中のこともあるので、箱の中でなくなるまで数回やり直す
+    for (int pass = 0; pass < kOfferPlacementPasses; ++pass) {
+        const auto inside = std::find_if(solids.begin(), solids.end(), [&](const engine::AABB& block) {
+            return x > block.min.x && x < block.max.x && y > block.min.y && y < block.max.y && z >= block.min.z && z <= block.max.z;
+        });
+        if (inside == solids.end()) {
+            break;
+        }
+        const float left = inside->min.x - kOfferSideClearance;
+        const float right = inside->max.x + kOfferSideClearance;
+        x = x - left <= right - x ? left : right;
+    }
+    return x;
+}
+
+/** @brief 撃破後に浮かべる武器の横の位置と上下の範囲を、壁・天井・段差に刺さらないように決める */
+void EnemyEntity::PlaceOfferClearOfTerrain(const std::vector<engine::AABB>& solids) {
+    const Vector3 base = GetWeaponPickupPosition();
+    float x = base.x;
+    float ceiling = kNoOfferCeiling;
+    float floor = kNoOfferFloor;
+    for (int pass = 0; pass < kOfferPlacementPasses; ++pass) {
+        ceiling = kNoOfferCeiling;
+        floor = kNoOfferFloor;
+        const engine::AABB* wall = nullptr; // 回収位置の高さを丸ごとふさぐ高い箱（倒れた体の真ん中が壁の中に入った時）
+        const engine::AABB* lowestCeiling = nullptr; // 一番低い天井
+        for (const engine::AABB& block : solids) {
+            // 回る武器の幅の分だけ広く見て、箱の端にも刺さらないようにする
+            if (!(x > block.min.x - kOfferSideClearance && x < block.max.x + kOfferSideClearance && base.z >= block.min.z && base.z <= block.max.z)) {
+                continue;
+            }
+            if (block.min.y > base.y) {
+                // 真上の天井や足場の下面より下に収める（低い天井の下で倒すと刺さって見える）
+                if (block.min.y - kOfferCeilingClearance < ceiling) {
+                    ceiling = block.min.y - kOfferCeilingClearance;
+                    lowestCeiling = &block;
+                }
+            } else if (block.max.y > base.y) {
+                // 打ち上げで天井の近くまで上がって倒れ、回収位置が天井の箱の下面のすぐ上に入った時は、天井の下面の下に浮かべる
+                // 床の上に置いた段差（下面のすぐ下に別の箱がある）は、倒れた体が掛かっただけなので天井とはみなさない
+                const bool restsOnSolid = std::any_of(solids.begin(), solids.end(), [&](const engine::AABB& below) {
+                    return &below != &block && x > below.min.x && x < below.max.x && std::abs(below.max.y - block.min.y) <= kOfferRestTolerance;
+                });
+                const bool justAboveBottom = !restsOnSolid && base.y - block.min.y <= kOfferCeilingClearance && base.y - block.min.y < block.max.y - base.y;
+                if (justAboveBottom) {
+                    if (block.min.y - kOfferCeilingClearance < ceiling) {
+                        ceiling = block.min.y - kOfferCeilingClearance;
+                        lowestCeiling = &block;
+                    }
+                } else if (block.max.y - base.y <= kOfferStepMaxHeight) {
+                    // 倒れた体が低い段差に掛かり回収位置が段差の中にある時は、段差の上面より上に浮かべる
+                    floor = (std::max)(floor, block.max.y + kOfferCeilingClearance);
+                } else {
+                    wall = &block;
+                }
+            }
+        }
+        // 低い天井の下で回収位置より下げる時も、真下の床より下には沈めない
+        if (const auto ground = FindSupportingFloor({ x, base.y, base.z }, 0.0f, 0.0f, 0.0f, solids)) {
+            floor = (std::max)(floor, *ground + kDroppedWeaponRestHeight);
+        }
+        // 壁の中でなく、天井と床の間に武器が収まるなら、ここに浮かべる（低い天井の下では回収位置より下げてもよい）
+        const bool fits = ceiling >= floor;
+        if (wall == nullptr && fits) {
+            offerX_ = x;
+            hasOfferX_ = true;
+            offerCeilingY_ = ceiling;
+            offerFloorY_ = floor;
+            return;
+        }
+        // 壁の中か、低い天井と段差の間に収まらない時は、ふさいでいる箱の近い方の横の外へよけて決め直す
+        const engine::AABB& blocker = wall != nullptr ? *wall : *lowestCeiling;
+        const float left = blocker.min.x - kOfferSideClearance - kOfferSideClearance;
+        const float right = blocker.max.x + kOfferSideClearance + kOfferSideClearance;
+        x = x - left <= right - x ? left : right;
+    }
+    // よけきれない狭い所では、最後に見た位置で天井の下に収める
+    offerX_ = x;
+    hasOfferX_ = true;
+    offerCeilingY_ = ceiling;
+    offerFloorY_ = floor;
+}
+
 /** @brief 落とした武器を指定位置へ寄せる（武器回収の吸い込み演出用） */
 void EnemyEntity::PullDroppedWeaponToward(const Vector3& target, float rate) {
     if (!weaponDropped_) {
         return;
     }
     droppedWeaponLanded_ = true; // 吸い込み中は落下させない
-    weaponPulled_ = true; // 浮かべるのをやめ、吸い寄せる位置をそのまま使う
+    weaponPulled_ = true; // 浮かべるのをやめ吸い寄せる位置をそのまま使う
     droppedWeaponPos_.x += (target.x - droppedWeaponPos_.x) * rate;
     droppedWeaponPos_.y += (target.y - droppedWeaponPos_.y) * rate;
     weaponObject_->SetPosition(droppedWeaponPos_);
@@ -271,7 +396,7 @@ bool EnemyEntity::StopAtWallsEnteredThisFrame(const std::vector<engine::AABB>& s
         if (!atBodyHeight || overlappedBefore || !sweptInto) {
             continue;
         }
-        // 来た側の壁際。いくつもの壁に掛かったら、一番手前の壁で止める
+        // 来た側の壁際、いくつもの壁に掛かったら、一番手前の壁で止める
         const float candidate = movingRight ? block.min.x - halfWidth - kWallStopClearance : block.max.x + halfWidth + kWallStopClearance;
         if (!stopX || (movingRight ? candidate < *stopX : candidate > *stopX)) {
             stopX = candidate;
@@ -298,7 +423,7 @@ bool EnemyEntity::ReturnHome() {
     return true;
 }
 
-/** @brief この敵の時間だけを遅くする（歩き・攻撃・吹き飛び・アニメのすべて。台本で動かしている間は遅くしない） */
+/** @brief この敵の時間だけを遅くする（歩き・攻撃・吹き飛び・アニメのすべて、台本で動かしている間は遅くしない） */
 void EnemyEntity::ApplyTimeSlow(float seconds, float scale) {
     timeSlowTimer_ = (std::max)(timeSlowTimer_, seconds);
     timeSlowScale_ = std::clamp(scale, kMinTimeSlowScale, 1.0f);
@@ -372,7 +497,7 @@ void EnemyEntity::BeginBlownAway() {
     if (!blownAway_) {
         blownAway_ = true;
         blownFromY_ = isLaunched_ ? launchOriginY_ : pos_.y;
-        // 新しい吹き飛びごとに、壁と床で跳ね返れる回数を戻す
+        // 新しい吹き飛びごとに壁と床で跳ね返れる回数を戻す
         wallBouncesLeft_ = ActionFeel().wallBounceCount;
         floorBouncesLeft_ = ActionFeel().floorBounceCount;
     }

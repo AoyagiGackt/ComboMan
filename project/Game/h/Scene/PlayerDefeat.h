@@ -1,7 +1,7 @@
 /**
  * @file PlayerDefeat.h
  * @brief プレイヤーがやられた時の演出（被弾で固まる → 後ろへ吹き飛んで回る → 敵の上なら跳ねる → 倒れ込む → あがいて力尽きる → GAME OVER → 再挑戦かマップへ戻るかを選ぶ）を段階ごとに進めるクラス
- * @note 秒数・距離・文字・演出レシピ名は Resources/Config/player_defeat.json で決める。
+ * @note 秒数・距離・文字・演出レシピ名は Resources/Config/player_defeat.json で決める
  *       段階は IPhase の派生クラスで、並びは固定（段階を足す時は派生クラスと表に1行足す）
  */
 #pragma once
@@ -36,7 +36,7 @@ public:
     /** @brief 調整値をファイルから読み直す（調整値エディタで保存した時に呼ぶ） */
     static void ReloadTuning();
 
-    /** @brief 演出を始める時にシーンから渡す、ステージの情報 */
+    /** @brief 演出を始める時にシーンから渡すステージの情報 */
     struct Setup {
         float stageLeft = 0.0f; ///< 吹き飛ぶ先をこの左右の範囲に収める（当たり判定ブロックの左右端）
         float stageRight = 0.0f;
@@ -65,13 +65,13 @@ public:
     void Initialize(engine::graphics::SpriteCommon* spriteCommon, FontRenderer* font, engine::Audio* audio);
     /** @brief 演出を最初から始める（プレイヤーは今いる場所から、向いている方と逆へ吹き飛ぶ） */
     void Start(const Setup& setup, const Services& services);
-    /** @brief 1フレーム進める（暗転が始まった後は決定・攻撃ボタンで最後まで飛ばせる。見せ終えた後は選択肢を操作する） */
+    /** @brief 1フレーム進める（暗転が始まった後は決定・攻撃ボタンで最後まで飛ばせる、見せ終えた後は選択肢を操作する） */
     void Update(engine::Input* input);
     /** @brief 演出を始めてから、シーンを切り替えるまでの間か（間はシーンが操作・HUD・敵を止める） */
     bool IsActive() const {
         return active_;
     }
-    /** @brief 選択肢が決定された最初の1回だけその行き先を返す（それ以外は kNone。シーンはこれで切り替え先を決める） */
+    /** @brief 選択肢が決定された最初の1回だけその行き先を返す（それ以外は kNone、シーンはこれで切り替え先を決める） */
     Choice ConsumeChoice();
     /** @brief GAME OVER を出し始めた最初の1回だけ true を返す（シーンはこれでゲームオーバーの曲を流す） */
     bool ConsumeGameOverShown();
@@ -124,7 +124,7 @@ private:
     Vector3 start_ {}; ///< やられた瞬間のプレイヤーの位置
     Vector3 landing_ {}; ///< 吹き飛んだ先で倒れ込む位置（床の上）
     Vector3 touchdown_ {}; ///< 吹き飛んで最初に落ちる位置（敵の上で跳ねるなら敵の頭の上、そうでなければ倒れた体の高さ）
-    bool bounceOnEnemy_ = false; ///< 落ちる先に敵がいて、敵の上で跳ねてから倒れ込むか
+    bool bounceOnEnemy_ = false; ///< 落ちる先に敵がいて敵の上で跳ねてから倒れ込むか
     Vector3 weaponFrom_ {}; ///< 武器が手から離れた位置
     Vector3 weaponTo_ {}; ///< 武器が落ちて止まる位置（床の上）
     Vector3 weaponPosition_ {};

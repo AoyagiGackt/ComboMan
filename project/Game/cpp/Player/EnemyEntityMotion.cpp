@@ -12,7 +12,7 @@ namespace engine::game {
 namespace {
 constexpr const char* kKnightDirectory = "Resources/Knight/glTF";
 constexpr const char* kKnightFile = "KnightCharacter.gltf";
-/** @brief 騎士の模型に入っているアニメの名前（ほかの名前は読み込まない。読み込みで先頭のアニメに化けないように） */
+/** @brief 騎士の模型に入っているアニメの名前（ほかの名前は読み込まない、読み込みで先頭のアニメに化けないように） */
 constexpr const char* kKnightAnimationNames[] = {
     "Death", "Idle", "Idle_swordLeft", "Idle_swordRight", "Jump", "Roll", "Roll_sword",
     "Run", "Run_swordAttack", "Run_swordRight", "swordAttackJump", "Walking",
@@ -45,6 +45,11 @@ const engine::graphics::Animation* EnemyEntity::FindKnightAnimation(const std::s
         }
     }
     return nullptr;
+}
+
+/** @brief ボスの技の動きが指定したアニメを、今の体で探す（騎士の体なら騎士のアニメ、ほかは読み替えたアニメ） */
+const engine::graphics::Animation* EnemyEntity::FindMotionAnimation(const std::string& name) const {
+    return body_.knightMotions ? FindKnightAnimation(name) : enemyBody::FindMotionAnimation(body_, name);
 }
 
 /** @brief 技の動きで使う騎士のアニメを全部読み込んでおく（戦闘の途中で初めて読むと、素材の記録に載らず pak だけの配布版で読めない） */
@@ -81,7 +86,7 @@ bool EnemyEntity::ApplyMotionBody() {
         return false;
     }
     const BossPose& pose = motionFrame_.pose;
-    // 体の向き・傾き: ふだんの傾き（のけぞり等）に重ねる。前へ倒すのは向いている側へ倒すこと
+    // 体の向き・傾き: ふだんの傾き（のけぞり等）に重ねる、前へ倒すのは向いている側へ倒すこと
     const float facingYaw = facingSign_ >= 0.0f ? gameConstants::kHalfPi : -gameConstants::kHalfPi;
     const Vector3 rotation = object_->GetRotation();
     object_->SetRotation({ rotation.x, facingYaw + facingSign_ * pose.spin, rotation.z - facingSign_ * pose.lean });
@@ -96,10 +101,10 @@ bool EnemyEntity::ApplyMotionBody() {
     }
     motionLayer_.SetReaches(reaches);
     object_->SetPoseLayer(&motionLayer_);
-    // 下に流すアニメ（名前が変わった時だけ掛け直す。毎フレーム掛けると最初の姿勢で止まる）
+    // 下に流すアニメ（名前が変わった時だけ掛け直す、毎フレーム掛けると最初の姿勢で止まる）
     if (!motionFrame_.anim.empty()) {
         if (motionFrame_.anim != motionAnimName_) {
-            const engine::graphics::Animation* animation = FindKnightAnimation(motionFrame_.anim);
+            const engine::graphics::Animation* animation = FindMotionAnimation(motionFrame_.anim);
             if (animation != nullptr) {
                 object_->SetAnimation(*animation);
             }
@@ -116,9 +121,13 @@ bool EnemyEntity::ApplyMotionBody() {
     return true;
 }
 
-/** @brief 技の動きで武器を手元へ付ける */
+/** @brief 技の動きで武器を手元へ付ける（技の無い時も、走りなどのアニメの手に付ける） */
 void EnemyEntity::PlaceMotionWeapon() {
-    if (!motionApplied_ || weaponDropped_) {
+    if (weaponDropped_) {
+        return;
+    }
+    if (!motionApplied_) {
+        AttachWeaponToHandBone();
         return;
     }
     const BossPose& pose = motionFrame_.pose;
@@ -129,16 +138,61 @@ void EnemyEntity::PlaceMotionWeapon() {
         const Matrix4x4 world = Multiply(object_->GetSkeleton().GetJoint(*hand).skeletonSpaceMatrix, object_->GetWorldMatrix());
         position = { world.m[kTranslationRow][0], world.m[kTranslationRow][1], world.m[kTranslationRow][2] };
     } else {
-        const Vector3 body = VisualPosition();
-        position = { body.x + facingSign_ * kWeaponOffsetX, body.y + kWeaponOffsetY + pose.lift, body.z + kWeaponOffsetZ };
+        position = HandPosition(VisualPosition());
+        position.y += pose.lift;
     }
     // 手元からのずれは、前を向いている側を +x として足す
-    position.x += facingSign_ * pose.weaponOffset.x;
-    position.y += pose.weaponOffset.y;
-    position.z += pose.weaponOffset.z;
+    position.x += facingSign_ * pose.weaponOffset.x * look_.scale;
+    position.y += pose.weaponOffset.y * look_.scale;
+    position.z += pose.weaponOffset.z * look_.scale;
     const float facingYaw = facingSign_ >= 0.0f ? gameConstants::kHalfPi : -gameConstants::kHalfPi;
     weaponObject_->SetPosition(position);
     weaponObject_->SetRotation({ 0.0f, facingYaw + facingSign_ * pose.spin + weaponBaseYaw_, -facingSign_ * pose.weaponAngle });
+}
+
+/** @brief 技の無い時に、手に持った武器の位置をアニメの手の骨へ合わせる（向きはそのまま） */
+void EnemyEntity::AttachWeaponToHandBone() {
+    // 倒れた後は浮かべて差し出す・膝つきは地面に突き立てるので触らない、モンスターの見た目は骨の形が違う
+    if (defeated_ || monsterObject_) {
+        return;
+    }
+    const auto hand = object_->GetSkeleton().FindJointIndex(motionFrame_.handBone);
+    if (!hand.has_value()) {
+        return;
+    }
+    // 決まった位置に置くと走りのアニメで手だけが動き、武器が宙に浮いて見えるので、手の骨のワールドの位置へ付ける
+    const Matrix4x4 world = Multiply(object_->GetSkeleton().GetJoint(*hand).skeletonSpaceMatrix, object_->GetWorldMatrix());
+    weaponObject_->SetPosition({ world.m[kTranslationRow][0], world.m[kTranslationRow][1], world.m[kTranslationRow][2] });
+}
+
+/** @brief 見た目のずれを調べるための様子を返す */
+EnemyEntity::VisualProbe EnemyEntity::ProbeVisuals() const {
+    VisualProbe probe;
+    probe.expectedBody = VisualPosition();
+    // 技の動きは体を持ち上げるので、その分も足す
+    if (motionApplied_) {
+        probe.expectedBody.y += motionFrame_.pose.lift;
+    }
+    probe.monsterLook = monsterObject_ != nullptr;
+    probe.actualBody = monsterObject_ ? monsterObject_->GetTransform().translate : object_->GetPosition();
+    probe.weaponPosition = weaponObject_->GetTransform().translate;
+    probe.weaponScale = weaponObject_->GetTransform().scale;
+    // 描いていない武器（武器を持たないモンスター・隠した武器）は、地形に刺さっていても見えないので調べない
+    const bool weaponDrawn = (!monsterObject_ || monsterHasWeapon_) && !weaponHidden_;
+    probe.weaponResting = weaponDrawn && !weaponPulled_ && ((weaponDropped_ && droppedWeaponLanded_) || (defeated_ && !IsKneeling()));
+    // 撃破後は落とした所から浮かべて立てるので、寝ているのは生きている敵が落とした武器だけ
+    probe.weaponLying = weaponDropped_ && droppedWeaponLanded_ && !defeated_;
+    // AttachWeaponToHandBone が手の骨へ付けるのと同じ条件の時だけ、手と武器の離れ具合を比べる
+    probe.checkHand = !weaponDropped_ && !motionApplied_ && !defeated_ && !monsterObject_;
+    if (probe.checkHand) {
+        const auto hand = object_->GetSkeleton().FindJointIndex(motionFrame_.handBone);
+        probe.handFound = hand.has_value();
+        if (hand.has_value()) {
+            const Matrix4x4 world = Multiply(object_->GetSkeleton().GetJoint(*hand).skeletonSpaceMatrix, object_->GetWorldMatrix());
+            probe.handPosition = { world.m[kTranslationRow][0], world.m[kTranslationRow][1], world.m[kTranslationRow][2] };
+        }
+    }
+    return probe;
 }
 
 } // namespace engine::game

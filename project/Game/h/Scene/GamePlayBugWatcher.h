@@ -9,6 +9,10 @@
 #include <string>
 #include <vector>
 
+namespace engine::graphics {
+class Camera;
+}
+
 namespace engine::game {
 
 class AllyBoss;
@@ -26,12 +30,14 @@ struct BugWatchContext {
     const StageEditor* editor = nullptr; ///< 地形・敵・扉の条件を持つエディタ
     bool executionActive = false; ///< ボスへのとどめの演出の最中か
     bool finalBossMode = false; ///< ラスボス戦の最中か
+    const engine::graphics::Camera* camera = nullptr; ///< 画面の外に出ていないかを調べるカメラ（無ければ調べない）
+    bool weaponChoiceOpen = false; ///< 武器を選ぶ画面（入れ替え・合体の主軸、とどめの前も含む）でゲームを止めているか
 };
 
 /**
  * @brief 自動テストプレイの見張り
- * @note 見つけても止めずに記録だけする。一瞬だけの様子（吹き飛んで壁をかすめた等）は数えず、続いた時だけ知らせる。
- *       自動テストプレイでない時は何もしない。
+ * @note 見つけても止めずに記録だけする、一瞬だけの様子（吹き飛んで壁をかすめた等）は数えず、続いた時だけ知らせる
+ *       自動テストプレイでない時は何もしない
  */
 class GamePlayBugWatcher {
 public:
@@ -52,7 +58,7 @@ public:
 private:
     /** @brief プレイヤーの今の様子を直前の記録に足す */
     void RecordPlayerTrail(const BugWatchContext& context, const Vector3& position);
-    /** @brief 直前の様子の記録を、報告に添える1行の文にする */
+    /** @brief 直前の様子の記録を報告に添える1行の文にする */
     std::string FormatPlayerTrail() const;
     /** @brief プレイヤーの位置・体力・先へ進めるかを調べる */
     void CheckPlayer(const BugWatchContext& context, const AABB& stageBounds, bool hasBounds, const std::vector<AABB>& terrain, float elapsed);
@@ -64,6 +70,30 @@ private:
     void CheckEnemies(const BugWatchContext& context, const AABB& stageBounds, bool hasBounds, const std::vector<AABB>& terrain, float elapsed);
     /** @brief 敵グループの全滅を待つ条件（扉など）が、倒し切ったのに成立しない所を探す */
     void CheckEnemyGroupConditions(const BugWatchContext& context, const AABB& stageBounds, bool hasBounds, const std::vector<AABB>& terrain, float elapsed);
+
+    /** @brief 見た目のおかしな所を探す（武器が手から浮く・地形にめり込む・見た目と当たりのずれ・画面の外） */
+    void CheckVisuals(const BugWatchContext& context, const std::vector<AABB>& terrain, float elapsed);
+    /** @brief 敵1体の見た目（体・手に持った武器・落とした武器）におかしな所が無いか調べる */
+    void CheckEnemyVisual(const EnemyEntity& enemy, const std::string& name, const std::vector<AABB>& terrain, float elapsed);
+    /** @brief プレイヤーが投げた武器が地形の中に入っていないか調べる */
+    void CheckThrownWeapons(const BugWatchContext& context, const std::vector<AABB>& terrain, float elapsed);
+    /** @brief プレイヤーが画面の外へ出たままになっていないか調べる */
+    void CheckPlayerOnScreen(const BugWatchContext& context, float elapsed);
+
+    /** @brief 新しく足した仕組みの残りもの（演出の姿勢・きりもみ・空中の攻撃の着地待ち・選ぶ画面・効果音の素材）を調べる */
+    void CheckRecentFeatures(const BugWatchContext& context, float elapsed);
+    /** @brief プレイヤーの姿勢に演出や技の残りものが無いか調べる */
+    void CheckPlayerPoseLeftovers(const BugWatchContext& context, float elapsed);
+    /** @brief sounds.json の効果音・enemy_bodies.json の体の素材とアニメの名前・fonts.json のフォントがそろっているか、最初に1回だけ調べる */
+    void CheckAssetFilesOnce();
+    /** @brief sounds.json に書いた効果音の素材がそろっているか調べる */
+    void CheckSoundFiles();
+    /** @brief enemy_bodies.json に書いたモデル・画像・形のファイルと、アニメの名前がそろっているか調べる */
+    void CheckEnemyBodyFiles();
+    /** @brief fonts.json に書いたフォントのファイルがあり、アプリに登録できるか調べる */
+    void CheckFontFiles();
+    /** @brief おかしな様子が threshold 秒続いたか（相手ごとに key で数える） */
+    bool Sustained(const std::string& key, bool active, float elapsed, float threshold);
 
     gamePlayScene::BugWatchState state_; ///< フレームをまたいで覚えておく様子
 };

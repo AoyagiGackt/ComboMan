@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Animation.h"
+#include "EnemyLookTuning.h"
 #include "CollisionConfig.h"
 #include "IEnemyEntity.h"
 #include "MakeAffine.h"
@@ -31,21 +32,21 @@ using engine::graphics::SkinnedObject3d;
 
 /**
  * @brief 剣を持つナイト型の敵
- * @note ボーンなしの静的メッシュ（剣も剛体アタッチ）。KnightCharacter.fbx はボーン付きだが
- *       エンジンのAssimpビルドがFBXインポーターを含まないため、色付けのみ済んだOBJ版を使う。
- *       派手なテレポート斬りではなく、抑制的で静かな立ち回りを意識した動き。
+ * @note ボーンなしの静的メッシュ（剣も剛体アタッチ）、KnightCharacter.fbx はボーン付きだが
+ *       エンジンのAssimpビルドがFBXインポーターを含まないため、色付けのみ済んだOBJ版を使う
+ *       派手なテレポート斬りではなく、抑制的で静かな立ち回りを意識した動き
  */
 class KnightEnemy : public IEnemyEntity {
 public:
     static constexpr float kDefaultKnockY = 0.09f; // 打ち上げ量を指定しない被弾時の垂直ノックバック
-    // 当たり判定（足元基準の箱。上方向は頭まで含めて高めに取る）
+    // 当たり判定（足元基準の箱、上方向は頭まで含めて高めに取る）
     static constexpr float kHitBoxHalfWidth = 0.5f;
     static constexpr float kHitBoxBelow = 0.5f;
     static constexpr float kHitBoxAbove = 1.0f;
     static constexpr float kHitBoxHalfDepth = 0.5f;
 
     KnightEnemy();
-    void Initialize(ModelCommon* modelCommon, const Vector3& spawnPos);
+    void Initialize(ModelCommon* modelCommon, const Vector3& spawnPos, bool stageBoss = false);
 
     /** @brief AI（Idle/Telegraph/Dash/Recover）または吸収演出を1フレーム進める */
     void Update(ParticleManager* pm, const Vector3& playerPos);
@@ -65,7 +66,7 @@ public:
     /**
      * @brief ステージ上のsolidブロックとの当たり判定を解決する（Update()の後に毎フレーム呼ぶ）
      * @param blocks StageEditor::GetSolidColliders()等で得たワールドAABB一覧
-     * @note ナイトはジャンプしないので、横は押し出すだけ。高さは足元の床に合わせる（FollowFloor）
+     * @note ナイトはジャンプしないので、横は押し出すだけ、高さは足元の床に合わせる（FollowFloor）
      */
     void ResolveBlockCollision(const std::vector<AABB>& blocks);
     /**
@@ -77,7 +78,7 @@ public:
     /**
      * @brief ダメージを与える生存中のみ有効撃破すると凍結状態(Defeated)へ遷移する
      * @param knockDirX ノックバックの方向（+1/-1想定、プレイヤーの向き等）
-     * @param knockY    垂直ノックバック初速（MeleeAttackDef::knockY等。打ち上げ技ほど大きい値を渡す）
+     * @param knockY    垂直ノックバック初速（MeleeAttackDef::knockY等、打ち上げ技ほど大きい値を渡す）
      * @note 与えた分は毎フレーム重力で減衰し、足元の床（groundY_）で自然に着地する（Update()参照）
      */
     void TakeDamage(int damage, float knockDirX = 0.0f, float knockY = kDefaultKnockY);
@@ -96,7 +97,7 @@ public:
     bool IsAwaitingSteal() const;
 
     /**
-     * @brief 武器の吸収を開始する。IsAwaitingSteal() が true の時だけ受け付ける
+     * @brief 武器の吸収を開始する、IsAwaitingSteal() が true の時だけ受け付ける
      * @return 受理して開始したら true（呼び出し側はここでプレイヤーの刺突モーション等を再生する）
      */
     bool TryBeginAbsorb();
@@ -172,6 +173,14 @@ private:
     float stateTimer_ = 0.0f;
     int hp_ = 0;
 
+    EnemyLook look_; ///< 剣の色と描画用の体格
+    Vector4 baseColor_ {}; ///< 被弾後に戻す体色
+    float rimPhase_ = 0.0f; ///< 縁の光の脈動の位相
+    float bodyScale_ = 1.0f; ///< 騎士モデルの通常の大きさ
+    float swordScale_ = 1.0f; ///< 剣モデルの通常の大きさ
+    Vector3 swordOffset_ {}; ///< 足元から剣までの描画上の距離
+    /** @brief 向きと体格に合わせた剣の位置を返す */
+    Vector3 SwordPosition() const;
     Vector3 pos_ = { };
     float yaw_ = 0.0f;
     Vector3 dashStart_ = { };

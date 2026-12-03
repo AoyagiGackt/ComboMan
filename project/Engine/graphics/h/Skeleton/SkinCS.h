@@ -50,7 +50,7 @@ public:
         ID3D12Resource* inputBuffer,
         UINT vertexCount);
 
-    // スキニング計算を Dispatch する。Draw() より前に呼ぶこと
+    // スキニング計算を Dispatch する、Draw() より前に呼ぶこと
     // paletteCBAddress は、フレーム領域へ転送済みのパレットを指す
     void Dispatch(ID3D12GraphicsCommandList* cmd,
         D3D12_GPU_VIRTUAL_ADDRESS paletteCBAddress);

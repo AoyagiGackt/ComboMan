@@ -172,7 +172,7 @@ private:
         bool active = false;
         bool moved = false; ///< しきい値を超えて動いたか（クリックだけでは動かさない）
         int index = -1; ///< 掴んでいるUI要素の番号
-        int handleX = 0; ///< 掴んだ辺（-1=左 0=動かさない 1=右。縦横とも0なら移動）
+        int handleX = 0; ///< 掴んだ辺（-1=左 0=動かさない 1=右、縦横とも0なら移動）
         int handleY = 0; ///< 掴んだ辺（-1=上 0=動かさない 1=下）
         Vector2 startMouse; ///< 押した時のマウス位置（ゲーム画面の座標）
         Vector2 startPosition;
@@ -268,7 +268,7 @@ private:
      */
     void LoadUILayout(const EditContext& ctx);
 
-    /** @brief UI要素を選択し、インスペクタを切り替える */
+    /** @brief UI要素を選択しインスペクタを切り替える */
     void SelectUIElement(int index);
     /** @brief 全UI要素の編集値を取り出す */
     std::vector<UISpriteState> CaptureUIState() const;

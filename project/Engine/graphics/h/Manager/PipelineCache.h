@@ -24,10 +24,10 @@ namespace engine::graphics {
 
 /**
  * @brief パイプラインの保存・再利用と、シェーダーのホットリロードを受け持つシングルトンクラス
- * @note 保存と再利用: 作ったパイプラインを ID3D12PipelineLibrary に入れ、終了の時にファイルへ書く。
- *       次の起動では同じ設定のパイプラインをファイルから取り出すので、ドライバのコンパイルを省ける。
+ * @note 保存と再利用: 作ったパイプラインを ID3D12PipelineLibrary に入れ、終了の時にファイルへ書く
+ *       次の起動では同じ設定のパイプラインをファイルから取り出すので、ドライバのコンパイルを省ける
  *       ホットリロード（USE_IMGUI の版だけ）: 作ったパイプラインの設定と元のシェーダーのファイルを覚えておき、
- *       ファイルが書き換わったらコンパイルし直して作り直す。描く側は SetPipelineState の前に Resolve で今のものを引く
+ *       ファイルが書き換わったらコンパイルし直して作り直す、描く側は SetPipelineState の前に Resolve で今のものを引く
  */
 class PipelineCache {
 public:
@@ -100,11 +100,11 @@ private:
         bool isCompute = false;
         D3D12_GRAPHICS_PIPELINE_STATE_DESC graphicsDesc {}; ///< ポインタの所は作り直す時に差し替える
         D3D12_COMPUTE_PIPELINE_STATE_DESC computeDesc {};
-        std::vector<D3D12_INPUT_ELEMENT_DESC> inputElements; ///< 頂点の並び（名前のポインタは空。作り直す時に semanticNames から付ける）
+        std::vector<D3D12_INPUT_ELEMENT_DESC> inputElements; ///< 頂点の並び（名前のポインタは空、作り直す時に semanticNames から付ける）
         std::vector<std::string> semanticNames;
         std::vector<ShaderStageSource> stages; ///< グラフィックスは VS・PS・DS・HS・GS の順、コンピュートは CS だけ
     };
-    /** @brief 調べるファイル1つぶんの、前に見た書き換えの時刻 */
+    /** @brief 調べるファイル1つぶんの前に見た書き換えの時刻 */
     using FileTimes = std::unordered_map<std::wstring, std::filesystem::file_time_type>;
 
     /** @brief 資源が未確保の状態を作る */

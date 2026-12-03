@@ -15,7 +15,7 @@ class Object3d;
 /**
  * @brief 同じパイプラインの設定のまま描く Object3d を集め、並べ替えてから描く列
  * @note 不透明な物はモデルごとにまとめ（頂点とテクスチャの設定を減らす）、同じモデルの中は手前から描く
- *       （奥の物の色の計算を深度で省ける）。半透明な物は不透明な物の後に奥から描く（重なりが正しくなる）。
+ *       （奥の物の色の計算を深度で省ける）、半透明な物は不透明な物の後に奥から描く（重なりが正しくなる）
  *       並べ替えるのは集めた物の中だけなので、パイプラインを切り替える所をまたいで集めないこと
  */
 class Object3dRenderQueue {
@@ -60,7 +60,7 @@ public:
     /** @brief 直前の描画で数えた値を返す（範囲に分けて描いた時はその合計） */
     Stats GetStats() const;
 
-    /** @brief 並べ替えを使うかを設定する（比べる時に切る。切ると足した順のまま描く） */
+    /** @brief 並べ替えを使うかを設定する（比べる時に切る、切ると足した順のまま描く） */
     static void SetSortingEnabled(bool enabled) {
         sSortingEnabled = enabled;
     }
@@ -84,7 +84,7 @@ public:
     static constexpr size_t kMinInstancedGroup = 2;
 
 private:
-    /** @brief 集めた1件と、並べ替えに使う値 */
+    /** @brief 集めた1件と並べ替えに使う値 */
     struct Entry {
         Object3d* object = nullptr; ///< 描く物
         const Model* model = nullptr; ///< 同じモデルをまとめるための見分け

@@ -2,12 +2,12 @@
  * @file SmokeTestGame.h
  * @brief ゲーム固有の自動テスト処理の窓口
  * @note 別のゲームで使う手順
- * - SmokeTestGame を継承し、設定、画面の問い合わせと切り替え、状態の指紋を実装する。専用の手順は UpdateAction で扱う。
- * - 状態の指紋は SmokeTestFingerprint に画面の名前や体力・位置などを毎回同じ順で混ぜて作る。
- * - ゲーム本体で進行役と実装を所有し、初期化の最初に ApplySeedFromCommandLine、入力の準備後に StartIfRequested を呼ぶ。
- * - 更新の前後で BeginUpdate と Update を呼び、Update が真なら終了する。速回しは GetUpdatesPerDraw と WantsRealtime に従う。
- * - 手順の表は steps 配列に並べる。例として {"action":"wait","seconds":1} は1秒待つ。専用の欄は raw から読む。
- * - 不具合は SmokeTestRunner::ReportIssue で知らせ、網羅の候補は testCoverage::Declare、実際に試した物は Cover で記録する。
+ * - SmokeTestGame を継承し、設定、画面の問い合わせと切り替え、状態の指紋を実装する、専用の手順は UpdateAction で扱う
+ * - 状態の指紋は SmokeTestFingerprint に画面の名前や体力・位置などを毎回同じ順で混ぜて作る
+ * - ゲーム本体で進行役と実装を所有し、初期化の最初に ApplySeedFromCommandLine、入力の準備後に StartIfRequested を呼ぶ
+ * - 更新の前後で BeginUpdate と Update を呼び、Update が真なら終了する、速回しは GetUpdatesPerDraw と WantsRealtime に従う
+ * - 手順の表は steps 配列に並べる、例として {"action":"wait","seconds":1} は1秒待つ、専用の欄は raw から読む
+ * - 不具合は SmokeTestRunner::ReportIssue で知らせ、網羅の候補は testCoverage::Declare、実際に試した物は Cover で記録する
  */
 #pragma once
 #include "BugHuntChanges.h"
@@ -29,6 +29,14 @@ class SmokeTestGame {
 public:
     /** @brief ゲーム側の実装を破棄する */
     virtual ~SmokeTestGame() = default;
+    /** @brief ステージの状態を決まった順で返す */
+    virtual void ObserveAgentState(std::vector<float>& out) const { out.clear(); }
+    /** @brief 状態の各要素の名前を順に返す */
+    virtual std::vector<std::string> GetAgentStateNames() const { return {}; }
+    /** @brief 選べる操作を返す */
+    virtual std::vector<SmokeTestAgentAction> GetAgentActions() const { return {}; }
+    /** @brief ステージ内の進み具合を返す */
+    virtual float GetAgentProgress() const { return 0.0f; }
     /** @brief 設定を返す */
     virtual SmokeTestConfig GetConfig() const = 0;
     /** @brief 現在の画面の名前を返す */

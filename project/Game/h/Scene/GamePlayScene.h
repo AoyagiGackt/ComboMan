@@ -4,7 +4,7 @@
  */
 #pragma once
 #include <cstdint>
-// 乱数の種を共通の窓口から取得する。
+// 乱数の種を共通の窓口から取得する
 #include "RandomSeed.h"
 #include "HudLayer.h"
 
@@ -37,8 +37,6 @@
 
 // ゲームロジック・オブジェクト
 #include "BladeFlashEffect.h"
-#include "ComboFeelDirector.h"
-#include "ShotTargetPicker.h"
 #include "CameraShaker.h"
 #include "Collision.h"
 #include "ElementEffect.h"
@@ -48,17 +46,9 @@
 #include "FontRenderer.h"
 #include "GlassShatterEffect.h"
 #include "ImageFilter.h"
-#include "BossBattleDirector.h"
 #include "FinalBossHud.h"
-#include "GamePlayBugWatcher.h"
 #include "GamePlaySceneTypes.h"
-#include "HitEscalation.h"
-#include "ScreenBanner.h"
-#include "ScriptEffectReceiver.h"
-#include "WeaponFatigueTracker.h"
 #include "FinisherEffects.h"
-#include "KickedBombPool.h"
-#include "ThrownWeaponPool.h"
 #include "LevelLoader.h"
 #include "MeshSliceEffect.h"
 #include "Object3d.h"
@@ -69,18 +59,8 @@
 #include "Skydome.h"
 #include "SpaceDistortionEffect.h"
 #include "PostProcessStack.h"
-#include "BossExecution.h"
-#include "ClearFinish.h"
-#include "FinalBossBattle.h"
-#include "GuidePanel.h"
-#include "PlayerDefeat.h"
-#include "StageIntro.h"
-#include "ResultBackdrop.h"
-#include "StyleMeter.h"
 #include "TimeManager.h"
 #include "StageEditorTypes.h"
-#include "ComboMotionEditor.h"
-#include "PauseMenu.h"
 #include "UIMenu.h"
 namespace engine::graphics {
 class GrayscaleEffect;
@@ -90,6 +70,29 @@ class ParticleManager;
 
 namespace engine::game {
 
+// 中身を読まずに名前だけ使う部品（cpp で作り、使う cpp だけがヘッダーを読む）
+class GamePlayBugWatcher;
+class BossBattleDirector;
+class ScreenBanner;
+class StageIntro;
+class StageControlsGuide;
+class PlayerDefeat;
+class BossExecution;
+class FinalBossBattle;
+class WeaponFatigueTracker;
+class HitEscalation;
+class ClearFinish;
+class ResultBackdrop;
+class PauseMenu;
+class ComboMotionEditor;
+class KickedBombPool;
+class ThrownWeaponPool;
+class ScriptEffectReceiver;
+class MeleeBladeSweep;
+class ShotTargetPicker;
+class ComboFeelDirector;
+class StyleMeter;
+struct BombPayload;
 struct WeaponFinisherData;
 struct MonsterTraitData;
 using engine::AABB;
@@ -125,12 +128,16 @@ class GamePlaySceneInitializer;
 /**
  * @brief メインステージの戦闘、進行、演出、描画を統括する
  *
- * プレイヤーと敵のゲーム進行を調停し、個別システムの更新結果を描画パスへ渡す。
+ * プレイヤーと敵のゲーム進行を調停し、個別システムの更新結果を描画パスへ渡す
  */
 class GamePlayScene : public BaseScene {
     friend class GamePlaySceneInitializer;
 
 public:
+    /** @brief 中身を隠した部品を作る（部品のヘッダーを読む cpp で作る） */
+    GamePlayScene();
+    /** @brief 中身を隠した部品を片付ける（部品のヘッダーを読む cpp で消す） */
+    ~GamePlayScene() override;
     /**
      * @brief シーンで使用するゲーム実体と描画資源を初期化する
      * @param dxCommon DirectXの共通処理
@@ -150,6 +157,10 @@ public:
      */
     bool SupportsPostEffects() const override {
         return true;
+    }
+    /** @brief 武器を選ぶ画面（入れ替え・合体の主軸、とどめの前も含む）でゲームを止めているか */
+    bool IsWaitingForMenuChoice() const override {
+        return IsWeaponChoiceOpen();
     }
 
     /** @brief エディタから操作するプレイヤーを返す */
@@ -190,7 +201,7 @@ public:
     void OnEditorLevelLoaded() override;
     /**
      * @brief StageEditorの戦闘対象一覧とweaponEnemies_を同期する（毎フレーム呼ぶ）
-     * @note spawn_pointが後から出した敵を取り込み、無効化された敵を外す。既存の項目はHP・奪取状態を保つ
+     * @note spawn_pointが後から出した敵を取り込み、無効化された敵を外す、既存の項目はHP・奪取状態を保つ
      */
     void SyncCombatEnemies();
     /** @brief エディタが配置物の実体を作り直していたら、ボスとロック対象を含む参照を取得し直す */
@@ -200,7 +211,7 @@ public:
     /** @brief 現在参照しているボス実体の識別番号 */
     uint64_t bossInstanceId_ = 0;
 
-    /** @brief クリアの決め演出を確認用に始める（剣か銃かはランダム。ランの結果やセーブには反映しない） */
+    /** @brief クリアの決め演出を確認用に始める（剣か銃かはランダム、ランの結果やセーブには反映しない） */
     void TriggerGlassShatterTest();
     /** @brief デバッグ用にその場でクリアする（進行度を進め、マップで解放演出を見せる） */
     void TriggerDebugClear();
@@ -218,7 +229,7 @@ public:
 private:
     static constexpr const char* kSceneName = "GAMEPLAY"; ///< scene_flow.json のキー（SceneFactory の登録名と同じ）
     static constexpr const char* kLayoutName = "gameplay"; ///< 画面UIの配置を引く名前（F2のエディタで動かした値は Resources/Config/UI/gameplay.json に保存される）
-    static constexpr float kCenterFactor = 0.5f; ///< 文字を左右の中央にそろえる時に、幅へ掛ける割合
+    static constexpr float kCenterFactor = 0.5f; ///< 文字を左右の中央にそろえる時に幅へ掛ける割合
 
     // シーンの中で使う状態の構造体（定義は GamePlaySceneTypes.h）
     using FinisherTarget = gamePlayScene::FinisherTarget;
@@ -263,7 +274,7 @@ private:
     void DrawWeaponExchange();
     /** @brief 一時停止メニューの初期化（退出項目はステージセレクトへ戻る） */
     void SetupPauseMenu();
-    /** @brief 道中の武器敵を更新し、攻撃と武器奪取を処理する */
+    /** @brief 道中の武器敵を更新し攻撃と武器奪取を処理する */
     void UpdateWeaponEnemies();
     /** @brief 武器を奪った結果に応じた後処理（新しく増えたら通知、持っている武器なら覚醒ゲージへ） */
     void ApplyWeaponAcquireResult(WeaponManager::AcquireResult result);
@@ -275,9 +286,9 @@ private:
     bool TryKickBomb(const BreakableRef& barrel, const BreakableSettings& settings, const BombPayload& payload);
     /** @brief 爆風の範囲にいるプレイヤーと敵へダメージを与える */
     void ApplyBombBlast(const Vector3& position, const BombPayload& payload);
-    /** @brief 生きている敵の当たり判定のどれかに、球が重なったか */
+    /** @brief 生きている敵の当たり判定のどれかに球が重なったか */
     bool BombTouchesEnemy(const Vector3& position, float radius) const;
-    /** @brief 飛んでいる爆弾を進め、ぶつかった爆弾を爆発させる */
+    /** @brief 飛んでいる爆弾を進めぶつかった爆弾を爆発させる */
     void UpdateKickedBombs();
     /** @brief プレイヤーから見て対象の向こう側の向き（真上や真下で決まらない時は向いている方） */
     float AwayFromPlayerDirX(const Vector3& position) const;
@@ -287,9 +298,15 @@ private:
     void SweepEnemiesWithWall(const AABB& box, float dirX, std::vector<const void*>& alreadyHit);
     /** @brief その位置へボスを動かすと壁にめり込むか */
     bool IsBossBlockedAt(const Vector3& position) const;
-    /** @brief ボスとプレイヤーの間に、壁や閉じた扉が無いか */
+    /** @brief 武器を選ぶ画面（入れ替え・合体の主軸）を出してゲームを止めるか（空中で取った時は着地を待つ） */
+    bool IsWeaponChoiceOpen() const;
+    /** @brief とどめの演出の前に合体の主軸を選ぶ必要があれば、選ぶ画面を開く（開いたら true） */
+    bool OpenPreExecutionChoice();
+    /** @brief 足元の高さ footY で fromX〜toX を通る時、頭が天井や足場の下面に当たるまでに上がれる高さ（無ければ大きな値） */
+    float BossHeadroom(float fromX, float toX, float footY) const;
+    /** @brief ボスとプレイヤーの間に壁や閉じた扉が無いか */
     bool BossCanSeePlayer() const;
-    /** @brief 敵とプレイヤーの間に、壁や閉じた扉があるか（敵の体の高さで横に細い箱を通して調べる。低い段差は数えない） */
+    /** @brief 敵とプレイヤーの間に、壁や閉じた扉があるか（敵の体の高さで横に細い箱を通して調べる、低い段差は数えない） */
     bool IsWallBetweenEnemyAndPlayer(const Vector3& enemyPosition) const;
     /** @brief ボス戦の進行役を1フレーム進め、起きたことに合わせて演出と当たり判定を出す */
     void UpdateStageBoss(float dt);
@@ -323,9 +340,9 @@ private:
     bool DidPlayerCrossWall(const Vector3& from, const Vector3& to) const;
     /** @brief 敵を from から横へ to まで動かす通り道に、壁や閉じた扉があるか（halfWidth は敵の体の幅の半分） */
     bool IsEnemyPathBlocked(const Vector3& from, const Vector3& to, float halfWidth) const;
-    /** @brief 前方の箱に重なる敵へ、関数を呼ぶ */
+    /** @brief 前方の箱に重なる敵へ関数を呼ぶ */
     void ForEachTargetInFront(float length, float halfHeight, const std::function<void(const FinisherTarget&)>& visit);
-    /** @brief 槍: 前へ長く突き、当たった敵を横へ突き飛ばす */
+    /** @brief 槍: 前へ長く突き当たった敵を横へ突き飛ばす */
     void FinishThrust(const WeaponFinisherData& data);
     /** @brief ハンマー: 地面を叩き、周りの敵を衝撃波で浮かせて崩す */
     void FinishShockwave(const WeaponFinisherData& data);
@@ -335,7 +352,7 @@ private:
     void FinishPullSpin(const WeaponFinisherData& data);
     /** @brief 短剣: 前にいる一番近い敵の背後へ回り込む */
     void FinishWarpBehind(const WeaponFinisherData& data);
-    /** @brief 斧: 前へ投げ、貫通して戻ってくる */
+    /** @brief 斧: 前へ投げ貫通して戻ってくる */
     void FinishThrow(const WeaponFinisherData& data);
     /** @brief 投げる武器の見た目を用意する（シーンの初期化で1回） */
     void InitializeThrownWeapons();
@@ -380,11 +397,11 @@ private:
     void InitializeFinalBoss();
     /** @brief 演出の途中でプレイヤーの操作を止めている間の1フレーム（止めていなければ false） */
     bool UpdateFinalBossCinematic();
-    /** @brief 闘技場のカメラにする（やられ演出の間は使わない。使ったら true） */
+    /** @brief 闘技場のカメラにする（やられ演出の間は使わない、使ったら true） */
     bool UpdateArenaCamera();
-    /** @brief 闘技場の刀を画面内の目印と画面端の方向矢印で案内する。 */
+    /** @brief 闘技場の刀を画面内の目印と画面端の方向矢印で案内する */
     void DrawArenaWeaponStealPrompt(const Vector3& position, bool selected, float promptScale, const Vector4& promptColor);
-    /** @brief ラスボスの攻撃の判定をプレイヤーへ当てる（当たったら true。回避中・無敵中は当たらない） */
+    /** @brief ラスボスの攻撃の判定をプレイヤーへ当てる（当たったら true、回避中・無敵中は当たらない） */
     bool StrikePlayerFromBoss(const AABB& box, const Vector3& effectPosition, int damage);
     /** @brief プレイヤーのやられ演出を始める（ラン中にHPが尽きた時に1回） */
     void StartPlayerDefeat();
@@ -394,9 +411,9 @@ private:
     bool TryStartBossExecution();
     /** @brief とどめの演出の間の1フレーム（操作・敵を止め、演出・切り分け・カメラだけを進め、終わったら武器を渡す） */
     void UpdateBossExecution();
-    /** @brief ボスに近接武器を当てた事を覚える（倒した後の当たりは数えない。とどめの型と姿勢をこの武器で決める） */
+    /** @brief ボスに近接武器を当てた事を覚える（倒した後の当たりは数えない、とどめの型と姿勢をこの武器で決める） */
     void RecordBossMeleeHit(WeaponType weapon);
-    /** @brief 自動テストの頼みで、ステージのボスの体力を1にしてプレイヤーをボスの手前へ移す（とどめの型を武器ごとに試すため。ふだんは呼ばれない） */
+    /** @brief 自動テストの頼みで、ステージのボスの体力を1にしてプレイヤーをボスの手前へ移す（とどめの型を武器ごとに試すため、ふだんは呼ばれない） */
     void PrepareBossDuelForTest();
     /** @brief 自動テストでボスと向き合う準備ができるか（まだ倒していないステージのボスが出ていて、とどめの途中でない） */
     bool CanPrepareBossDuelForTest() const;
@@ -406,7 +423,7 @@ private:
     void DetonateExecutionBomb();
     /**
      * @brief ボスの武器を手に入れ、ボス技を覚える（吸い寄せ・とどめのどちらで奪った時も同じ）
-     * @param keepHeldWeapon true なら手に入れた後も今の武器を持ったままにする（倒した武器のままとどめを刺した時）。false ならボスの武器へ持ち替える
+     * @param keepHeldWeapon true なら手に入れた後も今の武器を持ったままにする（倒した武器のままとどめを刺した時）、false ならボスの武器へ持ち替える
      */
     void CompleteBossWeaponSteal(bool keepHeldWeapon = false);
     /** @brief 道中の武器敵の武器（倒して落ちている物も含む）を描かない・描くに切り替える（とどめの演出の画面に映さないため） */
@@ -415,7 +432,7 @@ private:
     void RefreshEnemyVisualTransforms();
     /** @brief 立っている敵（倒れた敵と消えた敵は除く）の位置を集める */
     std::vector<Vector3> CollectStandingEnemyPositions() const;
-    /** @brief 乱舞の相手に向いた敵を選ぶ（ロック中の敵、いなければ近くで一番近い敵。届く所に誰もいなければ nullptr） */
+    /** @brief 乱舞の相手に向いた敵を選ぶ（ロック中の敵、いなければ近くで一番近い敵、届く所に誰もいなければ nullptr） */
     EnemyEntity* PickRampageEnemy() const;
     /** @brief 乱舞の相手を決め直し、向かう位置を返す（乱舞の途中は同じ相手を追い、乱舞していない時は近くの敵を選び直す） */
     Vector3 UpdateRampageEnemy();
@@ -427,7 +444,7 @@ private:
     std::vector<EnemyEntity*> CollectOnScreenEnemies() const;
     /** @brief クリアの決め演出を始める（ボスを倒した最後の一撃が銃なら弾痕、それ以外なら斬線） */
     void StartClearFinish();
-    /** @brief クリアの結果画面（黒い背景に CLEAR!。withRunResult ならランク・スコアも）を描く */
+    /** @brief クリアの結果画面（黒い背景に CLEAR!、withRunResult ならランク・スコアも）を描く */
     void DrawClearResultScreen(bool withRunResult);
     // 攻撃ヒット判定・ダメージ処理などの戦闘イベント更新
     void UpdateCombatEvents();
@@ -515,7 +532,7 @@ private:
     float MeleeHitstunSeconds(const MeleeAttackDef* attack) const;
     /** @brief 同じ武器で当て続けて効きが落ちている時に、持ち替えを促す警告を出す */
     void DrawWeaponFatigueWarning();
-    /** @brief レベルに置いた案内文を出すか（1面だけ。エディタのテストプレイでは出す） */
+    /** @brief レベルに置いた案内文を出すか（1面だけ、エディタのテストプレイでは出す） */
     bool ShowsStageGuideText() const;
     /** @brief 右上のランクの下に、よく使う操作だけの短い一覧を出す */
     void DrawShortControls();
@@ -535,23 +552,23 @@ private:
     void DrawOffscreenEnemyGuide();
     /** @brief 床を抜けてステージの一番下より落ちたら、最後に立っていた床へ戻す（毎フレーム、当たり判定の後に呼ぶ） */
     void UpdateFallRescue();
-    /** @brief 読み込んだステージに合わせて空の画像を選ぶ（レベルの JSON の sky。書いていないステージは既定の空） */
+    /** @brief 読み込んだステージに合わせて空の画像を選ぶ（レベルの JSON の sky、書いていないステージは既定の空） */
     void ApplyStageSky();
 
     // ── 味方のボスと 2人目（GamePlaySceneAlly.cpp） ──
     /** @brief 2P の機器の画面に出す名前 */
     static const wchar_t* AllyDeviceName(AllyDevice device);
-    /** @brief 味方のボスを呼べるか（ボスの武器どうしを合体させていて、倒れた後の待ちが明けている）。呼べない時は理由を返す */
+    /** @brief 味方のボスを呼べるか（ボスの武器どうしを合体させていて、倒れた後の待ちが明けている）、呼べない時は理由を返す */
     std::wstring AllyUnavailableReason() const;
     /** @brief 味方のボスを呼び出す（呼べない時は理由を出して false） */
     bool SummonAlly();
-    /** @brief 2P を参加させる（味方がいなければ呼ぶ。呼べなければ参加しない） */
+    /** @brief 2P を参加させる（味方がいなければ呼ぶ、呼べなければ参加しない） */
     void JoinTwoPlayer(AllyDevice device);
-    /** @brief 2P を抜けさせる（味方のボスは残って自動で戦う。機器は 1P の操作へ戻す） @param message 出す知らせ（nullptr なら出さない） */
+    /** @brief 2P を抜けさせる（味方のボスは残って自動で戦う、機器は 1P の操作へ戻す） @param message 出す知らせ（nullptr なら出さない） */
     void LeaveTwoPlayer(const wchar_t* message);
-    /** @brief 指定した機器で、参加と抜けるの同時押しをしたか */
+    /** @brief 指定した機器で参加と抜けるの同時押しをしたか */
     bool PressedJoinCombo(AllyDevice device) const;
-    /** @brief 2P の機器から、このフレームの操作を読む */
+    /** @brief 2P の機器からこのフレームの操作を読む */
     AllyControl ReadAllyControl() const;
     /** @brief 呼び出し・参加・抜けるの操作を受け付ける */
     void HandleAllyInput();
@@ -559,12 +576,12 @@ private:
     void UpdateAlly();
     /** @brief 味方の攻撃が当たった敵にダメージ（体力は1より下げない）・のけぞり・命中演出を出す */
     void ApplyAllyHits(const AllySurroundings& around);
-    /** @brief 敵の攻撃と弾を味方に当てる（プレイヤーの体力は減らさない。倒れたら 2P も抜ける） */
+    /** @brief 敵の攻撃と弾を味方に当てる（プレイヤーの体力は減らさない、倒れたら 2P も抜ける） */
     void ApplyEnemyAttacksToAlly(const AllySurroundings& around);
     /** @brief ラスボス戦の援護（2P の攻撃の合図か、2P がいなければ自動で時々、分身の横に現れて一撃入れて消える） */
     void UpdateArenaAssist();
     /**
-     * @brief ラスボス戦で援護に使うボスの武器を返す（刀だけに差し替える前のボスの枠。主軸と相棒がそろっていれば true）
+     * @brief ラスボス戦で援護に使うボスの武器を返す（刀だけに差し替える前のボスの枠、主軸と相棒がそろっていれば true）
      * @param main 主軸の武器
      * @param partner 相棒の武器
      */
@@ -577,7 +594,7 @@ private:
     void DrawAllyHpBar();
     /** @brief 味方のボスの頭上に、敵と見分ける印を出す（ふだんは 味方、2P が操作している間は 2P） */
     void DrawAllyMark();
-    /** @brief 味方の体力バーを作る（シーンの初期化で1回。ゲーム中に作ったり消したりしない） */
+    /** @brief 味方の体力バーを作る（シーンの初期化で1回、ゲーム中に作ったり消したりしない） */
     void InitializeAlly();
     /** @brief ステージを読み直した時に、味方を引っ込めて 2P を抜けさせる */
     void ResetAlly();
@@ -630,7 +647,7 @@ private:
      * @brief 敵の攻撃がプレイヤーに届いた瞬間、回避中ならジャスト回避として成立させる
      * @param hitPos 演出を出す位置（弾や着弾点）
      * @return 回避中で攻撃を無効化した場合はtrue（呼び出し側はダメージ処理を行わない）
-     * @note 1回の回避につき加点・演出は1回だけ。2発目以降は無効化のみ行う
+     * @note 1回の回避につき加点・演出は1回だけ、2発目以降は無効化のみ行う
      */
     bool TryJustDodge(const Vector3& hitPos);
     /** @brief ジャスト回避の後に、プレイヤーの周りの敵だけを遅くする（ボスの台本の技と味方は遅くならない） */
@@ -669,11 +686,17 @@ private:
     void UpdateStyleTechniqueParticles(float dt);
     /** @brief UpdateStyleTechniqueParticles()の下請け 格闘コンボヒット時の斬撃・属性パーティクルを発生させる */
     void EmitComboHitParticles(const Vector3& ppos);
+    /** @brief 近接の届く範囲の箱を、刃が実際に通った所に絞る（重ならなければ無し） */
+    std::optional<AABB> NarrowMeleeRangeToBlade(const AABB& range) const;
+    /** @brief 段を振っている間だけ、刃の根元と先端を覚える */
+    void RecordBladeSweep(bool gameAdvanced);
+    /** @brief 連続突きの1回ごとに、前へ伸びる穂先の残像を高さを変えて出す（重なって穂先の壁に見える） */
+    void EmitFlurryStreaks(const Vector3& ppos);
     /**
      * @brief 敵に攻撃が当たった位置へ星・リング・火花を出す（どの攻撃が敵に入ったかを敵側で見せる）
      * @param enemyPos 当たった敵の中心位置
      * @param color 演出の色（武器の属性色など）
-     * @param strength 演出の大きさ倍率（1.0が通常ヒット。強い技ほど大きく）
+     * @param strength 演出の大きさ倍率（1.0が通常ヒット、強い技ほど大きく）
      */
     void EmitEnemyHitEffect(const Vector3& enemyPos, const Vector4& color, float strength,
         int extraBurstCount = 0, float ringRadius = 0.0f);
@@ -713,7 +736,7 @@ private:
     /** @brief 攻撃していない間に武器へ属性をまとわせるか（覚醒中か、スタイルランクが高い時に確率で） */
     bool ShouldEmitIdleAura();
     /**
-     * @brief 当てた敵に属性の状態（燃焼・凍結など）を付ける。同じ属性なら残り時間を延ばし、違う属性なら上書きする
+     * @brief 当てた敵に属性の状態（燃焼・凍結など）を付ける、同じ属性なら残り時間を延ばし、違う属性なら上書きする
      * @param enemy   当たった敵（nullptr なら何もしない）
      * @param element 属性名
      * @param color   演出の色
@@ -737,11 +760,14 @@ private:
      * @param type ボスから奪った武器の種類
      */
     void AcquireBossWeapon(WeaponType type);
-    /** @brief 合体の主軸を選ぶ画面の入力（左右で選び、決定で決める。ゲームは止めておく） */
+    /** @brief 合体の主軸を選ぶ画面の入力（左右で選び、決定で決める、ゲームは止めておく） */
     void UpdateBossMainChoice();
     /** @brief 合体の主軸を選ぶ画面を描く */
     void DrawBossMainChoice();
-    bool bossChoiceKeepCurrent_ = true; ///< 主軸を選ぶ画面で、今の主軸のままを選んでいるか
+    bool bossChoiceKeepCurrent_ = true; ///< 主軸を選ぶ画面で今の主軸のままを選んでいるか
+    bool preExecutionChoice_ = false; ///< とどめの演出の前に、合体の主軸を選んでいる最中か
+    std::optional<bool> preChosenBossKeep_; ///< とどめの前に選んだ主軸（true で今の主軸のまま、武器を受け取る時に使う）
+    bool queuedSteal_ = false; ///< 主軸を選び終えたので、次のクリア判定で奪うボタンが押されたものとして進めるか
     /**
      * @brief 武器が合体した瞬間の演出（2本の色の輪・閃光・両方の属性の粒・合体した名前）
      * @param slot 合体した枠
@@ -770,7 +796,7 @@ private:
     void UpdateFinisherSlash(float dt);
     /** @brief 切断演出が飛散に移ったら、隠していた敵本体を再表示する（ラスボスの演出の間も呼ぶ） */
     void RestoreEnemyAfterSlice();
-    /** @brief フィニッシャーのどれかの段階の最中か（溜め・斬撃線・解放の画面の割れ・敵の破片）。とどめやクリアはこれが終わってから始める */
+    /** @brief フィニッシャーのどれかの段階の最中か（溜め・斬撃線・解放の画面の割れ・敵の破片）、とどめやクリアはこれが終わってから始める */
     bool IsFinisherBusy() const;
     // 敵撃破などのクリア条件判定
     void CheckClearCondition();
@@ -780,7 +806,7 @@ private:
     /** @brief ラン中のクリアの結果（ランク・スコア）を求め、apply なら進行とセーブにも反映する（確認用の再生は false） */
     void RecordRunClear(bool apply);
 
-    /** @brief Draw()の下請け クリア演出中の専用画面（ローグライト結果表示／サンドボックスのガラス割れ導入）を描画する。描画してDraw()を打ち切るべきなら true を返す */
+    /** @brief Draw()の下請け クリア演出中の専用画面（ローグライト結果表示／サンドボックスのガラス割れ導入）を描画する、描画してDraw()を打ち切るべきなら true を返す */
     bool DrawClearOverlayIfNeeded();
     /** @brief Draw()の下請け 3Dワールド（地形・残像・プレイヤー/敵・パーティクル・空間歪み）を描画する */
     void DrawWorldAndActors();
@@ -810,7 +836,7 @@ private:
     std::unique_ptr<Skydome> skydome_;
 
     std::unique_ptr<Player> player_;
-    // ボス敵。実体はStageEditorの配置物(kind=="enemy_basic", isStageBoss=true)が所有し、
+    // ボス敵、実体はStageEditorの配置物(kind=="enemy_basic", isStageBoss=true)が所有し、
     // OnEditorLevelLoaded()でポインタだけを受け取る（非所有）
     EnemyEntity* enemy_ = nullptr;
     WeaponType bossWeaponType_ = WeaponType::kSword; ///< ボスの配置物に設定された武器種別（撃破後にこれを奪う）
@@ -865,12 +891,12 @@ private:
     /** @brief 倒れた武器持ち敵の武器を、奪取ボタンで吸い寄せて手に入れる */
     void UpdateWeaponSteal(WeaponEnemyEntry& entry);
 
-    /** @brief ロックオン中の敵（ボスも道中の敵も同じ扱い。ロックオン長押し中は最寄りの敵を自動追従し、離すとnullptr） */
+    /** @brief ロックオン中の敵（ボスも道中の敵も同じ扱い、ロックオン長押し中は最寄りの敵を自動追従し、離すとnullptr） */
     const EnemyEntity* lockedEnemy_ = nullptr;
-    /** @brief 乱舞の相手（乱舞を始める時に選び、終わるまで同じ敵を追う。使う前に IsCombatEnemy() で確かめる） */
+    /** @brief 乱舞の相手（乱舞を始める時に選び、終わるまで同じ敵を追う、使う前に IsCombatEnemy() で確かめる） */
     EnemyEntity* rampageEnemy_ = nullptr;
 
-    // 収集物（pickup）と壊せる物（breakable）はレベルJSONの配置物としてStageEditorが所有する。
+    // 収集物（pickup）と壊せる物（breakable）はレベルJSONの配置物としてStageEditorが所有する
     // ここでは壊せる物の脈動表示に使うタイマーだけを持つ
     float explosiveBarrelPulse_ = 0.0f;
 
@@ -937,14 +963,14 @@ private:
 
     std::deque<GhostEntry> ghostTrail_;
     std::unique_ptr<Object3d> ghostObject_;
-    KickedBombPool kickedBombs_; ///< 攻撃で吹き飛ばした爆弾（見た目は初期化で作って使い回す）
-    GamePlayBugWatcher bugWatcher_; ///< 自動テストプレイの見張り（ふだんは何もしない）
+    std::unique_ptr<KickedBombPool> kickedBombs_; ///< 攻撃で吹き飛ばした爆弾（見た目は初期化で作って使い回す）
+    std::unique_ptr<GamePlayBugWatcher> bugWatcher_; ///< 自動テストプレイの見張り（ふだんは何もしない）
     std::map<std::string, RoomClearWatch> roomClearWatches_; ///< 条件の名前 → 様子
     std::map<const EnemyEntity*, std::vector<const EnemyEntity*>> flyerHits_; ///< 吹き飛んでいる敵 → もう当てた敵（同じ相手に2回当てない）
     std::map<const EnemyEntity*, int> flyerChain_; ///< 吹き飛んでいる敵 → 何段目の連鎖で飛ばされたか
-    ThrownWeaponPool thrownWeapons_; ///< 締めで投げた武器（見た目は初期化で作って使い回す）
+    std::unique_ptr<ThrownWeaponPool> thrownWeapons_; ///< 締めで投げた武器（見た目は初期化で作って使い回す）
     bool weaponFinisherPending_ = false; ///< このフレームに締めの動作を出すか（ボスへの通常の当たりの後で出す）
-    BossBattleDirector bossDirector_; ///< ステージボス戦の進行役（名乗り・第2段階・武器ごとの技）
+    std::unique_ptr<BossBattleDirector> bossDirector_; ///< ステージボス戦の進行役（名乗り・第2段階・武器ごとの技）
     BossMotionPlayer bossMotion_; ///< ステージボスの技ごとの動きの再生役（boss_motion.json）
     FinalBossHud stageBossHud_; ///< ステージボスの画面下の体力バーと名乗り（ラスボスと同じ見せ方）
     bool bossSlamRequested_ = false; ///< 進行役が叩きつけを頼んだか（予告が始まったら下ろす）
@@ -960,18 +986,18 @@ private:
     float peakStyle_ = 0.0f;
     float floorElapsedSeconds_ = 0.0f; ///< このフロアに入ってからの経過秒数（OnEditorLevelLoaded()でリセット、プレイログ用）
     /** @brief 右上のスタイリッシュランクHUD（採点はstyleMeter_側で行い、表示だけこれに委ねる） */
-    StyleMeter styleRankHud_;
-    ScreenBanner banner_; ///< 画面の中央上に出す知らせ（合体した武器の名前・味方の知らせ）
-    StageIntro stageIntro_; ///< ステージ開始演出（Resources/Config/stage_intro.json）
-    StageControlsGuide stageGuide_; ///< 1面の最初に一度だけ出す操作説明（Resources/Config/controls_guide.json）
+    std::unique_ptr<StyleMeter> styleRankHud_;
+    std::unique_ptr<ScreenBanner> banner_; ///< 画面の中央上に出す知らせ（合体した武器の名前・味方の知らせ）
+    std::unique_ptr<StageIntro> stageIntro_; ///< ステージ開始演出（Resources/Config/stage_intro.json）
+    std::unique_ptr<StageControlsGuide> stageGuide_; ///< 1面の最初に一度だけ出す操作説明（Resources/Config/controls_guide.json）
     bool stageIntroStarted_ = false; ///< エディタでレベルを読み直しても演出をやり直さないための印
-    PlayerDefeat playerDefeat_; ///< プレイヤーのやられ演出（Resources/Config/player_defeat.json）
-    BossExecution bossExecution_; ///< 膝をついたボスへのとどめの演出（Resources/Config/boss_execution.json）
-    FinalBossBattle finalBoss_; ///< ラスボス戦の進行役（Resources/Config/final_boss.json）
+    std::unique_ptr<PlayerDefeat> playerDefeat_; ///< プレイヤーのやられ演出（Resources/Config/player_defeat.json）
+    std::unique_ptr<BossExecution> bossExecution_; ///< 膝をついたボスへのとどめの演出（Resources/Config/boss_execution.json）
+    std::unique_ptr<FinalBossBattle> finalBoss_; ///< ラスボス戦の進行役（Resources/Config/final_boss.json）
     int lastTechniqueId_ = -1;
     int repeatedTechniqueCount_ = 0;
-    WeaponFatigueTracker weaponFatigue_; ///< 同じ武器で当て続けると効きが落ちる仕組み
-    HitEscalation hitEscalation_; ///< 途切れずに当て続けたヒット数（命中演出を段々派手にする）
+    std::unique_ptr<WeaponFatigueTracker> weaponFatigue_; ///< 同じ武器で当て続けると効きが落ちる仕組み
+    std::unique_ptr<HitEscalation> hitEscalation_; ///< 途切れずに当て続けたヒット数（命中演出を段々派手にする）
 
     // フィニッシャースラッシュ演出の進行状態
     bool finisherActive_ = false;
@@ -988,9 +1014,10 @@ private:
     /** @brief 空間に走るガラス質の刃パーティクル */
     BladeFlashEffect bladeFlash_;
     /** @brief 近接コンボの手応え演出（刃の軌跡・締めの重さ・振りの向きの斬撃線、F6で調整） */
-    ComboFeelDirector comboFeel_;
-    /** @brief 射撃が当たる相手（銃口に一番近い1体。弾が敵を貫通しないようにする） */
-    ShotTargetPicker gunShotPicker_;
+    std::unique_ptr<ComboFeelDirector> comboFeel_;
+    std::unique_ptr<MeleeBladeSweep> bladeSweep_; ///< 近接の段を振っている間の刃の通り道（当たりを刃が通った所に絞る）
+    /** @brief 射撃が当たる相手（銃口に一番近い1体、弾が敵を貫通しないようにする） */
+    std::unique_ptr<ShotTargetPicker> gunShotPicker_;
 
     /** @brief 敵中心の空間歪み（レンズ歪み+色収差） */
     SpaceDistortionEffect spaceWarp_;
@@ -999,10 +1026,10 @@ private:
 
     bool showResult_ = false; ///< フロアクリアの結果（スコア・セーブ）を反映し終えたか
     int lastScore_ = 0; ///< 直近のフロアクリアで加算したスコア（結果表示用）
-    int lastPickupBonus_ = 0; ///< 直近のクリアで加えたエネルギーコア全回収のボーナス（結果表示用。無ければ0）
+    int lastPickupBonus_ = 0; ///< 直近のクリアで加えたエネルギーコア全回収のボーナス（結果表示用、無ければ0）
     int lastPickupCollected_ = 0; ///< 直近のクリアまでに集めたエネルギーコアの数（結果表示用）
     int lastPickupTotal_ = 0; ///< 直近のクリアしたステージに置かれたエネルギーコアの数（0なら結果に出さない）
-    ScriptEffectReceiver scriptEffects_; ///< ノードグラフの ShowMessage・FocusCamera・LockPlayerControl の受け口
+    std::unique_ptr<ScriptEffectReceiver> scriptEffects_; ///< ノードグラフの ShowMessage・FocusCamera・LockPlayerControl の受け口
 
     FontRenderer fontRenderer_;
     CameraShaker cameraShaker_;
@@ -1025,13 +1052,13 @@ private:
     bool bossHitByMelee_ = false; ///< ボスに近接武器（段か固有技）を当てたことがあるか
     WeaponType bossLastMeleeWeapon_ {}; ///< ボスに最後に当てた近接武器（とどめの型と姿勢をこの武器で決める）
     std::string executionBombName_; ///< とどめの演出で爆発させる、ボスにめり込んだ爆弾の名前（爆弾の型でなければ空）
-    ClearFinish clearFinish_; ///< クリアの決め演出（Resources/Config/clear_finish.json）
+    std::unique_ptr<ClearFinish> clearFinish_; ///< クリアの決め演出（Resources/Config/clear_finish.json）
 
-    ResultBackdrop resultBackdrop_; ///< クリアの結果画面の背景（ランクの色の帯・透かし・漂う破片）
+    std::unique_ptr<ResultBackdrop> resultBackdrop_; ///< クリアの結果画面の背景（ランクの色の帯・透かし・漂う破片）
 
-    // 一時停止メニュー（Pauseキーで開閉、ゲームプレイ中限定。クリア演出中・武器交換中は開けない）
-    PauseMenu pauseMenu_;
-    ComboMotionEditor motionEditor_; ///< F7 で開く、コンボの段ごとのモーションの調整（開いている間はゲームを止める）
+    // 一時停止メニュー（Pauseキーで開閉、ゲームプレイ中限定、クリア演出中・武器交換中は開けない）
+    std::unique_ptr<PauseMenu> pauseMenu_;
+    std::unique_ptr<ComboMotionEditor> motionEditor_; ///< F7 で開く、コンボの段ごとのモーションの調整（開いている間はゲームを止める）
 };
 
 } // namespace engine::game

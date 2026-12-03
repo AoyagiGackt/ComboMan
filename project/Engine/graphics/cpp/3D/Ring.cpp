@@ -32,7 +32,7 @@ void Ring::RebuildVertices() {
 
     for (int index = 0; index < divisions_; ++index) {
         const SegmentAngles a = SegmentAt(index);
-        // XY平面上（Z=0）、-sinでX方向を時計回りに。外周を V=0、内周を V=1 にする
+        // XY平面上（Z=0）、-sinでX方向を時計回りに、外周を V=0、内周を V=1 にする
         const Vector4 outerCur = { -a.s * outerRadius_, a.c * outerRadius_, 0.0f, 1.0f };
         const Vector4 outerNext = { -a.sNext * outerRadius_, a.cNext * outerRadius_, 0.0f, 1.0f };
         const Vector4 innerCur = { -a.s * innerRadius_, a.c * innerRadius_, 0.0f, 1.0f };

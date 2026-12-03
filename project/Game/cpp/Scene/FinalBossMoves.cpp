@@ -31,10 +31,10 @@ constexpr float kIaiCutSpacing = 1.2f; ///< 通り道に走らせる斬線の間
 constexpr float kIaiWindupLean = 0.3f; ///< 構えで前へかがむ角度
 constexpr float kPhantomMinDistance = 3.5f; ///< 撃ち出す剣を選びやすくなる距離
 constexpr float kPhantomRecoverSeconds = 0.4f;
-constexpr float kPhantomRaiseTime = 0.2f; ///< 剣を呼ぶ間の、段の姿勢の時刻
+constexpr float kPhantomRaiseTime = 0.2f; ///< 剣を呼ぶ間の段の姿勢の時刻
 constexpr int kPhantomRageExtra = 3; ///< 後半戦に増える剣の数
 constexpr float kSpacePulseInterval = 0.25f; ///< 範囲斬りの予兆の輪を出す間隔
-constexpr float kSpaceMarkStartScale = 0.6f; ///< 範囲斬りの範囲の印の、出始めの大きさの割合
+constexpr float kSpaceMarkStartScale = 0.6f; ///< 範囲斬りの範囲の印の出始めの大きさの割合
 constexpr float kSpaceCrossAngle = 0.7f; ///< 交差する2本の斬線の傾き
 constexpr int kSpaceStep = 2; ///< 範囲斬りで見せる段
 constexpr float kBlinkBehindChance = 0.6f; ///< 瞬身で背後へ回る確率
@@ -98,7 +98,7 @@ public:
             battle.arenaCenter_ = savedCenter;
             battle.arenaYaw_ = savedYaw;
         }
-        // 遠ければ寄り、近ければ下がる
+        // 遠ければ寄り近ければ下がる
         const float dir = battle.DirectionToPlayer();
         const float distance = battle.DistanceToPlayer();
         const float step = t.walkSpeed * battle.SpeedMult() * deltaTime;
@@ -122,7 +122,7 @@ private:
     float orbitDir_ = 1.0f;
 };
 
-/** @brief 走って詰めて連撃し、締めは跳び斬り */
+/** @brief 走って詰めて連撃し締めは跳び斬り */
 class FinalBossBattle::RushMove : public FinalBossBattle::IMove {
 public:
     /** @brief 走り出す */
@@ -184,7 +184,7 @@ private:
         if (progress < 1.0f) {
             return false;
         }
-        // 次の振りへ。数を振り終えたらプレイヤーの手前へ跳ぶ
+        // 次の振りへ、数を振り終えたらプレイヤーの手前へ跳ぶ
         ++slashIndex_;
         timer_ = 0.0f;
         hitDone_ = false;
@@ -197,7 +197,7 @@ private:
         }
         return false;
     }
-    /** @brief 跳んで、着地と同時に前後を斬る */
+    /** @brief 跳んで着地と同時に前後を斬る */
     bool Leap(FinalBossBattle& battle, float deltaTime) {
         const FinalBossTuning& t = Tune();
         const float duration = t.leapSeconds / battle.SpeedMult();
@@ -360,7 +360,7 @@ private:
     float total_ = 0.0f;
 };
 
-/** @brief 範囲斬り（プレイヤーの足元に予兆を出し、遅れて範囲ごと斬る。後半戦は3か所） */
+/** @brief 範囲斬り（プレイヤーの足元に予兆を出し、遅れて範囲ごと斬る、後半戦は3か所） */
 class FinalBossBattle::SpaceSlashMove : public FinalBossBattle::IMove {
 public:
     /** @brief 斬る場所を決める */
@@ -376,7 +376,7 @@ public:
         pulseTimer_ = 0.0f;
         struck_ = false;
     }
-    /** @brief 予兆の輪を出し続け、時間が来たら斬る */
+    /** @brief 予兆の輪を出し続け時間が来たら斬る */
     bool Update(FinalBossBattle& battle, float deltaTime) override {
         const FinalBossTuning& t = Tune();
         timer_ += deltaTime;
@@ -424,7 +424,7 @@ private:
     bool struck_ = false;
 };
 
-/** @brief 瞬身（消えて、プレイヤーの背後か離れた所に出る） */
+/** @brief 瞬身（消えてプレイヤーの背後か離れた所に出る） */
 class FinalBossBattle::BlinkMove : public FinalBossBattle::IMove {
 public:
     /** @brief 次の1回は必ず離れる（怯みから立ち直る時） */
@@ -448,7 +448,7 @@ public:
         if (timer_ < t.blinkSeconds) {
             return false;
         }
-        // ボスから見たプレイヤーの側。背後ならその先、離れるならその逆へ
+        // ボスから見たプレイヤーの側、背後ならその先、離れるならその逆へ
         const float playerX = battle.links_.player->GetPosition().x;
         const float side = playerX >= battle.bossX_ ? 1.0f : -1.0f;
         const float target = behind_ ? playerX + side * t.blinkBehindDistance : playerX - side * t.blinkAwayDistance;
@@ -474,7 +474,7 @@ private:
     bool forceAway_ = false;
 };
 
-/** @brief 怯み（短い間にダメージが溜まるとのけぞり、明けたら瞬身で離れる。技の選び直しでは選ばない） */
+/** @brief 怯み（短い間にダメージが溜まるとのけぞり、明けたら瞬身で離れる、技の選び直しでは選ばない） */
 class FinalBossBattle::StaggerMove : public FinalBossBattle::IMove {
 public:
     /** @brief のけぞる */
@@ -514,7 +514,7 @@ FinalBossBattle::FinalBossBattle() = default;
 /** @brief 技の実体を破棄する（IMove の定義があるこのファイルで破棄する） */
 FinalBossBattle::~FinalBossBattle() = default;
 
-/** @brief 分身に取らせる刀の地上コンボの段（段数を超えたら最後の段。表が空なら nullptr） */
+/** @brief 分身に取らせる刀の地上コンボの段（段数を超えたら最後の段、表が空なら nullptr） */
 const MeleeAttackDef* FinalBossBattle::KatanaStep(int index) {
     const auto& steps = GetMeleeComboSet(WeaponType::kSword).ground;
     return steps.count > 0 ? &steps[(std::min)(index, steps.count - 1)] : nullptr;
@@ -563,7 +563,7 @@ void FinalBossBattle::UpdateBoss(float deltaTime) {
     if (currentMove_ != nullptr) {
         IMove* running = currentMove_;
         if (running->Update(*this, deltaTime) && currentMove_ == running) {
-            // 終わった技を覚えておき、同じ技を続けて出さない
+            // 終わった技を覚えておき同じ技を続けて出さない
             lastMove_ = running;
             currentMove_ = nullptr;
             pose_ = { };
@@ -622,7 +622,7 @@ void FinalBossBattle::BeginMove(IMove& move) {
     move.Begin(*this);
 }
 
-/** @brief 一定時間に受けたダメージを数え、溜まったら怯ませる */
+/** @brief 一定時間に受けたダメージを数え溜まったら怯ませる */
 void FinalBossBattle::UpdateStagger(float deltaTime) {
     const int hp = boss_->GetHp();
     const int damage = lastBossHp_ - hp;

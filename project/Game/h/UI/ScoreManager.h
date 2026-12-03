@@ -40,7 +40,7 @@ private:
     static constexpr int kMaxRank = 10;
     static constexpr const char* kSaveFile = "scores.txt";
 
-    /** @brief 降順に並べ、保存対象の最大件数に収める */
+    /** @brief 降順に並べ保存対象の最大件数に収める */
     void NormalizeRanking();
 
     /** @brief 現在のランキングを保存する */

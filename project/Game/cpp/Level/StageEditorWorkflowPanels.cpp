@@ -203,7 +203,7 @@ void StageEditor::RenderWorkflowPanel() {
     if (ImGui::Button("ヘルプ")) {
         showEditorHelp_ = true;
     }
-    // 保存前検証を実行し、問題の数を知らせる
+    // 保存前検証を実行し問題の数を知らせる
     if (ImGui::Button("保存前検証", ImVec2(-1.0f, 0.0f))) {
         // 結果は下の一覧で見られるよう残しておく
         validationIssues_ = ValidateLevel();
@@ -226,7 +226,7 @@ void StageEditor::RenderWorkflowPanel() {
                         selKind_ = SelKind::kObject;
                         selIndex_ = objectIndex;
                         selectedObjectIndices_ = { objectIndex };
-                        // 奥行きは変えず、横と高さだけを配置物に合わせる
+                        // 奥行きは変えず横と高さだけを配置物に合わせる
                         if (camera_) {
                             const Vector3 target = WorldPositionOf(objects_[objectIndex].desc);
                             camera_->SetTranslate({ target.x, target.y, camera_->GetTranslate().z });
@@ -248,7 +248,7 @@ void StageEditor::RenderWorkflowPanel() {
         recoveryAvailable_ = false;
     }
     if (ImGui::BeginPopupModal("自動保存の復旧", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::TextUnformatted("通常保存より新しい自動保存データがあります。");
+        ImGui::TextUnformatted("通常保存より新しい自動保存データがあります");
         if (ImGui::Button("復旧する", kButtonSize)) {
             // 自動保存を読み、元に戻す履歴と同じ形にして丸ごと差し替える（復旧後は未保存扱い）
             LevelData recovered = levelLoader::Load(recoveryPath_);
@@ -550,7 +550,7 @@ void StageEditor::RenderDiffPanel() {
 
 /** @brief 制作手順と確認項目をエディタ内に表示する */
 void StageEditor::RenderEditorHelpPanel() {
-    // 閉じている時は何も出さない。開いた時はタブで操作一覧と制作手順を切り替える
+    // 閉じている時は何も出さない、開いた時はタブで操作一覧と制作手順を切り替える
     if (!showEditorHelp_) {
         return;
     }
@@ -558,7 +558,7 @@ void StageEditor::RenderEditorHelpPanel() {
     if (!ImGui::BeginTabItem("ステージ制作ヘルプ", &showEditorHelp_)) {
         return;
     }
-    // 中のタブが出せない時は、外側のタブを閉じて終わる
+    // 中のタブが出せない時は外側のタブを閉じて終わる
     if (!ImGui::BeginTabBar("##helpTabs")) {
         ImGui::EndTabItem();
         return;
@@ -575,8 +575,8 @@ void StageEditor::RenderEditorHelpPanel() {
         return;
     }
     ImGui::SeparatorText("最初のステージを作る手順");
-    ImGui::TextWrapped("この手順では、部屋に入ると敵が出現し、全滅すると出口が開く場面を作成します。");
-    // 手順は見出し行と、その下の補足説明を組にして並べる
+    ImGui::TextWrapped("この手順では、部屋に入ると敵が出現し、全滅すると出口が開く場面を作成します");
+    // 手順は見出し行とその下の補足説明を組にして並べる
     ImGui::BulletText("1  アセットパレットから床と壁を配置する");
     ImGui::TextWrapped("   配置物を選択し、詳細設定の当たり判定を有効にします。床や壁はプレイヤーが通り抜けないsolid配置物にします。");
     ImGui::BulletText("2  イベントパネルの戦闘部屋テンプレートを生成する");
@@ -600,13 +600,13 @@ void StageEditor::RenderEditorHelpPanel() {
     }
     // イベントを3つの問いに分けて説明する
     if (ImGui::CollapsingHeader("イベントの考え方")) {
-        ImGui::TextWrapped("イベントは、いつ、何を、どうするの3項目で作ります。");
+        ImGui::TextWrapped("イベントは、いつ、何を、どうするの3項目で作ります");
         ImGui::BulletText("いつ  進入トリガー、敵グループ全滅などを選ぶ");
         ImGui::BulletText("何を  敵の出現地点、扉、カメラ地点を選ぶ");
         ImGui::BulletText("どうする  有効化または無効化と、実行までの秒数を選ぶ");
         ImGui::TextWrapped("一つの条件から複数の対象へ接続できます。敵を出し、扉を閉め、カメラを動かす処理を同じ進入トリガーから作れます。");
     }
-    // よくある症状と、まず確かめる場所の組
+    // よくある症状とまず確かめる場所の組
     if (ImGui::CollapsingHeader("困ったとき")) {
         ImGui::BulletText("敵が出ない  開始条件と出現地点の接続、対象の有効設定を確認する");
         ImGui::BulletText("出口が開かない  敵と全滅条件のグループ名を確認する");

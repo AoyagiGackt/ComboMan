@@ -154,7 +154,7 @@ inline Matrix4x4 MakePerspectiveFovMatrix(float fovY, float aspectRatio, float n
     };
 }
 
-/** @brief ライト視点の行列を作成する。視線が縮退している場合は出力を変更せずfalseを返す */
+/** @brief ライト視点の行列を作成する、視線が縮退している場合は出力を変更せずfalseを返す */
 inline bool TryMakeLightViewMatrix(const Vector3& eye, const Vector3& target, Matrix4x4& view) {
     constexpr float kDirectionEpsilon = 1e-6f;
     constexpr float kVerticalDirectionThreshold = 0.99f;
@@ -164,7 +164,7 @@ inline bool TryMakeLightViewMatrix(const Vector3& eye, const Vector3& target, Ma
         return false;
     }
     forward = { forward.x / forwardLength, forward.y / forwardLength, forward.z / forwardLength };
-    // 真上に近い視線では補助軸をZへ切り替え、外積の縮退を避ける。
+    // 真上に近い視線では補助軸をZへ切り替え、外積の縮退を避ける
     const Vector3 up = std::abs(forward.y) > kVerticalDirectionThreshold ? Vector3 { 0, 0, 1 } : Vector3 { 0, 1, 0 };
     Vector3 right = Cross(up, forward);
     const float rightLength = Length(right);

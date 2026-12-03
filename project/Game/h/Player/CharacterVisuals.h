@@ -1,7 +1,7 @@
 /**
  * @file CharacterVisuals.h
  * @brief Player.cpp が使うリグ・手持ち武器の見た目定義
- * @note データそのものはここが唯一の定義元。個別シーン側でテーブルを複製しない。
+ * @note データそのものはここが唯一の定義元、個別シーン側でテーブルを複製しない
  */
 #pragma once
 #include "Animation.h"
@@ -45,7 +45,7 @@ struct RigVisualDef {
 };
 
 // 通常フォーム: マテリアル単色を焼き込んだパレットテクスチャ（UVは変換時にブロック中心へ書き換え済み）
-// モデル身長は約2.93。スケールは当たり判定(1x1x1 AABB)の高さに合わせる
+// モデル身長は約2.93、スケールは当たり判定(1x1x1 AABB)の高さに合わせる
 inline constexpr RigVisualDef kNormalRigVisual = {
     "Resources/AlienAnimated/glTF",
     "Alien.gltf",
@@ -67,9 +67,9 @@ inline constexpr RigVisualDef kNormalRigVisual = {
     "Alien_Walk",
 };
 
-// 覚醒フォーム: メカ（実テクスチャ付き素材）。モデル身長は約5.35で、覚醒の迫力を出すため
+// 覚醒フォーム: メカ（実テクスチャ付き素材）、モデル身長は約5.35で、覚醒の迫力を出すため
 // 通常フォームよりひと回り大きく見せる（当たり判定は変えない）
-// Swim/IdleHold/RunningJump 相当のモーションが無いため Walk/Idle/Jump で代用。
+// Swim/IdleHold/RunningJump 相当のモーションが無いため Walk/Idle/Jump で代用
 // 手のボーンは指ごとに分かれているため、人差し指の付け根（PalmI.*）に武器を握らせる
 inline constexpr RigVisualDef kAwakenedRigVisual = {
     "Resources/AnimatedMechPack/Textured/glTF",
@@ -95,7 +95,7 @@ inline constexpr RigVisualDef kAwakenedRigVisual = {
 // プレイヤーの見た目プリセットはリグの定義から参照する
 inline constexpr const RigVisualDef* kPlayerVisualPresets[] = { &kNormalRigVisual, &kAwakenedRigVisual };
 
-/** @brief 体の移動キーの高さを最初の値に固定する（高さは物理で決めるため。プレイヤーと分身で使う） */
+/** @brief 体の移動キーの高さを最初の値に固定する（高さは物理で決めるため、プレイヤーと分身で使う） */
 inline void LockClipVerticalRootMotion(engine::graphics::Animation& animation) {
     auto body = animation.nodeAnimations.find("Body");
     if (body == animation.nodeAnimations.end() || body->second.translate.keyframes.empty()) {
@@ -126,7 +126,7 @@ inline std::string PlayerVisualPresetModelPath(int preset) {
     return std::string(visual.dir) + "/" + visual.file;
 }
 
-// 全武器共通の拡大率（画面上で小さく見えづらかったため、各武器の基準スケールに一律で掛けている。
+// 全武器共通の拡大率（各武器の基準スケールに一律で掛ける
 // 見た目の大きさを変えたい時はここだけ調整すればよい）
 constexpr float kWeaponScaleBoost = 2.0f;
 
@@ -148,9 +148,9 @@ constexpr HeldWeaponVisual kHeldWeaponVisuals[] = {
     { WeaponType::kSword, "Resources/Knight/OBJ/Katana.obj", "Resources/Knight/OBJ/KatanaPalette.png", { 0.40f * kWeaponScaleBoost, 0.40f * kWeaponScaleBoost, 0.40f * kWeaponScaleBoost }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.05f, 0.0f }, true },
     // ダガー: 柄が根元(-Y側)、刃が +Y（実寸高さ約2.6）
     { WeaponType::kDagger, "Resources/MedievalWeaponsPack/OBJ/Dagger.obj", "Resources/MedievalWeaponsPack/OBJ/DaggerPalette.png", { 0.35f * kWeaponScaleBoost, 0.35f * kWeaponScaleBoost, 0.35f * kWeaponScaleBoost }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.05f, 0.0f } },
-    // ハンマー: 柄が根元(-Y側)、柄自体は原点をまっすぐ通っている（実寸高さ約4.33）。
+    // ハンマー: 柄が根元(-Y側)、柄自体は原点をまっすぐ通っている（実寸高さ約4.33）
     // ただしヘッド(+Y側)は左右非対称な形状で、+X側だけに大きく張り出す(頂点実測でmaxAbsXが柄の
-    // 直径の6倍以上)。回転無しだとその張り出しが自分側を向いてしまうため、Y軸180度で反転させる
+    // 直径の6倍以上)、回転無しだとその張り出しが自分側を向いてしまうため、Y軸180度で反転させる
     { WeaponType::kHammer, "Resources/MedievalWeaponsPack/OBJ/Hammer_Small.obj", "Resources/MedievalWeaponsPack/OBJ/Hammer_SmallPalette.png", { 0.35f * kWeaponScaleBoost, 0.35f * kWeaponScaleBoost, 0.35f * kWeaponScaleBoost }, { 0.0f, kMeleeYaw180, 0.0f }, { 0.0f, 0.05f, 0.0f } },
     // スピア: 実寸高さ約9.7と長いため小さめのスケール
 
@@ -158,17 +158,17 @@ constexpr HeldWeaponVisual kHeldWeaponVisuals[] = {
     // クレイモア: 柄が根元付近(Y=-0.32)、刃が +Y（実寸高さ約6.6）
 
     { WeaponType::kGreatsword, "Resources/MedievalWeaponsPack/OBJ/Claymore.obj", "Resources/MedievalWeaponsPack/OBJ/ClaymorePalette.png", { 0.26f * kWeaponScaleBoost, 0.26f * kWeaponScaleBoost, 0.26f * kWeaponScaleBoost }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.05f, 0.0f }, true },
-    // 鎌: 柄の中程が原点、刃が +X 側へ張り出す（実寸高さ約5.6）。
-    // 他の武器と違い刃が柄と同軸(+Y)ではなく横に張り出す形状のため、回転無しだと刃が自分側を向いてしまう。
+    // 鎌: 柄の中程が原点、刃が +X 側へ張り出す（実寸高さ約5.6）
+    // 他の武器と違い刃が柄と同軸(+Y)ではなく横に張り出す形状のため、回転無しだと刃が自分側を向いてしまう
     // Y軸180度で+X側の張り出しを反転させ、刃が外側（キャラの正面側）を向くようにする
 
     { WeaponType::kScythe, "Resources/MedievalWeaponsPack/OBJ/Scythe.obj", "Resources/MedievalWeaponsPack/OBJ/ScythePalette.png", { 0.22f * kWeaponScaleBoost, 0.22f * kWeaponScaleBoost, 0.22f * kWeaponScaleBoost }, { 0.0f, kMeleeYaw180, 0.0f }, { 0.0f, 0.05f, 0.0f }, true },
     // 両刃斧: 頂点座標を実測したところ、刃(左右対称の両刃ヘッド)は+Y端のみにあり(実寸高さ約6.35)、
-    // 柄そのものが原点(X=0)ではなくX≈+0.605の位置を通っている(=原点は柄から外れた位置にある)。
-    // 刃は左右対称なので回転は無意味(向きに関係無い)、回転はせずXだけ補正する。
+    // 柄そのものが原点(X=0)ではなくX≈+0.605の位置を通っている(=原点は柄から外れた位置にある)
+    // 刃は左右対称なので回転は無意味(向きに関係無い)、回転はせずXだけ補正する
     // ・Y: 柄の反対側の端(-Y、無地の石突き)を握り手に合わせて、刃を全部前方へ出す(+1.525相当)
-    // ・X: 柄の実際の通り道(+0.605相当)を握り手(原点)に合わせるため-0.29ぶんずらす。
-    //      これをしないと武器全体が横にずれ、キャラの向きによっては刃が体のほうへ回り込んで見えていた
+    // ・X: 柄の実際の通り道(+0.605相当)を握り手(原点)に合わせるため-0.29ぶんずらす
+    //      これをしないと武器全体が横にずれ、キャラの向きによっては刃が体のほうへ回り込んで見える
 
     { WeaponType::kAxe, "Resources/MedievalWeaponsPack/OBJ/Axe_Double.obj", "Resources/MedievalWeaponsPack/OBJ/Axe_DoublePalette.png", { 0.24f * kWeaponScaleBoost, 0.24f * kWeaponScaleBoost, 0.24f * kWeaponScaleBoost }, { 0.0f, 0.0f, 0.0f }, { -0.29f, 1.58f, 0.0f }, true },
 };
@@ -184,10 +184,10 @@ constexpr bool UsesHoldPose(WeaponType type) {
     return false;
 }
 
-// 銃アセットの定義（左手ボーンにアタッチ、G キーで切り替えた1丁だけ表示。
-// K キー射撃コンボと対応。近接の kHeldWeaponVisuals と同方式）
-// Pistol は他4丁と違い銃口が逆向き（グリップ側から弾が出ているように見える）だったため
-// rotate.y = 180°で反転させている。他4丁は Z 軸沿い（銃口 -Z）のため rotate.y = +90°で向きを揃える。
+// 銃アセットの定義（左手ボーンにアタッチ、G キーで切り替えた1丁だけ表示
+// K キー射撃コンボと対応、近接の kHeldWeaponVisuals と同方式）
+// Pistol は他4丁と違い銃口が逆向き（そのままだとグリップ側から弾が出ているように見える）なので
+// rotate.y = 180°で反転させている、他4丁は Z 軸沿い（銃口 -Z）のため rotate.y = +90°で向きを揃える
 // translate はグリップ位置を手のひらへ寄せる調整
 /** @brief 銃1種ぶんのモデルパスと、左手ボーンへ握らせる際のローカルスケール/回転/位置 */
 struct GunVisual {
@@ -217,8 +217,8 @@ constexpr int kGunVisualCount = static_cast<int>(sizeof(kGunVisuals) / sizeof(kG
 
 /**
  * @brief スケルトンの指定ボーンへオブジェクトを追従させる
- * @note 握りローカル → ジョイントのスケルトン空間 → ルートワールド の順で合成する。
- *       ボーンが見つからない（リグにその部位が無い）場合は何もしない。
+ * @note 握りローカル → ジョイントのスケルトン空間 → ルートワールド の順で合成する
+ *       ボーンが見つからない（リグにその部位が無い）場合は何もしない
  */
 inline void AttachToBone(Object3d* obj, const Skeleton& skel, const Matrix4x4& rootWorld,
     const char* boneName, const Vector3& gripScale, const Vector3& gripRotate, const Vector3& gripTranslate) {

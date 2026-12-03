@@ -46,7 +46,7 @@ public:
     /**
      * @brief 外部で採点済みの正規化スタイル値(0.0〜1.0)を表示へ反映する
      * @note 独自にスタイル値を管理するシーンが、採点ロジックはそのままに
-     *       同じ見た目のランクHUDだけを使うための入口。毎フレームUpdate()の前に呼ぶ
+     *       同じ見た目のランクHUDだけを使うための入口、毎フレームUpdate()の前に呼ぶ
      */
     void SetNormalizedPoints(float t);
 
@@ -84,7 +84,7 @@ private:
     float points_ = 0.0f; ///< スタイルポイント（0〜style_meter.json の maxPoints）
     float noHitTimer_ = 0.0f; ///< 最後のヒットからの経過秒数（減衰開始の判定）
 
-    // 技の使用熱。高いほど同じ技の加点が減る。時間で冷める
+    // 技の使用熱、高いほど同じ技の加点が減る、時間で冷める
     std::unordered_map<std::string, float> moveHeat_;
     std::string lastMoveId_;
 

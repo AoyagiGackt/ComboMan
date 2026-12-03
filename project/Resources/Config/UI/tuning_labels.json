@@ -3,6 +3,7 @@
   "_files": {
     "player_params.json": "プレイヤー",
     "combat_tuning.json": "戦闘",
+    "enemy_looks.json": "敵の体色とボスの見た目",
     "enemy_params.json": "敵",
     "enemy_personalities.json": "敵の性格",
     "weapons.json": "武器",
@@ -1134,6 +1135,17 @@
     "pullSpeed": {
       "type": "float"
     }
+  },
+  "enemy_looks.json": {
+    "weaponTint.strength": { "name": "武器色を体に混ぜる割合", "min": 0.0, "max": 1.0 },
+    "boss.visualScale": { "name": "足元から体と装備を拡大する倍率" },
+    "boss.darken": { "name": "体色を暗くする割合", "min": 0.0, "max": 1.0 },
+    "boss.rimColor": { "name": "縁の光の基本色" },
+    "boss.rimPower": { "name": "縁の光の鋭さ" },
+    "boss.rimIntensity": { "name": "縁の光の基準の強さ" },
+    "boss.useWeaponColorForRim": { "name": "武器色で縁を光らせる" },
+    "boss.pulseSpeed": { "name": "毎秒の脈動の位相変化、ゼロで一定" },
+    "boss.pulseAmount": { "name": "縁の光が上下する割合、ゼロで一定", "min": 0.0, "max": 1.0 }
   },
   "enemy_params.json": {
     "basic.attackInterval": {

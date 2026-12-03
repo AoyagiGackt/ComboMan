@@ -3,6 +3,8 @@
  * @brief アプリケーションのメインループ・基盤システム初期化と終了処理（Framework）の実装
  */
 #include "Framework.h"
+#include "SmokeTestRunner.h"
+#include "SmokeTestExperimentLog.h"
 #include "GamepadRumble.h"
 #include "AssetPack.h"
 #include "AssetReferenceScanner.h"
@@ -33,20 +35,20 @@ using namespace engine::graphics;
 namespace engine {
 /** @brief アプリケーションの実行 */
 void Framework::Run() {
-    const std::wstring commandLine = GetCommandLineW();
+    const auto& commandLine = experimentLog::Arguments().remaining;
     const bool forceCook = commandLine.find(L"--cook-assets") != std::wstring::npos;
     const bool prepareAssets = commandLine.find(L"--prepare-assets") != std::wstring::npos;
     auto* assetPack = AssetPack::GetInstance();
     assetPack->Initialize(forceCook, prepareAssets);
     AssetReferenceScanner::CheckDisk();
-    // 変更がなければ、ビルド後の素材準備はウィンドウやGPUを作らず終了する。
+    // 変更がなければ、ビルド後の素材準備はウィンドウやGPUを作らず終了する
     if (prepareAssets && !assetPack->IsCooking()) {
         assetPack->Finalize();
         return;
     }
     isAssetBuildOnly_ = forceCook || prepareAssets;
     Initialize();
-    // 素材準備専用の起動では、全シーンを収集してpakを書き出したら終了する。
+    // 素材準備専用の起動では、全シーンを収集してpakを書き出したら終了する
     if (isAssetBuildOnly_) {
         Finalize();
         return;
@@ -59,6 +61,7 @@ void Framework::Run() {
         }
 
         if (IsEndRequest()) {
+            SmokeTestRunner::InterruptActiveBugHunt("ゲームの終了操作");
             break;
         }
 
@@ -155,7 +158,7 @@ void Framework::Finalize() {
         videoPlayer_->Finalize();
     }
 
-    // シーンの収集後、素材を追加できる間に最終確認と書き出しを行う。
+    // シーンの収集後、素材を追加できる間に最終確認と書き出しを行う
     ModelCommon cookModelCommon;
     AssetPack::GetInstance()->Finalize(dxCommon_.get(), &cookModelCommon);
 
@@ -183,7 +186,7 @@ void Framework::Finalize() {
     audio_.reset();
     input_.reset();
 
-    // 消した物を入口から取り出せないよう、空の組に戻す
+    // 消した物を入口から取り出せないよう空の組に戻す
     EngineContext::Set({});
 
     // 最後にデバイスとウィンドウを削除（Finalizeでまずフルスクリーン解除とGPU完了待ち）

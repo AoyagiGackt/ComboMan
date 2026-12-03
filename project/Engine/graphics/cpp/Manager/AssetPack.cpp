@@ -3,6 +3,7 @@
  * @brief 変換済み素材pakの目次読み込み・データ取得・書き出し（AssetPack）の実装
  */
 #include "AssetPack.h"
+#include "LoadTrace.h"
 #include "AssetReferenceScanner.h"
 #include "JsonHelper.h"
 #include "Logger.h"
@@ -11,6 +12,7 @@
 #include <cctype>
 #include <filesystem>
 #include <iterator>
+#include <optional>
 #include <stdexcept>
 #define NOMINMAX
 #include <windows.h>
@@ -24,12 +26,12 @@ constexpr const char* kDefaultPackName = "Resources/game.pak";
 constexpr const char* kLegacyPackName = "game.pak"; // 以前の3ファイル構成のpak
 constexpr const char* kSourceSnapshotKey = "manifest:resources";
 constexpr char kMagic[4] = { 'E', 'P', 'A', 'K' };
-constexpr uint32_t kVersion = 3; // 3 から素材ごとに圧縮し、目次に元の大きさを持つ
+constexpr uint32_t kVersion = 3; // 3 から素材ごとに圧縮し目次に元の大きさを持つ
 constexpr double kBytesPerMegabyte = 1024.0 * 1024.0;
 constexpr const char* kResourceRoot = "Resources";
 constexpr const char* kRawKeyPrefix = "raw:";
 // 変換せずそのままpakへ入れるファイルの拡張子（実行時に元ファイルを直接開いて読むもの）
-constexpr const char* kRawExtensions[] = { ".json", ".mp3", ".wav" };
+constexpr const char* kRawExtensions[] = { ".json", ".mp3", ".wav", ".ttf", ".otf" };
 // 素材の変更検知から外す拡張子（pak自体・実行時に作られるもの）
 constexpr const char* kSnapshotIgnoredExtensions[] = { ".pak", ".dll", ".tmp" };
 constexpr const char* kAutoSaveMarker = ".autosave.";
@@ -40,7 +42,7 @@ constexpr uint64_t kHeaderSize = sizeof(kMagic) + sizeof(uint32_t) + sizeof(uint
 constexpr uint64_t kIndexFixedSize = sizeof(uint64_t) * 4;
 // 圧縮してもこの割合より小さくならない素材（mp3 など、もう圧縮されている物）は、展開の手間を省くため元のまま入れる
 constexpr double kMinCompressedRatio = 0.95;
-// 展開の速い方式（Windows に入っている圧縮の仕組み。外部のライブラリは使わない）
+// 展開の速い方式（Windows に入っている圧縮の仕組み、外部のライブラリは使わない）
 constexpr DWORD kCompressionAlgorithm = COMPRESS_ALGORITHM_XPRESS_HUFF;
 
 /** @brief 素材フォルダと実行ファイルの大きさ・更新日時の一覧を作る（pak を作り直すかの判定に使う） */
@@ -73,7 +75,7 @@ std::string ResourceSnapshot() {
     // 並び順を固定して、同じ中身なら毎回同じ文字列になるようにする
     std::sort(files.begin(), files.end());
     std::string snapshot;
-    // 実行ファイルが変わった場合も、バイナリ形式の変化に備えて作り直す。
+    // 実行ファイルが変わった場合も、バイナリ形式の変化に備えて作り直す
     wchar_t executable[MAX_PATH] = {};
     GetModuleFileNameW(nullptr, executable, MAX_PATH);
     snapshot += "exe:" + std::to_string(std::filesystem::file_size(executable)) + ":"
@@ -135,7 +137,7 @@ void AssetPack::Initialize(bool forceCook, bool prepareAssets) {
     compressedTextureCount_ = 0;
     textureBytesBefore_ = 0;
     textureBytesAfter_ = 0;
-    // 提出用フォルダーには元素材が無いので、設定ファイルが無ければ必ずuse。
+    // 提出用フォルダーには元素材が無いので、設定ファイルが無ければ必ずuse
     std::string mode = forceCook ? "cook" : settings.is_object() ? settings.value("mode", "auto") : "use";
     if (prepareAssets && !forceCook) {
         mode = "auto";
@@ -202,7 +204,7 @@ void AssetPack::StartCook(const StartContext& context) {
 /** @brief pak を開いて変換済みデータを使う（開けなければ off） */
 void AssetPack::StartUse(const StartContext& context) {
     bool opened = OpenPack(packPath_);
-    // 以前の3ファイル構成も読み込み可能にしておく。
+    // 以前の3ファイル構成も読み込み可能にしておく
     if (!opened && context.fileName == kDefaultPackName) {
         const auto legacyPath = ResolvePackPath(kLegacyPackName);
         opened = OpenPack(legacyPath);
@@ -226,7 +228,7 @@ void AssetPack::StartOff(const StartContext&) {
     Logger::Log("[AssetPack] off: 元ファイルを毎回変換して読みます");
 }
 
-/** @brief pakの目次（キー・位置・大きさ）を読み込む。形式が違えばfalse */
+/** @brief pakの目次（キー・位置・大きさ）を読み込む、形式が違えばfalse */
 bool AssetPack::OpenPack(const std::wstring& path) {
     // 前に開いていた pak を閉じてから開き直す
     if (file_.is_open()) {
@@ -261,7 +263,7 @@ bool AssetPack::OpenPack(const std::wstring& path) {
         if (!ReadRaw(file_, keyLength)) {
             break;
         }
-        // 長さぶんの領域を先に確保して、素材名をそこへ読む
+        // 長さぶんの領域を先に確保して素材名をそこへ読む
         std::string key(static_cast<size_t>(keyLength), '\0');
         file_.read(key.data(), static_cast<std::streamsize>(keyLength));
         if (!ReadRaw(file_, entry.offset) || !ReadRaw(file_, entry.size) || !ReadRaw(file_, entry.rawSize)) {
@@ -278,8 +280,9 @@ bool AssetPack::OpenPack(const std::wstring& path) {
     return true;
 }
 
-/** @brief useモードで、キーに対応する変換済みデータを読む */
+/** @brief useモードでキーに対応する変換済みデータを読む */
 bool AssetPack::Read(const std::string& key, std::vector<uint8_t>& out) {
+    loadTrace::Scope trace("pak", key);
     if (mode_ != Mode::kUse) {
         return false;
     }
@@ -331,6 +334,10 @@ bool AssetPack::ContainsShader(const std::string& path) const {
 
 /** @brief 元ファイルが無い時に、pakへそのまま入れたファイル（"raw:"+パス）を読む */
 bool AssetPack::ReadRawIfMissing(const std::string& path, std::vector<uint8_t>& out) {
+    std::optional<loadTrace::Scope> trace;
+    if (loadTrace::IsEnabled()) {
+        trace.emplace("pak", kRawKeyPrefix + path);
+    }
     if (mode_ != Mode::kUse) {
         return false;
     }
@@ -405,7 +412,7 @@ bool AssetPack::Compress(const std::vector<uint8_t>& raw, std::vector<uint8_t>& 
     SIZE_T written = 0;
     const bool compressed = needed != 0 && ::Compress(compressor, raw.data(), raw.size(), stored.data(), stored.size(), &written);
     CloseCompressor(compressor);
-    // 縮まない素材は、展開の手間を省くため元のまま入れる
+    // 縮まない素材は展開の手間を省くため元のまま入れる
     if (!compressed || static_cast<double>(written) > static_cast<double>(raw.size()) * kMinCompressedRatio) {
         stored.clear();
         return false;
@@ -468,7 +475,7 @@ void AssetPack::Finalize(DirectXCommon* device, graphics::ModelCommon* modelComm
         return;
     }
 
-    // 素材ごとに圧縮する（縮まない物は元のまま）。目次には元の大きさも書く
+    // 素材ごとに圧縮する（縮まない物は元のまま）、目次には元の大きさも書く
     std::vector<uint64_t> rawSizes;
     rawSizes.reserve(recorded_.size());
     uint64_t bytesBefore = 0;

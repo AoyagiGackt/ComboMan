@@ -55,7 +55,7 @@ void StageEditor::RenderNoCodeEventPanel() {
 
 /** @brief 戦闘部屋・扉・壊せる壁などの部品テンプレートを画面中央に生成するボタン群 */
 void StageEditor::RenderEventTemplateButtons() {
-    // 戦闘部屋は一番よく使うので、折りたたみの外に置く
+    // 戦闘部屋は一番よく使うので折りたたみの外に置く
     if (ImGui::Button("戦闘部屋テンプレートを生成", ImVec2(-1.0f, 0.0f))) {
         RecordUndoSnapshotNow();
         AppendGeneratedContent(StageEditorContentFactory::CreateBattleRoom(ViewCenterOnGround(), nextSerial_));
@@ -159,7 +159,7 @@ void StageEditor::RenderEventTargetSelector() {
     if (eventConnection_.GetTargetIndex() >= 0 && eventConnection_.GetTargetIndex() < static_cast<int>(objects_.size())) {
         targetPreview = objects_[eventConnection_.GetTargetIndex()].desc.name.c_str();
     }
-    // 動作対象になれる配置物だけを、種類つきで並べる
+    // 動作対象になれる配置物だけを種類つきで並べる
     if (ImGui::BeginCombo("動作対象", targetPreview)) {
         for (int i = 0; i < static_cast<int>(objects_.size()); ++i) {
             if (!StageEditorEventConnection::SupportsTarget(objects_[i].desc)) {
@@ -382,7 +382,7 @@ void StageEditor::RenderGraphPanel() {
     const bool canAdd = newFlagGraphFlag_[0] != '\0' && newFlagGraphPath_[0] != '\0';
     ImGui::BeginDisabled(!canAdd);
     if (ImGui::Button("紐付けを追加", ImVec2(-1.0f, 0.0f))) {
-        // 元に戻せるよう、追加する前に履歴を取る
+        // 元に戻せるよう追加する前に履歴を取る
         RecordUndoSnapshotNow();
         FlagGraphBinding binding;
         binding.flag = newFlagGraphFlag_;

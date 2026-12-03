@@ -116,7 +116,7 @@ StageEditorGeneratedContent StageEditorContentFactory::CreateSlidingDoor(const V
     return result;
 }
 
-/** @brief どの武器でも壊せる壁を生成する（solid、爆風なし。壊すと敵を巻き込みながら吹き飛ぶ） */
+/** @brief どの武器でも壊せる壁を生成する（solid、爆風なし、壊すと敵を巻き込みながら吹き飛ぶ） */
 StageEditorGeneratedContent StageEditorContentFactory::CreateBreakableWall(const Vector3& center, int& nextSerial) {
     constexpr float kWallHeight = 4.0f;
     constexpr int kWallHp = 3;

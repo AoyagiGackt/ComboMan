@@ -27,7 +27,7 @@ bool SupportsBindless(ID3D12Device* device) {
     return options.ResourceBindingTier >= D3D12_RESOURCE_BINDING_TIER_3;
 }
 
-/** @brief 定数バッファを直接渡すルート引数を作る（1.1 形式。中身は描画ごとに別の場所へ書くので、変わり得る扱いにする） */
+/** @brief 定数バッファを直接渡すルート引数を作る（1.1 形式、中身は描画ごとに別の場所へ書くので、変わり得る扱いにする） */
 D3D12_ROOT_PARAMETER1 MakeVolatileCbvParam(UINT shaderRegister, D3D12_SHADER_VISIBILITY visibility) {
     D3D12_ROOT_PARAMETER1 param { };
     param.ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
@@ -138,7 +138,7 @@ void SpriteCommon::Initialize(DirectXCommon* dxCommon) {
     graphicsPipelineStateDesc.BlendState.RenderTarget[0] = ph::MakeBlendDesc(BlendMode::kAlpha);
     graphicsPipelineStateDesc.DepthStencilState.DepthEnable = FALSE; // 2Dは常に最前面に描く
 
-    // 保存した物があれば取り出し、無ければ作って保存する
+    // 保存した物があれば取り出し無ければ作って保存する
     graphicsPipelineState_ = ph::CreateGraphicsPipeline(device, graphicsPipelineStateDesc);
     graphicsPipelineState_->SetName(L"SpriteCommon.SpritePS");
 }

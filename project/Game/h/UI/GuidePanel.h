@@ -1,7 +1,7 @@
 /**
  * @file GuidePanel.h
  * @brief 画面中央に出す操作説明の板（見出し・本文・始め方）と、ステージの最初に一度だけ出す操作説明（StageControlsGuide）
- * @note 板の描き方は共通（GuidePanel::Queue）。ラスボス戦の操作説明もこの描き方を使う
+ * @note 板の描き方は共通（GuidePanel::Queue）、ラスボス戦の操作説明もこの描き方を使う
  */
 #pragma once
 #include "Vector2.h"
@@ -35,14 +35,14 @@ public:
 
 /**
  * @brief ステージの最初に一度だけ操作説明を出し、決定キーで閉じるまでゲームを止める
- * @note 文と出すレベルは Resources/Config/controls_guide.json。アプリを起動している間に一度だけ出す
+ * @note 文と出すレベルは Resources/Config/controls_guide.json、アプリを起動している間に一度だけ出す
  */
 class StageControlsGuide {
 public:
     /** @brief このレベルで出すなら出す準備をする（開始演出が終わったら開く） */
     void Arm(const std::string& levelPath);
     /**
-     * @brief 決めた見出しと本文で出す準備をする（ゲームの型の操作説明用。{操作名} は出す時にキーの名前へ置き換える）
+     * @brief 決めた見出しと本文で出す準備をする（ゲームの型の操作説明用、{操作名} は出す時にキーの名前へ置き換える）
      * @note Arm で出す準備ができている時はそちらを優先し、何もしない
      */
     void ArmCustom(const std::string& title, const std::string& lines);

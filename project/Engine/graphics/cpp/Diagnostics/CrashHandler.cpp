@@ -1,7 +1,7 @@
 /**
  * @file CrashHandler.cpp
  * @brief 処理されなかった例外を受けてログとダンプを書き出す処理（CrashHandler）の実装
- * @note 報告（.txt）には、例外の内容・直前の場面・落ちた場所の呼び出し履歴・直前の出来事（CrashBreadcrumbs）を書く。
+ * @note 報告（.txt）には、例外の内容・直前の場面・落ちた場所の呼び出し履歴・直前の出来事（CrashBreadcrumbs）を書く
  *       アクセス違反などの例外だけでなく、abort（assert の失敗を含む）・純粋仮想関数の呼び出し・不正な引数・std::terminate も拾う
  */
 #include "CrashHandler.h"
@@ -224,7 +224,7 @@ LONG WINAPI CrashHandler::Filter(EXCEPTION_POINTERS* exceptionInfo) {
         exceptionInfo->ExceptionRecord->ExceptionAddress);
     WriteCrashReport(message, *exceptionInfo->ContextRecord, exceptionInfo);
 
-    // 例外はここで処理済みとして、プロセスを終了させる
+    // 例外はここで処理済みとしてプロセスを終了させる
     return EXCEPTION_EXECUTE_HANDLER;
 }
 

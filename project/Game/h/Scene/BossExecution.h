@@ -1,9 +1,9 @@
 /**
  * @file BossExecution.h
  * @brief 膝をついたボスへ歩み寄り、突き立てた武器を抜き取って、その武器でとどめを刺す演出を拍ごとに進めるクラス
- * @note 流れは Resources/Config/boss_execution.json の intro（共通の歩み寄り）と styles（型）で決める。
- *       近接武器で倒した時は weaponIntro と、倒した武器に割り当てた型を、倒した武器のまま行う（ボスの武器は抜き取らず、崩す時にいっしょに消える）。
- *       銃で倒した時は gunIntro と銃の型を使い、銃で撃ち抜いてから残った武器を抜き取る。
+ * @note 流れは Resources/Config/boss_execution.json の intro（共通の歩み寄り）と styles（型）で決める
+ *       近接武器で倒した時は weaponIntro と、倒した武器に割り当てた型を、倒した武器のまま行う（ボスの武器は抜き取らず、崩す時にいっしょに消える）
+ *       銃で倒した時は gunIntro と銃の型を使い、銃で撃ち抜いてから残った武器を抜き取る
  *       ボスを切り分ける・武器を隠す・武器を渡すのはシーンの部品なので、シーンが Consume～ で受け取って行う
  */
 #pragma once
@@ -40,15 +40,16 @@ public:
     struct Setup {
         const ExecutionStyle* style = nullptr; ///< 使う型（BossExecutionTuning::FindStyle で選ぶ）
         WeaponType weapon {}; ///< 抜き取るボスの武器（この武器の技の姿勢でとどめを刺す）
-        bool byGun = false; ///< 銃で倒したか（歩み寄りを gunIntro にする。style には銃の型を渡す）
-        bool byBomb = false; ///< 爆弾がめり込んだまま倒したか（歩み寄りを bombIntro にする。style には爆弾の型を渡す）
-        bool byOwnWeapon = false; ///< 倒した近接武器のままとどめを刺すか（歩み寄りを weaponIntro にする。ボスの武器は抜き取らない）
+        bool byGun = false; ///< 銃で倒したか（歩み寄りを gunIntro にする、style には銃の型を渡す）
+        bool byBomb = false; ///< 爆弾がめり込んだまま倒したか（歩み寄りを bombIntro にする、style には爆弾の型を渡す）
+        bool byOwnWeapon = false; ///< 倒した近接武器のままとどめを刺すか（歩み寄りを weaponIntro にする、ボスの武器は抜き取らない）
         WeaponType ownWeapon {}; ///< 倒した近接武器（byOwnWeapon の時、抜き取るまではこの武器の技の姿勢）
         GunType gun {}; ///< 持っている銃（射撃の段の姿勢と弾数に使う）
         Vector4 gunColor = { 1.0f, 1.0f, 1.0f, 1.0f }; ///< 弾の色
+        float visualScale = 1.0f; ///< 対象の体格に演出の中心を合わせる倍率
         Vector3 bossPosition {}; ///< ボスの足元
         float standingY = 0.0f; ///< プレイヤーが床に立った時の高さ（宙で始めても、真下の床に立たせた高さ）
-        const std::vector<engine::AABB>* terrain = nullptr; ///< 地形（ボスの向こう側へ回り込む広さを調べる。無ければ調べない）
+        const std::vector<engine::AABB>* terrain = nullptr; ///< 地形（ボスの向こう側へ回り込む広さを調べる、無ければ調べない）
     };
     /** @brief 演出が借りるシーンの部品（非所有） */
     struct Services {
@@ -57,7 +58,7 @@ public:
         CameraShaker* shaker = nullptr;
         std::mt19937* rng = nullptr;
         const engine::graphics::Camera* camera = nullptr;
-        const ComboFeelDirector* comboFeel = nullptr; ///< 刃の根元と先端の位置を引く（武器を床へめり込ませないため。無ければ起こさない）
+        const ComboFeelDirector* comboFeel = nullptr; ///< 刃の根元と先端の位置を引く（武器を床へめり込ませないため、無ければ起こさない）
     };
 
     /** @brief 演出を最初から始める（プレイヤーは今いる側からボスへ歩み寄る） */
@@ -70,6 +71,8 @@ public:
     /** @brief 演出を閉じ、プレイヤーを技の姿勢から戻す（シーンが武器を渡した後に呼ぶ） */
     void End();
 
+    /** @brief ボスの体格に合わせた演出の中心を返す */
+    Vector3 BossCenter() const;
     /** @brief 演出で使うボスの足元（壁際で倒した時は、回り込む広さを空けるため倒した所から手前へずらしてある） */
     const Vector3& GetBossPosition() const {
         return bossPos_;
@@ -110,7 +113,7 @@ public:
     }
 
 private:
-    /** @brief 次に行う拍（共通の歩み寄りの後に型の拍が続く。もう無ければ nullptr） */
+    /** @brief 次に行う拍（共通の歩み寄りの後に型の拍が続く、もう無ければ nullptr） */
     const ExecutionBeat* NextBeat() const;
     /** @brief 拍に書いてある事をまとめて行う */
     void Fire(const ExecutionBeat& beat);
@@ -122,7 +125,7 @@ private:
     void StartPose(const ExecutionBeat& beat);
     /** @brief プレイヤーからボスの体の真ん中へ弾を飛ばす */
     void FireShot();
-    /** @brief 今の姿勢の経過割合（0〜1。射撃の段は構えと発砲で動かす範囲が違う） */
+    /** @brief 今の姿勢の経過割合（0〜1、射撃の段は構えと発砲で動かす範囲が違う） */
     float PoseProgress() const;
     /** @brief 移動を始める（秒数が 0 なら一瞬で移る） */
     void BeginMove(const ExecutionBeat& beat);
@@ -130,7 +133,7 @@ private:
     void UpdateMove(float dt);
     /** @brief プレイヤーの位置・向き・姿勢を反映する */
     void ApplyPlayerPose();
-    /** @brief プレイヤーの位置・向き・姿勢を反映する（ApplyPlayerPose の下請け。武器の床の補正は掛けない） */
+    /** @brief プレイヤーの位置・向き・姿勢を反映する（ApplyPlayerPose の下請け、武器の床の補正は掛けない） */
     void PosePlayer(float facing);
     /** @brief 手に持つ武器の刃が床より下へ行くなら、握りを中心に起こして床の上に収める */
     void KeepWeaponAboveFloor(float facing);
@@ -138,9 +141,9 @@ private:
     void UpdateCamera();
     /** @brief 今の技の姿勢に使う武器（倒した武器のままの流れなら抜き取るまで倒した武器、それ以外は抜き取るボスの武器） */
     WeaponType PoseWeapon() const;
-    /** @brief プレイヤーが床から浮いているか（跳びのいている最中など。宙にいる姿にする） */
+    /** @brief プレイヤーが床から浮いているか（跳びのいている最中など、宙にいる姿にする） */
     bool IsAirborne() const;
-    /** @brief 今持っている武器のまま技の姿勢を取るか（倒した武器が持っている武器で、まだボスの武器を抜き取っていない時。合体の見た目もそのまま） */
+    /** @brief 今持っている武器のまま技の姿勢を取るか（倒した武器が持っている武器で、まだボスの武器を抜き取っていない時、合体の見た目もそのまま） */
     bool UsesEquippedWeapon() const;
     /** @brief 今の技の姿勢に使うコンボ一式（持っているボスの枠の武器のままなら、その専用の技） */
     const MeleeComboSet& PoseComboSet() const;
@@ -150,8 +153,6 @@ private:
     const GunShotDef* ResolveShot(const std::string& name) const;
     /** @brief ボスの足元からの位置を世界の位置へ直す（X はプレイヤーが最初にいた側を正にする） */
     Vector3 ToWorld(const Vector3& local) const;
-    /** @brief ボスの体の真ん中 */
-    Vector3 BossCenter() const;
     /** @brief 拍の動く先が壁に掛かるなら、ボスとプレイヤーをそろって動かす量を返す（正でプレイヤーが最初にいた側へ） */
     float RoomAroundBossShift(const std::vector<engine::AABB>& terrain) const;
 
@@ -165,6 +166,7 @@ private:
     WeaponType ownWeapon_ {}; ///< 倒した近接武器
     GunType gun_ {}; ///< 持っている銃
     Vector4 gunColor_ = { 1.0f, 1.0f, 1.0f, 1.0f }; ///< 弾の色
+    float visualScale_ = 1.0f; ///< 演出を始めたボスの体格倍率
     Vector3 bossPos_ {};
     float side_ = 1.0f; ///< プレイヤーが最初にいた側（+1 で +X 側）
     float groundY_ = 0.0f; ///< プレイヤーが立つ床の高さ

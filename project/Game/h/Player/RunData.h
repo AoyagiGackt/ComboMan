@@ -71,7 +71,7 @@ public:
         return floor_;
     }
 
-    /** @brief 今遊んでいる（これから遊ぶ）ステージの番号。クリア済みのステージを遊び直す時は GetFloor より小さい */
+    /** @brief 今遊んでいる（これから遊ぶ）ステージの番号、クリア済みのステージを遊び直す時は GetFloor より小さい */
     int GetPlayFloor() const {
         return playFloor_;
     }
@@ -119,7 +119,7 @@ public:
         return skills_.size();
     }
 
-    /** @brief 習得順に各スキルを渡す。処理中は習得状態を変更しない */
+    /** @brief 習得順に各スキルを渡す、処理中は習得状態を変更しない */
     template<class Visitor>
     void VisitSkills(const Visitor& visitor) const {
         for (Skill skill : skills_) {
@@ -156,7 +156,7 @@ public:
 
     /**
      * @brief ボスから奪った技を習得済みにする（game_rules.jsonのbossTechnique名）
-     * @note ボスの武器奪取と同時に呼ばれる。以降、該当する固有技が強化版になる
+     * @note ボスの武器奪取と同時に呼ばれる、以降、該当する固有技が強化版になる
      */
     void AddBossTechnique(const std::string& name) {
         if (!name.empty() && !HasBossTechnique(name)) {
@@ -169,7 +169,7 @@ public:
     }
 
     /**
-     * @brief 作った合体の組み合わせを合体図鑑に登録する（ランごと。NEW GAME で消える）
+     * @brief 作った合体の組み合わせを合体図鑑に登録する（ランごと、NEW GAME で消える）
      * @param baseType 土台の武器の種類（WeaponType の番号）
      * @param partnerType 相棒の武器の種類（WeaponType の番号）
      * @param bossFusion ボスの武器どうしの合体か（図鑑の別のページに載せる）
@@ -178,7 +178,7 @@ public:
     bool RecordFusion(int baseType, int partnerType, bool bossFusion) {
         return FusionRecipes(bossFusion).insert({ baseType, partnerType }).second;
     }
-    /** @brief その組み合わせを、このランで作ったことがあるか */
+    /** @brief その組み合わせをこのランで作ったことがあるか */
     bool HasFusion(int baseType, int partnerType, bool bossFusion) const {
         const std::set<std::pair<int, int>>& recipes = bossFusion ? bossFusionRecipes_ : fusionRecipes_;
         return recipes.contains({ baseType, partnerType });
@@ -397,8 +397,8 @@ private:
     /** @brief 習得済みスキルのリスト */
     std::vector<Skill> skills_;
     std::vector<StageRecord> stageRecords_; ///< クリア済みステージの戦績（ステージ順）
-    std::vector<std::string> bossTechniques_; ///< ボスから奪って習得した技名（StartNewRunで消える。セーブ対象外）
-    std::set<std::pair<int, int>> fusionRecipes_; ///< 作った合体の組み合わせ（土台と相棒の WeaponType の番号。StartNewRunで消える。セーブ対象外）
+    std::vector<std::string> bossTechniques_; ///< ボスから奪って習得した技名（StartNewRunで消える、セーブ対象外）
+    std::set<std::pair<int, int>> fusionRecipes_; ///< 作った合体の組み合わせ（土台と相棒の WeaponType の番号、StartNewRunで消える、セーブ対象外）
     std::set<std::pair<int, int>> bossFusionRecipes_; ///< 作ったボスの武器どうしの合体の組み合わせ（同じ）
 
     /** @brief ふつうの合体かボスの武器どうしの合体の、組み合わせの記録を返す */

@@ -213,7 +213,7 @@ bool GameModeLibrary::Contains(const std::string& id) const {
 /** @brief id の型を返す（無ければ既定の型、それも無ければ組み込みの型） */
 const GameModeDesc& GameModeLibrary::Find(const std::string& id) const {
     const std::string& wanted = id.empty() ? std::string(kDefaultId) : id;
-    // 探す名前と既定の名前の順に、一覧から探す
+    // 探す名前と既定の名前の順に一覧から探す
     for (const std::string& candidate : { wanted, std::string(kDefaultId) }) {
         const auto found = std::find_if(modes_.begin(), modes_.end(), [&candidate](const GameModeDesc& mode) {
             return mode.id == candidate;

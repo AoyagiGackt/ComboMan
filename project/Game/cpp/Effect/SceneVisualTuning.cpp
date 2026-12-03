@@ -93,7 +93,7 @@ const WaterVisualSettings& SceneVisualTuning::Water() {
             { nullptr, "splashDropSize", &WaterVisualSettings::splashDropSize },
         };
         auto settings = ReadSettings("waterVisuals", kFields);
-        // 編集された値でも固定配列の範囲と積分の安定性を保つ。
+        // 編集された値でも固定配列の範囲と積分の安定性を保つ
         constexpr int kMinPointCount = 4;
         constexpr int kMaxPointCount = 128;
         constexpr float kZero = 0.0f;

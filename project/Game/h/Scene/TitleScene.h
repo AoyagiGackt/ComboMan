@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "FloatingTitle.h"
-// 乱数の種を共通の窓口から取得する。
+// 乱数の種を共通の窓口から取得する
 #include "RandomSeed.h"
 #include "Audio.h"
 #include "BaseScene.h"
@@ -169,7 +169,7 @@ private:
     /** @brief シーン終了フラグ（trueになるとシーンが切り替わる） */
     bool finished_ = false;
 
-    // ── 背景デモ（自動プレイの戦闘寸劇。武器を切り替えながらコンボを繰り返すだけの一方通行ループ） ──
+    // ── 背景デモ（自動プレイの戦闘寸劇、武器を切り替えながらコンボを繰り返すだけの一方通行ループ） ──
 
     /** @brief デモ用3D共通設定一式（BattleTestScene/MapSceneと同じ最小構成） */
     std::unique_ptr<ModelCommon> modelCommon_;
@@ -184,7 +184,7 @@ private:
     /** @brief 背景の天球（GamePlaySceneと同じモデル、カメラに追従する） */
     std::unique_ptr<Skydome> skydome_;
 
-    /** @brief プレイヤーが殴りながら進んでいく的（BattleTestSceneのDummyと同じスライム）。1体ずつ順番に近づいて倒す */
+    /** @brief プレイヤーが殴りながら進んでいく的（BattleTestSceneのDummyと同じスライム）、1体ずつ順番に近づいて倒す */
     struct DemoDummy {
         std::unique_ptr<Object3d> object;
         float x = 0.0f;
@@ -207,7 +207,7 @@ private:
     /** @brief デモ開始前の武器解放状況（デモではUnlockAll()するため、終了時に必ず復元する） */
     WeaponManager::Snapshot weaponManagerSnapshot_;
 
-    /** @brief 現在狙っている的（demoDummies_内）のインデックス。-1 なら狙っていない */
+    /** @brief 現在狙っている的（demoDummies_内）のインデックス、-1 なら狙っていない */
     int demoTargetIndex_ = 0;
     /** @brief 狙っている的の間合いに入ってからの経過秒（攻撃パルスのタイミングに使う） */
     float demoAttackTimer_ = 0.0f;
@@ -246,7 +246,7 @@ private:
     /**
      * @brief 最も近い生きている的を狙いに決める
      * @param playerX プレイヤーのX座標
-     * @return 狙う的。生きている的がいなければ nullptr
+     * @return 狙う的、生きている的がいなければ nullptr
      */
     DemoDummy* SelectNearestDummy(float playerX);
     /** @brief 敵の攻撃の回避・攻撃間の後退・道中のジャンプや回避を決める */

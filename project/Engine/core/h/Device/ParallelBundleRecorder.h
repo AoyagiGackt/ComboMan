@@ -13,8 +13,8 @@ namespace engine {
 /**
  * @brief 描画の命令を複数のスレッドでバンドルへ同時に記録し、メインのコマンドリストから記録した順に実行する
  * @note バンドルは呼び出したコマンドリストの描画先・ビューポート・シザーをそのまま使うので、
- *       描画先を知らなくても途中の描画だけを分けて記録できる。
- *       記録する処理の中では DirectXCommon::GetCommandList() がそのスレッドのバンドルを返す。
+ *       描画先を知らなくても途中の描画だけを分けて記録できる
+ *       記録する処理の中では DirectXCommon::GetCommandList() がそのスレッドのバンドルを返す
  *       バンドルの中では描画先の設定・バリア・クリアはできない（ルートシグネチャ・PSO・デスクリプタヒープは自分で設定する）
  */
 class ParallelBundleRecorder {
@@ -46,7 +46,7 @@ public:
     /** @brief 同時に記録できるスレッドの数（分ける数の目安） */
     static int GetParallelism();
 
-    /** @brief 複数のスレッドで記録するか（切ると呼び出し側は今までどおり1本のリストへ積む。比べる時や不具合を切り分ける時に使う） */
+    /** @brief 複数のスレッドで記録するか（切ると呼び出し側は今までどおり1本のリストへ積む、比べる時や不具合を切り分ける時に使う） */
     static bool IsEnabled() {
         return sEnabled;
     }
@@ -59,7 +59,7 @@ private:
     /** @brief 複数のスレッドで記録するか */
     static inline bool sEnabled = true;
 
-    /** @brief バンドル1本と、フレームごとのアロケータ */
+    /** @brief バンドル1本とフレームごとのアロケータ */
     struct Slot {
         std::vector<Microsoft::WRL::ComPtr<ID3D12CommandAllocator>> allocators; ///< フレームの番号ごとのアロケータ
         Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> bundle; ///< 毎フレーム記録し直すバンドル

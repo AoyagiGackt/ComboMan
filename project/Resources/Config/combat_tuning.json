@@ -68,6 +68,7 @@
   "daggerSlowSeconds": 0.9,
   "spearChainDamage": 1,
   "knockbackScale": 0.72,
+  "meleeKnockXScale": 0.5,
   "defaultKnockY": 0.05,
   "skillKnockY": 0.18,
   "bossHitstunScale": 0.6,

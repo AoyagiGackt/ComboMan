@@ -4,7 +4,7 @@
  */
 #include "NodeRegistry.h"
 #include "EngineContext.h"
-// 乱数の種を共通の窓口から取得する。
+// 乱数の種を共通の窓口から取得する
 #include "RandomSeed.h"
 #include "NodeParamHelpers.h"
 #include "AudioBridge.h"
@@ -286,7 +286,7 @@ NodeResult ExecHitStop(GraphRuntime& rt, const GraphNode& node, std::string& out
     return NodeResult::kContinue;
 }
 
-// targetはEnemyRegistryに登録されたid（EnemyEntity 限定。KnightEnemy には可視切り替えのAPIが無い）
+// targetはEnemyRegistryに登録されたid（EnemyEntity 限定、KnightEnemy には可視切り替えのAPIが無い）
 NodeResult ExecSetEnemyVisible(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     const std::string target = ResolveTarget(rt, node);
     bool visible = AsBool(rt.ResolveParam(node, "visible", GraphValue { true }));
@@ -349,7 +349,7 @@ NodeResult ExecNot(GraphRuntime& rt, const GraphNode& node, std::string& outNext
 }
 
 // ── 配置物（StageEditorが開いているレベルの配置物を名前で操作する）──
-// 対象はレベルJSONのname。StageEditor::GetActive()が無い（レベル未読込）場合はログを出して何もしない
+// 対象はレベルJSONのname、StageEditor::GetActive()が無い（レベル未読込）場合はログを出して何もしない
 
 /** @brief 開いているレベルの StageEditor を返す（無ければエラーログを出して nullptr） */
 StageEditor* ActiveStageEditorOrLog(const GraphNode& node) {
@@ -406,7 +406,7 @@ NodeResult ExecTeleportObject(GraphRuntime& rt, const GraphNode& node, std::stri
     return NodeResult::kContinue;
 }
 
-// seconds秒かけて目標位置へ補間移動させる。移動完了を待たずに次のノードへ進む（待ちたい場合はWaitを続ける）
+// seconds秒かけて目標位置へ補間移動させる、移動完了を待たずに次のノードへ進む（待ちたい場合はWaitを続ける）
 NodeResult ExecMoveObject(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     const std::string target = ResolveTarget(rt, node);
     const Vector3 position = ResolvePosition(rt, node);
@@ -420,7 +420,7 @@ NodeResult ExecMoveObject(GraphRuntime& rt, const GraphNode& node, std::string& 
 
 // ── 進行（シーン遷移とステージクリア）──
 
-// sceneはSceneFactoryの登録名（"TITLE" "MAP" "GAMEPLAY" 等）。フェード秒数は省略可
+// sceneはSceneFactoryの登録名（"TITLE" "MAP" "GAMEPLAY" 等）、フェード秒数は省略可
 NodeResult ExecChangeScene(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     constexpr float kDefaultFadeSeconds = graphNodeDefaults::kSceneFadeSeconds;
     std::string scene = AsString(rt.ResolveParam(node, "scene", std::string { }));
@@ -435,14 +435,14 @@ NodeResult ExecChangeScene(GraphRuntime& rt, const GraphNode& node, std::string&
     return NodeResult::kContinue;
 }
 
-// game_rules.jsonのclearFlagを立てる。本編シーンはこのフラグを毎フレーム見てクリア演出へ進む
+// game_rules.jsonのclearFlagを立てる、本編シーンはこのフラグを毎フレーム見てクリア演出へ進む
 NodeResult ExecRequestStageClear(GraphRuntime&, const GraphNode& node, std::string& outNextId) {
     GameFlags::GetInstance()->SetFlag(GameRules::GetInstance()->Get().clearFlag, true);
     outNextId = node.next;
     return NodeResult::kContinue;
 }
 
-// spawn_pointを名前で起動する（有効化フラグを待たずに敵を出す。SetObjectEnabled(true)の敵出現向けの別名）
+// spawn_pointを名前で起動する（有効化フラグを待たずに敵を出す、SetObjectEnabled(true)の敵出現向けの別名）
 NodeResult ExecSpawnEnemy(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     const std::string target = ResolveTarget(rt, node);
     ApplyToTargetObject(node, target, [&](StageEditor& editor) {
@@ -555,7 +555,7 @@ void NodeRegistry::RegisterBuiltins() {
     RegisterSpec("ScreenFlash", { { { "r", VT::kFloat, kOne }, { "g", VT::kFloat, kOne }, { "b", VT::kFloat, kOne }, { "a", VT::kFloat, graphNodeDefaults::kFlashAlpha }, { "duration", VT::kFloat, graphNodeDefaults::kFlashDuration } }, false, VT::kAny, "画面全体を指定色(r,g,b,a)でフラッシュさせ、duration秒かけて元に戻す", "演出・音声" });
     Register("HitStop", ExecHitStop);
     RegisterSpec("HitStop", { { { "frames", VT::kFloat, graphNodeDefaults::kHitStopFrames } }, false, VT::kAny, "framesフレームぶんゲームを一瞬止める演出用のヒットストップ", "演出・音声" });
-    // ── 配置物（ステージエディタで置いた配置物をnameで操作。敵・ギミック・ブロック等すべて対象）──
+    // ── 配置物（ステージエディタで置いた配置物をnameで操作、敵・ギミック・ブロック等すべて対象）──
     Register("SetObjectVisible", ExecSetObjectVisible);
     RegisterSpec("SetObjectVisible", { { { "target", VT::kString, kDefaultObjectTarget }, { "visible", VT::kBool, true } }, false, VT::kAny, "レベルの配置物targetの表示/非表示を切り替える（当たり判定も一緒に消える）", "配置物" });
     Register("SetObjectEnabled", ExecSetObjectEnabled);

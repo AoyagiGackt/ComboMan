@@ -30,7 +30,7 @@ inline bool InputString(const char* label, std::string& value, const ObjectKind:
  * @return 選び直されたか
  */
 /**
- * @brief 実行時に作った選択肢から文字列を選ぶ（先頭の項目は空として扱う。表から選択肢を作る時用）
+ * @brief 実行時に作った選択肢から文字列を選ぶ（先頭の項目は空として扱う、表から選択肢を作る時用）
  * @param labels 表示名（values と同じ並び）
  * @param values 選んだ時に入る値
  */

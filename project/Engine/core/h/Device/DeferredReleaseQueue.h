@@ -14,9 +14,9 @@ namespace engine {
 /**
  * @brief 捨てられた GPU 資源を、そのフレームの描画を GPU が終えるまで預かる列
  * @note 描画は何フレームか並べて進むので、更新の途中で資源を手放すと、前のフレームの命令がまだ読んでいて
- *       デバッグレイヤーの #921（使用中の物を消した）で落ちる。手放す代わりにここへ預け、
- *       フレームの終わりに積んだフェンスの値まで GPU が進んだら本当に手放す。
- *       DirectXCommon が1つ持ち、作った時に Current として登録する。
+ *       デバッグレイヤーの #921（使用中の物を消した）で落ちる、手放す代わりにここへ預け、
+ *       フレームの終わりに積んだフェンスの値まで GPU が進んだら本当に手放す
+ *       DirectXCommon が1つ持ち、作った時に Current として登録する
  */
 class DeferredReleaseQueue {
 public:
@@ -57,7 +57,7 @@ public:
     }
 
     /**
-     * @brief 登録した列へ資源を預ける。列が無い時（起動前・終了後）はその場で手放す
+     * @brief 登録した列へ資源を預ける、列が無い時（起動前・終了後）はその場で手放す
      * @param object 手放したい資源
      */
     static void Release(Microsoft::WRL::ComPtr<IUnknown> object);
@@ -82,7 +82,7 @@ private:
 
 /**
  * @brief 消える時と付け替える時に、持っていた GPU 資源を DeferredReleaseQueue へ預ける ComPtr
- * @note ComPtr を受け取る関数にそのまま渡せる（ComPtr を継承している）。メンバの型を
+ * @note ComPtr を受け取る関数にそのまま渡せる（ComPtr を継承している）、メンバの型を
  *       Microsoft::WRL::ComPtr から置き換えるだけで、描画中に持ち主が消えても落ちなくなる
  */
 template<class T>
@@ -104,7 +104,7 @@ public:
     /** @brief 中身を移す（移した元は空になる） */
     DeferredComPtr(DeferredComPtr&& other) noexcept = default;
 
-    /** @brief 消える時に、持っていた資源を預ける */
+    /** @brief 消える時に持っていた資源を預ける */
     ~DeferredComPtr() {
         DeferCurrent();
     }
@@ -137,13 +137,13 @@ public:
         return *this;
     }
 
-    /** @brief 空にする（前の資源は預ける。ComPtr::Reset と違い、その場では手放さない） */
+    /** @brief 空にする（前の資源は預ける、ComPtr::Reset と違い、その場では手放さない） */
     void Reset() {
         DeferCurrent();
     }
 
 private:
-    /** @brief 今持っている資源を列へ預けて、自分は空になる */
+    /** @brief 今持っている資源を列へ預けて自分は空になる */
     void DeferCurrent() {
         if (this->Get() == nullptr) {
             return;

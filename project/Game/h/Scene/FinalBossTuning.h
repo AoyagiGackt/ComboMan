@@ -10,8 +10,8 @@
 namespace engine::game {
 
 /**
- * @brief ラスボス戦の調整値（final_boss.json。初期値はJSONに項目が無い時の既定値）
- * @note 秒・距離・速さはすべてシーンの座標と実時間。距離の基準はプレイヤーの体の大きさ（約1）
+ * @brief ラスボス戦の調整値（final_boss.json、初期値はJSONに項目が無い時の既定値）
+ * @note 秒・距離・速さはすべてシーンの座標と実時間、距離の基準はプレイヤーの体の大きさ（約1）
  */
 struct FinalBossTuning {
     // ── 舞台 ──
@@ -19,13 +19,15 @@ struct FinalBossTuning {
     std::string bossName = "ラスボス"; ///< 名乗りと体力バーに出す名前
     std::string introLine = "……その刀、返してもらう"; ///< 名乗りの後の台詞
     std::string rageLine = "まだだ……！"; ///< 後半戦に入る時の台詞
-    // 戦闘の前に出す操作説明（{操作名} は今の機器の表記になる。guide は改行で行を分ける）
+    // 戦闘の前に出す操作説明（{操作名} は今の機器の表記になる、guide は改行で行を分ける）
     std::string guideTitle = "闘技場の操作";
     std::string guide = "{ArenaMove}  移動（左右でボスの周りを回り込む）\n{ArenaJump}  ジャンプ\n{Attack}  攻撃（{ArenaBack}+{Attack} で打ち上げ）\n{Shoot}  射撃\n{Skill}  刀の固有技\n{Dodge}  回避（攻撃に合わせるとジャスト回避）\n{Awaken}  覚醒\n{Finisher}  フィニッシャー\n{Pause}  ポーズ・音量設定";
     std::string guideConfirm = "{Attack} / 決定キー で戦闘開始";
     float guideMinSeconds = 0.6f; ///< 操作説明を出してから決定を受け付けるまで（読まずに飛ばさないように）
     float guideFadeSeconds = 0.3f; ///< 操作説明が出入りする長さ
     std::string stealLine = "落とした刀に近づいて J で奪え"; ///< 撃破した後に出す案内
+    std::string gatherLine = "集めた武器が共鳴している……"; ///< 持っている武器がプレイヤーの周りに集まっている間の台詞
+    std::string forgeLine = "すべての武器が一振りの刀に合わさった"; ///< 武器が刀になった瞬間から、刀が手元へ降りるまでの台詞
     int bossMaxHp = 90; ///< ボスの体力
     float rageHpRatio = 0.5f; ///< 体力がこの割合を切ったら後半戦
     float startDistance = 8.0f; ///< 戦闘開始時のプレイヤーとボスの距離
@@ -35,7 +37,7 @@ struct FinalBossTuning {
     Vector3 shadowRimColor = { 0.55f, 0.3f, 1.0f }; ///< 分身の輪郭の光
     Vector3 shadowRimColorRage = { 1.0f, 0.2f, 0.15f }; ///< 後半戦の輪郭の光
     Vector4 shadowFlashColor = { 0.9f, 0.85f, 1.0f, 1.0f }; ///< 殴られた瞬間に寄せる色
-    Vector3 shadowKatanaGripRotate = { 3.14159265f, 0.0f, 0.0f }; ///< 分身の刀の握りに足す回転（ラジアン。既定は X 軸で半回転して上下を返す）
+    Vector3 shadowKatanaGripRotate = { 3.14159265f, 0.0f, 0.0f }; ///< 分身の刀の握りに足す回転（ラジアン、既定は X 軸で半回転して上下を返す）
 
     // ── 移動とカメラ ──
     float strafeSpeed = 5.5f; ///< 横へ回り込む速さ（毎秒）

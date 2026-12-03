@@ -58,7 +58,7 @@ std::vector<Personality> LoadPersonalities() {
     return result;
 }
 
-/** @brief 今の値と一致する性格を示し、新しく選んだ設定を返す */
+/** @brief 今の値と一致する性格を示し新しく選んだ設定を返す */
 const Personality* ChoosePersonality(const ObjectDesc& desc, bool knight) {
     static const auto sPresets = LoadPersonalities();
     const Personality* current = nullptr;
@@ -85,16 +85,16 @@ const Personality* ChoosePersonality(const ObjectDesc& desc, bool knight) {
         }
         ImGui::EndCombo();
     }
-    // 選んだ直後から、その敵に使われる値だけを説明する
+    // 選んだ直後からその敵に使われる値だけを説明する
     ImGui::TableNextColumn();
     const auto* shown = selected ? selected : current;
     if (shown) {
         if (!knight) {
             ImGui::TextWrapped("%s", shown->description.c_str());
         }
-        ImGui::TextWrapped("巡回路がある時の速さは毎秒 %g です。", shown->patrol);
+        ImGui::TextWrapped("巡回路がある時の速さは毎秒 %g です", shown->patrol);
     } else if (sPresets.empty()) {
-        ImGui::TextWrapped("性格の設定表を読み込めませんでした。");
+        ImGui::TextWrapped("性格の設定表を読み込めませんでした");
     }
     ImGui::EndTable();
     return selected;
@@ -172,7 +172,7 @@ void StageEditorInspectorPanel::RenderObjectText(StageEditor& editor) {
 
     ImGui::SeparatorText("文章UI");
     ImGui::TextWrapped("文章を入力するとゲーム画面に反映されます。Enterで改行できます。");
-    // 長い文章を編集したときも、固定長のバッファで末尾を切り捨てない。
+    // 長い文章を編集したときも、固定長のバッファで末尾を切り捨てない
     constexpr size_t kTextEditHeadroom = 4096; // 1回の編集で書き足せる文字数の余裕
     std::vector<char> textBuf(desc.text.size() + kTextEditHeadroom, '\0');
     std::copy(desc.text.begin(), desc.text.end(), textBuf.begin());

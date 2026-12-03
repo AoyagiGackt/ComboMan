@@ -139,7 +139,7 @@ BossBattleTuning LoadTuning() {
             }
         }
     }
-    // ボスは武器種別名ごとに、名前・一言・技の並びを読む
+    // ボスは武器種別名ごとに名前・一言・技の並びを読む
     const auto bosses = root.find("bosses");
     if (bosses != root.end() && bosses->is_object()) {
         for (auto it = bosses->begin(); it != bosses->end(); ++it) {
@@ -178,7 +178,7 @@ void BossBattleTuningStore::Reload() {
     Mutable() = LoadTuning();
 }
 
-/** @brief 戦うボスを設定し、戦う前の状態に戻す */
+/** @brief 戦うボスを設定し戦う前の状態に戻す */
 void BossBattleDirector::Bind(EnemyEntity* boss, const std::string& weaponName) {
     // 前のボスの実体はステージの読み直しで消えているので触らない（台本モードは実体ごと無くなる）
     boss_ = boss;
@@ -223,7 +223,7 @@ float BossBattleDirector::SlamRadiusMult() const {
     return raging_ ? BossBattleTuningStore::Get().rageRadiusMult : 1.0f;
 }
 
-/** @brief 台本モードを切り替え、向きをプレイヤーへ合わせる */
+/** @brief 台本モードを切り替え向きをプレイヤーへ合わせる */
 void BossBattleDirector::SetScripted(bool scripted, const Vector3& playerPosition) {
     boss_->SetScripted(scripted);
     if (scripted) {
@@ -242,7 +242,7 @@ void BossBattleDirector::Update(float dt, const BossFrameInput& input, BossFrame
         return;
     }
     const BossBattleTuning& tuning = BossBattleTuningStore::Get();
-    // 体力が減った分は、どの段階でもひるみ値にためる
+    // 体力が減った分はどの段階でもひるみ値にためる
     const int hp = boss_->GetHp();
     if (hp < lastHp_) {
         poise_ += static_cast<float>(lastHp_ - hp);
@@ -253,7 +253,7 @@ void BossBattleDirector::Update(float dt, const BossFrameInput& input, BossFrame
         UpdateWaiting(input);
         break;
     case Phase::kRage:
-        // 咆哮の間は止まり、終わったら戦闘へ戻る
+        // 咆哮の間は止まり終わったら戦闘へ戻る
         phaseTimer_ -= dt;
         if (phaseTimer_ <= 0.0f) {
             phase_ = Phase::kFight;
@@ -276,7 +276,7 @@ void BossBattleDirector::UpdateWaiting(const BossFrameInput& input) {
     if (!input.canSeePlayer || !boss_->IsVisible() || DistanceSquaredXY(input.playerPosition, boss_->GetPosition()) > tuning.engageRange * tuning.engageRange) {
         return;
     }
-    // 近づく前に当てた分は数えず、戦い始めからためる
+    // 近づく前に当てた分は数えず戦い始めからためる
     phase_ = Phase::kFight;
     // 戦い始めたら持ち場に縛らずに追う（少し離れた所が安全地帯にならないように）
     boss_->SetChaseUnleashed(true);
@@ -351,7 +351,7 @@ void BossBattleDirector::UpdateFight(float dt, const BossFrameInput& input, Boss
     UpdateMove(dt, input, output);
 }
 
-/** @brief 技の間隔を数え、次の技を選んで始める */
+/** @brief 技の間隔を数え次の技を選んで始める */
 void BossBattleDirector::StartNextAttack(const BossFrameInput& input, BossFrameOutput& output) {
     const BossBattleTuning& tuning = BossBattleTuningStore::Get();
     const std::vector<std::string>& attacks = raging_ ? profile_.rageAttacks : profile_.attacks;
@@ -425,7 +425,7 @@ void BossBattleDirector::BeginTimedMove(Move move, float seconds) {
 /** @brief 今ボスが何をしているか（技・区切り・経過割合） */
 BossMotionCue BossBattleDirector::CurrentMotionCue() const {
     const BossBattleTuning& tuning = BossBattleTuningStore::Get();
-    // 残り秒数から、区切りの中の経過割合を出す
+    // 残り秒数から区切りの中の経過割合を出す
     const auto elapsedOf = [](float remaining, float total) {
         return total > 0.0f ? std::clamp(1.0f - remaining / total, 0.0f, 1.0f) : 1.0f;
     };
@@ -490,7 +490,7 @@ bool BossBattleDirector::UpdateRangedMove(float dt, const BossFrameInput& input,
         }
         return true;
     case Move::kSlamTelegraph:
-        // 予告の円はシーンが出すので、ここでは時間だけ数える
+        // 予告の円はシーンが出すのでここでは時間だけ数える
         moveTimer_ -= dt;
         if (moveTimer_ <= 0.0f) {
             BeginRecover(tuning.slamRecoverSeconds);
@@ -516,6 +516,11 @@ bool BossBattleDirector::UpdateRangedMove(float dt, const BossFrameInput& input,
             if (!input.canSeePlayer || input.isBlocked(leapTo_)) {
                 leapTo_ = leapFrom_;
             }
+            // 頭上に天井や足場があれば、頭がめり込まない高さまでしか跳ばない
+            leapHeight_ = tuning.leapHeight;
+            if (input.headroom) {
+                leapHeight_ = std::clamp(input.headroom(leapFrom_.x, leapTo_.x, leapFrom_.y), 0.0f, tuning.leapHeight);
+            }
             move_ = Move::kLeaping;
             moveTimer_ = 0.0f;
         }
@@ -538,12 +543,12 @@ bool BossBattleDirector::UpdateRangedMove(float dt, const BossFrameInput& input,
         }
         return true;
     case Move::kLeaping: {
-        // 放物線で跳び、着地したら周りへのダメージを頼む
+        // 放物線で跳び着地したら周りへのダメージを頼む
         moveTimer_ += dt;
         const float t = tuning.leapSeconds > 0.0f ? std::clamp(moveTimer_ / tuning.leapSeconds, 0.0f, 1.0f) : 1.0f;
         Vector3 position = leapFrom_;
         position.x += (leapTo_.x - leapFrom_.x) * t;
-        position.y += tuning.leapHeight * kLeapArcScale * t * (1.0f - t);
+        position.y += leapHeight_ * kLeapArcScale * t * (1.0f - t);
         boss_->SetPosition(position);
         if (t >= 1.0f) {
             output.leapLanded = true;
@@ -564,7 +569,7 @@ void BossBattleDirector::UpdateMove(float dt, const BossFrameInput& input, BossF
     }
     switch (move_) {
     case Move::kChargeTelegraph:
-        // 身構えて、向きを決めたら真っすぐ走る
+        // 身構えて向きを決めたら真っすぐ走る
         output.chargeTelegraph = true;
         moveTimer_ -= dt;
         if (moveTimer_ <= 0.0f) {
@@ -573,7 +578,7 @@ void BossBattleDirector::UpdateMove(float dt, const BossFrameInput& input, BossF
         }
         break;
     case Move::kCharging: {
-        // 壁に当たるか、決めた距離を走り切ったら止まる
+        // 壁に当たるか決めた距離を走り切ったら止まる
         const float step = tuning.chargeSpeed * dt;
         Vector3 next = boss_->GetPosition();
         next.x += moveDirX_ * step;
@@ -590,7 +595,7 @@ void BossBattleDirector::UpdateMove(float dt, const BossFrameInput& input, BossF
         break;
     }
     case Move::kDashTelegraph:
-        // 身構えてから、プレイヤーの向こう側へ回り込む
+        // 身構えてからプレイヤーの向こう側へ回り込む
         output.dashTelegraph = true;
         SetScripted(true, input.playerPosition);
         moveTimer_ -= dt;
@@ -599,7 +604,7 @@ void BossBattleDirector::UpdateMove(float dt, const BossFrameInput& input, BossF
             dashFrom_ = boss_->GetPosition();
             dashTo_ = dashFrom_;
             dashTo_.x = input.playerPosition.x + side * tuning.dashOffset;
-            // 行き先が壁の中なら、プレイヤーの手前で止める
+            // 行き先が壁の中ならプレイヤーの手前で止める
             if (input.isBlocked(dashTo_)) {
                 dashTo_.x = input.playerPosition.x - side * tuning.dashOffset;
             }

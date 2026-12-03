@@ -13,18 +13,18 @@ namespace engine::game {
 enum class WeaponFinishAction {
     kNone, ///< 何もしない（打ち上げて空中へ行く武器）
     kWarpBehind, ///< 一番近い敵の背後へ回り込む
-    kThrust, ///< 前へ長く突き、当たった敵を横へ突き飛ばす
-    kShockwave, ///< 地面を叩き、周りの地上の敵を衝撃波で崩す
+    kThrust, ///< 前へ長く突き当たった敵を横へ突き飛ばす
+    kShockwave, ///< 地面を叩き周りの地上の敵を衝撃波で崩す
     kSlamDown, ///< 前へ振り下ろし、浮いている敵は地面へ叩きつけ、地上の敵は長く硬直させる
     kPullSpin, ///< 回りながら周りの敵を手元へ引き寄せる
-    kThrow, ///< 武器を投げ、貫通して戻ってくる
+    kThrow, ///< 武器を投げ貫通して戻ってくる
 };
 
 /** @brief 1武器ぶんの締めの動作の調整値（使う項目は動作の種類ごとに違う） */
 struct WeaponFinisherData {
     bool launcher = true; ///< 下＋攻撃の打ち上げ技を使うか（false なら空中へは行かず、地上の締めで戦う）
     WeaponFinishAction action = WeaponFinishAction::kNone;
-    std::string guide; ///< コンボ案内に出す、締めの動作の説明
+    std::string guide; ///< コンボ案内に出す締めの動作の説明
     float damageMult = 1.0f; ///< 武器の威力に掛ける倍率
     float length = 0.0f; ///< 前へ届く長さ（突き・振り下ろし）
     float radius = 0.0f; ///< 届く半径（衝撃波・引き寄せ・回り込む相手を探す距離）
@@ -41,7 +41,7 @@ struct WeaponFinisherData {
     float throwHitRadius = 0.8f; ///< 敵に当たったとみなす半径
     float throwMaxSeconds = 3.0f; ///< これを過ぎたら消える
     float throwScale = 0.5f; ///< 見た目の大きさ
-    // 演出（hit_effects.json のレシピ名。空なら出さない）
+    // 演出（hit_effects.json のレシピ名、空なら出さない）
     std::string impact; ///< 出した瞬間の揺れと止め
     std::string ring; ///< 出した所から広がる輪
     std::string sparks; ///< 出した所の火花

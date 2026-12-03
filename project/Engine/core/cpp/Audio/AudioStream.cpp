@@ -8,7 +8,7 @@
 #include <algorithm>
 
 namespace engine {
-/** @brief 再生完了を受け取り、使用中の領域を読み込み側へ返す */
+/** @brief 再生完了を受け取り使用中の領域を読み込み側へ返す */
 struct Audio::StreamState final : IXAudio2VoiceCallback {
     /** @brief 音声ボイスに渡す間、位置と内容を固定する領域 */
     struct Slot {
@@ -96,7 +96,7 @@ void Audio::FillStream() {
                     state.ended = true;
                     break;
                 }
-                // 空の曲で先頭への移動を繰り返さないようにする。
+                // 空の曲で先頭への移動を繰り返さないようにする
                 PROPVARIANT start{};
                 start.vt = VT_I8;
                 hr = state.reader->SetCurrentPosition(GUID_NULL, start);

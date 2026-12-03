@@ -13,7 +13,7 @@ namespace engine::game {
 
 /**
  * @brief 敵の種類を作って直す画面
- * @note 種類は Resources/Config/enemy_types.json、新しく作った見た目は enemy_params.json の visuals に保存する。
+ * @note 種類は Resources/Config/enemy_types.json、新しく作った見た目は enemy_params.json の visuals に保存する
  *       モデルとテクスチャの候補は Resources フォルダから自動で集めるので、ファイルを置くだけで選べる
  */
 class EnemyTypeEditor {

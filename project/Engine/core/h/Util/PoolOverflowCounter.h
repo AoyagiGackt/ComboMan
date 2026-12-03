@@ -12,7 +12,7 @@ namespace engine::poolOverflowCounter {
 
 /**
  * @brief プールが足りずに頼みを1回捨てたことを数える
- * @param poolName プールの名前（報告に出す。同じ名前はまとめて数える）
+ * @param poolName プールの名前（報告に出す、同じ名前はまとめて数える）
  */
 void Count(const char* poolName);
 /**

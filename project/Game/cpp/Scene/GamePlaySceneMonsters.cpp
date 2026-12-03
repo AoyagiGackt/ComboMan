@@ -90,7 +90,7 @@ void GamePlayScene::UpdateMonsterTrait(WeaponEnemyEntry& entry, const MonsterTra
         return;
     }
     case MonsterTraitState::Phase::kTelegraph:
-        // 攻撃を当てて止めれば、身構えを潰せる
+        // 攻撃を当てて止めれば身構えを潰せる
         if (reeling) {
             state.phase = MonsterTraitState::Phase::kIdle;
             state.timer = data.interval;
@@ -190,7 +190,7 @@ void GamePlayScene::UpdateMonsterSwoop(WeaponEnemyEntry& entry, const MonsterTra
     const bool down = state.phase == MonsterTraitState::Phase::kSwoopDown;
     const float seconds = down ? data.swoopSeconds : data.returnSeconds;
     const float t = seconds > 0.0f ? std::clamp(state.elapsed / seconds, 0.0f, 1.0f) : 1.0f;
-    // 降りる時は加速し、戻る時は減速する
+    // 降りる時は加速し戻る時は減速する
     const Vector3 position = down ? LerpPoint(state.from, state.to, t * t) : LerpPoint(state.to, state.from, 1.0f - (1.0f - t) * (1.0f - t));
     enemy.SetPosition(position);
     if (down && !state.struck && StrikePlayerFromBoss(EnemyHitBoxAt(position), position, data.damage)) {

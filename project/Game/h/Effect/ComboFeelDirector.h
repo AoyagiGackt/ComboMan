@@ -113,9 +113,9 @@ struct ComboFeelSettings {
 
 /**
  * @brief 近接コンボの手応え演出の司令塔
- * @note シーンからは Update → OnMeleeHit → ApplyCameraZoom → DrawTrail の順で呼ぶ。
- *       演出は全部ここで完結し、シーン側は当たった事実と位置を渡すだけにする。
- *       F6 のデバッグパネルで各演出を個別にオン/オフでき、比較と調整がその場でできる。
+ * @note シーンからは Update → OnMeleeHit → ApplyCameraZoom → DrawTrail の順で呼ぶ
+ *       演出は全部ここで完結し、シーン側は当たった事実と位置を渡すだけにする
+ *       F6 のデバッグパネルで各演出を個別にオン/オフでき、比較と調整がその場でできる
  */
 class ComboFeelDirector {
 public:
@@ -154,7 +154,7 @@ public:
     /** @brief 締め演出（ブラー・ズーム・スロー）を指定位置を中心に発動する */
     void TriggerFinisherImpact(const Vector3& worldPos);
 
-    /** @brief 覚醒中かを伝える（軌跡の二重化・斬撃線の本数・締め演出の強さが変わる。毎フレーム呼ぶ） */
+    /** @brief 覚醒中かを伝える（軌跡の二重化・斬撃線の本数・締め演出の強さが変わる、毎フレーム呼ぶ） */
     void SetAwakened(bool awakened) {
         awakened_ = awakened;
     }
@@ -221,7 +221,7 @@ private:
 
     const MeleeAttackDef* lastAttack_ = nullptr; ///< 段が変わったら軌跡を切るための前フレームの段
     int lastWeaponIndex_ = 0; ///< デバッグパネルで刃の範囲を編集する対象
-    int heldWeaponIndex_ = 0; ///< 最後に振った武器（武器ごとの手応えを選ぶのに使う。パネルの選択では変わらない）
+    int heldWeaponIndex_ = 0; ///< 最後に振った武器（武器ごとの手応えを選ぶのに使う、パネルの選択では変わらない）
     Vector3 lastPlayerPos_ = { }; ///< デバッグパネルから締め演出を試す時の中心
     float lastTrailMicros_ = 0.0f; ///< 軌跡の更新にかかったCPU時間（マイクロ秒）
 

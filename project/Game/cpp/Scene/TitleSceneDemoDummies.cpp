@@ -1,6 +1,6 @@
 /** @file TitleSceneDemoDummies.cpp
  * @brief タイトルの自動戦闘デモの的（復帰・接近と攻撃・体の押し出し・見た目の反映）
- * @note 分割ファイル。クラスは TitleScene のまま、的の処理だけをここに置く
+ * @note 分割ファイル、クラスは TitleScene のまま、的の処理だけをここに置く
  */
 #include "TitleScene.h"
 #include "GameConstants.h"
@@ -60,7 +60,7 @@ void TitleScene::RespawnDefeatedDummies(float arenaLeft, float arenaRight) {
         dummy.lungeOffset = 0.0f;
         dummy.hitFlashTimer = 0.0f;
         dummy.defeated = false;
-        // 見た目を通常の色・大きさに戻して、新しい位置へ置く
+        // 見た目を通常の色・大きさに戻して新しい位置へ置く
         dummy.object->SetColor(kDummyNormalColor);
         dummy.object->SetScale({ tune.dummyScale, tune.dummyScale, tune.dummyScale });
         dummy.object->SetPosition({ dummy.x, dummy.currentY, 0.0f });
@@ -73,8 +73,8 @@ void TitleScene::UpdateDummyBehavior(float playerX) {
     const TitleDemoTuning& tune = TitleDemoTune();
     const float attackAnimSeconds = (std::max)(tune.dummyAttackAnimSeconds, gameConstants::kFrameDeltaTime);
     const int distanceVariants = (std::max)(tune.dummyPreferredDistanceVariants, 1);
-    // 各敵は独立して行動する。それぞれの速度でプレイヤーに近づき、
-    // 少しずつ異なる距離で止まって、個別の待機時間で攻撃する。
+    // 各敵は独立して行動する、それぞれの速度でプレイヤーに近づき、
+    // 少しずつ異なる距離で止まって、個別の待機時間で攻撃する
     for (size_t i = 0; i < demoDummies_.size(); ++i) {
         auto& dummy = demoDummies_[i];
         if (dummy.defeated) {
@@ -150,7 +150,7 @@ void TitleScene::UpdateDummyVisuals() {
         } else {
             dummy.currentY = dummy.baseY;
         }
-        // 被弾直後は色を変えて少し縮め、当たったことを見せる
+        // 被弾直後は色を変えて少し縮め当たったことを見せる
         const bool flashing = dummy.hitFlashTimer > 0.0f;
         dummy.object->SetColor(flashing ? tune.dummyFlashColor : kDummyNormalColor);
         const float shrink = flashing ? tune.dummyFlashShrink : 1.0f;

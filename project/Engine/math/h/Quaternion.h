@@ -127,7 +127,7 @@ inline Vector3 RotateVector(const Quaternion& q, const Vector3& v) {
 
 /**
  * @brief from の向きを to の向きへ最短で回すクォータニオンを作る
- * @note どちらかの長さがほぼ0なら単位回転。真逆の向きの時は from に垂直な軸で半回転する
+ * @note どちらかの長さがほぼ0なら単位回転、真逆の向きの時は from に垂直な軸で半回転する
  */
 inline Quaternion MakeRotationFromTo(const Vector3& from, const Vector3& to) {
     constexpr float kMinLength = 1.0e-6f;

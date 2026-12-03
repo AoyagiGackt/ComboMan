@@ -39,7 +39,7 @@ constexpr const char* kOverwritePopup = "見た目の上書き確認";
 // 動き方（EnemyEntity の性格名）と表示名
 constexpr std::array<const char*, 3> kBehaviorValues = { "basic", "flying", "healer" };
 constexpr std::array<const char*, 3> kBehaviorLabels = { "歩く", "飛ぶ", "回復役" };
-// 奪わせる武器（ObjectKindMarkers の「奪取可能な武器」と同じ並び。先頭は持たない）
+// 奪わせる武器（ObjectKindMarkers の「奪取可能な武器」と同じ並び、先頭は持たない）
 constexpr std::array<const char*, 9> kWeaponValues = { "", "Sword", "Spear", "Hammer", "Dagger", "Ball", "Greatsword", "Scythe", "Axe" };
 constexpr std::array<const char*, 9> kWeaponLabels = { "持たない", "剣", "槍", "ハンマー", "短剣", "ボール", "大剣", "鎌", "斧" };
 
@@ -171,7 +171,7 @@ void EnemyTypeEditor::Draw(bool* open, const PlaceCallback& place) {
     ImGui::EndTabItem();
 }
 
-/** @brief 左側の種類の一覧と、新規・複製・削除のボタンを描く */
+/** @brief 左側の種類の一覧と新規・複製・削除のボタンを描く */
 void EnemyTypeEditor::DrawTypeList() {
     auto& types = EnemyTypeLibrary::GetInstance()->MutableTypes();
     ImGui::BeginChild("##typeList", ImVec2(kTypeListWidth, 0.0f), ImGuiChildFlags_Borders);
@@ -237,7 +237,7 @@ void EnemyTypeEditor::DrawTypeFields(EnemyTypeDef& type, const PlaceCallback& pl
     ImGui::EndDisabled();
     editorUI::HelpMarker("武器を持たせると、倒した後にその武器を奪えます。飛ぶ敵には持たせられません");
     if (flying) {
-        editorUI::TextDisabledWrapped("%s", type.weapon.empty() ? "飛ぶ敵は武器を持てないため、ここでは選べません。" :
+        editorUI::TextDisabledWrapped("%s", type.weapon.empty() ? "飛ぶ敵は武器を持てないため、ここでは選べません" :
             "飛ぶ敵では設定済みの武器は使われません。外すには動き方を歩くに変え、武器で持たないを選んでから飛ぶに戻してください。");
     }
     dirty_ |= ImGui::DragFloat("HPの倍率", &type.hpScale, kStatDragStep, kMinStatScale, kMaxStatScale);

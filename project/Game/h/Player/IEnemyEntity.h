@@ -10,7 +10,7 @@ namespace engine::game {
 /**
  * @brief 汎用敵(EnemyEntity)とナイト型敵(KnightEnemy)に共通する読み取り操作をまとめた基底クラス
  * @note ダメージ処理・撃破判定は両者で意味が異なる（ナイトはノックバックをTakeDamageの引数に含み、
- *       汎用敵はApplyComboReaction()へ分離しているなど）ため、あえてここには含めない。
+ *       汎用敵はApplyComboReaction()へ分離しているなど）ため、あえてここには含めない
  *       シーン側が種別を問わず扱いたい、位置・HP参照・見た目更新だけを共通化する
  */
 class IEnemyEntity : public IPositionTarget {

@@ -6,7 +6,7 @@
 #include "HudLayer.h"
 #include "Sprite.h"
 namespace engine::game {
-/** @brief トレーニングの説明・ナビゲーション・背景パネルを管理する。 */
+/** @brief トレーニングの説明・ナビゲーション・背景パネルを管理する */
 class TrainingHud final : public IHudWidget {
 public:
     void Initialize(const HudServices& services) override;

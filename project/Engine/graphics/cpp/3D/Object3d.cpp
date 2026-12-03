@@ -76,7 +76,7 @@ bool Object3d::IsOutsideShadowView() const {
         model_->GetLocalBoundsMin(), model_->GetLocalBoundsMax(), kCullingBoundsPadding);
 }
 
-/** @brief 画面外の判定をして、描いた数と飛ばした数を数える */
+/** @brief 画面外の判定をして描いた数と飛ばした数を数える */
 bool Object3d::PassesViewCulling() {
     // 画面に映る範囲の外に完全に出ている物は、命令を積まずに飛ばす
     if (sFrustumCullingEnabled && IsOutsideView()) {
@@ -106,7 +106,7 @@ void Object3d::BindNormalMap(ID3D12GraphicsCommandList* commandList) const {
 void Object3d::RebindCommonLighting(ID3D12GraphicsCommandList* cmd) {
     // OutlineEffect 等でルートシグネチャを切り替えた後、CommonDrawSettings() で
     // 通常のルートシグネチャに戻しただけではライト/シャドウマップのスロットは未初期化のまま
-    // （ルートシグネチャの切り替えは全スロットの束縛を破棄するため）。ここで再バインドする
+    // （ルートシグネチャの切り替えは全スロットの束縛を破棄するため）、ここで再バインドする
     pipelineHelper::BindCommonLighting(cmd, sCommonObjectCommon, sCommonShadowManager);
 }
 
@@ -123,7 +123,7 @@ void Object3d::SetLightViewProjection(const Matrix4x4& lvp) {
 /** @brief オブジェクトを初期化し、変換行列とマテリアルを既定値にする */
 void Object3d::Initialize(ModelCommon* modelCommon) {
     modelCommon_ = modelCommon;
-    // 更新はCPU側で行い、描画の直前にGPU用領域へ退避する。
+    // 更新はCPU側で行い、描画の直前にGPU用領域へ退避する
     transformationMatrix_ = { MakeIdentity4x4(), MakeIdentity4x4(), MakeIdentity4x4(), MakeIdentity4x4() };
 
     material_.color = { 1.0f, 1.0f, 1.0f, 1.0f };
@@ -254,7 +254,7 @@ void Object3d::Draw() {
     model_->Draw(modelCommon_);
 }
 
-/** @brief 並べ替えた順に続けて描く。直前と同じモデルなら頂点とテクスチャを設定し直さない */
+/** @brief 並べ替えた順に続けて描く、直前と同じモデルなら頂点とテクスチャを設定し直さない */
 bool Object3d::DrawBatched(const Model*& boundModel) {
     if (!model_ || !PassesViewCulling()) {
         return false;

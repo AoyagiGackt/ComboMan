@@ -2,7 +2,7 @@
  * @file StageEditorRuntime.cpp
  * @brief ステージ配置物のランタイム更新・描画・実体生成を実装するファイル
  * @note StageEditor.cppからの分割ファイル実プレイ中に毎フレーム動く責務（配置物の状態更新・描画・
- * 敵/巡回/イベント条件の評価）をまとめている。クラス自体はStageEditorのまま、定義の置き場所だけを分けている
+ * 敵/巡回/イベント条件の評価）をまとめている、クラス自体はStageEditorのまま、定義の置き場所だけを分けている
  */
 #include "StageEditor.h"
 #include "EngineContext.h"
@@ -97,7 +97,7 @@ void StageEditor::RegenerateInstances(ObjectEntry& entry) {
         return;
     }
 
-    // モデルを持つ種類だけ、列配置の個数ぶん実体を作る
+    // モデルを持つ種類だけ列配置の個数ぶん実体を作る
     if (desc.model.empty()) {
         return;
     }
@@ -245,7 +245,7 @@ void StageEditor::UpdateObjects(ParticleManager* pm, const Vector3& playerPos) {
     }
 #endif
     // 編集プレビュー中（プレイテスト前）はTimeManagerがゲーム停止用に0倍速へ落としているため、
-    // その間もギミックのプレビューが動き続けるよう固定delta（従来通り）を使う。
+    // その間もギミックのプレビューが動き続けるよう固定delta（従来通り）を使う
     // プレイ中（プレイテスト/実プレイ）はヒットストップ・時間倍率と歩調を合わせないと、
     // ヒットストップ中に見た目（動く床など）だけ進んでプレイヤーの当たり判定と食い違い、
     // 解除後に浮いて見える／めり込んで見える原因になる
@@ -291,7 +291,7 @@ void StageEditor::SeparateOverlappingEnemies(const std::vector<engine::AABB>& wa
     }
 }
 
-/** @brief 歩く敵の高さを地形に合わせる（壁を登る・段差に乗る・足場から落ちる。ボスと巡回する敵は配置どおり） */
+/** @brief 歩く敵の高さを地形に合わせる（壁を登る・段差に乗る・足場から落ちる、ボスと巡回する敵は配置どおり） */
 void StageEditor::UpdateEnemiesOnTerrain(const std::vector<engine::AABB>& solids) {
     for (auto& entry : objects_) {
         // ナイトは横の押し出しと足元の床に合わせる高さを自分で解く
@@ -303,6 +303,8 @@ void StageEditor::UpdateEnemiesOnTerrain(const std::vector<engine::AABB>& solids
         if (!entry.runtimeActive || !entry.enemy) {
             continue;
         }
+        // 落とした武器は体の動き方に関係なく、浮いた足場や壁に埋まらないよう地形に合わせる
+        entry.enemy->ResolveDroppedWeaponTerrain(solids);
         // 倒れて止まっている体は、乗っている足場が消えたり動いたりしたら、今の真下の床へ合わせ直す（ボスや巡回する敵の体も同じ）
         if (entry.enemy->IsCorpseResting()) {
             entry.enemy->DropCorpseTo(FindCorpseFloorY(entry.enemy->GetPosition(), solids), !entry.desc.isStageBoss);
@@ -320,6 +322,10 @@ void StageEditor::UpdateEnemiesOnTerrain(const std::vector<engine::AABB>& solids
             // 宙にいる間（打ち上げ・跳ねる）は、頭を上の箱で止め、着地する高さを真下の床にする
             entry.enemy->ResolveAirborneTerrain(solids);
             entry.enemy->UpdateTerrain(solids);
+        } else if (entry.desc.patrolRoute.empty()) {
+            // 段差を登らないボスは、段差の中へ入り込んだら横の外へ出す（中に残ると届かず倒せない）
+            entry.enemy->PushOutOfEmbeddedBlocks(solids);
+            entry.desc.position = entry.enemy->GetPosition();
         }
         if (followsTerrain || stopped) {
             entry.desc.position = entry.enemy->GetPosition();
@@ -432,7 +438,7 @@ bool StageEditor::MoveObjectByName(const std::string& name, const Vector3& targe
     return true;
 }
 
-/** @brief 配置物の有効/無効を上書きする（activationFlagより優先。レベルJSONには保存しない） */
+/** @brief 配置物の有効/無効を上書きする（activationFlagより優先、レベルJSONには保存しない） */
 bool StageEditor::SetObjectEnabledByName(const std::string& name, bool enabled) {
     ObjectEntry* entry = FindEntryByName(name);
     if (!entry) {

@@ -19,10 +19,6 @@ using namespace engine::graphics;
 
 namespace engine::game {
 namespace {
-constexpr const char* kAnimatedKnightPath = "Resources/Knight/glTF/KnightCharacter.gltf";
-constexpr const char* kAnimatedKnightDirectory = "Resources/Knight/glTF";
-constexpr const char* kAnimatedKnightFile = "KnightCharacter.gltf";
-constexpr const char* kKnightTexture = "Resources/Knight/OBJ/KnightCharacterPalette.png";
 
 /** @brief 敵が持つ武器種ごとの攻撃の性質（時間とダメージは EnemyTuning のどの項目を使うか） */
 struct EnemyAttackProfile {
@@ -31,6 +27,11 @@ struct EnemyAttackProfile {
     float BasicEnemyTuning::* recovery; ///< 攻撃後の隙
     int BasicEnemyTuning::* damage; ///< 与えるダメージ
 };
+constexpr float kEmbeddedLiftMax = 1.2f; // 足元が段差の中に入った時に、上へ乗せてよい段差の高さ（これより高い箱は壁として横の押し出しに任せる）
+constexpr float kEmbeddedTolerance = 0.05f; // 足元が段差の上面よりこれ以上下にある時だけ、中に入ったとみなす
+constexpr float kEmbeddedSideClearance = 0.01f; // 段差の横の外へ出す時に、段差の面から空ける幅
+constexpr int kEmbeddedPushPasses = 3; // 横へ出した先にまた箱がある時に、出し直す回数の上限
+constexpr float kEmbeddedProbeHeight = 0.3f; // 足元からこの高さまでに段差の下面があれば、体が段差に入っているとみなす（床の上に置いた段差は足元より少し上から始まる）
 constexpr EnemyAttackProfile kStandardAttack = { true, &BasicEnemyTuning::attackTelegraph, &BasicEnemyTuning::attackInterval, &BasicEnemyTuning::attackDamage };
 constexpr EnemyAttackProfile kDaggerAttack = { true, &BasicEnemyTuning::daggerTelegraph, &BasicEnemyTuning::daggerRecovery, &BasicEnemyTuning::attackDamage };
 constexpr EnemyAttackProfile kSpearAttack = { false, &BasicEnemyTuning::spearTelegraph, &BasicEnemyTuning::spearRecovery, &BasicEnemyTuning::attackDamage };
@@ -149,8 +150,8 @@ void EnemyEntity::SetArchetype(const std::string& archetype) {
     SetColor(archetype_->Color());
 }
 
-/** @brief モデルを生成し、ワールド座標を設定して初期化する */
-void EnemyEntity::Initialize(ModelCommon* modelCommon, const Vector3& startPos, WeaponType weaponType) {
+/** @brief モデルを生成しワールド座標を設定して初期化する */
+void EnemyEntity::Initialize(ModelCommon* modelCommon, const Vector3& startPos, WeaponType weaponType, bool stageBoss) {
     pos_ = startPos;
     // 出てきたフレームに Update() を通らず壁の判定へ来ても、原点から動いてきたと見なさないよう、動く前の位置もここにそろえる
     previousX_ = startPos.x;
@@ -161,31 +162,31 @@ void EnemyEntity::Initialize(ModelCommon* modelCommon, const Vector3& startPos, 
     attackTimer_ = 0.0f;
     justFiredAttack_ = false;
 
-    model_ = engine::Services().models->GetOrLoad(modelCommon,
-        "Resources/Knight/OBJ/KnightCharacter.obj",
-        "Resources/Knight/OBJ/KnightCharacterPalette.png");
-
+    // 体は持っている武器とボスかどうかで選ぶ（生成した後に差し替えると描画中の資源を捨てることになるので、ここで決める）
+    body_ = enemyBody::Choose(weaponType, stageBoss);
+    // 斬った時の破片に使う、休みの姿勢の形
+    model_ = engine::Services().models->GetOrLoad(modelCommon, body_.shape, body_.texture);
     skinCommon_ = SkinnedObject3d::CreateSharedCommon(modelCommon);
     animatedModel_ = engine::Services().models->GetOrLoadSkinned(
-        modelCommon->GetDxCommon(), kAnimatedKnightPath, kKnightTexture);
+        modelCommon->GetDxCommon(), body_.ModelPath(), body_.texture);
     object_ = std::make_unique<SkinnedObject3d>();
     object_->Initialize(skinCommon_.get());
     object_->SetModel(animatedModel_);
-    object_->SetSkeleton(Skeleton::Create(
-        LoadNodeHierarchyFromFile(kAnimatedKnightDirectory, kAnimatedKnightFile)));
-    idleAnimation_ = LoadAnimationFile(
-        kAnimatedKnightDirectory, kAnimatedKnightFile, "Idle_swordRight");
-    runAnimation_ = LoadAnimationFile(
-        kAnimatedKnightDirectory, kAnimatedKnightFile, "Run_swordRight");
-    attackAnimation_ = LoadAnimationFile(
-        kAnimatedKnightDirectory, kAnimatedKnightFile, "Run_swordAttack");
-    // ボスの技の動きが使うアニメも、ここで先に読んでおく
-    PreloadKnightAnimations();
+    object_->SetSkeleton(enemyBody::CreateSkeleton(body_));
+    idleAnimation_ = enemyBody::LoadAnimation(body_, body_.idle);
+    runAnimation_ = enemyBody::LoadAnimation(body_, body_.run);
+    attackAnimation_ = enemyBody::LoadAnimation(body_, body_.attack);
+    // ボスの技の動きが使うアニメもここで先に読んでおく
+    if (body_.knightMotions) {
+        PreloadKnightAnimations();
+    } else {
+        enemyBody::PreloadMotionAnimations(body_);
+    }
     // 最初は待機のアニメ（AI を止めた開始演出の間に、走るアニメのまま足踏みしないように）
     object_->SetAnimation(idleAnimation_);
     animationState_ = VisualAnim::kIdle;
     object_->SetEnableLighting(true);
-    object_->SetScale({ kBodyScale, kBodyScale, kBodyScale });
+    object_->SetScale({ kBodyScale * body_.scale, kBodyScale * body_.scale, kBodyScale * body_.scale });
     object_->SetPosition(VisualPosition());
     object_->Update();
 
@@ -208,7 +209,7 @@ void EnemyEntity::Initialize(ModelCommon* modelCommon, const Vector3& startPos, 
     weaponObject_->SetModel(weaponModel_);
     weaponObject_->SetEnableLighting(true);
     weaponObject_->SetScale(weaponScale_);
-    weaponObject_->SetPosition({ pos_.x + facingSign_ * kWeaponOffsetX, pos_.y + kWeaponOffsetY, pos_.z + kWeaponOffsetZ });
+    PlaceWeapon(VisualPosition());
     weaponObject_->SetRotation({ 0.0f, (facingSign_ >= 0.0f ? gameConstants::kHalfPi : -gameConstants::kHalfPi) + weaponBaseYaw_, kWeaponRestTilt });
     weaponObject_->Update();
 }
@@ -223,6 +224,7 @@ void EnemyEntity::Update(float playerX) {
         UpdateDuringHitStop();
         return;
     }
+    UpdateRimPulse(gameConstants::kFrameDeltaTime);
     hitStopShakeFrame_ = 0;
     if (IsScripted()) {
         UpdateScripted();
@@ -241,7 +243,7 @@ void EnemyEntity::Update(float playerX) {
     slowTimer_ = (std::max)(slowTimer_ - gameConstants::kFrameDeltaTime, 0.0f);
     hitstunTimer_ = (std::max)(hitstunTimer_ - gameConstants::kFrameDeltaTime, 0.0f);
 
-    // 撃破後は倒れた時の向きを保ち、プレイヤーの移動に反応しない。
+    // 撃破後は倒れた時の向きを保ち、プレイヤーの移動に反応しない
     if (!defeated_) {
         facingSign_ = (playerX >= pos_.x) ? 1.0f : -1.0f;
     }
@@ -253,7 +255,7 @@ void EnemyEntity::Update(float playerX) {
         pos_.x += knockVelX_ * (slowTimer_ > 0.0f ? tuning.knockbackSlowMultiplier : 1.0f);
         knockVelX_ *= tuning.knockbackDecay;
     } else if (!defeated_ && !isLaunched_ && !IsInHitstun() && attackState_->IsIdle()) {
-        // 予備動作/攻撃中やノックバック中は歩かせない。プレイヤーが持ち場に近づいてくるまでは待機し、
+        // 予備動作/攻撃中やノックバック中は歩かせない、プレイヤーが持ち場に近づいてくるまでは待機し、
         // 近づいてきたら間合いの外にいる間だけ追うが、持ち場から離れすぎたら止まる（全員が団子にならないように）
         // 持ち場に縛らない敵（戦いが始まったステージのボス）は、どこまでも追う（壁と足場の端はシーンが止める）
         const bool playerNearPost = chaseUnleashed_ || std::abs(playerX - spawnX_) <= tuning.aggroRange;
@@ -276,7 +278,9 @@ void EnemyEntity::Update(float playerX) {
         const float gravity = airComboTimer_ > 0.0f ? tuning.gravity * tuning.airComboGravityScale : tuning.gravity;
         // 床に着く直前の落ちる速さ（速く落ちてきた吹き飛びは床で跳ねる）
         const float fallSpeed = -(velY_ - gravity);
-        if (ApplyGravityAndClampY(pos_.y, velY_, gravity, launchOriginY_, tuning.ceilingY, kCeilingBounceFactor)
+        // ceilingY は天井の下面なので、頭がそこで止まるよう体の高さの分だけ下で止める（足元で止めると頭が天井に埋まり、端の壁の上も越えてしまう）
+        const float headroomY = (std::max)(tuning.ceilingY - WallBodyHeight(EnemyTuning::GetInstance()->Separation().wallBandTop), launchOriginY_);
+        if (ApplyGravityAndClampY(pos_.y, velY_, gravity, launchOriginY_, headroomY, kCeilingBounceFactor)
             && !TryFloorBounce(fallSpeed)) {
             isLaunched_ = false;
             justLanded_ = true;
@@ -353,39 +357,8 @@ void EnemyEntity::Update(float playerX) {
         weaponObject_->SetRotation({ 0.0f, facingYaw + weaponBaseYaw_, weaponSwing });
     }
 
-    // 被弾フラッシュ: 基準色→白へ寄せ、本体を一瞬膨らませてから戻す
-    float flash = 0.0f;
-    if (hitFlashTimer_ > 0.0f) {
-        hitFlashTimer_ = (std::max)(hitFlashTimer_ - gameConstants::kFrameDeltaTime, 0.0f);
-        flash = hitFlashTimer_ / kHitFlashDuration;
-    }
-    Vector4 flashColor = kDefeatedColor;
-    if (!defeated_) {
-        // 予備動作中は基準色を警告色へ寄せる（被弾フラッシュはその上から白へ寄せる）
-        const float warn = IsTelegraphing() ? kTelegraphTintStrength : 0.0f;
-        const Vector4 tintedColor = {
-            baseColor_.x + (kTelegraphTint.x - baseColor_.x) * warn,
-            baseColor_.y + (kTelegraphTint.y - baseColor_.y) * warn,
-            baseColor_.z + (kTelegraphTint.z - baseColor_.z) * warn,
-            baseColor_.w
-        };
-        flashColor = {
-            tintedColor.x + (1.0f - tintedColor.x) * flash,
-            tintedColor.y + (1.0f - tintedColor.y) * flash,
-            tintedColor.z + (1.0f - tintedColor.z) * flash,
-            tintedColor.w
-        };
-    }
-    // 回復された直後は緑に光らせる
-    if (!defeated_) {
-        flashColor = ApplyHealGlow(flashColor, true);
-    }
-    // 決めた色と被弾時の膨らみを反映して行列を更新する
-    SetBodyColor(flashColor);
-    weaponObject_->SetColor(flashColor);
+    UpdateBodyAppearance();
     UpdateOfferedWeapon(true);
-    const float bodyScale = kBodyScale * (1.0f + kHitScalePunch * flash);
-    object_->SetScale({ bodyScale, bodyScale, bodyScale });
 
     // ボスの技の動きは体の行列を作る前に掛け、武器は体の行列ができてから手元へ付ける
     ApplyMotionBody();
@@ -456,7 +429,7 @@ public:
 /** @brief プレイヤーが攻撃開始の間合いに入ったら予備動作へ移る */
 void EnemyEntity::IdleAttackState::Advance(EnemyEntity& enemy, const BasicEnemyTuning& tuning, float playerX) const {
     // 遠隔の敵は持ち場基準の索敵距離、近接の敵は自分からの間合いで攻撃開始を判定する
-    // （遠くの敵が延々と素振り・発砲を繰り返さないように。近接敵は届く距離でしか振らない）
+    // （遠くの敵が延々と素振り・発砲を繰り返さないように、近接敵は届く距離でしか振らない）
     const bool inStartRange = enemy.IsMeleeAttacker()
         ? std::abs(playerX - enemy.pos_.x) <= tuning.meleeAttackRange
         : std::abs(playerX - enemy.spawnX_) <= tuning.aggroRange;
@@ -494,16 +467,15 @@ void EnemyEntity::Draw() {
     if (!visible_) {
         return;
     }
-    // モンスターは武器を持たないので、差し替えた本体だけを描く
-    if (monsterObject_) {
-        monsterObject_->Draw();
-        return;
-    }
-    // 別の見た目を重ねている間も、落とした武器と撃破後に浮かべる武器は拾えるように描く
     if (!bodyHidden_) {
-        object_->Draw();
+        if (monsterObject_) {
+            monsterObject_->Draw();
+        } else {
+            object_->Draw();
+        }
     }
-    if ((!bodyHidden_ || weaponDropped_ || defeated_) && !weaponHidden_) {
+    // 装備のある敵は体を隠しても落とした武器や回収待ちの武器を描く
+    if ((!monsterObject_ || monsterHasWeapon_) && (!bodyHidden_ || weaponDropped_ || defeated_) && !weaponHidden_) {
         weaponObject_->Draw();
     }
 }
@@ -518,6 +490,7 @@ void EnemyEntity::SetMonsterVisual(ModelCommon* modelCommon, const std::string& 
     monsterObject_->SetModel(engine::Services().models->GetOrLoad(modelCommon, def->model, def->texture));
     monsterObject_->SetEnableLighting(true);
     monsterScale_ = def->scale;
+    SetBodyScale(1.0f);
     monsterBodyHalfWidth_ = def->bodyHalfWidth;
     monsterBodyHeight_ = def->bodyHeight;
     monsterYawOffset_ = def->yawOffset;
@@ -545,7 +518,7 @@ void EnemyEntity::PushHoverOutOfBlocksVertically(const std::vector<engine::AABB>
         if (!overlaps) {
             continue;
         }
-        // 横から入ったかどうかは、壁からの押し出し（EnemySeparation）と同じ体の範囲（足元を wallBandBottom だけ空ける）で決める。
+        // 横から入ったかどうかは、壁からの押し出し（EnemySeparation）と同じ体の範囲（足元を wallBandBottom だけ空ける）で決める
         // 違う範囲で決めると、どちらも相手が押し出すとみなして、足場の中に残ってしまう
         const float sideBodyBottom = pos_.y + separation.wallBandBottom;
         const float sideVerticalDepth = (std::min)(bodyTop, block.max.y) - (std::max)(sideBodyBottom, block.min.y);
@@ -645,6 +618,17 @@ void EnemyEntity::UpdateTerrain(const std::vector<engine::AABB>& solids) {
             }
         }
     }
+    // 打ち上げから元の高さへ下りた時や押されて段差の下へ入った時などで、体の真ん中が低い段差の中に入っていたら段差の上へ乗せる
+    // 体の真ん中まで入り込むと横の押し出しでは出られず、埋まったまま倒せなくなるため
+    const float foot = pos_.y - footOffset;
+    for (const engine::AABB& block : solids) {
+        const bool footInside = spansDepth(block) && pos_.x > block.min.x && pos_.x < block.max.x
+            && block.min.y < foot + kEmbeddedProbeHeight && foot < block.max.y - kEmbeddedTolerance;
+        if (footInside && block.max.y - foot <= kEmbeddedLiftMax) {
+            pos_.y = block.max.y + footOffset;
+            fallVelY_ = 0.0f;
+        }
+    }
     // 登れる高さの壁で、頭の上が塞がれていなければ登る（頭の判定は壁に掛からないよう体の中ほどだけで見る）
     constexpr float kHeadCheckWidthRatio = 0.5f;
     const float headHalfWidth = halfWidth * kHeadCheckWidthRatio;
@@ -672,6 +656,35 @@ void EnemyEntity::UpdateTerrain(const std::vector<engine::AABB>& solids) {
     }
 }
 
+/** @brief 段差を登らない敵の体の真ん中が段差の中に入っていたら、近い方の横の外へ出す */
+void EnemyEntity::PushOutOfEmbeddedBlocks(const std::vector<engine::AABB>& solids) {
+    if (defeated_ || isLaunched_ || archetype_->Hovers() || IsScripted()) {
+        return;
+    }
+    const BasicEnemyTuning& tuning = EnemyTuning::GetInstance()->Basic();
+    const EnemySeparationTuning& separation = EnemyTuning::GetInstance()->Separation();
+    const float halfWidth = WallBodyHalfWidth(separation.bodyHalfWidth);
+    const float height = WallBodyHeight(separation.wallBandTop);
+    const float foot = pos_.y - tuning.corpseFootOffset;
+    const float startX = pos_.x;
+    for (int pass = 0; pass < kEmbeddedPushPasses; ++pass) {
+        // 体の真ん中が入っていて、足元から頭までの高さに掛かる箱（足元の床と頭の上の天井は除く）
+        const auto inside = std::find_if(solids.begin(), solids.end(), [&](const engine::AABB& block) {
+            return pos_.z >= block.min.z && pos_.z <= block.max.z && pos_.x > block.min.x && pos_.x < block.max.x
+                && block.min.y < foot + kEmbeddedProbeHeight && block.max.y > foot + kEmbeddedTolerance && block.min.y < foot + height;
+        });
+        if (inside == solids.end()) {
+            break;
+        }
+        const float left = inside->min.x - halfWidth - kEmbeddedSideClearance;
+        const float right = inside->max.x + halfWidth + kEmbeddedSideClearance;
+        pos_.x = pos_.x - left <= right - pos_.x ? left : right;
+    }
+    if (pos_.x != startX) {
+        RefreshVisualTransforms();
+    }
+}
+
 /** @brief 騎士の本体に計算した位置・向き・大きさ・色を、モンスターの見た目へ写す */
 void EnemyEntity::SyncMonsterVisual(bool advanceBob) {
     if (!monsterObject_) {
@@ -685,16 +698,11 @@ void EnemyEntity::SyncMonsterVisual(bool advanceBob) {
     constexpr float kHalf = 0.5f;
     const float bob = defeated_ ? 0.0f : (1.0f + std::sin(monsterBobTimer_ * kMonsterBobSpeed)) * kHalf * kMonsterBobAmplitude;
     const Vector3 bodyPos = object_->GetPosition();
-    // 騎士の本体スケールに対する比（被弾した瞬間の膨らみ）をモンスターにも掛ける
-    const float punch = object_->GetScale().x / kBodyScale;
-    const float scale = monsterScale_ * punch;
     // 大きい体は見た目だけ奥へずらし、重なったプレイヤーが体の中に隠れて消えたように見えないようにする
     monsterObject_->SetPosition({ bodyPos.x, bodyPos.y + bob, bodyPos.z + monsterDepthOffset_ });
     Vector3 rotation = object_->GetRotation();
     rotation.y += monsterYawOffset_;
     monsterObject_->SetRotation(rotation);
-    monsterObject_->SetScale({ scale, scale, scale });
-    monsterObject_->SetColor(bodyColor_);
     monsterObject_->Update();
 }
 /** @brief AIを止めている間（ポーズ・開始演出など）も、向きだけは指定したX座標の方へ合わせる */

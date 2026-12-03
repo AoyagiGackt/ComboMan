@@ -33,12 +33,13 @@ const PlayerTuning& Tuning() {
 // 本体・武器の黒縁アウトライン（背景との同化と武器の視認性の低さを補う）
 // 幅・濃さともに控えめにし、異常が起きているように見えるほど主張しないようにする
 
+constexpr float kDrillPivotHeight = 0.6f; // きりもみの軸の、モデルの足元からの高さ（槍を構える胸のあたり）
 constexpr float kStanceFadeInPerSecond = 6.0f; // 技を振り終えてから武器の構えへ戻る速さ（1秒あたりの効き具合）
 constexpr float kStanceFadeOutPerSecond = 20.0f; // 技や回避を始めた時に武器の構えを薄める速さ
 constexpr const char* kStanceClipPrefix = "stance_"; // combo_motion.json の構えのクリップ名（stance_<武器種別名>）
 
 // フィニッシャーの溜め: 地上の最後の段の振りかぶりをゆっくり取り、前へ少し倒して震わせる
-constexpr float kFinisherWindupHold = 0.85f; // 溜めきった時に振りかぶる所（段の当たる瞬間までの割合。1 で当たる直前）
+constexpr float kFinisherWindupHold = 0.85f; // 溜めきった時に振りかぶる所（段の当たる瞬間までの割合、1 で当たる直前）
 constexpr float kFinisherChargeLean = 0.1f; // 溜めきった時に前へ倒す角度（ラジアン）
 constexpr float kFinisherTrembleSpeed = 45.0f; // 溜めの震えの速さ（ラジアン毎秒）
 constexpr float kFinisherTrembleAmount = 0.012f; // 溜めきった時の震えの幅（ラジアン）
@@ -59,7 +60,7 @@ struct BodyTint {
 // 初期化
 // ══════════════════════════════════════════════════════
 
-/** @brief 見た目を差し替える静的モデル（とテクスチャ）を設定する。空のパスなら差し替えを解除する */
+/** @brief 見た目を差し替える静的モデル（とテクスチャ）を設定する、空のパスなら差し替えを解除する */
 void Player::SetStaticVisualModel(const std::string& modelPath, const std::string& texturePath) {
     staticOverride_.Set(modelCommon_, modelPath, texturePath);
 }
@@ -86,7 +87,7 @@ void Player::UpdateAnimationState(bool isMoving, bool airborne) {
         rig_->object->SetAnimSpeed(1.0f); // 攻撃用の速度倍率を戻す
     }
 
-    // 上の行ほど優先。どれにも当たらなければ待機
+    // 上の行ほど優先、どれにも当たらなければ待機
     const struct {
         bool active;
         const IAnimState* state;
@@ -221,7 +222,7 @@ void Player::RefreshVisualTransforms() {
 
 /** @brief 演出用に、入力と物理を進めずに見た目だけを通常どおり進める（向き・待機/落下のアニメ・武器の付け方） */
 void Player::UpdateCinematicPose(bool airborne, const Vector3& bodyRotation, bool moving) {
-    // アニメの選び方は通常と同じ（宙なら落下、そうでなければ待機）。
+    // アニメの選び方は通常と同じ（宙なら落下、そうでなければ待機）
     // 接地状態（物理の状態）は書き換えずに、宙にいるかだけを渡す
     UpdateAnimationState(moving, airborne);
 
@@ -229,6 +230,7 @@ void Player::UpdateCinematicPose(bool airborne, const Vector3& bodyRotation, boo
     const Vector3 modelPos = { pos_.x, pos_.y + rig_->modelOffsetY + groundVisualCorrection_, pos_.z };
     rig_->object->SetPosition(modelPos);
     rig_->object->SetRotation({ bodyRotation.x, yaw + bodyRotation.y, bodyRotation.z });
+    rig_->object->ClearWorldPostTransform();
     SyncMotionLayer();
     rig_->object->Update(); // アニメの時刻も通常どおり進める
 
@@ -246,7 +248,7 @@ void Player::SetPortalAppearance(float scale, float alpha) {
     weaponVisuals_.SetColor(color);
 }
 
-/** @brief やられ演出を始める（攻撃モーションを打ち切り、武器を手から放して構えないアニメにする。銃は隠す） */
+/** @brief やられ演出を始める（攻撃モーションを打ち切り、武器を手から放して構えないアニメにする、銃は隠す） */
 void Player::BeginDefeatPose() {
     // 攻撃の途中でやられても、次の UpdateAnimationState で構えない待機か落下のアニメへ切り替わるようにする
     weaponsDropped_ = true;
@@ -294,11 +296,11 @@ void Player::UpdateVisualState(Input* input) {
         || input->PushAction(GameAction::kMoveRight) || strafeMoving_;
     UpdateAnimationState(isMovingHoriz, !onGround_);
 
-    // ── プレイヤー色（上の行ほど優先。どれにも当たらなければ白）──
+    // ── プレイヤー色（上の行ほど優先、どれにも当たらなければ白）──
     const float rampageBlink = std::sin(rampageData_.juggleSlashCount * SceneVisualTuning::Player().rampageBlinkSpeed) * kHalfWave + kHalfWave;
     const float awakenPulse = std::sin(awaken_.timer * SceneVisualTuning::Player().awakenPulseSpeed) * SceneVisualTuning::Player().awakenPulseAmplitude + SceneVisualTuning::Player().awakenPulseBase;
     const BodyTint tints[] = {
-        { finisher_.charging, kWhite }, // 色自体は白のまま、リムの発光だけで魅せる
+        { finisher_.charging, kWhite }, // 色自体は白のままリムの発光だけで魅せる
         { IsRampaging(), { 1.0f, 1.0f - rampageBlink * SceneVisualTuning::Player().rampageGreenFade, 1.0f - rampageBlink * SceneVisualTuning::Player().rampageBlueFade, 1.0f } }, // 白→青白点滅
         { awaken_.isAwakened, { SceneVisualTuning::Player().awakenRed * awakenPulse, SceneVisualTuning::Player().awakenGreen * awakenPulse, 1.0f, 1.0f } }, // 青くパルス
     };
@@ -318,7 +320,7 @@ void Player::UpdateVisualState(Input* input) {
     rig_->object->SetRimIntensity(rimIntensity);
     weaponVisuals_.SetRimIntensity(rimIntensity);
 
-    // 攻撃段ごとの体の傾き（前後=X/左右ロール=Z）。Ball旋回のspinAngle_とはZ軸を共有するが
+    // 攻撃段ごとの体の傾き（前後=X/左右ロール=Z）、Ball旋回のspinAngle_とはZ軸を共有するが
     // 両者は排他（旋回はBall選択中のみ、攻撃レンはコンボ中のみ）なので単純加算でよい
     // 射撃の骨姿勢に近接の全身回転や傾きを重ねない
     Vector3 bodyLean = gunCombo_.GetActive() != nullptr ? Vector3{} : meleeCombo_.GetBodyLeanOffset();
@@ -331,8 +333,31 @@ void Player::UpdateVisualState(Input* input) {
     rig_->object->SetPosition(modelPos);
     // 回転斬りの段では体ごとその場で回る（向きに足すので、武器もボーン追従でいっしょに回る）
     rig_->object->SetRotation({ bodyLean.x + backDodgeLean, yaw + (gunCombo_.GetActive() != nullptr ? float{} : meleeCombo_.GetBodyTurnOffset()), spinAngle_ * gameConstants::kDegToRad + bodyLean.z });
+    ApplyDrillRoll();
     SyncMotionLayer();
     rig_->object->Update();
+}
+
+/** @brief きりもみ中だけ、胸の高さを軸に向いている方向のまわりで体を回す（それ以外は通常の位置・回転に戻す） */
+void Player::ApplyDrillRoll() {
+    const float roll = gunCombo_.GetActive() != nullptr ? 0.0f : meleeCombo_.GetDrillRollAngle();
+    if (roll == 0.0f) {
+        rig_->object->ClearWorldPostTransform();
+        return;
+    }
+    // ふだんの位置・回転の行列の後に、軸の高さへ移して向きの軸（X）で回し、元へ戻す
+    // 手の骨に付いた武器は体のワールド行列に追従するので、槍もいっしょに回る
+    const Vector3 feet = rig_->object->GetPosition();
+    const Vector3 pivot = { feet.x, feet.y + kDrillPivotHeight, feet.z };
+    const float facing = lastDirX_ >= 0.0f ? 1.0f : -1.0f;
+    rig_->object->SetWorldPostTransform(Multiply(Multiply(MakeTranslateMatrix({ -pivot.x, -pivot.y, -pivot.z }), MakeRotateXMatrix(roll * facing)),
+        MakeTranslateMatrix(pivot)));
+}
+
+/** @brief きりもみの段でないのに、体を回す行列が残っているか */
+bool Player::HasStaleDrillRoll() const {
+    const float roll = gunCombo_.GetActive() != nullptr ? 0.0f : meleeCombo_.GetDrillRollAngle();
+    return roll == 0.0f && rig_->object->HasWorldPostTransform();
 }
 
 /** @brief 今の段と経過割合を加算モーションのレイヤーへ渡す（リグを評価する直前に呼ぶ） */
@@ -365,7 +390,7 @@ void Player::SyncMotionLayer() {
     motionLayer_.SetClip(clip, meleeCombo_.GetProgress());
 }
 
-/** @brief フィニッシャーの溜めで取る構え（持っている武器の地上の最後の段。武器が無ければ nullptr） */
+/** @brief フィニッシャーの溜めで取る構え（持っている武器の地上の最後の段、武器が無ければ nullptr） */
 const MeleeAttackDef* Player::FinisherChargePose() const {
     const auto* wm = WeaponManager::GetInstance();
     if (!wm->HasEquippedWeapon()) {
@@ -428,6 +453,7 @@ void Player::PreviewMeleePose(const MeleeAttackDef* attack, float normalizedTime
     const float yaw = FacingYaw();
     const Vector3 bodyLean = meleeCombo_.GetBodyLeanOffset();
     rig_->object->SetRotation({ bodyLean.x, yaw + (gunCombo_.GetActive() != nullptr ? float{} : meleeCombo_.GetBodyTurnOffset()), bodyLean.z });
+    ApplyDrillRoll();
     RefreshVisualTransforms();
 }
 
@@ -475,6 +501,7 @@ void Player::EndMeleePreview() {
     }
     const float yaw = FacingYaw();
     rig_->object->SetRotation({ 0.0f, yaw, 0.0f });
+    rig_->object->ClearWorldPostTransform();
     RefreshVisualTransforms();
 }
 
@@ -511,7 +538,7 @@ void Player::AttachActiveWeapons() {
     request.gripOffset = heldGripOffset_;
     request.gunType = wm->GetRanged().type;
     request.gunPoseOffset = gunCombo_.GetPoseOffset();
-    // 固有技で投げた武器は、飛んでいる間その位置へ動かす
+    // 固有技で投げた武器は飛んでいる間その位置へ動かす
     request.thrownPose = [this](WeaponType type, Vector3& position, float& spinZ) {
         return BehaviorFor(type).GetThrownPose(position, spinZ);
     };
@@ -586,7 +613,7 @@ void Player::GetStaticModelPlacement(Vector3& outPosition, float& outScale) cons
     outScale = rig_->modelScale;
 }
 
-/** @brief 本体と持ち物の色とリムライトの色を決める（演出用の分身を黒く見せる時など。UpdateVisualState を通さない時だけ残る） */
+/** @brief 本体と持ち物の色とリムライトの色を決める（演出用の分身を黒く見せる時など、UpdateVisualState を通さない時だけ残る） */
 void Player::SetAppearanceTint(const Vector4& color, const Vector3& rimColor) {
     rig_->object->SetColor(color);
     rig_->object->SetRimColor(rimColor);

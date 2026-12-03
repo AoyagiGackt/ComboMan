@@ -3,6 +3,7 @@
  * @brief 地上コンボの最後の段が当たった時に出す、武器ごとの締めの動作（突き飛ばし・衝撃波・叩きつけ・引き寄せ・回り込み・投げ）
  */
 #include "GamePlayScene.h"
+#include "ThrownWeaponPool.h"
 #include "CombatDepth.h"
 #include "CombatTuning.h"
 #include "GameConstants.h"
@@ -21,18 +22,18 @@ namespace {
 constexpr float kStageHalfDepth = 0.5f; // 2.5Dステージの奥行き半分
 constexpr const char* kThrownWeaponModel = "Resources/MedievalWeaponsPack/OBJ/Axe_Double.obj";
 constexpr const char* kThrownWeaponTexture = "Resources/MedievalWeaponsPack/OBJ/Axe_DoublePalette.png";
+constexpr float kThrownWeaponWallMargin = 0.4f; // 投げた斧が壁にめり込まないよう、面から離して跳ね返す距離
 constexpr float kWarpBodyHalfWidth = 0.3f; // 引き寄せた敵が壁の中かを調べる時の体の半分の幅
-constexpr float kWarpBodyBottom = 0.2f; // 足元の床を数えないよう、この高さより上だけを調べる
+constexpr float kWarpBodyBottom = 0.2f; // 足元の床を数えないようこの高さより上だけを調べる
 constexpr float kWarpBodyTop = 1.2f; // 体の上端（足元から）
-constexpr float kWallColumnTolerance = 0.05f; // 真ん中の横の位置がこれだけ近いブロックは、同じ列に積まれた壁とみなす
-constexpr float kFootClearance = 0.05f; // プレイヤーの体の下端をこれだけ上げて調べる（立っている床に触れているだけでは壁と数えない）
+using sceneShared::kFootClearance;
 constexpr float kGroundProbeDepth = 0.6f; // 足元からこの深さまでに床の上面が無ければ、立てない所とみなす
 constexpr float kHalf = 0.5f;
 constexpr float kPathSideClearance = 0.01f; // 通り道を調べる時に左右を縮める幅（壁にぴったり付いて立っているだけでは塞がれたと数えない）
 constexpr float kThrowHitReactionScale = 0.5f; // 投げた武器が当たった時の吹き飛びは、締めの半分にする
-constexpr float kSlamImpactShare = 0.5f; // 振り下ろしの演出は、届く長さのこの割合の所に出す
+constexpr float kSlamImpactShare = 0.5f; // 振り下ろしの演出は届く長さのこの割合の所に出す
 
-/** @brief 段がその武器の地上コンボの最後の段か（技IDで比べる。合体中は最後に増えた素材の締め、ボスの武器は専用のコンボで見る） */
+/** @brief 段がその武器の地上コンボの最後の段か（技IDで比べる、合体中は最後に増えた素材の締め、ボスの武器は専用のコンボで見る） */
 bool IsLastGroundStep(WeaponType type, const MeleeAttackDef& attack, bool fused, bool bossWeapon) {
     if (fused) {
         return attack.finisher;
@@ -99,7 +100,7 @@ void GamePlayScene::ApplyPendingWeaponFinisher() {
         return;
     }
     const WeaponFinisherData& data = WeaponFinisherTuning::Get(wm->GetCurrent().type);
-    /** @brief 動作の種類と、その動作を出す関数の対応 */
+    /** @brief 動作の種類とその動作を出す関数の対応 */
     struct ActionEntry {
         WeaponFinishAction action;
         void (GamePlayScene::*perform)(const WeaponFinisherData&);
@@ -115,7 +116,7 @@ void GamePlayScene::ApplyPendingWeaponFinisher() {
     for (const ActionEntry& entry : kActions) {
         if (entry.action == data.action) {
             (this->*entry.perform)(data);
-            // 出した瞬間の揺れと、出した所の演出
+            // 出した瞬間の揺れと出した所の演出
             const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
             fx.Impact(data.impact);
             return;
@@ -137,7 +138,7 @@ void GamePlayScene::ForEachTargetInFront(float length, float halfHeight, const s
     }
 }
 
-/** @brief 槍: 前へ長く突き、当たった敵を横へ突き飛ばす */
+/** @brief 槍: 前へ長く突き当たった敵を横へ突き飛ばす */
 void GamePlayScene::FinishThrust(const WeaponFinisherData& data) {
     const Vector3& ppos = player_->GetPosition();
     const float dirX = player_->GetLastDirX();
@@ -222,7 +223,7 @@ void GamePlayScene::FinishPullSpin(const WeaponFinisherData& data) {
 void GamePlayScene::FinishWarpBehind(const WeaponFinisherData& data) {
     const Vector3 ppos = player_->GetPosition();
     const float dirX = player_->GetLastDirX();
-    // 前にいて届く距離の、一番近い敵を探す
+    // 前にいて届く距離の一番近い敵を探す
     const FinisherTarget* nearest = nullptr;
     float nearestDistance = FLT_MAX;
     const std::vector<FinisherTarget> targets = CollectFinisherTargets();
@@ -266,19 +267,24 @@ void GamePlayScene::FinishThrow(const WeaponFinisherData& data) {
     params.maxSeconds = data.throwMaxSeconds;
     params.scale = data.throwScale;
     const Vector3 start = { ppos.x, ppos.y + ThrownWeaponParams::kLaunchHeight, ppos.z };
-    if (thrownWeapons_.Launch(start, player_->GetLastDirX(), params)) {
+    if (thrownWeapons_->Launch(start, player_->GetLastDirX(), params)) {
         const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
         fx.Sparks(data.sparks, start);
     }
 }
 
-/** @brief 投げる武器の見た目を用意する（シーンの初期化で1回。ゲーム中は作り直さない） */
+/** @brief 投げる武器の見た目を用意する（シーンの初期化で1回、ゲーム中は作り直さない） */
 void GamePlayScene::InitializeThrownWeapons() {
-    thrownWeapons_.Initialize(modelCommon_.get(), kThrownWeaponModel, kThrownWeaponTexture);
+    thrownWeapons_->Initialize(modelCommon_.get(), kThrownWeaponModel, kThrownWeaponTexture);
 }
 
 /** @brief 投げた武器を進め、当たった敵にダメージを与える（毎フレーム呼ぶ） */
 void GamePlayScene::UpdateThrownWeapons() {
+    // 捨てて投げた武器が壁で砕けた所に土ぼこりを出す（何も出さずに消えると壁に吸い込まれたように見える）
+    Vector3 wallHit {};
+    if (player_->ConsumeWeaponThrowWallHit(wallHit)) {
+        HitEffectPlayer(pm_, &cameraShaker_, &rng_).Sparks("gate_dust", wallHit);
+    }
     if (player_->HasWeaponInFlight()) {
         for (const FinisherTarget& target : CollectFinisherTargets()) {
             const Vector3& pos = target.enemy->GetPosition();
@@ -292,7 +298,7 @@ void GamePlayScene::UpdateThrownWeapons() {
             }
         }
     }
-    if (!thrownWeapons_.HasActive()) {
+    if (!thrownWeapons_->HasActive()) {
         return;
     }
     const WeaponFinisherData& data = WeaponFinisherTuning::Get(WeaponType::kAxe);
@@ -311,7 +317,15 @@ void GamePlayScene::UpdateThrownWeapons() {
     const Vector3& ppos = player_->GetPosition();
     const Vector3 returnTarget = { ppos.x, ppos.y + ThrownWeaponParams::kLaunchHeight, ppos.z };
     const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
-    for (const ThrownWeaponHit& hit : thrownWeapons_.Update(gameConstants::kFrameDeltaTime, returnTarget, query)) {
+    // 投げた武器を壁の手前で跳ね返す
+    const auto terrain = [this](const Vector3& from, float toX) {
+        return player_->ClampThrowX(from, toX, kThrownWeaponWallMargin);
+    };
+    for (const ThrownWeaponHit& hit : thrownWeapons_->Update(gameConstants::kFrameDeltaTime, returnTarget, query, terrain)) {
+        if (hit.wall) {
+            fx.Sparks("gate_dust", hit.position);
+            continue;
+        }
         // 当たった時にまだ生きているかを見直す（同じフレームの別の当たりで倒れていることがある）
         if (hit.target == nullptr || hit.target->IsDefeated()) {
             continue;
@@ -355,7 +369,7 @@ bool GamePlayScene::CanPlayerStandAt(const Vector3& position) const {
         if (Collision::CheckCollision(body, solid)) {
             return false;
         }
-        // 真下の少し下までに上面がある箱を、立てる床とみなす
+        // 真下の少し下までに上面がある箱を立てる床とみなす
         const bool underFeet = position.x >= solid.min.x && position.x <= solid.max.x;
         const bool topNearFeet = solid.max.y <= feetY + kFootClearance && solid.max.y >= feetY - kGroundProbeDepth;
         hasGround = hasGround || (underFeet && topNearFeet);
@@ -386,34 +400,7 @@ bool GamePlayScene::IsPlayerSweepBlocked(const Vector3& from, const Vector3& to)
 
 /** @brief プレイヤーが from から to へ動いた間に、体の高さにある壁や閉じた扉の真ん中を横切ったか */
 bool GamePlayScene::DidPlayerCrossWall(const Vector3& from, const Vector3& to) const {
-    if (from.x == to.x) {
-        return false;
-    }
-    // 体の高さは動く前と後の両方で見る（跳び越えた壁や、上から落ちてきた所の床は数えない）
-    const AABB now = player_->GetCollider().aabb;
-    const Vector3& current = player_->GetPosition();
-    const float bottomOffset = now.min.y - current.y + kFootClearance;
-    const float topOffset = now.max.y - current.y;
-    const auto atBodyHeight = [&](const AABB& solid, float y) {
-        return solid.max.y > y + bottomOffset && solid.min.y < y + topOffset;
-    };
-    const float minX = (std::min)(from.x, to.x);
-    const float maxX = (std::max)(from.x, to.x);
-    const std::vector<AABB> solids = GetStageEditor().GetTerrainColliders();
-    // 高さ1のブロックを積んだ壁もあるので、横切った真ん中の位置に並ぶブロックを1本の列として見て、
-    // 動く前の体の高さにも動いた後の体の高さにも、その列のどれかがあれば壁を横切ったとみなす（低い壁を跳び越えた時は数えない）
-    const auto columnAt = [&](float centerX, float y) {
-        return std::any_of(solids.begin(), solids.end(), [&](const AABB& other) {
-            return std::abs((other.min.x + other.max.x) * kHalf - centerX) < kWallColumnTolerance && atBodyHeight(other, y);
-        });
-    };
-    for (const AABB& solid : solids) {
-        const float centerX = (solid.min.x + solid.max.x) * kHalf;
-        if (minX < centerX && centerX < maxX && columnAt(centerX, from.y) && columnAt(centerX, to.y)) {
-            return true;
-        }
-    }
-    return false;
+    return from.x != to.x && sceneShared::DidPlayerCrossWall(*player_, from, to, GetStageEditor().GetTerrainColliders());
 }
 
 /** @brief 敵を from から横へ to まで動かす通り道に、壁や閉じた扉があるか */

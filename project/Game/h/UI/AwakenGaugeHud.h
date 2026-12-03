@@ -8,7 +8,7 @@
 #include <string>
 
 namespace engine::game {
-/** @brief 覚醒ゲージの資源・表示値・ラベルを外へ露出させず管理する。 */
+/** @brief 覚醒ゲージの資源・表示値・ラベルを外へ露出させず管理する */
 class AwakenGaugeHud final : public IHudWidget {
 public:
     void Initialize(const HudServices& services) override;

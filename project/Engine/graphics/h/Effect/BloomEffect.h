@@ -65,7 +65,7 @@ public:
      */
     void EndScene();
 
-    // 4パスのブルームをかけてバックバッファへ合成する。EndScene() の後に呼ぶ
+    // 4パスのブルームをかけてバックバッファへ合成する、EndScene() の後に呼ぶ
     /**
      * @brief 輝度抽出→水平ブラー→垂直ブラー→加算合成の4パスを実行しバックバッファへ合成する
      * @param srvManager SRVディスクリプタヒープ管理
@@ -74,7 +74,7 @@ public:
 
     /**
      * @brief 描き終わったバックバッファのゲームの絵の範囲を写し取り、ブルームを掛けて描き戻す
-     * @note 描画先をオフスクリーンへ差し替えないので、画面を写し取るほかの演出と一緒に使える。
+     * @note 描画先をオフスクリーンへ差し替えないので、画面を写し取るほかの演出と一緒に使える
      *       3D描画の後・UIの前に呼び、呼んだ後は描画先を元に戻すこと（描画先とPSOを書き換える）
      */
     void CaptureAndApply(SrvManager* srvManager);
@@ -176,12 +176,12 @@ private:
     uint32_t sceneSrvIndex_ = UINT32_MAX;
     bool sceneFirstFrame_ = true;
 
-    // バックバッファから写し取る先（CaptureAndApply 用。バックバッファと同じ形式）
+    // バックバッファから写し取る先（CaptureAndApply 用、バックバッファと同じ形式）
     Microsoft::WRL::ComPtr<ID3D12Resource> captureTexture_;
     uint32_t captureSrvIndex_ = UINT32_MAX;
 
     // Bloom ピンポン RT [0],[1]
-    // 常に Full resolution（シーンの色バッファと同じ浮動小数点。1 を超える明るさもそのまま持つ）
+    // 常に Full resolution（シーンの色バッファと同じ浮動小数点、1 を超える明るさもそのまま持つ）
     Microsoft::WRL::ComPtr<ID3D12Resource> bloomTex_[2];
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> bloomRtvHeap_[2];
     D3D12_CPU_DESCRIPTOR_HANDLE bloomRtvHandle_[2] = { };

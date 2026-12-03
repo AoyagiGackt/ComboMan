@@ -32,7 +32,7 @@ using namespace engine::graphics;
 namespace engine::game {
 namespace {
 constexpr const char* kDebugStartupPath = "Resources/Config/debug_startup.json";
-// cook時に素材を記録するため一度ずつ開く画面（ランを始めずに開けるもの。MAP/GAMEPLAYはフロアごとに別途開く）
+// cook時に素材を記録するため一度ずつ開く画面（ランを始めずに開けるもの、MAP/GAMEPLAYはフロアごとに別途開く）
 constexpr const char* kCookScenesWithoutRun[] = { "TITLE", "OPTIONS", "TRAINING", "BATTLETEST", "GAMEOVER", "CLEAR" };
 // Debug でエディターから選べる開始シーン（startsRun はラン中でないと開けない画面）
 /** @brief Debug の開始シーンの1行（シーン名・エディタの表示名・ランを始める画面か） */
@@ -88,7 +88,7 @@ void SceneManager::Initialize(DirectXCommon* dxCommon, Input* input, Audio* audi
         CookAllScenes();
     }
 
-    // 通常はタイトルから開始し、Debugだけエディターで保存した開始シーンを使う。
+    // 通常はタイトルから開始し、Debugだけエディターで保存した開始シーンを使う
     std::string startupScene = "TITLE";
 #ifdef _DEBUG
     const auto settings = JsonHelper::Load(kDebugStartupPath);
@@ -135,7 +135,7 @@ void SceneManager::Update() {
         PerformSceneSwitch();
     }
 
-    // フェード中であっても、今のシーンの更新は続ける
+    // フェード中であっても今のシーンの更新は続ける
     if (currentScene_ && !transition_.IsLoading()) {
         PrepareEditorPreview();
         // F2トグル・パネル・トリガー判定は先に処理してから、Tick()内のIsVisible()分岐に反映させる
@@ -190,7 +190,7 @@ void SceneManager::CookAllScenes() {
     for (const char* sceneName : kCookScenesWithoutRun) {
         loadOnce(sceneName);
     }
-    // ランが必要な画面。本編はフロアごとにレベルが違うため、全フロアぶん開く
+    // ランが必要な画面、本編はフロアごとにレベルが違うため、全フロアぶん開く
     const int floorCount = (std::max)(1, static_cast<int>(GameRules::GetInstance()->Get().levelPaths.size()));
     for (int floor = 0; floor < floorCount; ++floor) {
         runData->StartNewRun();
@@ -217,7 +217,7 @@ void SceneManager::CookAllScenes() {
 
 /** @brief フェードアウト完了後のシーン切替本体（Update()の冒頭から呼ばれる） */
 void SceneManager::PerformSceneSwitch() {
-    // 生成できることを確かめてから、現在のシーンを終了する。
+    // 生成できることを確かめてから、現在のシーンを終了する
     auto nextScene = sceneFactory_ ? sceneFactory_->CreateScene(nextSceneName_) : nullptr;
     if (!nextScene) {
         Logger::LogError("シーンを生成できません: " + nextSceneName_);
@@ -230,9 +230,9 @@ void SceneManager::PerformSceneSwitch() {
     audio_->StopWave(); // 前のシーンの音を止める
 
     // PostDraw は複数フレームを並行実行するため、直前まで描画していた
-    // シーンの GPU リソースを Finalize する前に使用完了を保証する。
+    // シーンの GPU リソースを Finalize する前に使用完了を保証する
     // ここで待たないと、解放済みのリソース／ディスクリプタ参照が次回の
-    // ExecuteCommandLists で検出されることがある。
+    // ExecuteCommandLists で検出されることがある
     dxCommon_->WaitForGpu();
 
     // 前のシーンを終了処理してからリソースを解放
@@ -253,7 +253,7 @@ void SceneManager::PerformSceneSwitch() {
     currentScene_->SetImGuiManager(imguiManager_);
     dxCommon_->SetDiagnosticContext(nextSceneName_);
     CrashHandler::SetContext(nextSceneName_);
-    // 戻る操作でなければ、離れたシーンを戻り先として覚える（やり直しで同じシーンを開き直した時は積まない。古い物から捨てる）
+    // 戻る操作でなければ、離れたシーンを戻り先として覚える（やり直しで同じシーンを開き直した時は積まない、古い物から捨てる）
     if (!goingBack_ && !currentSceneName_.empty() && currentSceneName_ != nextSceneName_) {
         sceneHistory_.push_back(currentSceneName_);
         if (sceneHistory_.size() > kMaxSceneHistory) {
@@ -264,7 +264,7 @@ void SceneManager::PerformSceneSwitch() {
     currentSceneName_ = nextSceneName_;
     ++sceneSwitchCount_;
 
-    // シーンが切り替わったので、画面を明るくし始める
+    // シーンが切り替わったので画面を明るくし始める
     transition_.FinishSwitch();
     const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now() - loadingStarted).count();
@@ -358,7 +358,7 @@ std::string SceneManager::SceneLabelFor(const std::string& sceneName) {
 
 /** @brief エディタからシーンを開く（ラン中でないと開けない画面なら、先に新しいランを始める） */
 void SceneManager::OpenSceneFromEditor(const std::string& sceneName) {
-    // 切り替え中は次の予約を受け付けないので、何もしない
+    // 切り替え中は次の予約を受け付けないので何もしない
     if (transition_.IsChanging()) {
         return;
     }
@@ -380,7 +380,7 @@ void SceneManager::GoBack() {
     OpenSceneFromEditor(previous);
 }
 
-/** @brief Debug開始シーンを設定ファイルへ保存する。失敗時はfalse */
+/** @brief Debug開始シーンを設定ファイルへ保存する、失敗時はfalse */
 bool SceneManager::SetDebugStartScene(const std::string& sceneName) {
 #ifdef _DEBUG
     if (!IsDebugStartScene(sceneName)) {

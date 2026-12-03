@@ -119,7 +119,7 @@ void ComboFeelDirector::UpdateDebugPanel(Input* input) {
         // 刃の範囲と手応えを編集する武器の番号（範囲外にならないよう丸める）
         const size_t weaponIndex = static_cast<size_t>(std::clamp(lastWeaponIndex_, 0, Settings::kWeaponTypeCount - 1));
 
-        // 刃の帯の見た目と、武器ごとの刃の範囲
+        // 刃の帯の見た目と武器ごとの刃の範囲
         if (ImGui::CollapsingHeader("1. 刃の軌跡", ImGuiTreeNodeFlags_DefaultOpen)) {
             ImGui::Checkbox("軌跡を描く", &s.trailEnabled);
             session.Item(s, &Settings::trailEnabled, "武器を振った跡に光の帯を残します");
@@ -214,7 +214,7 @@ void ComboFeelDirector::UpdateDebugPanel(Input* input) {
             session.Item(s, &Settings::awakenGlowExtend, "刃の外側に重ねる光の帯を、刃先からどれだけ伸ばすかです");
             ImGui::SliderFloat("光の帯の不透明度", &s.awakenGlowAlpha, 0.0f, 1.0f);
             session.Item(s, &Settings::awakenGlowAlpha, "外側の光の帯の濃さです");
-            // 斬撃線を扇状に増やす本数と開き、締め演出の強め方
+            // 斬撃線を扇状に増やす本数と開き締め演出の強め方
             ImGui::SliderInt("斬撃線の本数", &s.awakenSlashCount, 1, kMaxAwakenSlashCount);
             session.Item(s, &Settings::awakenSlashCount, "覚醒中に1回当てた時に出す線の本数です");
             ImGui::DragFloat("斬撃線の開き(度)", &s.awakenSlashSpreadDeg, kSpreadDragStep, 0.0f, kMaxSlashSpreadDegrees);
@@ -223,7 +223,7 @@ void ComboFeelDirector::UpdateDebugPanel(Input* input) {
             session.Item(s, &Settings::awakenImpactScale, "覚醒中の締めのぶれ・寄り・スローを何倍にするかです");
         }
 
-        // 武器ごとの倍率（選んだ武器だけを編集する。刃の範囲の武器の選択と同じ）
+        // 武器ごとの倍率（選んだ武器だけを編集する、刃の範囲の武器の選択と同じ）
         if (ImGui::CollapsingHeader("5. 武器ごとの手応え", ImGuiTreeNodeFlags_DefaultOpen)) {
             constexpr float kMaxFeelScale = 3.0f;
             constexpr float kMaxLineSpread = 0.6f;

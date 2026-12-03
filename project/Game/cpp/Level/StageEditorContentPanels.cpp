@@ -142,18 +142,8 @@ void StageEditor::DrawHierarchyEntry(int index, int depthLevel) {
     std::string indent(static_cast<size_t>(depthLevel) * 2, ' ');
     snprintf(label, sizeof(label), "%s%s%s%s##obj%d",
         indent.c_str(), (depthLevel > 0) ? "└ " : "", kindTag, desc.name.c_str(), index);
-    if (ImGui::Selectable(label, sel)) {
-        selKind_ = SelKind::kObject;
-        selIndex_ = index;
-        if (!ImGui::GetIO().KeyCtrl) {
-            selectedObjectIndices_.clear();
-        }
-        auto selected = std::find(selectedObjectIndices_.begin(), selectedObjectIndices_.end(), index);
-        if (selected == selectedObjectIndices_.end()) {
-            selectedObjectIndices_.push_back(index);
-        } else if (ImGui::GetIO().KeyCtrl) {
-            selectedObjectIndices_.erase(selected);
-        }
+    if (editorUi::SelectionRow(label, sel)) {
+        SelectClickedObject(index, ImGui::GetIO().KeyCtrl);
     }
     // ダブルクリックでその配置物へカメラを寄せる（画面外の物を探しに行く手間を省く）
     const bool screenSpaceObject = ObjectKind::Of(desc.kind).IsScreenSpace(desc);
@@ -161,7 +151,7 @@ void StageEditor::DrawHierarchyEntry(int index, int depthLevel) {
         FocusCameraOn(WorldPositionOf(desc));
     }
 
-    // 階層内のドラッグ＆ドロップで親子付け（他の項目へ落とすとその子になる。見た目の位置は変わらない）
+    // 階層内のドラッグ＆ドロップで親子付け（他の項目へ落とすとその子になる、見た目の位置は変わらない）
     if (ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID)) {
         ImGui::SetDragDropPayload("STAGE_OBJECT", &index, sizeof(int));
         ImGui::Text("%s を親にする物の上へ", desc.name.c_str());
@@ -338,7 +328,7 @@ void StageEditor::RenderEditorToolbar() {
     toolButton("移動 W", TransformTool::kMove);
     toolButton("回転 E", TransformTool::kRotate);
     toolButton("拡縮 R", TransformTool::kScale);
-    // スナップのオンオフと、揃える間隔
+    // スナップのオンオフと揃える間隔
     ImGui::Checkbox("座標を揃える", &snap_.Enabled());
     ImGui::SameLine();
     ImGui::SetNextItemWidth(kToolbarSnapStepWidth);
@@ -376,7 +366,7 @@ void StageEditor::RenderEditorToolbar() {
     panelToggle("保存前チェック", showWorkflowPanel_);
     ImGui::NewLine();
     ImGui::Separator();
-    // 3段目: 追加ボタンと、表示の切り替えのメニュー
+    // 3段目: 追加ボタンと表示の切り替えのメニュー
     ImGui::BeginDisabled(playTestMode_);
     if (ImGui::Button("置き方")) {
         ImGui::OpenPopup("置き方の設定");
@@ -450,7 +440,7 @@ void StageEditor::RenderEditorToolbar() {
         ImGui::EndPopup();
     }
     ImGui::SameLine();
-    // 使い方パネルと、ゲームビューを広く見る切り替え
+    // 使い方パネルとゲームビューを広く見る切り替え
     if (ImGui::Button("? 操作・使い方")) {
         showEditorHelp_ = true;
     }
@@ -526,7 +516,7 @@ void StageEditor::RenderAssetPalette() {
     ImGui::EndDisabled();
     editorUI::HelpMarker("新規配置: クリックしたプリセットを画面中央に追加します\n選択へ差し替え: 選択中の配置物のモデルを置き換えます（配置物を選択中のみ有効）");
 
-    // 差し替え対象がなくなった時に、意図せず新規配置しないようモードを戻す。
+    // 差し替え対象がなくなった時に、意図せず新規配置しないようモードを戻す
     if (!hasPropSel) {
         paletteMode_ = PaletteMode::kPlaceNew;
     }

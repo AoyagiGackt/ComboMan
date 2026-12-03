@@ -10,6 +10,7 @@
  * 【SE】 : 複数同時再生可能1つのSEが複数の SourceVoice を持てる再生終了したものは自動削除する
  */
 #include "Audio.h"
+#include "LoadTrace.h"
 #include "AssetPack.h"
 #include "EngineAssert.h"
 #include "JsonHelper.h"
@@ -157,7 +158,7 @@ void Audio::PlayMenuSelect() {
     PlaySE(GetCachedSound(menuSelectPath_));
 }
 
-/** @brief 表でキーに割り当てた曲を、鳴らさずに読み込んでおく */
+/** @brief 表でキーに割り当てた曲を鳴らさずに読み込んでおく */
 void Audio::PreloadSceneBGM(const std::string& sceneKey) {
     if (streamSceneBgm_) {
         return;
@@ -271,7 +272,7 @@ HRESULT Audio::OpenReader(const std::string& path, ComPtr<IMFSourceReader>& read
         hr = MFCreateWaveFormatExFromMFMediaType(actual.Get(), &decoded, &size);
     }
     if (SUCCEEDED(hr)) {
-        // 交渉済みの整数 PCM を固定長の波形形式として渡す。
+        // 交渉済みの整数 PCM を固定長の波形形式として渡す
         format = *decoded;
         format.wFormatTag = WAVE_FORMAT_PCM;
         format.cbSize = 0;
@@ -317,6 +318,7 @@ HRESULT Audio::AppendSample(IMFSourceReader* reader, std::vector<byte>& bytes, b
 
 /** @brief 音声を最後まで展開して返す */
 SoundData Audio::LoadAudio(const std::string& filename) {
+    loadTrace::Scope trace("音", filename);
     SoundData sound{};
     ComPtr<IMFSourceReader> reader;
     const HRESULT openResult = OpenReader(filename, reader, sound.wfex);
@@ -326,7 +328,7 @@ SoundData Audio::LoadAudio(const std::string& filename) {
         ENGINE_ASSERT(false);
         return {};
     }
-    // 最後まで読む。途中で読めなくなった時は、そこまで読めた分を使う
+    // 最後まで読む、途中で読めなくなった時は、そこまで読めた分を使う
     bool ended = false;
     HRESULT hr = S_OK;
     while (SUCCEEDED(hr) && !ended) {
@@ -503,7 +505,7 @@ void Audio::SetListener(const Vector3& position, const Vector3& forward, const V
 float Audio::ApplyPosition(IXAudio2SourceVoice* voice, UINT32 channels, const Vector3& position) const {
     const Vector3 offset = Subtract(position, listenerPosition_);
     const float distance = Length(offset);
-    // 近距離と無音になる距離を直接調整できるように線形で減衰させる。
+    // 近距離と無音になる距離を直接調整できるように線形で減衰させる
     const float gain = std::clamp((farDistance_ - distance) / (farDistance_ - nearDistance_), 0.0f, 1.0f);
     const float pan = std::clamp(Dot(Normalize(offset), listenerRight_) * panStrength_, -1.0f, 1.0f);
     const auto speaker = [&](DWORD bit, UINT32 fallback) -> UINT32 {
@@ -514,7 +516,7 @@ float Audio::ApplyPosition(IXAudio2SourceVoice* voice, UINT32 channels, const Ve
     const UINT32 right = speaker(SPEAKER_FRONT_RIGHT, outputChannels_ > 1 ? 1 : 0);
     std::vector<float> matrix(static_cast<size_t>(outputChannels_) * channels);
     constexpr float kHalf = 0.5f;
-    // 出力チャンネルごとに全入力の係数を並べる。単一出力では左右を合算する。
+    // 出力チャンネルごとに全入力の係数を並べる、単一出力では左右を合算する
     for (UINT32 input = 0; input < channels; ++input) {
         matrix[left * channels + input] += kHalf * (1.0f - pan) / channels;
         matrix[right * channels + input] += kHalf * (1.0f + pan) / channels;

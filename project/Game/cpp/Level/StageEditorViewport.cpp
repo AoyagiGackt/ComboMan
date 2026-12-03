@@ -33,7 +33,7 @@ constexpr float kCameraSpeedPerDistance = 0.6f; // カメラと地面の距離1�
 constexpr float kCameraFastMultiplier = 3.0f; // Shiftを押している間の飛行速度の倍率
 constexpr float kPanPerPixelPerDepth = 0.00064f; // ゲーム画面1px・奥行き1あたりの平行移動量（掴んだ地面が指に付いてくる速さ）
 constexpr float kWheelMinStep = 0.5f; // ホイール1回で動く最小の距離
-constexpr float kWheelStepPerDistance = 0.12f; // ホイール1回で動く、カメラと地面の距離に対する割合
+constexpr float kWheelStepPerDistance = 0.12f; // ホイール1回で動くカメラと地面の距離に対する割合
 constexpr float kWheelMinDistance = 1.0f; // ホイールで地面へ寄れる限界の距離（これ以上は寄らない）
 constexpr float kMinUnprojectW = 1e-8f; // 逆投影の w がこれより小さい時は0除算を避けてこの値にする
 constexpr float kMinDepthDelta = 1e-6f; // 手前と奥の点の奥行きの差がこれより小さければ平面と交わらないとみなす
@@ -116,7 +116,7 @@ void StageEditorViewport::UpdateCamera(Input* input, float deltaTime, bool focus
     // カメラが遠いほど速く動かす（Shiftでさらに速く）
     const float speed = (std::max)(kCameraMinSpeedPerSecond, distance * kCameraSpeedPerDistance)
         * (io.KeyShift ? kCameraFastMultiplier : 1.0f);
-    /** @brief 飛行操作のキーと、押している間に動かす軸と向き */
+    /** @brief 飛行操作のキーと押している間に動かす軸と向き */
     struct FlyKey {
         BYTE key;
         float Vector3::* axis;
@@ -439,7 +439,7 @@ bool StageEditor::PickUILayoutHandle(float mouseX, float mouseY, UILayout*& outL
     return found;
 }
 
-/** @brief 画面UIの位置項目を四角い印で描く（名前はマウスが乗った印と選択中の印にだけ出す。DrawGizmosから呼ぶ） */
+/** @brief 画面UIの位置項目を四角い印で描く（名前はマウスが乗った印と選択中の印にだけ出す、DrawGizmosから呼ぶ） */
 void StageEditor::DrawUILayoutHandles() {
     if (!UILayout::IsEditingEnabled()) {
         return;

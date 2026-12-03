@@ -18,6 +18,8 @@
 
 namespace engine::game {
 namespace {
+constexpr float kGreatswordWallMargin = 0.6f; // 投げた大剣が壁にめり込まないよう、面から離して止める距離
+
 /** @brief 読み込み済みの調整値を取得する */
 const PlayerTuning& Tuning() {
     return PlayerTuning::Get();
@@ -88,7 +90,7 @@ public:
 
     /** @brief 空中ダッシュ中はダッシュを進め、そうでなければ固有技の入力を受ける */
     void Update(Player& player, Input* input) override {
-        // 空中ダッシュ（機動力枠）。滑っている間は落下を止め、足場から足場へ飛び移れるようにする
+        // 空中ダッシュ（機動力枠）、滑っている間は落下を止め、足場から足場へ飛び移れるようにする
         if (airDash_.active) {
             player.StopVerticalMotion();
             player.AdvanceDash(airDash_);
@@ -126,7 +128,7 @@ private:
 /** @brief 球武器の投射と固有技を制御する振る舞い */
 class Player::BallBehavior final : public IWeaponBehavior {
 public:
-    /** @brief 固有技の長押し中は球を連射し、空中ではくるくる回る */
+    /** @brief 固有技の長押し中は球を連射し空中ではくるくる回る */
     void Update(Player& player, Input* input) override {
         // スピン連射 + 空中くるくる
         if (!input->PushAction(GameAction::kSkill)) {
@@ -150,7 +152,7 @@ public:
     void Tick(Player&, Input*, float) override {
         Cooldown(shootCooldown_, gameConstants::kFrameDeltaTime);
     }
-    // 転がっている間は空中で回り続け、着地したら戻す
+    // 転がっている間は空中で回り続け着地したら戻す
     bool KeepsSpin(const Player& player) const override {
         return !player.IsOnGround();
     }
@@ -165,14 +167,15 @@ public:
     /** @brief 固有技の入力で大剣を投げる（投げた後の進行は Tick で扱う） */
     void Update(Player& player, Input* input) override {
         // 投げ回転斬り 大剣そのものを投げ、途中で静止して渦のように回転し、周囲の敵を巻き込みながら多段ヒットする
-        // 発生（投げる瞬間）だけここで扱う。進行中の状態（飛行→渦→帰還）はTick()が装備武器に関係なく毎フレーム進める
+        // 発生（投げる瞬間）だけここで扱う、進行中の状態（飛行→渦→帰還）はTick()が装備武器に関係なく毎フレーム進める
         if (active_ || !input->TriggerAction(GameAction::kSkill) || cooldown_ > 0.0f) {
             return;
         }
         const PlayerTuning& t = Tuning();
         startPos_ = player.GetSkillHoldPosition();
         restPos_ = startPos_;
-        restPos_.x = player.ClampToStageX(startPos_.x + player.GetLastDirX() * t.greatswordThrowDist);
+        // 壁や閉じた扉の手前で止めて渦を巻く（ステージの端だけで止めると壁を抜けて向こうで回る）
+        restPos_.x = player.ClampThrowX(startPos_, startPos_.x + player.GetLastDirX() * t.greatswordThrowDist, kGreatswordWallMargin);
         timer_ = 0.0f;
         spinHitTimer_ = 0.0f;
         // 発動した固有技を記録する
@@ -295,7 +298,7 @@ class Player::ScytheBehavior final : public IWeaponBehavior {
 public:
     /** @brief 空中で固有技を押している間、降下を抑えて滞空する（地上では滞空時間を回復する） */
     void Update(Player& player, Input* input) override {
-        // 滞空ホバー 空中限定で降下を抑える。時間制のリソースで無限滞空を防ぎ、着地で回復する
+        // 滞空ホバー 空中限定で降下を抑える、時間制のリソースで無限滞空を防ぎ、着地で回復する
         const PlayerTuning& t = Tuning();
         if (player.IsOnGround()) {
             hoverTimer_ = (std::min)(hoverTimer_ + gameConstants::kFrameDeltaTime * t.scytheHoverRecoverRate, t.scytheHoverMax);

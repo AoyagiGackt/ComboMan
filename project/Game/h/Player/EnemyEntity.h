@@ -5,8 +5,10 @@
 #pragma once
 #include "Animation.h"
 #include "BossMotion.h"
+#include "EnemyBodyTuning.h"
 #include "CollisionConfig.h"
 #include "EnemyTuning.h"
+#include "EnemyLookTuning.h"
 #include "IEnemyEntity.h"
 #include "Model.h"
 #include "ModelCommon.h"
@@ -18,10 +20,14 @@
 #include "Vector4.h"
 #include "Weapon.h"
 #include <algorithm>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
 #include <vector>
+namespace engine::graphics {
+class MeshSliceEffect;
+}
 namespace engine::game {
 using engine::graphics::Model;
 using engine::graphics::ModelCommon;
@@ -30,7 +36,7 @@ using engine::graphics::SkinCommon;
 using engine::graphics::SkinnedModel;
 using engine::graphics::SkinnedObject3d;
 
-/** @brief 武器の属性で敵に残る状態（燃焼・凍結など）。中身はシーンが属性の設定から入れて、毎フレーム進める */
+/** @brief 武器の属性で敵に残る状態（燃焼・凍結など）、中身はシーンが属性の設定から入れて、毎フレーム進める */
 struct EnemyElementStatus {
     std::string element; ///< 属性名（空なら状態なし）
     Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f }; ///< 演出の色
@@ -56,18 +62,20 @@ public:
      * @brief モデルを生成し、ワールド座標を設定して初期化する
      * @param modelCommon モデル共通設定
      * @param startPos    初期ワールド座標
+     * @param weaponType  持たせる武器（体は enemy_bodies.json で武器ごとに選ぶ）
+     * @param stageBoss   ステージのボスか（ボスの体を使う）
      */
     void Initialize(ModelCommon* modelCommon, const Vector3& startPos,
-        WeaponType weaponType = WeaponType::kSword);
+        WeaponType weaponType = WeaponType::kSword, bool stageBoss = false);
 
     /**
      * @brief 物理・アニメーションを毎フレーム更新する
      * @param playerX プレイヤーのワールドX座標（自分から見た左右どちらを向くか判定するために使う）
-     * @note 接地中（!isLaunched_）の高さはここでは変えない。地形に合わせた高さの変更は UpdateTerrain() が行う
+     * @note 接地中（!isLaunched_）の高さはここでは変えない、地形に合わせた高さの変更は UpdateTerrain() が行う
      */
     void Update(float playerX);
 
-    /** @brief プレイヤーの高さを教える（高い所にいるなら近づいて壁を登る。Update() の前に呼ぶ） */
+    /** @brief プレイヤーの高さを教える（高い所にいるなら近づいて壁を登る、Update() の前に呼ぶ） */
     void SetTargetHeight(float y) {
         targetY_ = y;
         hasTargetHeight_ = true;
@@ -79,6 +87,12 @@ public:
      * @note Update() で歩いた後、壁からの押し出しの前に呼ぶ
      */
     void UpdateTerrain(const std::vector<engine::AABB>& solids);
+    /**
+     * @brief 段差を登らない敵（ステージのボスなど）の体の真ん中が段差の中に入っていたら、近い方の横の外へ出す
+     * @param solids 地形のブロック（敵の体を含まない）
+     * @note 深く入り込むと壁からの押し出しは上下に重なっただけとみなして押し出さないので、ここで出す
+     */
+    void PushOutOfEmbeddedBlocks(const std::vector<engine::AABB>& solids);
     /** @brief 飛ぶ種類が上下の動きで足場に入った時、浅い方（上か下）へ押し出す（UpdateTerrain から呼ぶ） */
     void PushHoverOutOfBlocksVertically(const std::vector<engine::AABB>& solids);
     /**
@@ -88,10 +102,17 @@ public:
      * @param halfWidth 体の半分の幅
      */
     void SlideOutFromUnderBlock(const engine::AABB& block, const std::vector<engine::AABB>& solids, float halfWidth);
+    /** @brief 撃破後に浮かべる武器の横の位置と上下の範囲を、壁・天井・段差に刺さらないように決める */
+    void PlaceOfferClearOfTerrain(const std::vector<engine::AABB>& solids);
+    /**
+     * @brief 高さ y で x が箱の中にあれば、近い方の箱の横の外へずらした x を返す（どの箱の中でもなければそのまま）
+     * @param z 奥行き（2.5D なので箱の奥行きの範囲に入っている物だけ見る）
+     */
+    static float StepOutOfBlocksX(float x, float y, float z, const std::vector<engine::AABB>& solids);
 
     /**
      * @brief 吹き飛ばされた敵が、壁を突き抜けたり屋根の上などの届かない所へ行ったら倒す
-     * @param solids 地形のブロック（敵の体を含まない。閉じた扉も含む）
+     * @param solids 地形のブロック（敵の体を含まない、閉じた扉も含む）
      * @return この呼び出しで倒した時 true
      * @note Update() の後、UpdateTerrain() と壁からの押し出しの前に呼ぶ（押し出されると突き抜けたか分からなくなる）
      */
@@ -99,29 +120,36 @@ public:
 
     /**
      * @brief 宙にいる間（打ち上げ・跳ねる）の上下を地形に合わせる（頭が上の箱に当たったら止め、着地する高さを真下の床にする）
-     * @param solids 地形のブロック（敵の体を含まない。閉じた扉も含む）
+     * @param solids 地形のブロック（敵の体を含まない、閉じた扉も含む）
      * @note 宙にいる間は UpdateTerrain() が高さを見ないので、StopAtWallsEnteredThisFrame() の後に呼ぶ
      */
     void ResolveAirborneTerrain(const std::vector<engine::AABB>& solids);
 
     /**
-     * @brief 跳ねて近づく（スライムなど。被弾の吹き飛びとは別なので、壁や高い所で止まっても倒れない）
+     * @brief 落としている途中の武器を地形に合わせる（箱の中で手を離れたら体の上へ戻し、上の箱で止め、真下の床に置く）
+     * @param solids 地形のブロック（敵の体を含まない、閉じた扉も含む）
+     * @note 倒れた体や台本で動く敵も含め、毎フレーム呼ぶ
+     */
+    void ResolveDroppedWeaponTerrain(const std::vector<engine::AABB>& solids);
+
+    /**
+     * @brief 跳ねて近づく（スライムなど、被弾の吹き飛びとは別なので、壁や高い所で止まっても倒れない）
      * @param dirX   跳ぶ向き（+1 で +X）
      * @param speedX 横の強さ（コンボの締めの吹き飛びと同じ単位）
      * @param speedY 上の強さ（打ち上げと同じ単位）
      */
     void Hop(float dirX, float speedX, float speedY);
 
-    /** @brief 持ち場に縛らずプレイヤーを追うか（戦いが始まったステージのボス。離れて安全地帯にされないように） */
+    /** @brief 持ち場に縛らずプレイヤーを追うか（戦いが始まったステージのボス、離れて安全地帯にされないように） */
     void SetChaseUnleashed(bool unleashed) {
         chaseUnleashed_ = unleashed;
     }
 
     /**
      * @brief このフレームの横の動きで新しく壁へ入った・壁をまたいだ敵を、来た側の壁際で止める（勢いも消す）
-     * @param solids 地形のブロック（敵の体を含まない。閉じた扉も含む）
+     * @param solids 地形のブロック（敵の体を含まない、閉じた扉も含む）
      * @return 壁際で止めた時 true
-     * @note ResolveBlownAway() の後、UpdateTerrain() の前に呼ぶ。前のフレームから埋まっていた壁は壁からの押し出しに任せる
+     * @note ResolveBlownAway() の後、UpdateTerrain() の前に呼ぶ、前のフレームから埋まっていた壁は壁からの押し出しに任せる
      */
     bool StopAtWallsEnteredThisFrame(const std::vector<engine::AABB>& solids);
 
@@ -131,7 +159,8 @@ public:
     }
     /** @brief 壁と当たる体の高さを返す（モンスターは素材の大きさに合わせる） */
     float WallBodyHeight(float fallback) const override {
-        return monsterBodyHeight_ > 0.0f ? monsterBodyHeight_ : fallback;
+        // 見た目を大きくしている敵（ステージのボス）は、頭の高さも同じ倍率で高くして天井にめり込ませない
+        return monsterBodyHeight_ > 0.0f ? monsterBodyHeight_ : fallback * look_.scale;
     }
 
     /**
@@ -170,18 +199,30 @@ public:
     bool IsMonster() const {
         return monsterObject_ != nullptr;
     }
-    /** @brief モンスターの種類の名前（enemy_params.json の visuals の名前。モンスターでなければ空） */
+    /** @brief モンスターの種類の名前（enemy_params.json の visuals の名前、モンスターでなければ空） */
     const std::string& GetMonsterKind() const {
         return monsterKind_;
     }
+
+    /** @brief 最終装備と配置の指定から生成時の見た目を設定する */
+    void ApplySpawnLook(bool hasWeapon, bool stageBoss);
+    /** @brief 経過時間に応じてボスの縁の光を更新する */
+    void UpdateRimPulse(float dt);
+    /** @brief 描画用の体格倍率を返す */
+    float GetVisualScale() const { return look_.scale; }
 
     /** @brief モデルを描画する */
     void Draw();
 
     /** @brief 所持武器を識別するための表示色を設定する（被弾フラッシュが明けた後に戻る基準色になる） */
     void SetColor(const Vector4& color) {
-        baseColor_ = color;
-        SetBodyColor(color);
+        baseColor_ = look_.BodyColor(color);
+        SetBodyColor(baseColor_);
+        SetWeaponColor(color);
+    }
+    /** @brief 武器モデルの通常色を設定する */
+    void SetWeaponColor(const Vector4& color) {
+        weaponBaseColor_ = color;
         if (weaponObject_) {
             weaponObject_->SetColor(color);
         }
@@ -239,13 +280,29 @@ public:
     }
     /** @brief 武器を奪いに行く位置（落とした武器があればそこ、倒れていれば寝た体の真ん中、それ以外は足元） */
     Vector3 GetWeaponPickupPosition() const;
+
+    /** @brief 自動テストの見張りが見た目のずれを調べるための様子 */
+    struct VisualProbe {
+        Vector3 expectedBody {}; ///< 当たりの位置から決めた体の置き場所
+        Vector3 actualBody {}; ///< 体のモデルが実際に置かれた位置
+        bool monsterLook = false; ///< モンスターの見た目か（上下に揺れて奥へずれるので横だけ比べる）
+        bool checkHand = false; ///< 武器を手の骨に付けているはずか（技の動きの最中・倒れた後・落とした後は false）
+        bool handFound = false; ///< 手の骨が見つかったか
+        Vector3 handPosition {}; ///< 手の骨の位置
+        Vector3 weaponPosition {}; ///< 武器のモデルの位置
+        Vector3 weaponScale {}; ///< 武器のモデルの大きさ
+        bool weaponResting = false; ///< 武器が止まって見えているか（落として床に落ち着いた・撃破後に浮かべた）
+        bool weaponLying = false; ///< 武器を床に横に寝かせているか（先が上を向いていない）
+    };
+    /** @brief 見た目のずれを調べるための様子を返す */
+    VisualProbe ProbeVisuals() const;
     /**
      * @brief 落とした武器を指定位置へ寄せる（武器回収の吸い込み演出用）
      * @param target 寄せる先
      * @param rate   1フレームで寄せる割合（0〜1）
      */
     void PullDroppedWeaponToward(const Vector3& target, float rate);
-    /** @brief 倒れた時に、武器を地面に突き立てて膝をつくか（ステージのボスだけ true にする。武器も落とさなくなる） */
+    /** @brief 倒れた時に、武器を地面に突き立てて膝をつくか（ステージのボスだけ true にする、武器も落とさなくなる） */
     void SetKneelOnDefeat(bool kneel) {
         kneelOnDefeat_ = kneel;
     }
@@ -285,7 +342,7 @@ public:
     }
 
     /**
-     * @brief この敵の時間だけを遅くする（歩き・攻撃・吹き飛び・アニメのすべて。台本で動かしている間は遅くしない）
+     * @brief この敵の時間だけを遅くする（歩き・攻撃・吹き飛び・アニメのすべて、台本で動かしている間は遅くしない）
      * @param seconds 遅くする長さ（秒）
      * @param scale 遅い間に進める割合（0〜1）
      */
@@ -294,7 +351,7 @@ public:
     bool IsTimeSlowed() const {
         return timeSlowTimer_ > 0.0f;
     }
-    /** @brief 横へ飛んでいる速さ（1フレームの距離。右が正） */
+    /** @brief 横へ飛んでいる速さ（1フレームの距離、右が正） */
     float GetKnockVelX() const {
         return knockVelX_;
     }
@@ -330,7 +387,7 @@ public:
     /** @brief 攻撃がヒットした際に与えるダメージ量を返す */
     int GetAttackDamage() const;
 
-    /** @brief この敵だけの強さの倍率を設定する（エディタで作った敵の種類から。HPは SetMaxHp に渡す側が GetHpScale() を掛ける） */
+    /** @brief この敵だけの強さの倍率を設定する（エディタで作った敵の種類から、HPは SetMaxHp に渡す側が GetHpScale() を掛ける） */
     void SetStatScales(float hpScale, float damageScale, float speedScale) {
         hpScale_ = hpScale;
         damageScale_ = damageScale;
@@ -354,7 +411,7 @@ public:
         if (hp_ <= 0) {
             hp_ = 0;
             defeated_ = true;
-            // 撃破後もUpdate自体は落下・吸収演出のため続くが、歩行アニメだけはその場で完全停止する。
+            // 撃破後もUpdate自体は落下・吸収演出のため続くが、歩行アニメだけはその場で完全停止する
             if (object_) {
                 object_->SetAnimSpeed(0.0f);
             }
@@ -412,7 +469,7 @@ public:
         }
     }
 
-    /** @brief HP を amount だけ回復する（maxHp を超えない、撃破済みは復活しない。増えた時は体を一瞬緑に光らせる） */
+    /** @brief HP を amount だけ回復する（maxHp を超えない、撃破済みは復活しない、増えた時は体を一瞬緑に光らせる） */
     void Heal(int amount);
 
     /**
@@ -435,7 +492,7 @@ public:
     }
     /**
      * @brief 倒れた体を真下の床まで重力で落とす（宙で倒れた敵や、乗っていた足場が消えた体が浮いたまま止まらないように）
-     * @param floorY 落ち着く位置のY（床の上面に足元を合わせた高さ）。真下に床が無ければ空
+     * @param floorY 落ち着く位置のY（床の上面に足元を合わせた高さ）、真下に床が無ければ空
      * @param allowFallOut 乗っていた床が無くなり下にも床が無い時、画面の下まで落としてよいか（武器を奪わないと進めないボスは落とさない）
      * @note 最初から床の無い所で倒れた体はその高さに留める
      */
@@ -497,7 +554,7 @@ public:
     float GetHitFlashRatio() const {
         return hitFlashTimer_ / kHitFlashDuration;
     }
-    /** @brief 本体と手持ちの武器を描かないか（当たり判定・体力・落とした武器はそのまま。別の見た目を重ねる時に使う） */
+    /** @brief 本体と手持ちの武器を描かないか（当たり判定・体力・落とした武器はそのまま、別の見た目を重ねる時に使う） */
     void SetBodyHidden(bool hidden) {
         bodyHidden_ = hidden;
     }
@@ -510,6 +567,9 @@ public:
     void ClearMotion() {
         motionActive_ = false;
     }
+
+    /** @brief 表示中の体の姿と色で切断演出を始める */
+    void StartSlice(engine::graphics::MeshSliceEffect& effect, uint32_t seed, bool explosive = false) const;
 
     /** @brief 切断演出などが参照するモデルを返す */
     Model* GetModel() const {
@@ -546,13 +606,13 @@ private:
     bool TryFloorBounce(float fallSpeed);
     /**
      * @brief 速く壁にぶつかった時に、跳ね返らせる（吹き飛びの途中の、生きている敵だけ）
-     * @param hitSpeed ぶつかった時の横の速さ（1フレームの距離。右が正）
+     * @param hitSpeed ぶつかった時の横の速さ（1フレームの距離、右が正）
      */
     void TryWallBounce(float hitSpeed);
     /** @brief 跳ね返ったことをシーンへ知らせる印を付ける */
     void MarkBounce(bool onWall);
 
-    // 攻撃間隔・索敵距離・重力などのゲームプレイ調整値はResources/Config/enemy_params.json（EnemyTuning::Basic()）で持つ。
+    // 攻撃間隔・索敵距離・重力などのゲームプレイ調整値はResources/Config/enemy_params.json（EnemyTuning::Basic()）で持つ
     // ここに残す定数は見た目（装備の位置・傾き・被弾リアクションの倍率）だけ
 
     // 装備ビジュアル（武器の見た目スケール・本体からのオフセット・傾き）
@@ -581,7 +641,7 @@ private:
     static constexpr Vector4 kTelegraphTint = { 1.0f, 0.3f, 0.2f, 1.0f };
     static constexpr float kTelegraphTintStrength = 0.55f; // 基準色から警告色へ寄せる割合（0〜1）
 
-    // 撃破後の色（生存中の武器色と紛れないよう固定の灰色にする。KnightEnemyの撃破色と同じ配色）
+    // 撃破後の色（生存中の武器色と紛れないよう固定の灰色にする、KnightEnemyの撃破色と同じ配色）
     static constexpr Vector4 kDefeatedColor = { 0.4f, 0.4f, 0.4f, 1.0f };
     static constexpr Vector4 kFlyingColor = { 0.55f, 0.8f, 1.0f, 1.0f };
     static constexpr Vector4 kHealerColor = { 0.45f, 1.0f, 0.55f, 1.0f };
@@ -633,6 +693,13 @@ private:
     // 撃破後に武器が手を離れて浮かび、拾えることを見せる姿（トレーニングの置き武器と同じ見せ方）
     static constexpr float kOfferRiseSeconds = 0.6f; // 手元（落ちた場所）から浮かぶ位置まで上がる長さ
     static constexpr float kOfferHeight = 0.8f; // 回収位置からどれだけ上に浮かべるか
+    static constexpr float kOfferSideClearance = 0.35f; // 浮かべる武器や落とした武器を壁や足場の横からこれだけ離す（回る武器の幅の半分ほど）
+    static constexpr float kOfferStepMaxHeight = 1.2f; // 回収位置からこの高さまでの箱は乗り越えられる段差として上に浮かべ、これより高い箱は壁として横へよける
+    static constexpr float kOfferRestTolerance = 0.05f; // 箱の下面とすぐ下の箱の上面がこれ以内なら、床の上に置いた段差とみなす
+    static constexpr int kOfferPlacementPasses = 3; // 浮かべる横の位置を決め直す回数の上限（よけた先にまた箱がある時のため）
+    static constexpr float kOfferCeilingClearance = 0.7f; // 浮かべた武器を真上の天井や足場の下面からこれだけ離す（大きくした武器の長さの半分ほど）
+    static constexpr float kNoOfferCeiling = 1.0e6f; // 真上に天井が無い時の天井の高さ
+    static constexpr float kNoOfferFloor = -1.0e6f; // 回収位置が段差の中に無い時の床の高さ
     static constexpr float kCorpseCenterHeight = 0.75f; // 立った時の体の真ん中の高さ（足元を軸に倒れた体の真ん中を求めるのに使う）
     static constexpr float kCorpseFallOutDistance = 60.0f; // 乗っていた床が無くなり、下にも床が無い体を落とす距離（画面の外まで）
     static constexpr float kSameFloorTolerance = 0.05f; // 落とした武器が体と同じ床に置かれているとみなす高さの差
@@ -696,6 +763,7 @@ private:
     engine::graphics::Animation idleAnimation_;
     engine::graphics::Animation runAnimation_;
     engine::graphics::Animation attackAnimation_;
+    EnemyBodyDef body_; ///< 使っている体（enemy_bodies.json から生成時に選んだもの）
     VisualAnim animationState_ = VisualAnim::kAttack;
     Model* weaponModel_ = nullptr;
     std::unique_ptr<Object3d> weaponObject_;
@@ -713,14 +781,25 @@ private:
     bool bodyHidden_ = false; ///< 本体と手持ちの武器を描かないか
     /** @brief 台本で動かす間の1フレーム（位置・向き・武器の位置を見た目へ反映するだけで、AI と物理は進めない） */
     void UpdateScripted();
+    bool restoreAppearance_ = false; ///< 一時的な色と膨らみを通常の見た目に戻すか
+    /** @brief 被弾と回復と予備動作による色と膨らみを更新する */
+    void UpdateBodyAppearance();
+    bool monsterHasWeapon_ = false; ///< モンスターの装備モデルも描くか
+    EnemyLook look_; ///< この敵の武器色とボスの描画設定
+    float rimPhase_ = 0.0f; ///< 縁の光の脈動の位相
+    Vector4 weaponBaseColor_ = { 1.0f, 1.0f, 1.0f, 1.0f }; ///< 武器モデルの通常色
+    /** @brief 体格と被弾の膨らみを表示中の体に反映する */
+    void SetBodyScale(float punch);
+    /** @brief 体の足元から見た手元の位置を返す */
+    Vector3 HandPosition(const Vector3& foot) const;
     Vector4 baseColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
     float hitFlashTimer_ = 0.0f;
     float healFlashTimer_ = 0.0f; ///< 回復されて緑に光る残り秒数
     float damageCarry_ = 0.0f; ///< TakeDamageScaled()で1に満たなかったダメージの持ち越し
 
     Vector3 pos_ = { };
-    float spawnX_ = 0.0f; ///< 配置時のワールドX（接近AIの持ち場判定の基準。Initialize()で記録する）
-    float facingSign_ = -1.0f; ///< 現在向いている方向(+1=+X向き/-1=-X向き)。Update()毎にプレイヤー位置から再計算する
+    float spawnX_ = 0.0f; ///< 配置時のワールドX（接近AIの持ち場判定の基準、Initialize()で記録する）
+    float facingSign_ = -1.0f; ///< 現在向いている方向(+1=+X向き/-1=-X向き)、Update()毎にプレイヤー位置から再計算する
     float velY_ = 0.0f;
     float fallVelY_ = 0.0f; ///< 足場から落ちている間の縦の速さ
     float walkDirX_ = 0.0f; ///< このフレームに歩いた向き（歩いていなければ0）
@@ -729,10 +808,10 @@ private:
     bool climbing_ = false; ///< 壁を登っている途中か（登っている間は攻撃しない）
     bool isLaunched_ = false;
     bool corpseFallStarted_ = false; ///< 倒れた体を床へ落とし始めたか（倒れた直後の床探しを一度で済ませる）
-    std::optional<float> corpseFloorY_; ///< 倒れた体が乗っている床に合わせた高さ（床が無ければ空。床が上がった分だけ体を持ち上げ、無くなった時だけ画面の下まで落とす）
+    std::optional<float> corpseFloorY_; ///< 倒れた体が乗っている床に合わせた高さ（床が無ければ空、床が上がった分だけ体を持ち上げ、無くなった時だけ画面の下まで落とす）
     bool corpsePulled_ = false; ///< 武器の回収で体ごと吸い寄せ始めたか（以後は床へ合わせ直さない）
     bool justLanded_ = false;
-    float launchOriginY_ = 0.0f; ///< 打ち上げ直前のpos_.y（着地時にここへ戻す。Launch()の最初の呼び出しでだけ更新する）
+    float launchOriginY_ = 0.0f; ///< 打ち上げ直前のpos_.y（着地時にここへ戻す、Launch()の最初の呼び出しでだけ更新する）
     bool blownAway_ = false; ///< 打ち上げか締めの大きな吹き飛びを受けて、まだ落ち着いていないか
     bool chaseUnleashed_ = false; ///< 持ち場からの距離に関係なくプレイヤーを追うか
     float blownFromY_ = 0.0f; ///< 吹き飛ぶ前に立っていた高さ（落ち着いた先がこれより高すぎれば届かない所とみなす）
@@ -779,8 +858,8 @@ private:
     float timeSlowTimer_ = 0.0f; ///< この敵の時間が遅い残り秒数
     float timeSlowScale_ = 1.0f; ///< 時間が遅い間に進める割合
     float timeSlowAccumulator_ = 0.0f; ///< 進める割合の積み上げ（1を超えたらそのフレームを進める）
-    int wallBouncesLeft_ = 0; ///< 今の吹き飛びで、あと何回壁に跳ね返れるか
-    int floorBouncesLeft_ = 0; ///< 今の吹き飛びで、あと何回床で跳ねられるか
+    int wallBouncesLeft_ = 0; ///< 今の吹き飛びであと何回壁に跳ね返れるか
+    int floorBouncesLeft_ = 0; ///< 今の吹き飛びであと何回床で跳ねられるか
     bool bouncePending_ = false; ///< 跳ね返ったのをシーンがまだ読んでいないか
     bool bounceOnWall_ = false; ///< 最後に跳ね返ったのが壁か
     Vector3 bouncePosition_ {}; ///< 最後に跳ね返った位置
@@ -797,6 +876,10 @@ private:
     float droppedWeaponSpin_ = 0.0f;
     bool droppedWeaponLanded_ = false;
     float offerTimer_ = 0.0f; ///< 撃破されて武器を浮かべ始めてからの秒数
+    float offerCeilingY_ = kNoOfferCeiling; ///< 浮かべた武器を上げてよい一番上の高さ（真上の天井や足場に刺さらないように）
+    float offerX_ = 0.0f; ///< 浮かべる武器の横の位置（倒れた体の真ん中が壁の中に入った時は、壁の外へよけた位置）
+    bool hasOfferX_ = false; ///< offerX_ を地形から決めたか（決める前は回収位置の横の位置を使う）
+    float offerFloorY_ = kNoOfferFloor; ///< 浮かべた武器を下げてよい一番下の高さ（倒れた体が低い段差に掛かった時に、段差の中に浮かべないように）
     bool weaponPulled_ = false; ///< 回収で落ちた武器を吸い寄せ始めたか（以後は浮かべない）
     bool kneelOnDefeat_ = false; ///< 倒れた時に膝をつくか
     bool kneelPoseApplied_ = false; ///< 膝をつく姿勢のポーズレイヤーを掛けたか
@@ -814,16 +897,20 @@ private:
     bool MotionOwnsAnimation() const;
     /** @brief 回復されて光っている間、渡した色を緑へ寄せて返す（advance なら光の残り時間も進める） */
     Vector4 ApplyHealGlow(const Vector4& color, bool advance);
-    /** @brief 技の動きの体の部分（向き・傾き・持ち上げ・骨・アニメ）を掛ける（行列の更新の前に呼ぶ。掛けたら true） */
+    /** @brief 技の動きの体の部分（向き・傾き・持ち上げ・骨・アニメ）を掛ける（行列の更新の前に呼ぶ、掛けたら true） */
     bool ApplyMotionBody();
     /** @brief 技の動きで武器を手元へ付ける（体の行列を更新した後に呼ぶ） */
     void PlaceMotionWeapon();
+    /** @brief 技の無い時に、手に持った武器の位置をアニメの手の骨へ合わせる */
+    void AttachWeaponToHandBone();
     /** @brief 技の動きを掛けるのをやめた最初のフレームに、骨の曲げとアニメの速さを戻す */
     void EndMotion();
-    /** @brief 騎士の模型のアニメを名前で探す（初回だけ読み込む。知らない名前は nullptr） */
+    /** @brief 騎士の模型のアニメを名前で探す（初回だけ読み込む、知らない名前は nullptr） */
     static const engine::graphics::Animation* FindKnightAnimation(const std::string& name);
     /** @brief 技の動きで使う騎士のアニメを全部読み込んでおく（戦闘の途中で初めて読むと、素材の記録に載らず pak だけの配布版で読めない） */
     static void PreloadKnightAnimations();
+    /** @brief ボスの技の動きが指定したアニメを、今の体で探す（騎士の体なら騎士のアニメ、ほかは読み替えたアニメ） */
+    const engine::graphics::Animation* FindMotionAnimation(const std::string& name) const;
 
     // モンスターの見た目（設定されていれば騎士の代わりにこれを描画する）
     std::unique_ptr<Object3d> monsterObject_;
@@ -842,6 +929,9 @@ private:
     void SetBodyColor(const Vector4& color) {
         bodyColor_ = color;
         object_->SetColor(color);
+        if (monsterObject_) {
+            monsterObject_->SetColor(color);
+        }
     }
     /**
      * @brief 騎士の本体に計算した位置・向き・大きさ・色を、モンスターの見た目へ写す
@@ -849,7 +939,7 @@ private:
      */
     void SyncMonsterVisual(bool advanceBob);
 
-    /** @brief 落とした武器を地面まで落とし、寝かせた姿勢で置く */
+    /** @brief 落とした武器を地面まで落とし寝かせた姿勢で置く */
     void UpdateDroppedWeapon();
     /** @brief 武器の位置を本体の手元（落としていれば落とした場所）へ合わせる */
     void PlaceWeapon(const Vector3& bodyPos);

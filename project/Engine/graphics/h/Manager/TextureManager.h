@@ -87,7 +87,7 @@ public:
 
     /**
      * @brief 読み込み済みテクスチャのファイル更新日時をチェックし、変更があれば再読み込みする
-     * @note 毎フレーム呼ぶ想定（開発中のアセット反復用）。SRVインデックスは変えずに中身だけ差し替える
+     * @note 毎フレーム呼ぶ想定（開発中のアセット反復用）、SRVインデックスは変えずに中身だけ差し替える
      */
     void CheckHotReload();
 
@@ -131,7 +131,7 @@ private:
     struct TextureData {
         DeferredComPtr<ID3D12Resource> resource; ///< GPU上のテクスチャリソース
         uint32_t srvIndex; ///< デスクリプタヒープ上のインデックス
-        DirectX::TexMetadata metadata; ///< テクスチャのメタデータ（幅、高さ、形式等）
+        DirectX::TexMetadata metadata; ///< テクスチャのメタデータ（幅、高さ形式等）
         /** @brief 最終更新日時（ファイルからの読み込みでない場合は既定値のまま＝ホットリロード対象外） */
         std::filesystem::file_time_type lastWriteTime { };
     };

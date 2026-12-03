@@ -89,7 +89,7 @@ float DistanceToSegment(const ImVec2& a, const ImVec2& b, const ImVec2& point) {
     return Distance({ a.x + dx * t, a.y + dy * t }, point);
 }
 
-/** @brief ベジエ曲線を折れ線に分けて、点との最短距離を返す */
+/** @brief ベジエ曲線を折れ線に分けて点との最短距離を返す */
 float DistanceToBezier(const ImVec2& p0, const ImVec2& p1, const ImVec2& p2, const ImVec2& p3, const ImVec2& point) {
     float nearest = FLT_MAX;
     ImVec2 previous = p0;
@@ -381,7 +381,7 @@ void GraphEditor::DrawNodeParams(ImDrawList* dl, const std::string& id, GraphNod
             }
         }
 
-        // データ入力ピン（この行の左端）。配線の操作は全ノードを描いた後に UpdatePinInteraction で行う
+        // データ入力ピン（この行の左端）、配線の操作は全ノードを描いた後に UpdatePinInteraction で行う
         float rowCenterY = (ImGui::GetItemRectMin().y + ImGui::GetItemRectMax().y) * 0.5f;
         ImVec2 pinPos(nodeScreenPos.x - pinPad, rowCenterY);
 

@@ -1,7 +1,7 @@
 /**
  * @file PlayerBridge.h
  * @brief ノードグラフから現在のPlayerを操作するための橋渡しシングルトン
- * @note EnemyRegistry/AudioBridgeと同じパターン。Scene::Initialize()がPlayer*を登録する
+ * @note EnemyRegistry/AudioBridgeと同じパターン、Scene::Initialize()がPlayer*を登録する
  */
 #pragma once
 namespace engine::game {

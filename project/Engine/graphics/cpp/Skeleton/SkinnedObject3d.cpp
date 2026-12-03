@@ -107,8 +107,21 @@ void SkinnedObject3d::Initialize(SkinCommon* skinCommon) {
 #endif
 }
 
-/** @brief 前回レイヤーで書き換えたボーンの回転を元に戻す */
-void SkinnedObject3d::RestoreLayerRotations() {
+/** @brief 指定したボーンのローカル位置だけを書き換える */
+void SkinnedObject3d::SetJointTranslation(int32_t jointIndex, const Vector3& translate) {
+    QuaternionTransform transform = skeleton_.GetJoint(jointIndex).transform;
+    transform.translate = translate;
+    skeleton_.SetJointTransform(jointIndex, transform);
+}
+
+/** @brief 前回レイヤーで書き換えたボーンの回転と位置を元に戻す */
+void SkinnedObject3d::RestoreLayerTransforms() {
+    for (auto it = appliedLayerTranslations_.rbegin(); it != appliedLayerTranslations_.rend(); ++it) {
+        if (it->jointIndex >= 0 && it->jointIndex < static_cast<int32_t>(skeleton_.GetJointCount())) {
+            SetJointTranslation(it->jointIndex, it->translate);
+        }
+    }
+    appliedLayerTranslations_.clear();
     // 同じ骨に複数回掛けた場合でも最初の回転へ戻るよう、記録と逆順に戻す
     for (auto it = appliedLayerRotations_.rbegin(); it != appliedLayerRotations_.rend(); ++it) {
         if (it->jointIndex >= 0 && it->jointIndex < static_cast<int32_t>(skeleton_.GetJointCount())) {
@@ -118,7 +131,7 @@ void SkinnedObject3d::RestoreLayerRotations() {
     appliedLayerRotations_.clear();
 }
 
-/** @brief レイヤーの差分回転をボーンへ掛け、戻すための元の回転を記録する */
+/** @brief レイヤーの回転と位置の差分をボーンへ掛け、元の値を記録する */
 void SkinnedObject3d::ApplyPoseLayer() {
     if (poseLayer_ == nullptr) {
         return;
@@ -135,6 +148,17 @@ void SkinnedObject3d::ApplyPoseLayer() {
         // 差分はボーンのローカル軸で先に掛ける（ベースの姿勢を保ったまま、その骨だけを捻る）
         skeleton_.SetJointRotation(layer.jointIndex, Normalize(Multiply(joint.transform.rotate, layer.delta)));
     }
+
+    translationScratch_.clear();
+    poseLayer_->CollectTranslations(skeleton_, translationScratch_);
+    for (const PoseLayerTranslation& layer : translationScratch_) {
+        if (layer.jointIndex < 0 || layer.jointIndex >= static_cast<int32_t>(skeleton_.GetJointCount())) {
+            continue;
+        }
+        const Vector3 translate = skeleton_.GetJoint(layer.jointIndex).transform.translate;
+        appliedLayerTranslations_.push_back({ layer.jointIndex, translate });
+        SetJointTranslation(layer.jointIndex, translate + layer.offset);
+    }
 }
 
 /** @brief アニメーションを適用してスケルトンとスキニングパレット、ワールド/WVP行列を更新する */
@@ -143,9 +167,9 @@ void SkinnedObject3d::Update() {
         return;
     }
 
-    // 前回レイヤーで書き換えた回転を戻してからベースを評価する
+    // 前回レイヤーで書き換えた回転と位置を戻してからベースを評価する
     // （ベースアニメにキーの無いボーンは上書きされないため、戻さないと差分が毎回積み重なる）
-    RestoreLayerRotations();
+    RestoreLayerTransforms();
 
     // アニメーション時刻を進める
     if (animation_.duration > 0.0f) {
@@ -195,6 +219,9 @@ void SkinnedObject3d::Update() {
 
     // ワールド行列 / WVP を計算
     worldMatrix_ = MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
+    if (useWorldPostTransform_) {
+        worldMatrix_ = Multiply(worldMatrix_, worldPostTransform_);
+    }
     Matrix4x4 world = worldMatrix_;
     Matrix4x4 vp = MakeIdentity4x4();
     if (sCommonCamera) {

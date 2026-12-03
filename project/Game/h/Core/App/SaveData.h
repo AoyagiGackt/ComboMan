@@ -11,9 +11,9 @@ namespace engine::game {
 
 /** @brief タイトルのコンティニューで復元するラン継続データ */
 struct ContinueData {
-    /** @brief スロット順の武器番号。負の番号は空きスロット */
+    /** @brief スロット順の武器番号、負の番号は空きスロット */
     std::vector<int32_t> weaponSlots;
-    /** @brief 武器定義順の解放状態。0は未解放、1は解放済み */
+    /** @brief 武器定義順の解放状態、0は未解放、1は解放済み */
     std::vector<int32_t> unlockedWeapons;
     /** @brief 現在の近接武器番号 */
     int32_t weaponIndex = 0;
@@ -58,7 +58,7 @@ public:
     void Load();
     /** @brief save/save.json へ書き込む */
     void Save();
-    /** @brief ファイルへの書き込みを止める（自動テスト中にプレイヤーのセーブを消さないため。止めている間も内容はメモリ上で変わる） */
+    /** @brief ファイルへの書き込みを止める（自動テスト中にプレイヤーのセーブを消さないため、止めている間も内容はメモリ上で変わる） */
     void SetWritesEnabled(bool enabled) {
         writesEnabled_ = enabled;
     }

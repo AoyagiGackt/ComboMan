@@ -20,17 +20,17 @@ namespace engine::game {
 class FontRenderer;
 class WeaponManager;
 
-// 初期化時に借りる描画基盤。所有権はシーンから移さない。
+// 初期化時に借りる描画基盤、所有権はシーンから移さない
 struct HudServices {
     engine::graphics::SpriteCommon& sprites;
     engine::graphics::ModelCommon& models;
     engine::DirectXCommon& graphics;
     WeaponManager& weapons;
 };
-// 武器一覧パネルの既定表示位置（画面左上基準のピクセル座標。各シーンのUILayoutで上書きできる）
+// 武器一覧パネルの既定表示位置（画面左上基準のピクセル座標、各シーンのUILayoutで上書きできる）
 inline constexpr Vector2 kDefaultHudWeaponAnchor = { 12.0f, 12.0f };
 
-// そのフレームの表示に必要な値だけを渡す。
+// そのフレームの表示に必要な値だけを渡す
 struct HudFrame {
     const engine::graphics::Camera& camera;
     float deltaSeconds = 0.0f;
@@ -41,7 +41,7 @@ struct HudFrame {
 };
 enum class HudEvent { kWeaponAcquired };
 
-/** @brief 表示要素の共通契約。実装側だけがスプライトや演出状態を操作する。 */
+/** @brief 表示要素の共通契約、実装側だけがスプライトや演出状態を操作する */
 class IHudWidget {
 public:
     /** @brief 派生クラスを基底クラスから正しく破棄できるようにする仮想デストラクタ */
@@ -58,7 +58,7 @@ public:
     virtual void Notify(HudEvent) {}
 };
 
-/** @brief HUD要素を所有し、具体的な型に依存せず更新・描画する。 */
+/** @brief HUD要素を所有し、具体的な型に依存せず更新・描画する */
 class HudLayer {
 public:
     /** @brief HUD要素を追加する */

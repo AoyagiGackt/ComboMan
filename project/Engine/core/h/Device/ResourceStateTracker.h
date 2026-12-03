@@ -11,7 +11,7 @@ namespace engine {
 
 /**
  * @brief 登録した GPU リソースの今の状態を覚え、求められた状態と違う時だけ遷移バリアを積む
- * @note 描画パスが読む／書くリソースを宣言すると、RenderPassGraph がここを通してバリアを自動で入れる。
+ * @note 描画パスが読む／書くリソースを宣言すると、RenderPassGraph がここを通してバリアを自動で入れる
  *       登録したリソースは、ここ以外で状態を変えたら同じ関数のうちに元の状態へ戻すこと（戻さないと覚えている状態とずれる）
  */
 class ResourceStateTracker {
@@ -30,7 +30,7 @@ public:
     bool IsRegistered(ID3D12Resource* resource) const;
 
     /**
-     * @brief リソースを指定の状態にしたいと伝える。今の状態と違えば遷移バリアを積む（発行は Flush）
+     * @brief リソースを指定の状態にしたいと伝える、今の状態と違えば遷移バリアを積む（発行は Flush）
      * @param resource 登録済みのリソース
      * @param state 次の処理で必要な状態
      */

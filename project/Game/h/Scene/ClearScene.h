@@ -26,7 +26,7 @@ class UILayout;
 
 /**
  * @brief 全ステージクリアの見出しと、ステージごとの戦績・合計スコア・ランキングを順に見せるシーンクラス
- * @note 決定キーで演出を飛ばし、すべて出た後にもう一度押すとタイトルへ戻る。
+ * @note 決定キーで演出を飛ばし、すべて出た後にもう一度押すとタイトルへ戻る
  *       時間の調整は Resources/Config/clear_scene.json、配置は Resources/Config/UI/clear.json
  */
 class ClearScene : public BaseScene {
@@ -52,11 +52,11 @@ private:
     /** @brief すべてを出し終える時刻（秒） */
     float RevealEndTime() const;
 
-    /** @brief 全ステージクリアの見出しと、広がる線を積む */
+    /** @brief 全ステージクリアの見出しと広がる線を積む */
     void QueueTitle(UILayout& layout, float time);
     /** @brief ステージごとの戦績を1行ずつ積む */
     void QueueStageRows(UILayout& layout, float time);
-    /** @brief 数え上がる合計スコアと、合計時間・最高ランクを積む */
+    /** @brief 数え上がる合計スコアと合計時間・最高ランクを積む */
     void QueueTotal(UILayout& layout, float time);
     /** @brief ランキングと通算記録を積む */
     void QueueRanking(UILayout& layout, float time);

@@ -1,7 +1,7 @@
 /**
  * @file UiTheme.h
  * @brief 画面UI全体で共有する色・文字の大きさ・板の形（Resources/Config/ui_theme.json）と、それを使う描き方
- * @note 色は役割で選ぶ（体力=good、危険=danger、見出しやゲージ=accent、案内=info）。
+ * @note 色は役割で選ぶ（体力=good、危険=danger、見出しやゲージ=accent、案内=info）
  *       各画面の UILayout の既定値もここから取るので、ここを変えると全画面の見た目がそろって変わる
  */
 #pragma once
@@ -30,13 +30,14 @@ struct UiTheme {
 
     // 板
     Vector4 panel = { 0.04f, 0.05f, 0.11f, 0.78f }; ///< 文字の後ろに敷く板の地
+    Vector4 backing = { 0.0f, 0.0f, 0.02f, 0.94f }; ///< 板の外に置く文字の縁取りの色（明るい景色の上でも読めるよう板より濃い）
     Vector4 panelEdge = { 1.0f, 0.80f, 0.30f, 0.85f }; ///< 板の上の縁の線
     Vector4 panelSelected = { 0.16f, 0.30f, 0.58f, 0.95f }; ///< メニューで選んでいる項目の板
     Vector4 panelDisabled = { 0.10f, 0.10f, 0.14f, 0.55f }; ///< メニューで選べない項目の板
     Vector4 overlay = { 0.01f, 0.01f, 0.04f, 0.72f }; ///< ポーズなどで画面全体を暗くする幕
 
     // ゲージ
-    Vector4 gaugeBack = { 0.02f, 0.02f, 0.06f, 0.88f }; ///< ゲージの空の部分と、まわりの縁
+    Vector4 gaugeBack = { 0.02f, 0.02f, 0.06f, 0.88f }; ///< ゲージの空の部分とまわりの縁
 
     // 文字の大きさの段階（新しく文字を置く時はこの4つから選ぶ）
     float scaleSmall = 1.0f; ///< 補足・頭上の小さな案内
@@ -52,7 +53,7 @@ struct UiTheme {
     float lowHpRatio = 0.3f; ///< 体力がこの割合以下で赤くする
 };
 
-/** @brief ui_theme.json の値を返す（初めて呼んだ時に読む。無い項目は UiTheme の既定値） */
+/** @brief ui_theme.json の値を返す（初めて呼んだ時に読む、無い項目は UiTheme の既定値） */
 const UiTheme& Theme();
 
 /** @brief テーマを使った共通の描き方 */
@@ -75,7 +76,7 @@ Vector4 Mix(const Vector4& from, const Vector4& to, float t);
 void ShadowText(FontRenderer& font, const std::wstring& text, float x, float y, float scale, const Vector4& color);
 
 /**
- * @brief 板（地と上の縁の線）を積む。文字より先に描かれる
+ * @brief 板（地と上の縁の線）を積む、文字より先に描かれる
  * @param alpha 板全体の不透明度に掛ける値（出入りの演出用）
  */
 void Plate(FontRenderer& font, float x, float y, float width, float height, float alpha = 1.0f);
@@ -86,6 +87,12 @@ void Plate(FontRenderer& font, float x, float y, float width, float height, floa
  */
 Vector2 Label(FontRenderer& font, const std::wstring& text, float x, float y, float scale, const Vector4& color,
     Align align = Align::kLeft, float alpha = 1.0f);
+
+/**
+ * @brief 板に乗っていない所に置く文字を、文字の形に沿った太い暗い縁取りを付けて積む（四角い下敷きは敷かない）
+ * @note 明るい空や床の上でも読めるように、頭上の印・画面端の矢印・ゲージの見出しなどに使う（x, y は文字の左上）
+ */
+void BackedText(FontRenderer& font, const std::wstring& text, float x, float y, float scale, const Vector4& color);
 
 /**
  * @brief 体力などのゲージの背景と中身の位置・大きさ・色を決める（背景は縁の分だけ大きくして縁に見せる）

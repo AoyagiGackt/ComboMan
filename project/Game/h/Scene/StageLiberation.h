@@ -1,7 +1,7 @@
 /**
  * @file StageLiberation.h
  * @brief ステージをクリアしてマップへ戻った時の解放演出（クリアした入口が光る → 光の柱と閃光で画面全体が光る → 解放の文字 → 次の入口へカメラが移って開く）を段階ごとに進めるクラス
- * @note 秒数・色・文字は Resources/Config/stage_liberation.json で決める。段階は IPhase の派生クラスで、並びは固定
+ * @note 秒数・色・文字は Resources/Config/stage_liberation.json で決める、段階は IPhase の派生クラスで、並びは固定
  */
 #pragma once
 #include "Sprite.h"
@@ -58,7 +58,7 @@ public:
     float PortalScale(int index) const;
     /** @brief クリア済みの入口の色（解放されて光が残った色） */
     static Vector4 ClearedColor();
-    /** @brief 光の柱・光の玉・画面を覆う光を描く（3Dの後、文字の前。SpriteCommon の共通設定を済ませた後に呼ぶ） */
+    /** @brief 光の柱・光の玉・画面を覆う光を描く（3Dの後、文字の前、SpriteCommon の共通設定を済ませた後に呼ぶ） */
     void Draw(float cameraX);
     /** @brief 解放の文字を積む（fontRenderer.Reset() の後に呼ぶ） */
     void QueueText(FontRenderer& font, float cameraX) const;
@@ -72,7 +72,7 @@ public:
 private:
     /** @brief 段階を次へ進める（最後まで行ったら終える） */
     void AdvancePhase();
-    /** @brief 演出を終えて、カメラと入口を最後の状態にする */
+    /** @brief 演出を終えてカメラと入口を最後の状態にする */
     void Finish();
     /** @brief ワールドX座標を画面のX座標へ直す */
     static float ToScreenX(float worldX, float cameraX);

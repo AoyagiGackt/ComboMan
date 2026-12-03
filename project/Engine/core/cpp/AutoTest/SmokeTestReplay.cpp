@@ -59,7 +59,7 @@ bool SmokeTestReplay::Save(const std::string& path, const ReplayData& data) cons
     return static_cast<bool>(out);
 }
 
-/** @brief 再生ファイルを読み込み、再生の準備をする */
+/** @brief 再生ファイルを読み込み再生の準備をする */
 bool SmokeTestReplay::Load(const std::string& path) {
     const nlohmann::json file = JsonHelper::Load(path);
     if (!file.is_object() || file.value("version", 0) != kReplayVersion || !file.contains("script")) {

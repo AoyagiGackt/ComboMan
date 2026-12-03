@@ -236,7 +236,7 @@ void GlassShatterEffect::SetShardSpeed(float s) {
     }
 }
 
-/** @brief 斬線の通過点と法線を、定数バッファへ転送する */
+/** @brief 斬線の通過点と法線を定数バッファへ転送する */
 void GlassShatterEffect::SetCutLines(const std::vector<CutLine>& lines) {
     // 線は初期化前でも保持する（Initialize が保持している配列自身を渡して送り直す場合は、写さずにそのまま使う）
     if (&lines != &cutLines_) {
@@ -262,7 +262,7 @@ void GlassShatterEffect::SetCutLines(const std::vector<CutLine>& lines) {
 
 /** @brief 斬線で分かれた破片ごとの中心と大きさを、画面を細かく区切って数えて求める */
 void GlassShatterEffect::BuildCutPieces() {
-    // 定数バッファは GPU へ送るための書き込み専用のメモリで、読み返すととても遅い。
+    // 定数バッファは GPU へ送るための書き込み専用のメモリで、読み返すととても遅い
     // 計算は手元の写しで行い、結果を最後に1回だけ書き込む
     const uint32_t lineCount = cbData_->cutLineCount;
     const auto lines = cbData_->cutLines;
@@ -295,7 +295,7 @@ void GlassShatterEffect::BuildCutPieces() {
         }
     };
 
-    // 区切った点を破片ごとに数え、位置の平均を中心にする
+    // 区切った点を破片ごとに数え位置の平均を中心にする
     std::unordered_map<uint32_t, PieceAccumulator> pieces;
     forEachGridPoint([&](float u, float v) {
         PieceAccumulator& piece = pieces[maskAt(u, v)];
@@ -319,7 +319,7 @@ void GlassShatterEffect::BuildCutPieces() {
         slotOf[mask] = slot;
     }
 
-    // 半径は中心から一番遠い点まで（画面の高さ単位）。区切りの大きさぶんの余裕を足し、端が欠けないようにする
+    // 半径は中心から一番遠い点まで（画面の高さ単位）、区切りの大きさぶんの余裕を足し、端が欠けないようにする
     forEachGridPoint([&](float u, float v) {
         const auto it = slotOf.find(maskAt(u, v));
         if (it == slotOf.end()) {
@@ -341,7 +341,7 @@ void GlassShatterEffect::BuildCutPieces() {
     cbData_->cutPieceCount = static_cast<uint32_t>(count);
 }
 
-/** @brief 割れ始める点を、定数バッファへ転送する */
+/** @brief 割れ始める点を定数バッファへ転送する */
 void GlassShatterEffect::SetImpactPoints(const std::vector<ImpactPoint>& points) {
     if (!cbData_) {
         return;

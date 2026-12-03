@@ -198,8 +198,10 @@
     <ClCompile Include="Game\cpp\Effect\KickedBombPool.cpp" />
     <ClCompile Include="Game\cpp\Effect\ThrownWeaponPool.cpp" />
     <ClCompile Include="Game\cpp\Scripting\WeaponFinisherTuning.cpp" />
+    <ClCompile Include="Game\cpp\Scripting\FinisherPatternTuning.cpp" />
     <ClCompile Include="Game\cpp\Scripting\MonsterTraitTuning.cpp" />
     <ClCompile Include="Game\cpp\Scene\GamePlayBugWatcher.cpp" />
+    <ClCompile Include="Game\cpp\Scene\GamePlayBugWatcherRecent.cpp" />
     <ClCompile Include="Game\cpp\Scene\WeaponFatigueTracker.cpp" />
     <ClCompile Include="Game\cpp\Scene\GamePlaySceneBombs.cpp" />
     <ClCompile Include="Game\cpp\Scene\GamePlaySceneActionFeel.cpp" />
@@ -228,11 +230,13 @@
     <ClCompile Include="Game\cpp\Player\PlayerPhysicsStates.cpp" />
     <ClCompile Include="Game\cpp\Player\PlayerRampageStates.cpp" />
     <ClCompile Include="Game\cpp\Player\PlayerWeaponBehaviors.cpp" />
+    <ClCompile Include="Game\cpp\Player\PlayerWeaponThrow.cpp" />
     <ClCompile Include="Game\cpp\Player\PlayerTuning.cpp" />
     <ClCompile Include="Game\cpp\UI\ScreenFlash.cpp" />
     <ClCompile Include="Game\cpp\Scene\TrainingScene.cpp" />
     <ClCompile Include="Game\cpp\Player\WaterPool.cpp" />
     <ClCompile Include="Game\cpp\Player\MeleeCombo.cpp" />
+    <ClCompile Include="Game\cpp\Player\MeleeComboPose.cpp" />
     <ClCompile Include="Game\cpp\Player\MeleeBossCombo.cpp" />
     <ClCompile Include="Game\cpp\Player\AutoComboAssist.cpp" />
     <ClCompile Include="Game\cpp\Player\ComboMotion.cpp" />
@@ -290,6 +294,7 @@
     <ClCompile Include="Game\cpp\Scene\SceneManager.cpp" />
     <ClCompile Include="Game\cpp\Scene\BaseScene.cpp" />
     <ClCompile Include="Game\cpp\Scene\SceneShared.cpp" />
+    <ClCompile Include="Game\cpp\Scene\SceneSharedTerrain.cpp" />
     <ClCompile Include="Game\cpp\UI\ScoreManager.cpp" />
     <ClCompile Include="Game\cpp\Effect\FeelTier.cpp" />
     <ClCompile Include="Game\cpp\UI\UiTheme.cpp" />
@@ -822,6 +827,8 @@
     <ClInclude Include="Game\h\Scene\BattleTestSceneRenderer.h" />
     <ClInclude Include="Game\h\Player\BulletPool.h" />
     <ClInclude Include="Game\h\Player\EnemyEntity.h" />
+    <ClInclude Include="Game\h\Player\EnemyLookTuning.h" />
+    <ClInclude Include="Game\h\Player\EnemyBodyTuning.h" />
     <ClInclude Include="Game\h\Player\AllyBoss.h" />
     <ClInclude Include="Game\h\Player\PlayerCloneBody.h" />
     <ClInclude Include="Game\h\Player\IEnemyEntity.h" />
@@ -833,6 +840,7 @@
     <ClInclude Include="Game\h\Effect\ParticleFieldLibrary.h" />
     <ClInclude Include="Game\h\Effect\SceneVisualTuning.h" />
     <ClInclude Include="Game\h\Effect\ComboFeelDirector.h" />
+    <ClInclude Include="Game\h\Scene\MeleeBladeSweep.h" />
     <ClInclude Include="Game\h\Scene\ShotTargetPicker.h" />
     <ClInclude Include="Game\h\Scene\WeaponFatigueTracker.h" />
     <ClInclude Include="Game\h\Scene\GamePlaySceneTypes.h" />
@@ -844,6 +852,7 @@
     <ClInclude Include="Game\h\Effect\KickedBombPool.h" />
     <ClInclude Include="Game\h\Effect\ThrownWeaponPool.h" />
     <ClInclude Include="Game\h\Scripting\WeaponFinisherTuning.h" />
+    <ClInclude Include="Game\h\Scripting\FinisherPatternTuning.h" />
     <ClInclude Include="Game\h\Scripting\MonsterTraitTuning.h" />
     <ClInclude Include="Game\h\Scene\BossBattleDirector.h" />
     <ClInclude Include="Game\h\Effect\SoundAssignEditor.h" />
@@ -915,6 +924,7 @@
     <ClInclude Include="Game\h\Scripting\PlayerBridge.h" />
     <ClInclude Include="Game\h\Level\TriggerVolume.h" />
     <ClInclude Include="Game\h\Level\StageEditor.h" />
+    <ClInclude Include="Game\h\Level\StageEditorState.inl" />
     <ClInclude Include="Game\h\Level\StageEditorTypes.h" />
     <ClInclude Include="Game\h\Level\EnemyTypeEditor.h" />
     <ClInclude Include="Game\h\Level\StageEditorSelectionService.h" />
@@ -1011,6 +1021,7 @@
   <ItemGroup>
     <ClCompile Include="Game\cpp\Scene\GamePlaySceneParticles.cpp" />
     <ClCompile Include="Game\cpp\Scene\GamePlaySceneEnemyAttacks.cpp" />
+    <ClCompile Include="Game\cpp\Scene\GamePlaySceneWeaponEnemyHit.cpp" />
     <ClCompile Include="Game\cpp\Level\StageEditorRuntimeBehavior.cpp" />
     <ClCompile Include="Game\cpp\Level\StageEditorRuntimeQueries.cpp" />
     <ClCompile Include="Game\cpp\Level\StageEditorEventPanels.cpp" />
@@ -1050,6 +1061,8 @@
   <ItemGroup>
     <ClInclude Include="Game\h\Util\IPositionTarget.h" />
     <ClCompile Include="Game\cpp\Player\EnemyEntityVisuals.cpp" />
+    <ClCompile Include="Game\cpp\Player\EnemyLookTuning.cpp" />
+    <ClCompile Include="Game\cpp\Player\EnemyBodyTuning.cpp" />
     <ClCompile Include="Game\cpp\Player\EnemyEntityReactions.cpp" />
   </ItemGroup>
 </Project>

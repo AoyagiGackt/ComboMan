@@ -44,7 +44,7 @@ const PlayerTuning& Tuning() {
 /** @brief 描画基盤・アニメーション・手持ち武器とプレイヤー状態を初期化する */
 void Player::Initialize(ModelCommon* modelCommon) {
     weaponThrow_ = {};
-    // 利用できる攻撃の段を登録する。
+    // 利用できる攻撃の段を登録する
     if (testCoverage::IsEnabled()) {
         // 操作の種類を登録する
         for (const char* action : { "dodge", "just_dodge", "warp", "awaken", "rampage", "finisher", "steal", "ally" }) {
@@ -164,62 +164,6 @@ void Player::CancelAttacksForWeaponBreak() {
     ResetWeaponSkills();
 }
 
-/** @brief 装備を次の武器に切り替え、手放した武器を正面へ飛ばす */
-void Player::UpdateWeaponThrow(Input* input, const std::vector<AABB>& blocks) {
-    const auto& axe = WeaponFinisherTuning::Get(WeaponType::kAxe);
-    if (weaponThrow_.remainingDistance <= 0.0f) {
-        weaponThrow_.secondsLeft = 0.0f;
-    }
-    if (!HasWeaponInFlight()) {
-        if (!input->TriggerAction(GameAction::kThrowWeapon) || explorationMode_ || weaponsDropped_ || IsRampaging()) {
-            return;
-        }
-        auto* weapons = WeaponManager::GetInstance();
-        if (weapons->HasPendingWeapon() || weapons->HasPendingBossChoice()) {
-            return;
-        }
-        const auto& weapon = weapons->GetCurrent();
-        if (axe.throwSpeed <= 0.0f || axe.throwDistance <= 0.0f || axe.throwMaxSeconds <= 0.0f
-            || BehaviorFor(weapon.type).IsDisarmed() || !weapons->TryBreakCurrentWeapon()) {
-            return;
-        }
-        CancelAttacksForWeaponBreak();
-        const Vector3 start = { pos_.x, pos_.y + ThrownWeaponParams::kLaunchHeight, pos_.z };
-        weaponThrow_ = { weapon.type, start, lastDirX_, axe.throwMaxSeconds, 0.0f, weapon.damage, axe.throwDistance };
-    }
-    const float dt = gameConstants::kFrameDeltaTime;
-    const float movement = ThrownWeaponParams::OutwardStep(axe.throwSpeed, axe.throwDistance, weaponThrow_.remainingDistance, dt);
-    weaponThrow_.remainingDistance -= movement;
-    weaponThrow_.previousX = weaponThrow_.position.x;
-    weaponThrow_.position.x += weaponThrow_.direction * movement;
-    weaponThrow_.spin -= weaponThrow_.direction * axe.throwSpinSpeed * dt;
-    weaponThrow_.secondsLeft -= dt;
-    for (const AABB& block : blocks) {
-        constexpr float kTerrainRadius = 0.2f;
-        if (ConsumeWeaponThrowHit(block, kTerrainRadius) > 0.0f) {
-            break;
-        }
-    }
-}
-
-/** @brief 地形または敵に触れたら飛行を終え、命中した時だけ威力を返す */
-float Player::ConsumeWeaponThrowHit(const AABB& target) {
-    return ConsumeWeaponThrowHit(target, WeaponFinisherTuning::Get(WeaponType::kAxe).throwHitRadius);
-}
-
-/** @brief このフレームの飛行区間全体で当たりを取る */
-float Player::ConsumeWeaponThrowHit(const AABB& target, float radius) {
-    const Vector3& p = weaponThrow_.position;
-    if (!HasWeaponInFlight() || (std::max)(weaponThrow_.previousX, p.x) < target.min.x - radius
-        || (std::min)(weaponThrow_.previousX, p.x) > target.max.x + radius
-        || p.y < target.min.y - radius || p.y > target.max.y + radius
-        || p.z < target.min.z - radius || p.z > target.max.z + radius) {
-        return 0.0f;
-    }
-    weaponThrow_.secondsLeft = 0.0f;
-    return weaponThrow_.damage;
-}
-
 /** @brief 床を抜けて落ちた時に、指定した所へ置き直す（落ちる速さ・前のフレームの位置・技の途中の動きも消す） */
 void Player::PlaceAfterFallRescue(const Vector3& position) {
     pos_ = position;
@@ -328,7 +272,7 @@ void Player::HandleDodge(Input* input) {
     dodge_.startX = pos_.x;
     dodge_.targetX = std::clamp(pos_.x + dirX * Tuning().dodgeDistance, minX_, maxX_);
 
-    // 回避はコンボの逃げ道。振りかけの段は打ち切り、踏み込み系の技も止める
+    // 回避はコンボの逃げ道、振りかけの段は打ち切り、踏み込み系の技も止める
     meleeCombo_.Reset();
     InterruptWeaponSkills();
     // バックステップは立ちジャンプ、前転は走りジャンプのモーションを速めて見せる
@@ -382,7 +326,7 @@ void Player::HandleWarp(Input* input) {
     const float distance = awaken_.isAwakened ? Tuning().warpAwakenedDistance : Tuning().warpDistance;
     warp_.targetX = std::clamp(pos_.x + lastDirX_ * distance, minX_, maxX_);
 
-    // ワープはコンボの逃げ道兼割り込み技。振りかけの段は打ち切り、踏み込み系の技も止める
+    // ワープはコンボの逃げ道兼割り込み技、振りかけの段は打ち切り、踏み込み系の技も止める
     meleeCombo_.Reset();
     InterruptWeaponSkills();
     PlayAttackAnim(rig_->slashAnim, Tuning().warpAnimSpeed);
@@ -498,7 +442,7 @@ void Player::ResolveBlockCollision(const std::vector<AABB>& blocks) {
     // プレイヤーの当たり判定はダミー等と同じpos_を中心とした1x1x1規約に合わせる
     constexpr float kHalf = kBodyHalfExtent;
 
-    // 上昇中に頭がブロック下面を横切った場合は、下面の直下へ戻して上昇速度を止める。
+    // 上昇中に頭がブロック下面を横切った場合は、下面の直下へ戻して上昇速度を止める
     if (velocityY_ > 0.0f) {
         const float previousHeadY = prevFrameY_ + kHalf;
         const float currentHeadY = pos_.y + kHalf;
@@ -526,10 +470,10 @@ void Player::ResolveBlockCollision(const std::vector<AABB>& blocks) {
     // 実際より低く出て、速く落ちてきたフレームに上面を越えたと分からず床の中へ沈む）
     const float feetYBeforeResolve = pos_.y - kHalf;
     const float prevFeetY = prevFrameY_ - kHalf;
-    // 上昇する床は1フレームで足元へ少し食い込むことがある。
-    // その食い込みを側面衝突として横へ押し出さず、上面への着地として扱う。
-    // 60fps時の移動床の最大移動量を少しだけ上回る値に留める。
-    // 大きすぎる許容値は、床から離れた後も上面へ吸着して浮いて見える原因になる。
+    // 上昇する床は1フレームで足元へ少し食い込むことがある
+    // その食い込みを側面衝突として横へ押し出さず、上面への着地として扱う
+    // 60fps時の移動床の最大移動量を少しだけ上回る値に留める
+    // 大きすぎる許容値は、床から離れた後も上面へ吸着して浮いて見える原因になる
     constexpr float kMovingFloorTopTolerance = 0.04f;
     auto landedOnTop = [&](const AABB& b) {
         const bool crossedTopWhileFalling = prevFeetY >= b.max.y - kTopCrossTolerance;
@@ -541,7 +485,7 @@ void Player::ResolveBlockCollision(const std::vector<AABB>& blocks) {
     // 壁のように同じX/Zに積み重なったブロックの途中の継ぎ目に、ジャンプで壁へ突っ込んだ際に
     // 乗ってしまわないよう、頭上（立った時に体が収まる高さ）に別のブロックが無いことも確認する
     auto hasClearanceAbove = [&](const AABB& candidate) {
-        // 足元とこの床が実際に重なる範囲だけを見る。隣の壁に肩が入っていても床は足を支えられる。
+        // 足元とこの床が実際に重なる範囲だけを見る、隣の壁に肩が入っていても床は足を支えられる
         const float left = (std::max)(pos_.x - kHalf, candidate.min.x);
         const float right = (std::min)(pos_.x + kHalf, candidate.max.x);
         const float nearZ = (std::max)(pos_.z - kHalf, candidate.min.z);
@@ -555,7 +499,7 @@ void Player::ResolveBlockCollision(const std::vector<AABB>& blocks) {
             if (!otherOverlapXZ) {
                 continue;
             }
-            // すぐ上に積まれたブロック（壁の継ぎ目）だけを見る。床から少し浮いた低いブロックの下でも床に立てないと、
+            // すぐ上に積まれたブロック（壁の継ぎ目）だけを見る、床から少し浮いた低いブロックの下でも床に立てないと、
             // 床の中へ沈み、体が床に隠れて透明に見えたり埋まったりする
             if (other.min.y <= candidate.max.y + kStackedBlockGap && other.max.y > candidate.max.y) {
                 return false;
@@ -565,9 +509,9 @@ void Player::ResolveBlockCollision(const std::vector<AABB>& blocks) {
     };
     // 支持判定は体の幅よりかなり狭くし、見た目上ブロックの外（空中）なのに乗れてしまうのを防ぐ
     constexpr float kSupportHalf = 0.15f;
-    // 床の中に沈んでいたら上面へ戻す（横の押し出しより前に行う。押し出すと床の中を横へずれて戻れなくなる）
+    // 床の中に沈んでいたら上面へ戻す（横の押し出しより前に行う、押し出すと床の中を横へずれて戻れなくなる）
     // 戻すのは、移動前も今もそのブロックの真上か中にいて、足が上面から体の高さ以内に沈んでいる時だけ
-    // （横から壁へ入った時は戻さない。戻すと壁を登れてしまう）
+    // （横から壁へ入った時は戻さない、戻すと壁を登れてしまう）
     if (velocityY_ <= 0.0f) {
         const float sunkFeetY = pos_.y - kHalf;
         float recoverTop = (std::numeric_limits<float>::lowest)();
@@ -599,7 +543,7 @@ void Player::ResolveBlockCollision(const std::vector<AABB>& blocks) {
         if (!overlapX || !overlapZ) {
             continue;
         }
-        // 露出した上面は着地で処理する。積んだ壁の継ぎ目は側面として入ってきた側へ押し戻す。
+        // 露出した上面は着地で処理する、積んだ壁の継ぎ目は側面として入ってきた側へ押し戻す
         if (landedOnTop(b) && hasClearanceAbove(b)) {
             continue;
         }
@@ -607,7 +551,7 @@ void Player::ResolveBlockCollision(const std::vector<AABB>& blocks) {
         float pushLeft = b.min.x - (pos_.x + kHalf); // 負値＝左へ押し出す量
         float pushRight = b.max.x - (pos_.x - kHalf); // 正値＝右へ押し出す量
 
-        // 横スクロールなので左右だけに押し出す。奥行き（Z）へ押し出すと、突進などで深くめり込んだ時に
+        // 横スクロールなので左右だけに押し出す、奥行き（Z）へ押し出すと、突進などで深くめり込んだ時に
         // ステージの奥や手前の列へずれ、壁や床の中に埋まったまま戻れなくなる
         // 移動前にブロックの左右どちらにいたかが分かれば、入ってきた側へ戻す
         // （突進やワープで一気に動いて壁の中心を越えても、壁の向こうへ抜けないように）
@@ -666,7 +610,7 @@ void Player::BeginDash(DashMotion& dash, float worldDeltaX) {
     dash.targetX = std::clamp(pos_.x + worldDeltaX, minX_, maxX_);
 }
 
-/** @brief ダッシュを1フレーム進める（pos_.xへ今フレームの進み分を足す）。ちょうど完了したフレームだけtrueを返す */
+/** @brief ダッシュを1フレーム進める（pos_.xへ今フレームの進み分を足す）、ちょうど完了したフレームだけtrueを返す */
 bool Player::AdvanceDash(DashMotion& dash) {
     if (!dash.active) {
         return false;

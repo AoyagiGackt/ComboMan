@@ -77,7 +77,7 @@ public:
     static const DemoWeaponStyle& For(WeaponType type);
 };
 
-/** @brief 剣: 素早い交差斬りと、幅の広い締め攻撃 */
+/** @brief 剣: 素早い交差斬りと幅の広い締め攻撃 */
 class SwordDemoStyle final : public DemoWeaponStyle {
 public:
     /** @brief この武器が使用するコンボの段数を返す */
@@ -179,7 +179,7 @@ const DemoWeaponStyle& DemoWeaponStyle::For(WeaponType type) {
     static const DaggerDemoStyle kDagger {};
     static const HammerDemoStyle kHammer {};
     static const DemoWeaponStyle kDef {};
-    // WeaponType の並び順。専用の見せ方が無い武器は既定の見せ方
+    // WeaponType の並び順、専用の見せ方が無い武器は既定の見せ方
     static const std::array<const DemoWeaponStyle*, kWeaponTypeCount> kStyles = {
         &kSword, // Sword
         &kSpear, // Spear
@@ -215,10 +215,7 @@ void TitleScene::InitializeDemo() {
     particleManager_ = engine::Services().particles;
     sceneShared::CreateParticleGroupsFromJson(particleManager_, "Resources/particles/gameplay.json");
 
-    skydome_ = std::make_unique<Skydome>();
-    skydome_->InitializeDefault(modelCommon_.get());
-    sceneShared::ApplyStageSky(skydome_.get(), GetEditorLevelPath());
-    sceneShared::ConnectStageSkyToEditor(GetStageEditor(), skydome_.get());
+    skydome_ = CreateStageSky(modelCommon_.get(), camera_.get());
 
     // 床と背景のビルはレベルJSON（Resources/Levels/title.json）に置き、F2のステージエディタで編集する
 
@@ -244,7 +241,7 @@ void TitleScene::InitializeDemo() {
         dummy.object->SetModel(dummyModel_);
         dummy.object->SetEnableLighting(false);
         dummy.object->SetScale({ tune.dummyScale, tune.dummyScale, tune.dummyScale });
-        // このモデルは正面軸が画面奥向きなので、カメラ側を向くよう180度反転する。
+        // このモデルは正面軸が画面奥向きなので、カメラ側を向くよう180度反転する
         dummy.object->SetRotation({ 0.0f, std::numbers::pi_v<float>, 0.0f });
         dummy.object->SetPosition({ dummy.x, dummy.currentY, 0.0f });
         dummy.object->Update();
@@ -294,8 +291,8 @@ void TitleScene::UpdateDemo() {
     const TitleDemoTuning& tune = TitleDemoTune();
     const float arenaLeft = tune.arenaMinX + tune.arenaEdgeMargin;
     const float arenaRight = tune.arenaMaxX - tune.arenaEdgeMargin;
-    // 倒された敵は戦闘範囲の外から個別に復帰する。ほかの状態は巻き戻さず、
-    // タイトル表示中はひと続きの戦闘としてデモを動かし続ける。
+    // 倒された敵は戦闘範囲の外から個別に復帰する、ほかの状態は巻き戻さず、
+    // タイトル表示中はひと続きの戦闘としてデモを動かし続ける
     RespawnDefeatedDummies(arenaLeft, arenaRight);
 
     // 敵を動かしてから、プレイヤーが狙う的と間合いを決める
@@ -303,7 +300,7 @@ void TitleScene::UpdateDemo() {
     frame.playerX = player_->GetPosition().x;
     UpdateDummyBehavior(frame.playerX);
     frame.target = SelectNearestDummy(frame.playerX);
-    // 回避中は回避方向を向いたままにする。前転モーションのまま後ろへ動くと滑って見える
+    // 回避中は回避方向を向いたままにする、前転モーションのまま後ろへ動くと滑って見える
     if (frame.target != nullptr && !player_->IsDodging()) {
         player_->FaceTarget({ frame.target->x, frame.target->currentY, 0.0f });
     }
@@ -318,7 +315,7 @@ void TitleScene::UpdateDemo() {
     ApplyDemoInput(frame);
 
     player_->Update(input_);
-    // 攻撃の踏み込みは通常移動のクランプ後に加算されるため、描画前にも舞台内へ収める。
+    // 攻撃の踏み込みは通常移動のクランプ後に加算されるため、描画前にも舞台内へ収める
     Vector3 playerPosition = player_->GetPosition();
     playerPosition.x = std::clamp(playerPosition.x, arenaLeft, arenaRight);
     player_->SetPosition(playerPosition);
@@ -328,7 +325,7 @@ void TitleScene::UpdateDemo() {
     UpdateDummyVisuals();
     EmitDemoIdleTrail();
 
-    // 闘技場を固定カメラで映し、独立した敵の動きを見やすくする。
+    // 闘技場を固定カメラで映し、独立した敵の動きを見やすくする
     demoCameraX_ = tune.cameraX;
     camera_->SetTranslate({ demoCameraX_, tune.cameraY, gameConstants::kCameraDistanceZ });
 
@@ -342,7 +339,7 @@ void TitleScene::UpdateDemo() {
 
 /** @brief 最も近い生きている的を狙いに決める */
 TitleScene::DemoDummy* TitleScene::SelectNearestDummy(float playerX) {
-    // デモのプレイヤーは最も近い生存中の敵に反応する。
+    // デモのプレイヤーは最も近い生存中の敵に反応する
     demoTargetIndex_ = -1;
     float closestDistance = FLT_MAX;
     for (int i = 0; i < static_cast<int>(demoDummies_.size()); ++i) {
@@ -391,7 +388,7 @@ void TitleScene::DecideDemoMovement(DemoFrame& frame) {
     }
     demoBackstepTimer_ = retreatBlocked ? 0.0f : (std::max)(demoBackstepTimer_ - gameConstants::kFrameDeltaTime, 0.0f);
     if (demoBackstepTimer_ > 0.0f) {
-        // 対象から離れる方向へ短くステップする。
+        // 対象から離れる方向へ短くステップする
         frame.walkingRight = frame.targetDeltaX < 0.0f;
         frame.walkingLeft = frame.targetDeltaX >= 0.0f;
     }
@@ -399,7 +396,7 @@ void TitleScene::DecideDemoMovement(DemoFrame& frame) {
         return;
     }
     demoTravelTimer_ += gameConstants::kFrameDeltaTime;
-    // 空中敵へ高度を合わせる時だけジャンプする。地上敵には回避接近を混ぜる。
+    // 空中敵へ高度を合わせる時だけジャンプする、地上敵には回避接近を混ぜる
     /** @brief 的との距離と高さから接近アクションを選ぶ規則 */
     struct MoveTrick {
         bool (*applies)(const DemoDummy& target, float distance);
@@ -433,7 +430,7 @@ void TitleScene::DecideDemoMovement(DemoFrame& frame) {
 void TitleScene::UpdateDemoAttack(DemoFrame& frame) {
     const TitleDemoTuning& tune = TitleDemoTune();
     DemoDummy* target = frame.target;
-    // 空中の敵には遠距離攻撃を使い、ジャンプの高さが一致するのを待たない。
+    // 空中の敵には遠距離攻撃を使い、ジャンプの高さが一致するのを待たない
     const bool heightAligned = target != nullptr
         && (target->airborne
             || std::abs(player_->GetPosition().y - target->currentY) <= tune.hitHeightTolerance);
@@ -477,10 +474,10 @@ void TitleScene::UpdateDemoAttack(DemoFrame& frame) {
                 break;
             }
         }
-        // 当てた的を点滅させ、命中演出を出す
+        // 当てた的を点滅させ命中演出を出す
         target->hitFlashTimer = tune.dummyHitFlashSeconds;
         EmitDemoHitEffects(frame);
-        // 連打の合間に一歩引いて再接近させ、棒立ちコンボにならないようにする。
+        // 連打の合間に一歩引いて再接近させ、棒立ちコンボにならないようにする
         if (pulseIndex + 1 < attackCount && ((pulseIndex + demoTargetIndex_) % 2) != 0) {
             demoBackstepTimer_ = tune.backstepSeconds;
         }
@@ -506,7 +503,7 @@ void TitleScene::EmitDemoHitEffects(const DemoFrame& frame) {
     weaponPos.z = tune.effectZ;
     const Vector3 targetPos = { frame.target->x, frame.target->currentY, tune.effectZ };
     const HitEffectPlayer fx(particleManager_, nullptr, &demoRng_);
-    // 武器ごとの軌跡で、命中前から装備中の戦闘スタイルを見せる。
+    // 武器ごとの軌跡で、命中前から装備中の戦闘スタイルを見せる
     fx.Trail(style.HitTrail(), weaponPos, color);
     fx.Star("title_hit", targetPos, { .color = color });
     style.EmitHit({ fx, weaponPos, targetPos, facing, color, frame.IsPressed(GameAction::kSkill) });
@@ -531,7 +528,7 @@ void TitleScene::DefeatDemoTarget(DemoFrame& frame) {
     demoAttackTimer_ = 0.0f;
     demoTravelTimer_ = 0.0f;
     demoMoveTrickUsed_ = false;
-    // 敵を1体倒すたびに武器を切り替え、同じコンボを連続して見せない。
+    // 敵を1体倒すたびに武器を切り替え、同じコンボを連続して見せない
     auto* wm = WeaponManager::GetInstance();
     const int weaponCount = wm->GetCount();
     if (weaponCount > 0) {
@@ -557,8 +554,8 @@ void TitleScene::ApplyDemoInput(DemoFrame& frame) {
 
 /** @brief 装備中の武器が常に出している軌跡を出す */
 void TitleScene::EmitDemoIdleTrail() {
-    // 通常はゲームプレイ画面が継続的な武器の軌跡を出す。タイトルのデモでは
-    // プレイヤーを直接描画するため、装備中の武器の軌跡もここで生成する。
+    // 通常はゲームプレイ画面が継続的な武器の軌跡を出す、タイトルのデモでは
+    // プレイヤーを直接描画するため、装備中の武器の軌跡もここで生成する
     if (!particleManager_) {
         return;
     }
@@ -567,7 +564,7 @@ void TitleScene::EmitDemoIdleTrail() {
     const Vector4 trailColor = ColorFromArray(weapon.effectColor);
     Vector3 trailPos = player_->GetActiveWeaponWorldPosition();
     trailPos.z = tune.effectZ;
-    // 攻撃中ははっきり、待機中は薄く小さく出す
+    // 攻撃中ははっきり待機中は薄く小さく出す
     const bool attacking = player_->IsMeleeAttacking();
     const HitEffectPlayer fx(particleManager_, nullptr, &demoRng_);
     fx.Trail(DemoWeaponStyle::For(weapon.type).IdleTrail(), trailPos,

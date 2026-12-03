@@ -35,13 +35,13 @@
 #include <string>
 using namespace engine::graphics;
 
-// 固有技（スペースキー）のダミー用ヒット定義。ApplyMeleeHitToDummy が参照するのは
+// 固有技（スペースキー）のダミー用ヒット定義、ApplyMeleeHitToDummy が参照するのは
 // id/damageMult/knockX/knockY/launcher/hitFeel のみなので、コンボ制御用フィールドは0で埋める
 namespace engine::game {
 static constexpr MeleeAttackDef kGreatswordSlamSkill = { "gs_slam", 1.6f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.40f, 0.30f, true, FeelTier::kHeavy, 0.0f, false, { }, { }, { }, { } };
 static constexpr MeleeAttackDef kAxeChargeSkill = { "axe_charge", 1.1f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.35f, 0.08f, false, FeelTier::kStrong, 0.0f, false, { }, { }, { }, { } };
 
-// グレートソード 投げ回転斬りの渦。knockXは0にして吸い込みと喧嘩させず、代わりに小さく打ち上げて多段ヒット感を出す
+// グレートソード 投げ回転斬りの渦、knockXは0にして吸い込みと喧嘩させず、代わりに小さく打ち上げて多段ヒット感を出す
 static constexpr MeleeAttackDef kGreatswordSpinSkill = { "gsw_spin", 0.5f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.05f, false, FeelTier::kLight, 0.0f, false, { }, { }, { }, { } };
 
 // 近接攻撃・固有技の判定ボックス関連
@@ -102,7 +102,7 @@ BattleTestScene::AttackFrame BattleTestScene::CaptureAttackFrame() const {
 /** @brief 格闘コンボのヒット判定を処理し、命中があれば true を返す */
 bool BattleTestScene::UpdateMeleeComboHit() {
     // 格闘コンボ（L キー）
-    // ヒットはボタン押下の瞬間ではなく、モーション中の hitTime で発生する（MeleeComboController 管理）。
+    // ヒットはボタン押下の瞬間ではなく、モーション中の hitTime で発生する（MeleeComboController 管理）
     // 連打間隔・段ごとの威力/リーチ/打ち上げは全て武器タイプ別の MeleeAttackDef が持つ
     if (!player_->JustComboHit()) {
         return false;
@@ -115,7 +115,7 @@ bool BattleTestScene::UpdateMeleeComboHit() {
     const float rangeMult = (atk != nullptr) ? atk->rangeMult : 1.0f;
     const float baseReach = attack.weapon.range * rangeMult;
     // ヒット判定時点のプレイヤー座標は既にlungeDistぶん敵へ踏み込み済みなので、
-    // ここで武器のリーチ（weapon.range）をそのまま足すと踏み込み+リーチの二重計上になり、間合い外から当たって見える。
+    // ここで武器のリーチ（weapon.range）をそのまま足すと踏み込み+リーチの二重計上になり、間合い外から当たって見える
     // 踏み込みぶんを差し引いて、始点からの合計到達距離がbaseReachに収まるようにする
     const float lungeDist = (atk != nullptr) ? atk->lungeDist : 0.0f;
     const float meleeReach = (std::max)(baseReach - lungeDist, baseReach * BattleTestTune().minMeleeReachRatio);
@@ -239,7 +239,7 @@ bool BattleTestScene::UpdateGreatswordSpin() {
 /** @brief 射撃コンボのヒットスキャン判定を処理する命中があれば true を返す */
 bool BattleTestScene::UpdateGunShotHit() {
     // 射撃コンボ（K キー）
-    // 発砲はボタン押下の瞬間ではなく、段の shotTime で発生する（GunComboController 管理）。
+    // 発砲はボタン押下の瞬間ではなく、段の shotTime で発生する（GunComboController 管理）
     // 弾数・射程倍率・ノックバック・打ち上げ・ヒットストップは全て銃種別の GunShotDef が持つ
     if (!player_->JustFired()) {
         gunShotPicker_.Clear();
@@ -287,7 +287,7 @@ bool BattleTestScene::UpdateGunShotHit() {
     if (hitConfirmed) {
         player_->ChargeAwakenGauge(BattleTestTune().gunAwakenGain);
     }
-    // マズルフラッシュ: 段の弾数ぶん扇状にばらまく（ダメージは上のヒットスキャンが担当。
+    // マズルフラッシュ: 段の弾数ぶん扇状にばらまく（ダメージは上のヒットスキャンが担当
     // BulletPool の弾はダミーに当たると二重ヒットになるため、射撃コンボの弾道は視覚専用のパーティクルにする）
     if (shot != nullptr) {
         const float dir = player_->GetLastDirX();
@@ -425,7 +425,7 @@ void BattleTestScene::ApplyMeleeHitToDummy(Dummy& d, const MeleeAttackDef* atk, 
     const bool extraHit = player_->JustComboExtraHit();
 
     // ノックバックは段の定義 × 武器の重さ × 覚醒倍率
-    const float kb = weapon.knockbackMult * atkMult * (extraHit ? CombatTune().awakenExtraHitKnockScale : 1.0f);
+    const float kb = weapon.knockbackMult * atkMult * (extraHit ? MeleeExtraHitKnockScale(player_->JustComboFlurryHit(), CombatTune().awakenExtraHitKnockScale) : 1.0f);
     d.knockVelX += player_->GetLastDirX() * atk->knockX * kb;
     d.knockVelY += atk->knockY * kb;
 

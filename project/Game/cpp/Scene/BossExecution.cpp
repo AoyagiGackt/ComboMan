@@ -66,7 +66,7 @@ float WrapAngle(float radians) {
 
 /**
  * @brief 握りを中心に Z 軸回りに回して、点を床の高さまで上げる角度を返す（床より上なら 0）
- * @param facing 向いている方（+1 で +X）。真下を向いている時はこちらへ起こす
+ * @param facing 向いている方（+1 で +X）、真下を向いている時はこちらへ起こす
  */
 float LiftAngle(const Vector3& grip, const Vector3& point, float floorY, float facing) {
     if (point.y >= floorY) {
@@ -78,7 +78,7 @@ float LiftAngle(const Vector3& grip, const Vector3& point, float floorY, float f
     if (length <= kMinBladeLength) {
         return 0.0f;
     }
-    // 床の高さに届く向きは前へ向ける角と後ろへ向ける角の2つ。近い方へ回す
+    // 床の高さに届く向きは前へ向ける角と後ろへ向ける角の2つ、近い方へ回す
     const float lifted = std::asin(std::clamp((floorY - grip.y) / length, -1.0f, 1.0f));
     const float current = std::atan2(dy, dx);
     const float toFront = WrapAngle(lifted - current);
@@ -166,6 +166,7 @@ void BossExecution::Start(const Setup& setup, const Services& services) {
     }
     weapon_ = setup.weapon;
     bossPos_ = setup.bossPosition;
+    visualScale_ = setup.visualScale;
     const Vector3 playerPos = services_.player->GetPosition();
     side_ = playerPos.x >= bossPos_.x ? 1.0f : -1.0f;
     // 宙で始めても床に立った高さを基準にする（ボスの位置は足元の高さなので、そのまま使うと体半分だけ床へ沈む）
@@ -239,7 +240,7 @@ void BossExecution::Update(float dt) {
     UpdateCamera();
 }
 
-/** @brief 演出を閉じ、プレイヤーを技の姿勢から戻す */
+/** @brief 演出を閉じプレイヤーを技の姿勢から戻す */
 void BossExecution::End() {
     if (!active_) {
         return;
@@ -294,7 +295,7 @@ void BossExecution::Fire(const ExecutionBeat& beat) {
     if (beat.zoom > 0.0f) {
         targetZoom_ = beat.zoom;
     }
-    // 動いた先から撃つように、移動を始めた後で弾を出す
+    // 動いた先から撃つように移動を始めた後で弾を出す
     if (beat.shot) {
         FireShot();
     }
@@ -315,7 +316,7 @@ void BossExecution::StartPose(const ExecutionBeat& beat) {
         poseShot_ = ResolveShot(beat.pose);
         poseAttack_ = poseShot_ == nullptr ? ResolvePose(beat.pose) : nullptr;
     } else if (beat.shot && poseShot_ == nullptr) {
-        // 姿勢を決めずに撃つ拍は、射撃の最初の段で撃つ
+        // 姿勢を決めずに撃つ拍は射撃の最初の段で撃つ
         const GunComboSet& set = GetGunComboSet(gun_);
         poseShot_ = set.count > 0 ? &set[0] : nullptr;
     } else if (!beat.shot) {
@@ -379,7 +380,7 @@ void BossExecution::FireEffects(const ExecutionBeat& beat) {
             gameSounds::Play(entry.cue);
         }
     }
-    // 手応えの段が書いてあれば止めはその段の値。揺れは拍に書いた値を優先し、無ければ段の値（演出でわざと大きく揺らす拍を残すため）
+    // 手応えの段が書いてあれば止めはその段の値、揺れは拍に書いた値を優先し、無ければ段の値（演出でわざと大きく揺らす拍を残すため）
     FeelTier tier = FeelTier::kTick;
     const bool tiered = feelTier::Parse(beat.feel, tier);
     const bool ownShake = beat.shake > 0.0f;
@@ -449,7 +450,7 @@ void BossExecution::UpdateMove(float dt) {
     }
     moveTimer_ += dt;
     const float t = moveTimer_ / moveSeconds_;
-    // 歩く時は一定の速さ、それ以外はなめらかに寄せる
+    // 歩く時は一定の速さそれ以外はなめらかに寄せる
     const float eased = walking_ ? std::clamp(t, 0.0f, 1.0f) : SmoothStep(t);
     playerPos_ = {
         moveFrom_.x + (moveTo_.x - moveFrom_.x) * eased,
@@ -465,7 +466,7 @@ void BossExecution::UpdateMove(float dt) {
 
 /** @brief プレイヤーの位置・向き・姿勢を反映する */
 void BossExecution::ApplyPlayerPose() {
-    // ボスの方か、ボスに背を向ける方へ向かせる
+    // ボスの方かボスに背を向ける方へ向かせる
     const float toBoss = bossPos_.x >= playerPos_.x ? 1.0f : -1.0f;
     const float facing = faceAway_ ? -toBoss : toBoss;
     // 床へのめり込みは補正なしの姿勢から測るので、先に補正を外してから姿勢を取らせる
@@ -490,7 +491,7 @@ void BossExecution::PosePlayer(float facing) {
         player->EndMeleePreview();
         gunPosed_ = false;
     }
-    // 武器を抜き取るまでは素の姿（歩く・立つ）、抜き取った後はその武器の技の姿勢。
+    // 武器を抜き取るまでは素の姿（歩く・立つ）、抜き取った後はその武器の技の姿勢
     // 倒した武器のままの流れでは、抜き取る前でも技の姿勢を取っている間はその武器を構える
     const bool armed = grabbed_ || (byOwnWeapon_ && poseAttack_ != nullptr);
     if (!armed) {
@@ -660,7 +661,7 @@ float BossExecution::RoomAroundBossShift(const std::vector<engine::AABB>& terrai
 
 /** @brief ボスの体の真ん中 */
 Vector3 BossExecution::BossCenter() const {
-    return { bossPos_.x, bossPos_.y + BossExecutionTuningStore::Get().bossCenterHeight, bossPos_.z };
+    return { bossPos_.x, bossPos_.y + BossExecutionTuningStore::Get().bossCenterHeight * visualScale_, bossPos_.z };
 }
 
 } // namespace engine::game

@@ -143,7 +143,7 @@ inline ImDrawList* GetDrawList() {
 // 公開 API
 
 /**
- * @brief 毎フレーム先頭で呼ぶ。使用するカメラとスクリーンサイズをセットする
+ * @brief 毎フレーム先頭で呼ぶ、使用するカメラとスクリーンサイズをセットする
  * @param vp         Camera::GetViewProjectionMatrix() の戻り値
  * @param screenW    画面の幅 px（WinApp::kClientWidth）
  * @param screenH    画面の高さ px（WinApp::kClientHeight）
@@ -337,7 +337,7 @@ inline void DrawRay(const Ray& ray, float length = kDefaultRayLength, ImU32 colo
 
 /**
  * @brief Collider を形状に応じて描画する（AABB→緑, Sphere→赤, Capsule→シアン）
- * @param color 既定では形状ごとの色。任意の色に上書きしたければ指定する
+ * @param color 既定では形状ごとの色、任意の色に上書きしたければ指定する
  */
 inline void DrawCollider(const Collider& collider, ImU32 color = 0) {
     using Handler = void (*)(const Collider&, ImU32);
@@ -387,7 +387,7 @@ constexpr unsigned int kColorMagenta = 0;
 constexpr unsigned int kColorWhite = 0;
 constexpr unsigned int kColorOrange = 0;
 
-/** @brief 毎フレーム先頭で呼ぶ。使用するカメラとスクリーンサイズをセットする */
+/** @brief 毎フレーム先頭で呼ぶ、使用するカメラとスクリーンサイズをセットする */
 inline void SetCamera(const engine::Matrix4x4&, float, float, float = kDefaultThickness) { }
 /** @brief 3D 空間の 2 点間にラインを描く */
 inline void DrawLine(const engine::Vector3&, const engine::Vector3&, unsigned int = 0) { }
@@ -407,5 +407,5 @@ inline void DrawCross(const engine::Vector3&, float = kDefaultCrossSize, unsigne
 
 #endif // USE_IMGUI
 
-// 既存コードの diagnosticsDraw::DrawXxx 呼び出しとのソース互換性を維持する。
+// 既存コードの diagnosticsDraw::DrawXxx 呼び出しとのソース互換性を維持する
 namespace diagnosticsDraw = engine::game::diagnosticsDraw;

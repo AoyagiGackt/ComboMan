@@ -1,0 +1,8 @@
+{
+  "_comment": "文字の絵に使うフォント（.ttf / .otf のパス、空なら Windows のフォント）。ascii=英数字（コンボの数・ランク・ボタン名など、字の幅がまちまちなフォントはマスに収まるよう横だけ縮める） japanese=日本語（フォントに無い字だけ MS ゴシックで描く）。文字の絵は起動時に一度だけ作るので、変えたらゲームを起動し直す。ascii は Kenney の KenVector Future（CC0）、japanese はひこみフォント えす HikomiFont S の Regular（CC0、太字は Windows が太らせる）。outlinePixels=文字のまわりに焼き込む暗い縁取りの太さ（文字の絵の画素、0 で縁取りなし、上限 4）、明るい空や白い板の上でも白い文字が読めるように付ける。outlineOpacity=縁取りの濃さ（0〜1、1 で真っ黒、濃すぎると文字のまわりが黒くにじんで見える）。syntheticBold=太字の無いフォントを Windows に太らせるか（false で太字もふつうの太さ、画数の多い漢字が小さい時に埋まらない）",
+  "ascii": "Resources/Fonts/kenvector_future.ttf",
+  "japanese": "Resources/Fonts/HikomiFontS-Regular.ttf",
+  "outlinePixels": 1,
+  "outlineOpacity": 0.55,
+  "syntheticBold": false
+}

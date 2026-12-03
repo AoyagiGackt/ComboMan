@@ -3,7 +3,7 @@
  * @brief 攻撃ボタンだけで技を出し分ける入力アシスト（AutoComboAssist）の実装
  */
 #include "AutoComboAssist.h"
-// 乱数の種を共通の窓口から取得する。
+// 乱数の種を共通の窓口から取得する
 #include "RandomSeed.h"
 #include "WeaponManager.h"
 #include "MeleeCombo.h"
@@ -33,7 +33,7 @@ struct ComboRoute {
     int skillAfterStep; ///< この段が当たったら固有技の連撃へ繋ぐ
 };
 
-// 1周ごとにランダムに選ぶルート。武器ごとに、その武器らしい締め方だけを並べる
+// 1周ごとにランダムに選ぶルート、武器ごとに、その武器らしい締め方だけを並べる
 // （全武器で同じ表から選ぶと、どれを持っても打ち上げて空中へ、になって差が出ないため）
 
 /** @brief 剣: 打ち上げて空中・固有技・地上の締め、と何でもできる基本形 */
@@ -54,7 +54,7 @@ constexpr ComboRoute kHammerRoutes[] = {
     { kNotUsed, kAfterFullCombo }, // 最後まで振る → 固有技で締める
     { kAfterFullCombo, kNotUsed }, // 打ち上げ → 空中から叩き落とす
 };
-/** @brief 短剣: 手数で早めに浮かせ、空中で斬り続ける */
+/** @brief 短剣: 手数で早めに浮かせ空中で斬り続ける */
 constexpr ComboRoute kDaggerRoutes[] = {
     { kEarlyStep, kNotUsed }, // 早めに打ち上げて空中へ
     { kAfterFullCombo, kNotUsed }, // 最後まで振る → 打ち上げ → 空中コンボ
@@ -77,7 +77,7 @@ struct RouteTable {
 
 /** @brief 武器に合うルート表を返す */
 RouteTable RoutesFor(WeaponType type) {
-    /** @brief 武器の種類と、その武器のルート表の対応 */
+    /** @brief 武器の種類とその武器のルート表の対応 */
     struct WeaponRoutes {
         WeaponType type;
         RouteTable table;
@@ -137,7 +137,7 @@ void AutoComboAssist::SetEnabled(bool enabled) {
     }
 }
 
-/** @brief 今のルートで打ち上げに移る地上コンボの段（1始まり）。打ち上げないルートなら0 */
+/** @brief 今のルートで打ち上げに移る地上コンボの段（1始まり）、打ち上げないルートなら0 */
 int AutoComboAssist::LaunchStep(WeaponType type) const {
     const ComboRoute& route = RouteAt(type, routeIndex_);
     if (!IsRouteAvailable(route, type)) {
@@ -146,7 +146,7 @@ int AutoComboAssist::LaunchStep(WeaponType type) const {
     return ResolveStep(route.launchAfterStep, CurrentComboSet(type).ground.count);
 }
 
-/** @brief 今のルートで固有技に繋ぐ地上コンボの段（1始まり）。固有技を使わないルートなら0 */
+/** @brief 今のルートで固有技に繋ぐ地上コンボの段（1始まり）、固有技を使わないルートなら0 */
 int AutoComboAssist::SkillStep(WeaponType type) const {
     const ComboRoute& route = RouteAt(type, routeIndex_);
     if (!IsRouteAvailable(route, type)) {

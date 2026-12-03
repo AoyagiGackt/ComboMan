@@ -77,9 +77,9 @@ void ParticleManager::CreateRootSignature() {
 
     // slot 0: t0 (VS が読む instancing StructuredBuffer)
     // slot 1: t1 (PS が読む Texture2D)
-    // slot 2: b0 (PS が読むソフトパーティクルの定数。Draw で必ず設定する)
+    // slot 2: b0 (PS が読むソフトパーティクルの定数、Draw で必ず設定する)
     // slot 3: t2 (PS が読む、写し取った深度)
-    // slot 4: t3 (VS が読む、生きている粒の番号の一覧。バッファを直接指す)
+    // slot 4: t3 (VS が読む、生きている粒の番号の一覧、バッファを直接指す)
     D3D12_ROOT_PARAMETER rootParameters[5] { };
     rootParameters[pipelineHelper::particleRootSlot::kInstances] = pipelineHelper::MakeSrvTableParam(rangeT0, D3D12_SHADER_VISIBILITY_VERTEX);
     rootParameters[pipelineHelper::particleRootSlot::kTexture] = pipelineHelper::MakeSrvTableParam(rangeT1, D3D12_SHADER_VISIBILITY_PIXEL);
@@ -144,7 +144,7 @@ void ParticleManager::CreateComputePipelines() {
 
 /** @brief 間接描画（インデックス付きの描画1回）の命令の形を作る */
 void ParticleManager::CreateDrawCommandSignature() {
-    // 引数はインデックス付きの描画1回分だけ。ルートの値は書き換えないので、ルートシグネチャは渡さない
+    // 引数はインデックス付きの描画1回分だけ、ルートの値は書き換えないので、ルートシグネチャは渡さない
     D3D12_INDIRECT_ARGUMENT_DESC argument {};
     argument.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DRAW_INDEXED;
     D3D12_COMMAND_SIGNATURE_DESC desc {};
@@ -217,7 +217,7 @@ void ParticleManager::CreatePipelineState() {
 
     psoDesc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
 
-    // 同じシェーダーを2種類のブレンドPSOの生成が済むまで保持する。
+    // 同じシェーダーを2種類のブレンドPSOの生成が済むまで保持する
     const auto vs = dxCommon_->CompileShader(L"Resources/shaders/Particle/Particle.VS.hlsl", L"vs_6_0");
     const auto ps = dxCommon_->CompileShader(L"Resources/shaders/Particle/Particle.PS.hlsl", L"ps_6_0");
     psoDesc.VS = { vs->GetBufferPointer(), vs->GetBufferSize() };

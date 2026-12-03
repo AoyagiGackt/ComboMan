@@ -1,5 +1,20 @@
 {
-    "attacks": [],
+    "attacks": [
+        {"id": "swd_a1", "duration": 0.28, "hitTime": 0.12, "cancelTime": 0.18, "airControlled": true, "airRelease": 0.15, "airWindupX": 10, "airWindupY": 0.8, "airStrikeX": 4, "airStrikeY": -0.7, "bodyTurns": 0},
+        {"id": "swd_a2", "duration": 0.36, "hitTime": 0.16, "cancelTime": 0.25, "airControlled": true, "airRelease": 0.17, "airWindupX": 12, "airWindupY": 0.2, "airStrikeX": 3, "airStrikeY": -2},
+        {"id": "dag_a1", "duration": 0.27, "hitTime": 0.16, "cancelTime": 0.2, "airControlled": true, "airRelease": 0.1, "airWindupX": 1.8, "airWindupY": 4, "airStrikeX": 1, "airStrikeY": 1, "bodyTurns": 2, "flurryHits": 2, "flurryStart": 0.045, "flurryDamageMult": 0.22},
+        {"id": "dag_a2", "duration": 0.28, "hitTime": 0.17, "cancelTime": 0.22, "airControlled": true, "airRelease": 0.1, "airWindupX": 1, "airWindupY": 3, "airStrikeX": 0, "airStrikeY": 0.8, "bodyTurns": -2, "flurryHits": 2, "flurryStart": 0.05, "flurryDamageMult": 0.22},
+        {"id": "dag_a3", "duration": 0.33, "hitTime": 0.15, "cancelTime": 0.28, "airControlled": true, "airRelease": 0.065, "airWindupX": 0, "airWindupY": 0, "airStrikeX": 0, "airStrikeY": -25, "knockY": -0.48},
+        {"id": "ham_a1", "duration": 0.85, "hitTime": 0.43, "cancelTime": 0.74, "airControlled": true, "airRelease": 0.3, "airWindupX": 0, "airWindupY": 0, "airStrikeX": 0, "airStrikeY": -35, "landingRadius": 3.8, "landingHalfHeight": 0.85},
+        {"id": "spr_a1", "duration": 0.55, "hitTime": 0.36, "cancelTime": 0.43, "airControlled": true, "airRelease": 0.4, "airWindupX": 0, "airWindupY": 0, "airStrikeX": 0, "airStrikeY": 0, "flurryHits": 3, "flurryStart": 0.072, "flurryDamageMult": 0.25},
+        {"id": "spr_a2", "duration": 0.4, "hitTime": 0.19, "cancelTime": 0.32, "airControlled": true, "airRelease": 0.09, "airWindupX": 0, "airWindupY": 0, "airStrikeX": 10, "airStrikeY": -13},
+        {"id": "gsw_a1", "duration": 0.75, "hitTime": 0.46, "cancelTime": 0.62, "airControlled": true, "airRelease": 0.34, "airWindupX": 0, "airWindupY": 0.6, "airStrikeX": 2, "airStrikeY": -29, "knockY": -0.48},
+        {"id": "scy_a1", "duration": 0.44, "hitTime": 0.3, "cancelTime": 0.36, "airControlled": true, "airRelease": 0, "airWindupX": 0, "airWindupY": 0, "airStrikeX": 0, "airStrikeY": 0, "flurryHits": 2, "flurryStart": 0.055, "flurryDamageMult": 0.2, "bodyTurns": 1, "airSweepRadius": 3.2, "knockX": -0.1, "knockY": 0.04},
+        {"id": "scy_a2", "duration": 0.48, "hitTime": 0.32, "cancelTime": 0.38, "airControlled": true, "airRelease": 0, "airWindupX": 0, "airWindupY": 0, "airStrikeX": 0, "airStrikeY": 0, "flurryHits": 3, "flurryStart": 0.055, "flurryDamageMult": 0.2, "bodyTurns": -1, "airSweepRadius": 3.2, "knockX": -0.1, "knockY": 0.04},
+        {"id": "scy_a3", "duration": 0.58, "hitTime": 0.4, "cancelTime": 0.46, "airControlled": true, "airRelease": 0, "airWindupX": 0, "airWindupY": 0, "airStrikeX": 0, "airStrikeY": 0, "flurryHits": 3, "flurryStart": 0.055, "flurryDamageMult": 0.2, "bodyTurns": 2, "airSweepRadius": 3.2, "knockX": -0.1, "knockY": 0.04},
+        {"id": "axe_a1", "duration": 0.43, "hitTime": 0.26, "cancelTime": 0.34, "airControlled": true, "airRelease": 0.18, "airWindupX": 7, "airWindupY": 7, "airStrikeX": 6, "airStrikeY": -3, "airPitchTurns": 1},
+        {"id": "axe_a2", "duration": 0.49, "hitTime": 0.28, "cancelTime": 0.4, "airControlled": true, "airRelease": 0.14, "airWindupX": 5, "airWindupY": 1, "airStrikeX": 4, "airStrikeY": -18, "knockY": -0.55}
+    ],
     "shots": [
         { "id": "pst1", "duration": 0.20, "shotTime": 0.05, "cancelTime": 0.10, "damageMult": 1.0, "rangeMult": 1.0, "knockX": 0.06, "knockY": 0.00, "feel": "light", "moveDist": 0.00 },
         { "id": "mag1", "duration": 0.55, "shotTime": 0.26, "cancelTime": 0.40, "damageMult": 2.2, "rangeMult": 1.2, "knockX": 0.40, "knockY": 0.00, "feel": "heavy", "moveDist": -0.15 },

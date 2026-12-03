@@ -6,6 +6,8 @@
     "introLine": "",
     "rageLine": "まだだ……！",
     "stealLine": "落とした刀に近づいて J で奪え",
+    "gatherLine": "集めた武器が共鳴している……",
+    "forgeLine": "すべての武器が一振りの刀に合わさった",
     "bossMaxHp": 90,
     "rageHpRatio": 0.5,
     "startDistance": 8,

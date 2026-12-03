@@ -132,13 +132,20 @@
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Engine\core\cpp\AutoTest\Agent\PlaytestAgent.cpp" />
+    <ClCompile Include="Engine\core\cpp\AutoTest\Agent\QTableLearner.cpp" />
+    <ClCompile Include="Engine\core\cpp\AutoTest\Agent\NeuralQLearner.cpp" />
+    <ClCompile Include="Engine\core\cpp\AutoTest\Agent\TinyNetwork.cpp" />
     <ClCompile Include="Engine\core\cpp\AutoTest\BugHuntChanges.cpp" />
+    <ClCompile Include="Engine\core\cpp\AutoTest\SmokeTestExperimentLog.cpp" />
     <ClCompile Include="Engine\core\cpp\AutoTest\SmokeTestFingerprint.cpp" />
     <ClCompile Include="Engine\core\cpp\AutoTest\SmokeTestMonitors.cpp" />
+    <ClCompile Include="Engine\core\cpp\AutoTest\SmokeTestScreenAudit.cpp" />
     <ClCompile Include="Engine\core\cpp\AutoTest\SmokeTestReplay.cpp" />
     <ClCompile Include="Engine\core\cpp\AutoTest\SmokeTestRunner.cpp" />
     <ClCompile Include="Engine\core\cpp\AutoTest\SmokeTestRunnerMonkey.cpp" />
     <ClCompile Include="Engine\core\cpp\AutoTest\SmokeTestRunnerReport.cpp" />
+    <ClCompile Include="Engine\core\cpp\AutoTest\SmokeTestRunnerSpeed.cpp" />
     <ClCompile Include="Engine\core\cpp\AutoTest\TestCoverage.cpp" />
     <ClCompile Include="Engine\core\cpp\Util\EnginePch.cpp">
       <PrecompiledHeader>Create</PrecompiledHeader>
@@ -158,6 +165,7 @@
     <ClCompile Include="Engine\core\cpp\Time\FixedStepClock.cpp" />
     <ClCompile Include="Engine\core\cpp\Util\JsonHelper.cpp" />
     <ClCompile Include="Engine\core\cpp\Util\CrashBreadcrumbs.cpp" />
+    <ClCompile Include="Engine\core\cpp\Util\LoadTrace.cpp" />
     <ClCompile Include="Engine\graphics\cpp\Light\LightingMode.cpp" />
     <ClCompile Include="Engine\graphics\cpp\Camera\Camera.cpp" />
     <ClCompile Include="Engine\core\cpp\Device\DirectXCommon.cpp" />
@@ -238,16 +246,26 @@
     <ClCompile Include="Engine\scripting\cpp\NodeTypeRegistry.cpp" />
     <ClCompile Include="Engine\graphics\cpp\UI\MenuSelection.cpp" />
     <ClCompile Include="Engine\graphics\cpp\Text\BitmapFontRenderer.cpp" />
+    <ClCompile Include="Engine\graphics\cpp\Text\PrivateFont.cpp" />
+    <ClCompile Include="Engine\graphics\cpp\Text\TextDrawLog.cpp" />
     <ClCompile Include="Engine\graphics\cpp\Effect\ToneMapEffect.cpp" />
     <ClCompile Include="Engine\graphics\cpp\Effect\OutlineEffect.cpp" />
     <ClCompile Include="Engine\graphics\cpp\Effect\SSAOEffect.cpp" />
     <ClCompile Include="Engine\graphics\cpp\ImGui\ImGuiControlSceneSettings.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Engine\core\h\AutoTest\Agent\PlaytestAgent.h" />
+    <ClInclude Include="Engine\core\h\AutoTest\Agent\PlaytestLearner.h" />
+    <ClInclude Include="Engine\core\h\AutoTest\Agent\QTableLearner.h" />
+    <ClInclude Include="Engine\core\h\AutoTest\Agent\NeuralQLearner.h" />
+    <ClInclude Include="Engine\core\h\AutoTest\Agent\TinyNetwork.h" />
+    <ClInclude Include="Engine\core\h\AutoTest\Agent\AgentBinaryIo.h" />
     <ClInclude Include="Engine\core\h\AutoTest\BugHuntChanges.h" />
     <ClInclude Include="Engine\core\h\AutoTest\SmokeTestGame.h" />
+    <ClInclude Include="Engine\core\h\AutoTest\SmokeTestExperimentLog.h" />
     <ClInclude Include="Engine\core\h\AutoTest\SmokeTestFingerprint.h" />
     <ClInclude Include="Engine\core\h\AutoTest\SmokeTestMonitors.h" />
+    <ClInclude Include="Engine\core\h\AutoTest\SmokeTestScreenAudit.h" />
     <ClInclude Include="Engine\core\h\AutoTest\SmokeTestReplay.h" />
     <ClInclude Include="Engine\core\h\AutoTest\SmokeTestRunner.h" />
     <ClInclude Include="Engine\core\h\AutoTest\SmokeTestStep.h" />
@@ -269,6 +287,7 @@
     <ClInclude Include="Engine\core\h\Time\FixedStepClock.h" />
     <ClInclude Include="Engine\core\h\Util\JsonHelper.h" />
     <ClInclude Include="Engine\core\h\Util\CrashBreadcrumbs.h" />
+    <ClInclude Include="Engine\core\h\Util\LoadTrace.h" />
     <ClInclude Include="Engine\graphics\h\Light\LightingMode.h" />
     <ClInclude Include="Engine\graphics\h\Diagnostics\CrashHandler.h" />
     <ClInclude Include="Engine\graphics\h\Diagnostics\CrashContext.h" />
@@ -364,6 +383,8 @@
     <ClInclude Include="Engine\graphics\h\UI\UIButton.h" />
     <ClInclude Include="Engine\graphics\h\UI\MenuSelection.h" />
     <ClInclude Include="Engine\graphics\h\Text\BitmapFontRenderer.h" />
+    <ClInclude Include="Engine\graphics\h\Text\PrivateFont.h" />
+    <ClInclude Include="Engine\graphics\h\Text\TextDrawLog.h" />
     <ClInclude Include="Engine\graphics\h\Effect\ToneMapEffect.h" />
     <ClInclude Include="Engine\graphics\h\Effect\OutlineEffect.h" />
     <ClInclude Include="Engine\graphics\h\Effect\PipelineStateGuard.h" />

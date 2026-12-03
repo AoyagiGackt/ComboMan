@@ -118,7 +118,7 @@ public:
         return indices_;
     }
 
-    /** @brief 全頂点を囲む箱の最小の角（ローカル空間。画面外の物を描かない判定に使う） */
+    /** @brief 全頂点を囲む箱の最小の角（ローカル空間、画面外の物を描かない判定に使う） */
     const Vector3& GetLocalBoundsMin() const {
         return localBoundsMin_;
     }

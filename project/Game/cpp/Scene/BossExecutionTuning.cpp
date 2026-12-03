@@ -118,7 +118,7 @@ BossExecutionTuning LoadTuning() {
         return tuning;
     }
     ReadJsonFields(root, kRootFields, tuning);
-    // 膝をつく姿勢と、曲げるボーンの一覧
+    // 膝をつく姿勢と曲げるボーンの一覧
     const auto kneel = root.find("kneel");
     if (kneel != root.end() && kneel->is_object()) {
         ReadJsonFields(*kneel, kKneelFields, tuning.kneel);

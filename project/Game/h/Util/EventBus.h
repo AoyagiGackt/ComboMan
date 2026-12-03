@@ -42,7 +42,7 @@ private:
     EventBus(const EventBus&) = delete;
     EventBus& operator=(const EventBus&) = delete;
 
-    /** @brief 登録項目の識別情報と、その項目が保持するデータ */
+    /** @brief 登録項目の識別情報とその項目が保持するデータ */
     struct Entry {
         int handle;
         Callback callback;

@@ -65,7 +65,7 @@ private:
 /** @brief BinaryWriterで書いた順に読み戻す読み取り口（壊れたデータは IsValid() が false になる） */
 class BinaryReader {
 public:
-    /** @brief 読み取り対象のバイト列を参照し、先頭から読み始める */
+    /** @brief 読み取り対象のバイト列を参照し先頭から読み始める */
     explicit BinaryReader(const std::vector<uint8_t>& bytes)
         : bytes_(bytes) {
     }
@@ -173,14 +173,14 @@ private:
     /** @brief アセットパックが未接続の状態を作る */
     AssetPack() = default;
 
-    /** @brief 登録項目の識別情報と、その項目が保持するデータ */
+    /** @brief 登録項目の識別情報とその項目が保持するデータ */
     struct Entry {
         uint64_t offset = 0; ///< pak の中の位置
         uint64_t size = 0; ///< pak に入れた大きさ（圧縮した物は圧縮後）
         uint64_t rawSize = 0; ///< 元の大きさ（size と違えば圧縮してある）
     };
 
-    /** @brief 起動時のモード判定に使う、素材フォルダの状態と設定 */
+    /** @brief 起動時のモード判定に使う素材フォルダの状態と設定 */
     struct StartContext {
         bool hasSources = false; ///< 元素材（Resources/shaders）があるか
         std::string fileName; ///< 設定ファイルの pak 名
@@ -194,7 +194,7 @@ private:
     /** @brief 元ファイルを毎回変換して読む */
     void StartOff(const StartContext& context);
 
-    /** @brief pakの目次（キー・位置・大きさ）を読み込む。形式が違えばfalse */
+    /** @brief pakの目次（キー・位置・大きさ）を読み込む、形式が違えばfalse */
     bool OpenPack(const std::wstring& path);
     /** @brief exeと同じフォルダを基準にした pak のパス */
     std::wstring ResolvePackPath(const std::string& fileName) const;

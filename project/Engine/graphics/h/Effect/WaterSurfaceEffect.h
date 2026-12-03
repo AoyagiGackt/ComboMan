@@ -26,7 +26,7 @@ public:
         Vector4 deepColor{};
         Vector4 surfaceColor{};
         Vector4 captureUv{}; ///< キャプチャ上の表示領域の原点と大きさ
-        Vector4 detail{}; ///< 明るい層の深さ、泡の強度
+        Vector4 detail{}; ///< 明るい層の深さ泡の強度
         std::array<Vector4, kMaxSamples> heights{};
     };
     static_assert(offsetof(Parameters, heights) == kHeaderVectors * kVectorBytes);

@@ -67,7 +67,7 @@ constexpr Vector2 kLockedMarkOffset = { 22.0f, 16.0f };
 constexpr float kLockedMarkScale = 1.6f;
 constexpr Vector2 kSlotNumberOffset = { 4.0f, 3.0f };
 constexpr float kSlotNumberScale = 0.9f;
-constexpr float kWeaponNameOffsetY = 60.0f; // 枠の上端から、枠の下に出す武器の名前までの高さ
+constexpr float kWeaponNameOffsetY = 60.0f; // 枠の上端から枠の下に出す武器の名前までの高さ
 constexpr float kWeaponNameScale = 0.85f;
 constexpr float kWeaponNamePadding = 3.0f; // 板の文字のまわりの余白
 constexpr float kCenterFactor = 0.5f; // 枠の中央にそろえる
@@ -163,7 +163,7 @@ void WeaponSlotHud::ApplyLayout() {
     const float pitch = layout.Float("weapon_slots.pitch", kSlotPitch);
     const float gunGap = layout.Float("weapon_slots.gun_gap", kGunFrameGap);
     const float bossGap = layout.Float("weapon_slots.boss_gap", gunGap);
-    // 近接スロットを横に並べ、枠の内側にアイコンを置く
+    // 近接スロットを横に並べ枠の内側にアイコンを置く
     for (int i = 0; i <= kSlotCount; ++i) {
         auto& slot = slots_[i];
         slot.position = { origin.x + i * pitch + (i == kSlotCount ? bossGap : 0.0f), origin.y };
@@ -212,7 +212,7 @@ void WeaponSlotHud::Update(const HudFrame& frame) {
     // 光の強さは残り時間の割合、脈打ちは時間の sin で上下させる
     const float flash = flashRemaining_ / kFlashDuration;
     const float pulse = kPulseBase + kPulseAmplitude * std::sin(pulseTime_ * kPulseSpeed);
-    // 武器の一覧と、3Dアイコンを向けるためのカメラ位置
+    // 武器の一覧と 3Dアイコンを向けるためのカメラ位置
     const auto& list = weapons_->GetList();
     const auto& cam = frame.camera.GetTranslate();
     // 選択中のスロットの枠は選んでいる板の色で脈打たせる
@@ -240,6 +240,7 @@ void WeaponSlotHud::Update(const HudFrame& frame) {
             .flash = flash,
             .partnerIndex = weapons_->GetFusedWeaponIndex(i),
             .cameraPosition = cam,
+            .cameraRotation = frame.camera.GetRotate(),
         };
         slot.modelIcon = -1;
         slot.partnerIcon = -1;
@@ -331,22 +332,23 @@ void WeaponSlotHud::ShowModelIcon(Slot& slot, const SlotIconState& state) {
     slot.icon->SetColor(kHiddenColor);
     auto& icon = modelIcons_[state.slotIndex][state.weaponIndex];
     slot.modelIcon = state.weaponIndex;
-    // 枠の中心の画面座標を、カメラ手前の奥行きのワールド座標へ写す
-    const Vector3& cam = state.cameraPosition;
+    // 枠の中心の画面座標を、カメラから見た手前の奥行きの位置へ写す（カメラが回っていても画面の枠の前に来るよう、カメラの向きで回す）
     const float sx = slot.position.x + size * 0.5f;
     const float sy = slot.position.y + size * 0.5f;
-    const Vector3 iconPosition = {
-        cam.x + (sx - gameConstants::kScreenCenterX) / gameConstants::kScreenCenterX * gameConstants::kCameraHalfW * kDepthScale,
-        cam.y - (sy - gameConstants::kScreenCenterY) / gameConstants::kScreenCenterY * gameConstants::kCameraHalfH * kDepthScale,
-        cam.z + kIconDepth };
+    const Vector3 iconOffset = {
+        (sx - gameConstants::kScreenCenterX) / gameConstants::kScreenCenterX * gameConstants::kCameraHalfW * kDepthScale,
+        -(sy - gameConstants::kScreenCenterY) / gameConstants::kScreenCenterY * gameConstants::kCameraHalfH * kDepthScale,
+        kIconDepth };
     const Vector3 iconRotation = { kIconTilt, icon.baseYaw + std::sin(pulseTime_ * kIconSwingSpeed) * kIconSwingAmplitude, 0.0f };
-    icon.object->SetPosition(iconPosition);
-    icon.object->SetRotation(iconRotation);
+    const Vector3 unitScale = { 1.0f, 1.0f, 1.0f };
+    const Matrix4x4 cameraWorld = MakeAffineMatrix(unitScale, state.cameraRotation, state.cameraPosition);
     // 合体している時は、手に持つ武器と同じく素材の武器を柄頭から逆向きに付け、2本ぶんが枠に収まるよう縮める
     std::vector<ModelIcon>& partners = partnerIcons_[state.slotIndex];
     const bool fused = state.partnerIndex >= 0 && state.partnerIndex < static_cast<int>(partners.size()) && partners[state.partnerIndex].object;
     const float scale = icon.scale * kDepthScale * (fused ? kFusedIconShrink : 1.0f);
-    icon.object->SetScale({ scale, scale, scale });
+    const Vector3 iconScales = { scale, scale, scale };
+    const Matrix4x4 baseWorld = Multiply(MakeAffineMatrix(iconScales, iconRotation, iconOffset), cameraWorld);
+    icon.object->SetLocalMatrix(baseWorld);
     const float b = (state.active ? (modelActiveBrightness + state.pulse * modelActivePulseGain) : modelIdleBrightness) + state.flash * modelFlashGain;
     icon.object->SetColor({ b, b, b, 1.0f });
     icon.object->Update();
@@ -358,8 +360,6 @@ void WeaponSlotHud::ShowModelIcon(Slot& slot, const SlotIconState& state) {
         const Vector3 partnerRotation = { gameConstants::kPi, partner.baseYaw - icon.baseYaw, 0.0f };
         const Vector3 partnerOffset = { 0.0f, 0.0f, 0.0f };
         const Matrix4x4 local = MakeAffineMatrix(partnerScales, partnerRotation, partnerOffset);
-        const Vector3 iconScales = { scale, scale, scale };
-        const Matrix4x4 baseWorld = MakeAffineMatrix(iconScales, iconRotation, iconPosition);
         partner.object->SetLocalMatrix(Multiply(local, baseWorld));
         partner.object->SetColor({ b, b, b, 1.0f });
         partner.object->Update();

@@ -1,7 +1,7 @@
 /**
  * @file MeleeBossCombo.cpp
  * @brief ボスの武器を自分で振る時の専用のコンボの表（ボスがその武器で使っていた技を元にした、地上・空中・打ち上げ）
- * @note 段の動き（combo_motion.json）は repos/tools/combo_motion/forms_boss.js の型から gen.js で作る。
+ * @note 段の動き（combo_motion.json）は repos/tools/combo_motion/forms_boss.js の型から gen.js で作る
  *       技の ID の頭（bhm bsp bdg bgs bsc bax）で gen.js が武器のリズムを選ぶので、ID を変える時は gen.js の WEAPON_OF_PREFIX も合わせる
  */
 #include "MeleeCombo.h"
@@ -18,7 +18,7 @@ constexpr float kDeg = gameConstants::kDegToRad;
 // id, damageMult, duration, hitTime, cancelTime, lungeDist, rangeMult, knockX, knockY, launcher, hitFeel, animSpeed, slashAnim,
 // swingFrom, swingTo, bodyLeanFrom, bodyLeanTo, bodyTurns
 
-// ── ボスのハンマー  担ぎ落とし→旋回打ち→地割り。空中は振り下ろしと横殴り ──
+// ── ボスのハンマー  担ぎ落とし→旋回打ち→地割り、空中は振り下ろしと横殴り ──
 constexpr MeleeAttackDef kBossHammerGround[] = {
     { "bhm1", 1.1f, 0.62f, 0.28f, 0.36f, 0.50f, 1.05f, 0.25f, 0.08f, false, FeelTier::kHeavy, 1.0f, false, { -160 * kDeg, 0, 0 }, { 70 * kDeg, 0, 0 }, { -30 * kDeg, 0, 0 }, { 36 * kDeg, 0, 0 } },
     { "bhm2", 1.4f, 0.80f, 0.34f, 0.52f, 0.60f, 1.30f, 0.45f, 0.12f, false, FeelTier::kFinisher, 0.95f, false, { 0, 0, 160 * kDeg }, { 0, 0, -160 * kDeg }, { -8 * kDeg, 0, 22 * kDeg }, { 14 * kDeg, 0, -26 * kDeg }, 1.0f },
@@ -30,7 +30,7 @@ constexpr MeleeAttackDef kBossHammerAir[] = {
 };
 constexpr MeleeAttackDef kBossHammerLauncher = { "bhm_lau", 1.3f, 0.78f, 0.36f, 0.56f, 0.45f, 1.10f, 0.08f, 0.44f, true, FeelTier::kHeavy, 1.0f, false, { 95 * kDeg, 0, 0 }, { -150 * kDeg, 0, 0 }, { -28 * kDeg, 0, 0 }, { 32 * kDeg, 0, 0 } };
 
-// ── ボスの槍  速突き2段→低空突進→旋回薙ぎ→天穿ち。空中は薙ぎと突き落とし ──
+// ── ボスの槍  速突き2段→低空突進→旋回薙ぎ→天穿ち、空中は薙ぎと突き落とし ──
 constexpr MeleeAttackDef kBossSpearGround[] = {
     { "bsp1", 0.9f, 0.26f, 0.09f, 0.13f, 0.60f, 1.25f, 0.10f, 0.02f, false, FeelTier::kLight, 2.1f, true, { -80 * kDeg, 0, 0 }, { 75 * kDeg, 0, 0 }, { -12 * kDeg, 0, 0 }, { 20 * kDeg, 0, 0 } },
     { "bsp2", 0.9f, 0.26f, 0.09f, 0.13f, 0.60f, 1.25f, 0.10f, 0.02f, false, FeelTier::kLight, 2.1f, true, { -90 * kDeg, 0, 0 }, { 70 * kDeg, 0, 0 }, { -14 * kDeg, 0, 0 }, { 22 * kDeg, 0, 0 } },
@@ -44,7 +44,7 @@ constexpr MeleeAttackDef kBossSpearAir[] = {
 };
 constexpr MeleeAttackDef kBossSpearLauncher = { "bsp_lau", 1.3f, 0.48f, 0.16f, 0.32f, 0.60f, 1.25f, 0.04f, 0.32f, true, FeelTier::kHeavy, 1.6f, true, { 60 * kDeg, 0, 0 }, { -115 * kDeg, 0, 0 }, { -20 * kDeg, 0, 0 }, { 30 * kDeg, 0, 0 } };
 
-// ── ボスの短剣  逆手斬り3段→旋風（回りながら駆け抜ける）→宙返り突き。空中は回し斬りと突き落とし ──
+// ── ボスの短剣  逆手斬り3段→旋風（回りながら駆け抜ける）→宙返り突き、空中は回し斬りと突き落とし ──
 constexpr MeleeAttackDef kBossDaggerGround[] = {
     { "bdg1", 0.9f, 0.18f, 0.05f, 0.07f, 0.40f, 1.0f, 0.07f, 0.03f, false, FeelTier::kTick, 2.6f, true, { 0, 0, 75 * kDeg }, { 0, 0, -65 * kDeg }, { 0, 0, 16 * kDeg }, { 0, 0, -12 * kDeg } },
     { "bdg2", 0.9f, 0.18f, 0.05f, 0.07f, 0.40f, 1.0f, 0.07f, 0.03f, false, FeelTier::kTick, 2.6f, true, { 0, 0, -75 * kDeg }, { 0, 0, 65 * kDeg }, { 0, 0, -16 * kDeg }, { 0, 0, 12 * kDeg } },
@@ -58,7 +58,7 @@ constexpr MeleeAttackDef kBossDaggerAir[] = {
 };
 constexpr MeleeAttackDef kBossDaggerLauncher = { "bdg_lau", 1.2f, 0.34f, 0.10f, 0.22f, 0.50f, 1.0f, 0.03f, 0.30f, true, FeelTier::kHeavy, 2.1f, true, { 75 * kDeg, 0, 0 }, { -115 * kDeg, 0, 0 }, { -18 * kDeg, 0, 0 }, { 24 * kDeg, 0, 0 } };
 
-// ── ボスの大剣  正眼斬り→すくい上げ→大薙ぎ→跳び割り。空中は横薙ぎと叩き落とし ──
+// ── ボスの大剣  正眼斬り→すくい上げ→大薙ぎ→跳び割り、空中は横薙ぎと叩き落とし ──
 constexpr MeleeAttackDef kBossGreatswordGround[] = {
     { "bgs1", 1.1f, 0.60f, 0.28f, 0.36f, 0.60f, 1.15f, 0.30f, 0.08f, false, FeelTier::kHeavy, 1.0f, true, { -165 * kDeg, 0, 0 }, { 75 * kDeg, 0, 0 }, { -28 * kDeg, 0, 0 }, { 36 * kDeg, 0, 0 } },
     { "bgs2", 1.25f, 0.62f, 0.28f, 0.42f, 0.50f, 1.20f, 0.18f, 0.24f, false, FeelTier::kHeavy, 1.0f, true, { 75 * kDeg, 0, -60 * kDeg }, { -135 * kDeg, 0, 80 * kDeg }, { 16 * kDeg, 0, -20 * kDeg }, { -26 * kDeg, 0, 22 * kDeg } },
@@ -71,7 +71,7 @@ constexpr MeleeAttackDef kBossGreatswordAir[] = {
 };
 constexpr MeleeAttackDef kBossGreatswordLauncher = { "bgs_lau", 1.5f, 0.70f, 0.32f, 0.52f, 0.50f, 1.20f, 0.10f, 0.38f, true, FeelTier::kHeavy, 0.95f, true, { 85 * kDeg, 0, 0 }, { -145 * kDeg, 0, 0 }, { -26 * kDeg, 0, 0 }, { 32 * kDeg, 0, 0 } };
 
-// ── ボスの鎌  刈り寄せ2段（手前へ引き寄せる）→頭上回し→二回転の薙ぎ払い。空中は刈り寄せと振り下ろし ──
+// ── ボスの鎌  刈り寄せ2段（手前へ引き寄せる）→頭上回し→二回転の薙ぎ払い、空中は刈り寄せと振り下ろし ──
 constexpr MeleeAttackDef kBossScytheGround[] = {
     { "bsc1", 1.0f, 0.42f, 0.15f, 0.21f, 0.50f, 1.40f, -0.12f, 0.06f, false, FeelTier::kMedium, 1.6f, true, { -40 * kDeg, 0, 130 * kDeg }, { 50 * kDeg, 0, -110 * kDeg }, { 0, 0, 26 * kDeg }, { 10 * kDeg, 0, -22 * kDeg } },
     { "bsc2", 1.0f, 0.42f, 0.15f, 0.21f, 0.40f, 1.40f, -0.12f, 0.06f, false, FeelTier::kMedium, 1.6f, true, { 40 * kDeg, 0, -130 * kDeg }, { -30 * kDeg, 0, 110 * kDeg }, { 0, 0, -26 * kDeg }, { -6 * kDeg, 0, 22 * kDeg } },
@@ -84,7 +84,7 @@ constexpr MeleeAttackDef kBossScytheAir[] = {
 };
 constexpr MeleeAttackDef kBossScytheLauncher = { "bsc_lau", 1.2f, 0.42f, 0.13f, 0.28f, 0.50f, 1.35f, 0.02f, 0.44f, true, FeelTier::kHeavy, 1.6f, true, { 170 * kDeg, 0, 0 }, { -170 * kDeg, 0, 0 }, { -22 * kDeg, 0, 0 }, { 28 * kDeg, 0, 0 } };
 
-// ── ボスの斧  叩き割り2段→突撃斬り→ひねり大回転。空中は兜割りと二段割り ──
+// ── ボスの斧  叩き割り2段→突撃斬り→ひねり大回転、空中は兜割りと二段割り ──
 constexpr MeleeAttackDef kBossAxeGround[] = {
     { "bax1", 1.1f, 0.48f, 0.20f, 0.26f, 0.80f, 1.05f, 0.28f, 0.06f, false, FeelTier::kStrong, 1.3f, true, { -125 * kDeg, 0, 60 * kDeg }, { 65 * kDeg, 0, -40 * kDeg }, { -18 * kDeg, 0, 14 * kDeg }, { 28 * kDeg, 0, -10 * kDeg } },
     { "bax2", 1.2f, 0.48f, 0.18f, 0.30f, 0.60f, 1.05f, 0.28f, 0.06f, false, FeelTier::kStrong, 1.3f, true, { -125 * kDeg, 0, -60 * kDeg }, { 65 * kDeg, 0, 40 * kDeg }, { -18 * kDeg, 0, -14 * kDeg }, { 28 * kDeg, 0, 10 * kDeg } },
@@ -110,7 +110,7 @@ constexpr MeleeComboSet kBossGreatswordSet = MakeBossSet(kBossGreatswordGround, 
 constexpr MeleeComboSet kBossScytheSet = MakeBossSet(kBossScytheGround, kBossScytheAir, kBossScytheLauncher);
 constexpr MeleeComboSet kBossAxeSet = MakeBossSet(kBossAxeGround, kBossAxeAir, kBossAxeLauncher);
 
-// WeaponType の並び順。ボスの武器が無い種類（刀など）は nullptr で、ふつうのコンボを使う
+// WeaponType の並び順、ボスの武器が無い種類（刀など）は nullptr で、ふつうのコンボを使う
 constexpr std::array<const MeleeComboSet*, kWeaponTypeCount> kBossSourceSets = {
     nullptr, // Sword（ラスボスの刀は奪わない）
     &kBossSpearSet, // Spear

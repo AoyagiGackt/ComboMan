@@ -666,6 +666,6 @@
     0.4000000059604645,
     0.0
   ],
-  "sky": "",
+  "sky": "Resources/SkyDome/sky_meadow.png",
   "triggers": []
 }

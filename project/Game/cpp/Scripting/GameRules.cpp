@@ -77,7 +77,7 @@ void GameRules::Reload() {
             data_.stagePortalXs = std::move(positions);
         }
     }
-    // 道中の敵に持たせる武器の候補（書いてあれば置き換える。空の文字列は飛ばす）
+    // 道中の敵に持たせる武器の候補（書いてあれば置き換える、空の文字列は飛ばす）
     if (root.contains("enemyWeaponPool") && root["enemyWeaponPool"].is_array()) {
         std::vector<std::string> pool;
         for (const auto& name : root["enemyWeaponPool"]) {

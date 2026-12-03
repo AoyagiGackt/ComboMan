@@ -200,7 +200,7 @@ bool Collision::Raycast(const Ray& ray, const AABB& aabb, RaycastResult& result)
     float tmax = FLT_MAX;
     Vector3 hitNormal = { };
 
-    // 各軸の区間を同じ計算で狭め、入射面の法線を保持する
+    // 各軸の区間を同じ計算で狭め入射面の法線を保持する
     if (!IntersectRaySlab(ray.origin.x, ray.direction.x, aabb.min.x, aabb.max.x,
             { -1.0f, 0.0f, 0.0f }, tmin, tmax, hitNormal)
         || !IntersectRaySlab(ray.origin.y, ray.direction.y, aabb.min.y, aabb.max.y,
@@ -398,7 +398,7 @@ bool Collision::Raycast(const Ray& ray, const Collider& collider, RaycastResult&
 
 /** @brief 形状の組み合わせに対応する表で交差を判定する */
 bool Collision::CheckCollision(const Collider& a, const Collider& b) {
-    // 行が a の形状、列が b の形状（AABB・球・カプセルの順）。片側だけの判定関数しか無い組は引数を入れ替えて呼ぶ
+    // 行が a の形状、列が b の形状（AABB・球・カプセルの順）、片側だけの判定関数しか無い組は引数を入れ替えて呼ぶ
     using Handler = bool (*)(const Collider&, const Collider&);
     static constexpr Handler kHandlers[][kColliderShapeCount] = {
         // a が AABB の行

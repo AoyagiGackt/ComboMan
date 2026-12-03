@@ -14,6 +14,10 @@ class GlassShatterEffect;
 class SpaceDistortionEffect;
 }
 
+namespace engine::game {
+enum class WeaponType; // Weapon.h で定義
+}
+
 namespace engine::game::finisherEffects {
 
 /** @brief 斬り刻みで出した斬撃線1本の位置と向き（演出をそろえて出すのに使う） */
@@ -23,16 +27,23 @@ struct BeatSlash {
     float length; ///< 中心から片側の長さ
 };
 
+/** @brief 斬り刻みの斬撃線を1本出す時の材料 */
+struct BeatSlashRequest {
+    Vector3 cameraPos; ///< カメラの位置
+    Vector3 focus; ///< 狙う所（ボスの位置、いなければプレイヤー）
+    int lineIndex = 0; ///< 何本目の斬撃線か（後の線ほど残す時間が短い）
+    WeaponType weapon {}; ///< 持っている武器（刻み方を finisher_patterns.json から選ぶ）
+    Vector4 weaponColor = { 1.0f, 1.0f, 1.0f, 1.0f }; ///< 武器の色（線の色を寄せる先）
+};
+
 /**
- * @brief カメラの視界のどこかに、解放の瞬間まで残る斬撃線を1本出す
+ * @brief 武器ごとの刻み方で、解放の瞬間まで残る斬撃線を1本出す
  * @param rng 位置と向きを決める乱数
- * @param cameraPos カメラの位置
- * @param lineIndex 何本目の斬撃線か（後の線ほど残す時間が短い）
  * @return 出した斬撃線の位置と向き
  */
-BeatSlash SpawnBeatSlash(std::mt19937& rng, const Vector3& cameraPos, int lineIndex);
+BeatSlash SpawnBeatSlash(std::mt19937& rng, const BeatSlashRequest& request);
 
-/** @brief 斬撃線の位置で、ガラス質の刃を明滅させる */
+/** @brief 斬撃線の位置でガラス質の刃を明滅させる */
 void EmitBeatBlades(engine::graphics::BladeFlashEffect& blades, const Vector3& center);
 
 /** @brief 解放の瞬間に、刃を一斉に放ち、空間のゆがみを最大にする */
@@ -52,19 +63,19 @@ void StartShatterAt(engine::graphics::GlassShatterEffect& shatter, const engine:
 
 /**
  * @brief 斬撃線に沿って画面を割り、破片が落ちて素の世界を見せる演出を始める（線が無ければ world から放射状に割る）
- * @param slashes 割る線にする斬撃線（ワールド座標。カメラの後ろの線は使わない）
+ * @param slashes 割る線にする斬撃線（ワールド座標、カメラの後ろの線は使わない）
  */
 void StartSlashShatterAt(engine::graphics::GlassShatterEffect& shatter, const engine::graphics::Camera& camera,
     const Vector3& world, const std::vector<BeatSlash>& slashes);
 
-/** @brief カメラ前方のワールド座標を画面UVへ変換する。背後の場合は出力を変更せずfalseを返す */
+/** @brief カメラ前方のワールド座標を画面UVへ変換する、背後の場合は出力を変更せずfalseを返す */
 bool ProjectToUv(const engine::graphics::Camera& camera, const Vector3& world, Vector2& uv);
 
 /** @brief シーン終了時に、画面割れ・空間のゆがみ・刃・斬撃の跡をまとめて片付ける */
 void FinalizeAll(engine::graphics::GlassShatterEffect& shatter, engine::graphics::GlassShatterEffect& finisherShatter,
     engine::graphics::SpaceDistortionEffect& warp, engine::graphics::BladeFlashEffect& blades);
 
-/** @brief 空間歪みの中心を対象の画面UVへ追従させる。カメラ背後では前回の中心を保つ */
+/** @brief 空間歪みの中心を対象の画面UVへ追従させる、カメラ背後では前回の中心を保つ */
 void UpdateWarpCenter(engine::graphics::SpaceDistortionEffect& warp, const engine::graphics::Camera& camera,
     const Vector3& world);
 

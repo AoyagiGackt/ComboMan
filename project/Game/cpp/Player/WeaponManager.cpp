@@ -115,7 +115,7 @@ WeaponManager::WeaponManager() {
     for (const auto& r : j.value("rangedWeapons", nlohmann::json::array())) {
         RangedWeaponData data {};
         data.type = ParseGunType(r.value("type", ""));
-        // 遠距離用の補助武器は、役割が重なる複数の銃から一つに集約する。
+        // 遠距離用の補助武器は、役割が重なる複数の銃から一つに集約する
         if (data.type != GunType::kPistol) {
             continue;
         }
@@ -123,7 +123,7 @@ WeaponManager::WeaponManager() {
         data.nameJp = StringUtility::ConvertString(r.value("nameJp", ""));
         data.commands = ParseCommands(r.value("commands", nlohmann::json::array()));
 
-        // 色は白から、属性色は未指定ならマズルの色を引き継ぐ
+        // 色は白から属性色は未指定ならマズルの色を引き継ぐ
         std::fill(std::begin(data.color), std::end(data.color), 1.0f);
         ReadColor(r.value("color", nlohmann::json::array()), data.color);
         std::copy(std::begin(data.color), std::end(data.color), std::begin(data.effectColor));
@@ -144,7 +144,7 @@ WeaponManager::WeaponManager() {
     for (const auto& w : j.value("weapons", nlohmann::json::array())) {
         WeaponData data {};
         data.type = ParseWeaponTypeName(w.value("type", ""));
-        // 本編で使う武器だけを読み込む（同時に持てるのはkSlotCount個まで。モーション・属性・固有技・締めの動作がそろった物）
+        // 本編で使う武器だけを読み込む（同時に持てるのはkSlotCount個まで、モーション・属性・固有技・締めの動作がそろった物）
         static constexpr WeaponType kCoreWeaponTypes[] = {
             WeaponType::kSword, WeaponType::kSpear, WeaponType::kDagger, WeaponType::kHammer,
             WeaponType::kGreatsword, WeaponType::kScythe, WeaponType::kAxe,
@@ -172,7 +172,7 @@ WeaponManager::WeaponManager() {
         weapons_.push_back(std::move(data));
     }
 
-    // スロットは倒した敵から奪って埋めていく想定なので、初期状態は全ロック。
+    // スロットは倒した敵から奪って埋めていく想定なので、初期状態は全ロック
     // ただし何も使えないと詰むため、機動力型（奇術師/Dagger）だけ最初から解放しておく
     unlocked_.assign(weapons_.size(), false);
 }
@@ -273,7 +273,7 @@ void WeaponManager::SelectUnlockedInCurrentSlot(int direction) {
 }
 
 
-/** @brief 武器を空きスロットへ追加し、満杯なら交換待ちにする */
+/** @brief 武器を空きスロットへ追加し満杯なら交換待ちにする */
 WeaponManager::AcquireResult WeaponManager::Acquire(WeaponType type) {
     for (size_t i = 0; i < weapons_.size(); ++i) {
         if (weapons_[i].type != type) {
@@ -348,7 +348,7 @@ int WeaponManager::FindFusionSlot() const {
 
 /** @brief 指定した枠の武器に相棒を合体させる（耐久を満タンにする） */
 void WeaponManager::SetFusion(int slot, int partnerIndex, int durability) {
-    // 相棒の武器は枠には入れない（持っている武器の数は増えない）。すでに合体していれば相棒を入れ替えて耐久も戻す
+    // 相棒の武器は枠には入れない（持っている武器の数は増えない）、すでに合体していれば相棒を入れ替えて耐久も戻す
     Fusion& fusion = fusions_[slot];
     fusion.baseIndex = slots_[slot];
     fusion.partnerIndex = partnerIndex;
@@ -356,7 +356,7 @@ void WeaponManager::SetFusion(int slot, int partnerIndex, int durability) {
     fusion.durability = fusion.maxDurability;
 }
 
-/** @brief 交換待ちの武器を、指定した枠の武器に合体させる */
+/** @brief 交換待ちの武器を指定した枠の武器に合体させる */
 bool WeaponManager::FusePendingInto(int slot, int durability) {
     if (!HasPendingWeapon() || slot < 0 || slot >= kSlotCount || slots_[slot] < 0) {
         return false;
@@ -399,7 +399,7 @@ WeaponManager::BossAcquireResult WeaponManager::AcquireBossWeapon(WeaponType typ
         return BossAcquireResult::kSame;
     }
     const int index = static_cast<int>(std::distance(weapons_.begin(), found));
-    // 空いていれば入れて、そのまま持ち替える
+    // 空いていれば入れてそのまま持ち替える
     if (bossWeaponIndex_ < 0) {
         bossWeaponIndex_ = index;
         bossPartnerIndex_ = -1;
@@ -412,12 +412,24 @@ WeaponManager::BossAcquireResult WeaponManager::AcquireBossWeapon(WeaponType typ
         SelectSlot(kBossSlot);
         return BossAcquireResult::kFusedSame;
     }
-    // もう合体している組み合わせの種類なら、今のまま
+    // もう合体している組み合わせの種類なら今のまま
     if (index == bossWeaponIndex_ || index == bossPartnerIndex_) {
         return BossAcquireResult::kSame;
     }
     pendingBossIndex_ = index;
     return BossAcquireResult::kNeedsMainChoice;
+}
+
+/** @brief その種類のボスの武器を手に入れた時に、合体の主軸を選ぶ必要があるか（AcquireBossWeapon と同じ順で調べる） */
+bool WeaponManager::NeedsBossMainChoice(WeaponType type, bool allowFusion) const {
+    const auto found = std::find_if(weapons_.begin(), weapons_.end(), [type](const WeaponData& data) {
+        return data.type == type;
+    });
+    if (!allowFusion || found == weapons_.end() || bossWeaponIndex_ < 0) {
+        return false;
+    }
+    const int index = static_cast<int>(std::distance(weapons_.begin(), found));
+    return index != bossWeaponIndex_ && index != bossPartnerIndex_;
 }
 
 /** @brief 合体の主軸を決める（選ばなかった方が相棒になり、前の相棒は外れる） */
@@ -519,12 +531,12 @@ void WeaponManager::ClearFusions() {
     fusions_.fill(Fusion {});
 }
 
-/** @brief 全武器を解放し、先頭からスロット数ぶんを登録する */
+/** @brief 全武器を解放し先頭からスロット数ぶんを登録する */
 void WeaponManager::UnlockAll() {
     // 全武器を使える状態にするのは常に安全（現在の装備選択には影響しない）
     unlocked_.assign(weapons_.size(), true);
 
-    // 既に何か装備済み（Trainingで組んだ構成など）ならスロット構成は壊さない。
+    // 既に何か装備済み（Trainingで組んだ構成など）ならスロット構成は壊さない
     // ここで毎回スロットを既定値へ戻すと、Trainingで選んだ武器がテストシーンへ行くたびに
     // リセットされてしまい、Training→テストという行き来での検証ができなくなる
     if (HasEquippedWeapon()) {
@@ -555,7 +567,7 @@ void WeaponManager::EquipForTraining(WeaponType type) {
             continue;
         }
 
-        // もうスロットに入っていれば、そのスロットを選ぶだけ
+        // もうスロットに入っていればそのスロットを選ぶだけ
         for (int slot = 0; slot < static_cast<int>(slots_.size()); ++slot) {
             if (slots_[slot] == weaponIndex) {
                 selectedSlot_ = slot;
@@ -565,7 +577,7 @@ void WeaponManager::EquipForTraining(WeaponType type) {
             }
         }
 
-        // 空きスロットへ入れる。空きが無ければ今選んでいるスロット（無ければ先頭）と入れ替える
+        // 空きスロットへ入れる、空きが無ければ今選んでいるスロット（無ければ先頭）と入れ替える
         const int targetSlot = selectedSlot_ >= 0 && selectedSlot_ < kSlotCount ? selectedSlot_ : 0;
         // 押し出した武器は未解放に戻し、入れた武器を解放して選ぶ
         const int removedWeapon = slots_[targetSlot];
@@ -609,7 +621,7 @@ void WeaponManager::Reset() {
     rangedIndex_ = 0;
 }
 
-/** @brief 新しいランの開始時に呼ぶ。Reset()した上でgame_rules.jsonのstarterWeaponを最初のスロットへ装備する */
+/** @brief 新しいランの開始時に呼ぶ、Reset()した上でgame_rules.jsonのstarterWeaponを最初のスロットへ装備する */
 void WeaponManager::ResetForNewRun() {
     Reset();
     const std::string& starter = GameRules::GetInstance()->Get().starterWeapon;

@@ -17,7 +17,7 @@
 
 namespace engine::game {
 namespace {
-constexpr float kCopyOffsetX = 1.0f; // スナップしていない時に、写しを元からずらす量
+constexpr float kCopyOffsetX = 1.0f; // スナップしていない時に写しを元からずらす量
 } // namespace
 
 /** @brief 配置物の写しを新しい名前で末尾へ足し、少しずらして選択に加える（親子関係は外す） */

@@ -3,6 +3,7 @@
  * @brief 爆弾（爆発する樽）を攻撃で吹き飛ばし、ぶつかった所で爆発させる処理
  */
 #include "GamePlayScene.h"
+#include "KickedBombPool.h"
 #include "StageEditorPlaytest.h"
 #include "GameConstants.h"
 #include "GameFlags.h"
@@ -35,10 +36,10 @@ bool GamePlayScene::TryKickBomb(const BreakableRef& barrel, const BreakableSetti
         return false;
     }
     // 近接でも銃でも、プレイヤーから見て爆弾の向こう側へ飛ばす
-    if (!kickedBombs_.Launch(barrel.GetPosition(), AwayFromPlayerDirX(barrel.GetPosition()), settings.scale, payload)) {
+    if (!kickedBombs_->Launch(barrel.GetPosition(), AwayFromPlayerDirX(barrel.GetPosition()), settings.scale, payload)) {
         return false;
     }
-    // 置いてあった樽は消し、飛んでいる見た目へ入れ替える
+    // 置いてあった樽は消し飛んでいる見た目へ入れ替える
     barrel.Destroy();
     GameFlags::GetInstance()->SetFlag("broken_" + std::string(settings.name), true);
     const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
@@ -68,9 +69,9 @@ void GamePlayScene::ApplyBombBlast(const Vector3& position, const BombPayload& p
     }
 }
 
-/** @brief 生きている敵の当たり判定のどれかに、球が重なったか */
+/** @brief 生きている敵の当たり判定のどれかに球が重なったか */
 bool GamePlayScene::BombTouchesEnemy(const Vector3& position, float radius) const {
-    // 敵の箱を爆弾の半径だけ広げ、中心が入ったかで調べる
+    // 敵の箱を爆弾の半径だけ広げ中心が入ったかで調べる
     const auto touches = [&](const Vector3& enemyPosition) {
         const AABB box = EnemyHitBoxAt(enemyPosition);
         return position.x >= box.min.x - radius && position.x <= box.max.x + radius
@@ -87,10 +88,10 @@ bool GamePlayScene::BombTouchesEnemy(const Vector3& position, float radius) cons
     return false;
 }
 
-/** @brief 飛んでいる爆弾を進め、ぶつかった爆弾を爆発させる */
+/** @brief 飛んでいる爆弾を進めぶつかった爆弾を爆発させる */
 void GamePlayScene::UpdateKickedBombs() {
     // 飛んでいる爆弾が無ければ、当たり判定の一覧を作らずに済ませる
-    if (!kickedBombs_.HasActive()) {
+    if (!kickedBombs_->HasActive()) {
         return;
     }
     const BombKickTuning& tuning = BombKickTuningStore::Get();
@@ -104,7 +105,7 @@ void GamePlayScene::UpdateKickedBombs() {
     const auto emitTrail = [&](const Vector3& position) {
         fx.Sparks(tuning.trailSparks, position);
     };
-    const std::vector<BombDetonation> detonations = kickedBombs_.Update(
+    const std::vector<BombDetonation> detonations = kickedBombs_->Update(
         gameConstants::kFrameDeltaTime, GetStageEditor().GetSolidColliders(), hitsEnemy, sweepEnemies, emitTrail);
     // ぶつかった所で、置いてあった時と同じ爆風と演出を出す（壁は爆風なしで砕けるだけ）
     for (const BombDetonation& detonation : detonations) {
@@ -122,7 +123,7 @@ bool GamePlayScene::LaunchBrokenWall(const BreakableRef& wall, const BreakableSe
         return false;
     }
     const BombPayload noBlast = {};
-    if (!kickedBombs_.Launch(wall.GetPosition(), AwayFromPlayerDirX(wall.GetPosition()), settings.scale, noBlast,
+    if (!kickedBombs_->Launch(wall.GetPosition(), AwayFromPlayerDirX(wall.GetPosition()), settings.scale, noBlast,
             KickedObjectKind::kWall)) {
         return false;
     }
@@ -135,7 +136,7 @@ bool GamePlayScene::LaunchBrokenWall(const BreakableRef& wall, const BreakableSe
 void GamePlayScene::SweepEnemiesWithWall(const AABB& box, float dirX, std::vector<const void*>& alreadyHit) {
     const int damage = BombKickTuningStore::Get().wallEnemyDamage;
     const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
-    // 一度巻き込んだ敵は、同じ壁でもう一度は飛ばさない
+    // 一度巻き込んだ敵は同じ壁でもう一度は飛ばさない
     const auto firstContact = [&](const EnemyEntity* enemy, const AABB& enemyBox) {
         if (std::find(alreadyHit.begin(), alreadyHit.end(), enemy) != alreadyHit.end()) {
             return false;
@@ -146,7 +147,7 @@ void GamePlayScene::SweepEnemiesWithWall(const AABB& box, float dirX, std::vecto
         alreadyHit.push_back(enemy);
         return true;
     };
-    // ボスは吹き飛ばさず、ダメージとのけぞりだけ与える
+    // ボスは吹き飛ばさずダメージとのけぞりだけ与える
     if (enemy_ && !enemy_->IsDefeated() && enemy_->IsVisible() && firstContact(enemy_, GetEnemyHitBox())) {
         enemy_->TakeDamage(damage);
         enemy_->ApplyHitstun(kWallBossHitstunSeconds, true);

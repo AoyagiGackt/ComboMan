@@ -214,7 +214,7 @@ void StageEditor::ReleaseLevelResources(bool releaseExternalEntities) {
     levelGraphs_.Stop();
 
     // レジストリ参照、描画実体の順に破棄する
-    // （モデルの実体はModelManagerが所有・共有するのでここでは破棄しない。GetOrLoadModel()参照）
+    // （モデルの実体はModelManagerが所有・共有するのでここでは破棄しない、GetOrLoadModel()参照）
     for (auto& entry : objects_) {
         DestroyObjectRuntime(entry, false);
     }
@@ -242,7 +242,7 @@ void StageEditor::DestroyObjectRuntime(ObjectEntry& entry, bool waitForGpu) {
         WaitForGpuIdle();
     }
 
-    // レジストリは実体を参照するため、所有ポインタを破棄する前に登録を解除する。
+    // レジストリは実体を参照するため、所有ポインタを破棄する前に登録を解除する
     UnregisterEnemyEntity(entry);
     entry.instances.clear();
     entry.knight.reset();
@@ -285,7 +285,7 @@ void StageEditor::FocusCameraOn(const Vector3& worldPosition) {
 }
 
 #ifdef USE_IMGUI
-/** @brief 現在の選択物（配置物/トリガー/外部エンティティ）へカメラを寄せる。未選択ならプレイヤーへ */
+/** @brief 現在の選択物（配置物/トリガー/外部エンティティ）へカメラを寄せる、未選択ならプレイヤーへ */
 void StageEditor::FocusCameraOnSelection() {
     Vector3 selectionPosition;
     if (SelectionKindOf(selKind_).WorldPosition(*this, selIndex_, selectionPosition)) {
@@ -354,7 +354,7 @@ void StageEditor::Save() {
     statusTimer_ = StageEditor::kStatusShortSeconds;
 }
 
-/** @brief レベルの空の画像を変えて、シーンへ知らせる */
+/** @brief レベルの空の画像を変えてシーンへ知らせる */
 void StageEditor::SetSky(const std::string& sky) {
     sky_ = sky;
     if (onSkyChanged_) {
@@ -454,7 +454,7 @@ void StageEditor::Update(Input* input, const Vector3& playerPos) {
 /** @brief F2による編集セッションの開始と終了を処理する */
 void StageEditor::UpdateEditorVisibility(Input* input) {
     const bool wasVisible = visible_;
-    // F2 か、F8 のエディタ一覧のボタンで開閉する
+    // F2 か F8 のエディタ一覧のボタンで開閉する
     const bool hubToggle = engine::editor::EditorHub::GetInstance()->Offer("stage", "ステージエディタ", "F2",
         "敵やギミック、足場を置いてステージを作り、置いた場所からすぐ遊んで確かめます", visible_);
     if ((input && input->TriggerKey(DIK_F2)) || hubToggle) {
@@ -534,7 +534,7 @@ void StageEditor::HandleEditorShortcuts() {
         }
     }
 
-    // 矢印キーで選択物を微調整（Shift+上下は奥行き）。押しっぱなしはImGuiのリピートに任せる
+    // 矢印キーで選択物を微調整（Shift+上下は奥行き）、押しっぱなしはImGuiのリピートに任せる
     struct NudgeKey {
         ImGuiKey key;
         float dir[3]; ///< 1回で動かす向き（スナップ間隔を掛けて使う）
@@ -648,7 +648,7 @@ bool StageEditor::BeginAuxPanelArea() {
     if (!HasOpenAuxPanel()) {
         return false;
     }
-    // 中央の列（左右のパネルの間）の下側に固定する。上側はゲームビューが使う
+    // 中央の列（左右のパネルの間）の下側に固定する、上側はゲームビューが使う
     const auto* display = ImGui::GetMainViewport();
     const float columnHeight = (std::max)(1.0f, display->Size.y - kToolbarHeight);
     const float areaHeight = columnHeight * editorUi::kAuxPanelHeightRatio;
@@ -657,7 +657,7 @@ bool StageEditor::BeginAuxPanelArea() {
     ImGui::SetNextWindowSize(ImVec2((std::max)(1.0f, display->Size.x - sLeftPanelWidth - sRightPanelWidth), areaHeight),
         ImGuiCond_Always);
     ImGui::Begin("補助パネル", nullptr, editorUi::kFixedPanelFlags | ImGuiWindowFlags_NoTitleBar);
-    // 新しく開いたパネルのタブをすぐ前に出す。並べ替えもできるようにする
+    // 新しく開いたパネルのタブをすぐ前に出す、並べ替えもできるようにする
     if (!ImGui::BeginTabBar("##auxPanels", ImGuiTabBarFlags_AutoSelectNewTabs | ImGuiTabBarFlags_Reorderable
             | ImGuiTabBarFlags_FittingPolicyScroll)) {
         ImGui::End();

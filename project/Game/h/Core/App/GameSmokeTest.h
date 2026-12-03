@@ -13,7 +13,7 @@ class GameSmokeTest final : public SmokeTestGame {
 public:
     /** @brief ゲーム本体が所有する進行役を借りる */
     explicit GameSmokeTest(SmokeTestRunner& runner) : runner_(runner) {}
-    /** @brief 手順が頼んだ、ボスと向き合う準備を受け取る（受け取ったら頼みは消える。ボスの体力を1にしてプレイヤーを手前へ移すため） */
+    /** @brief 手順が頼んだ、ボスと向き合う準備を受け取る（受け取ったら頼みは消える、ボスの体力を1にしてプレイヤーを手前へ移すため） */
     static bool ConsumeBossDuelRequest() {
         const bool requested = sBossDuelRequested;
         sBossDuelRequested = false;
@@ -21,6 +21,14 @@ public:
     }
     /** @brief 設定を返す */
     SmokeTestConfig GetConfig() const override;
+    /** @brief ステージの状態を決まった順で返す */
+    void ObserveAgentState(std::vector<float>& out) const override;
+    /** @brief 状態の各要素の名前を順に返す */
+    std::vector<std::string> GetAgentStateNames() const override;
+    /** @brief 選べる操作を返す */
+    std::vector<SmokeTestAgentAction> GetAgentActions() const override;
+    /** @brief ステージ内の進み具合を返す */
+    float GetAgentProgress() const override;
     /** @brief 現在の画面の名前を返す */
     const std::string& GetCurrentSceneName() const override;
     /** @brief 画面の切り替え中かを返す */
@@ -67,7 +75,7 @@ private:
         std::string weapon; ///< 渡す武器の種類の名前
         bool bossWeapon = false; ///< ボスの枠に渡すか（ボスの武器のコンボを試す時）
         bool duel = false; ///< ボスの体力を1にして手前へ移り、この武器で倒すか（とどめの型を試す時）
-        std::string reason; ///< 報告に出す、狙う物の説明
+        std::string reason; ///< 報告に出す狙う物の説明
     };
 
     /** @brief 今のランで次に遊ぶステージ（最後のステージの後はラスボス戦）へ直接入る */
@@ -86,22 +94,22 @@ private:
      * @return 入れた枠（渡せなければ -1）
      */
     int GrantWeapon(const std::string& weaponName);
-    /** @brief grantWeapon の手順を1フレーム進める（渡した後、その枠の数字キーで持ち替える。終わったら true） */
+    /** @brief grantWeapon の手順を1フレーム進める（渡した後、その枠の数字キーで持ち替える、終わったら true） */
     bool UpdateGrantWeapon(const SmokeTestStep& step);
-    /** @brief coverGaps の手順を1フレーム進める（まだ試していない物を1つずつ狙って操作する。終わったら true） */
+    /** @brief coverGaps の手順を1フレーム進める（まだ試していない物を1つずつ狙って操作する、終わったら true） */
     bool UpdateCoverGaps(const SmokeTestStep& step);
     /**
      * @brief まだ試していないコンボの段ととどめの型から、狙う物の並びを作る
      * @param only combo ならコンボの段だけ、execution ならとどめの型だけ、空なら両方
      */
     void BuildGapTargets(const std::string& only);
-    /** @brief 今のステージのボスを置いた場所の手前へプレイヤーを移す（ボスがまだ出ていなくても近づいて出させるため。置いていなければ false） */
+    /** @brief 今のステージのボスを置いた場所の手前へプレイヤーを移す（ボスがまだ出ていなくても近づいて出させるため、置いていなければ false） */
     bool TeleportToStageBoss();
     /** @brief 変えていないステージを遊ばずに、クリアした扱いで進行度だけ進める */
     void SkipFloor(int floor);
-    /** @brief 最後のステージの後にラスボス戦へ入る（変えていなければ、ここで手順を終える。終わったら true） */
+    /** @brief 最後のステージの後にラスボス戦へ入る（変えていなければ、ここで手順を終える、終わったら true） */
     bool EnterFinalBoss(const SmokeTestStep& step);
-    /** @brief visitChanged の手順を1フレーム進める（変えた配置物の近くへ1つずつ移り、決めた秒数だけ操作する。終わったら true） */
+    /** @brief visitChanged の手順を1フレーム進める（変えた配置物の近くへ1つずつ移り、決めた秒数だけ操作する、終わったら true） */
     bool UpdateVisit(const SmokeTestStep& step);
     /** @brief 練習場で武器を拾うか、装備と合体耐久の結果を検証する */
     bool CheckTrainingWeapon(const SmokeTestStep& step);
@@ -115,7 +123,7 @@ private:
     SmokeTestRunner& runner_; ///< ゲーム本体が所有する進行役
     size_t grantRotation_ = 0; ///< grantBossWeapon の weapon が next の時に、次に渡す武器の一覧の番号
     size_t weaponGrantRotation_ = 0; ///< grantWeapon の weapon が next の時に、次に渡す武器の一覧の番号
-    int grantedSlot_ = -1; ///< grantWeapon・coverGaps で武器を入れた枠（数字キーで持ち替えるため。ボスの枠なら kBossSlot）
+    int grantedSlot_ = -1; ///< grantWeapon・coverGaps で武器を入れた枠（数字キーで持ち替えるため、ボスの枠なら kBossSlot）
     std::vector<GapTarget> gapTargets_; ///< coverGaps で狙う物の並び
     size_t gapIndex_ = 0; ///< coverGaps で今狙っている物の番号
     int gapFrame_ = 0; ///< coverGaps で今の物を狙い始めてからのフレーム数

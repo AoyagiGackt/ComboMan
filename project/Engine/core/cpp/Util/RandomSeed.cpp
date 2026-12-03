@@ -27,7 +27,7 @@ uint64_t Mix(uint64_t value) {
 }
 } // namespace
 
-/** @brief 元の種を決め、配った数を数え直す */
+/** @brief 元の種を決め配った数を数え直す */
 void SetBase(uint32_t base) {
     sBase = base;
     sCounter = 0;
@@ -47,7 +47,7 @@ uint32_t GetBase() {
 uint32_t Next() {
     const uint32_t base = sBase;
     if (base == 0) {
-        // 決まっていなければ、ふだんどおり毎回ちがう種にする
+        // 決まっていなければふだんどおり毎回ちがう種にする
         return std::random_device {}();
     }
     // 元の種と呼ばれた順番から決める（同じ順に作られた乱数は毎回同じ種になる）

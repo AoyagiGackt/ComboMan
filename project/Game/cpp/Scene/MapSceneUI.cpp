@@ -1,7 +1,7 @@
 /**
  * @file MapSceneUI.cpp
  * @brief MapScene のうち、画面の文字（入口の番号と案内・操作説明・選んだマスの説明）を描く部分
- * @note 分割ファイル。クラスは MapScene のまま、画面表示の定義だけをここに置く。
+ * @note 分割ファイル、クラスは MapScene のまま、画面表示の定義だけをここに置く
  *       色・板・影は UiTheme にそろえる（入口の名前=ふつうの文字、選んでいる入口=金、決定の案内=水色）
  */
 #include "MapScene.h"
@@ -34,7 +34,7 @@ constexpr size_t kSeparatorLength = 1; // 折り返しに使う全角スペー�
 constexpr float kHalf = 0.5f; // 文字を入口の中央にそろえる時に幅へ掛ける割合
 } // namespace
 
-/** @brief 操作説明を、ほかの案内と同じ板と影付きの文字で出す */
+/** @brief 操作説明をほかの案内と同じ板と影付きの文字で出す */
 void MapScene::DrawHintPanel(const std::wstring& text, const Vector2& position, float scale, const Vector4& color) {
     uiDraw::Label(fontRenderer_, text, position.x, position.y, scale, color);
 }
@@ -71,7 +71,7 @@ void MapScene::DrawStagePortalLabels(int floor) {
                 / gameConstants::kCameraHalfW * gameConstants::kScreenCenterX
             + gameConstants::kScreenCenterX;
         DrawPortalLabel(L"ステージ " + std::to_wstring(i + 1), screenX, labelScale, isNear);
-        // 選択中の入口だけ、説明パネルを出す
+        // 選択中の入口だけ説明パネルを出す
         if (isNear) {
             DrawSelectedNodeInfo(floor, floors_[i][0]);
         }

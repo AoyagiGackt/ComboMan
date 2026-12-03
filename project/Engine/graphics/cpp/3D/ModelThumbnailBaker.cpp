@@ -232,7 +232,7 @@ bool Bake(const std::string& model, const std::string& texture, std::vector<uint
 }
 } // namespace
 
-/** @brief 未登録の組み合わせを予約し、完成済みならIDを返す */
+/** @brief 未登録の組み合わせを予約し完成済みならIDを返す */
 uint64_t ModelThumbnailBaker::RequestThumbnail(const std::string& model, const std::string& texture) {
     const std::string key = "__model_thumbnail/" + std::to_string(model.size()) + ":" + model + texture;
     const auto [it, inserted] = cache_.try_emplace(key, 0);

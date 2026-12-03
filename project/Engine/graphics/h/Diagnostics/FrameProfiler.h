@@ -56,7 +56,7 @@ public:
         return float(now.QuadPart - start.QuadPart) / float(freq.QuadPart) * kMillisecondsPerSecond;
     }
 
-    /** @brief フレームの計測を終え、FPSと処理時間を更新する */
+    /** @brief フレームの計測を終え FPSと処理時間を更新する */
     void EndFrame() {
         LARGE_INTEGER now, freq;
         // フレーム終了時刻とパフォーマンスカウンタの周波数を取得し、経過時間(ms)を算出する

@@ -12,12 +12,12 @@ namespace engine::graphics {
 /** @brief 項目を選んだ後の操作結果 */
 enum class MenuDecision { kNone, kConfirm, kBack };
 
-/** @brief 表示順に項目を保持し、有効な項目の間で選択を動かす */
+/** @brief 表示順に項目を保持し有効な項目の間で選択を動かす */
 class MenuSelection {
 public:
-    /** @brief 項目を入れ替え、最初の有効な項目を選ぶ */
+    /** @brief 項目を入れ替え最初の有効な項目を選ぶ */
     void SetItems(const std::vector<UIButton>& items);
-    /** @brief 上下の入力を順に反映し、選択位置が変わったか返す */
+    /** @brief 上下の入力を順に反映し選択位置が変わったか返す */
     bool Move(bool up, bool down);
     /** @brief 決定と戻るの入力から選択結果を返す */
     MenuDecision Decide(bool confirm, bool back) const;

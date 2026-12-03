@@ -60,7 +60,7 @@ void SkinnedModel::Initialize(DirectXCommon* dxCommon,
         RecordPackedGeometry(packKey);
     }
 
-    // 画面外の判定に使う、構えの姿勢で全頂点を囲む箱
+    // 画面外の判定に使う構えの姿勢で全頂点を囲む箱
     ComputeVertexBounds(vertices_, localBoundsMin_, localBoundsMax_);
 
     // 頂点が1つも無いモデルは描けないので止める

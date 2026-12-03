@@ -12,7 +12,7 @@
 #include <cmath>
 namespace engine::game {
 namespace {
-// ゲージの配置（画面下中央。全シーン共通のHUDレイアウト Resources/Config/UI/hud.json で上書きできる）
+// ゲージの配置（画面下中央、全シーン共通のHUDレイアウト Resources/Config/UI/hud.json で上書きできる）
 constexpr const char* kLayoutName = "hud";
 constexpr Vector2 kGaugePosition = { 500.0f, 700.0f };
 constexpr Vector2 kGaugeSize = { 280.0f, 14.0f };
@@ -29,8 +29,9 @@ constexpr float kMarkerWidth = 3.0f;
 constexpr float kMarkerOverhang = 4.0f;
 
 // ゲージ上の文字（ゲージ左上からの位置）
-constexpr float kLabelOffsetY = -24.0f;
+constexpr float kLabelGapAboveGauge = 2.0f; // 見出しの行の下敷きの下端とゲージの上端の間（文字の大きさが変わっても重ならないよう、文字の高さから位置を決める）
 constexpr float kPromptGap = 18.0f; // 見出しと操作の案内、案内どうしの間隔
+constexpr float kLabelBackingPaddingRatio = 0.5f; // 見出しの行の下敷きの余白を板の余白の何倍にするか
 constexpr const wchar_t* kTitleText = L"覚醒ゲージ";
 constexpr const wchar_t* kAwakenPrompt = L"[{Awaken}] 覚醒";
 constexpr const wchar_t* kFinisherPrompt = L"[{Finisher}] フィニッシャー";
@@ -96,21 +97,29 @@ void AwakenGaugeHud::Update(const HudFrame& frame) {
 /** @brief 見出しと、覚醒中の表示または R/F の案内（使える時だけ明るく）を描画予約する */
 void AwakenGaugeHud::QueueText(FontRenderer& font) const {
     // 見出しは控えめ、使える操作はふつうの文字（フィニッシャーは金）、使えない操作は控えめな色にする
+    // 使えない操作も薄くはしない（板が半透明なので、薄くすると明るい空の上で読めなくなる）
     const UiTheme& theme = Theme();
     const float scale = theme.scaleBody;
     const auto drawShadowed = [&](const std::wstring& text, float x, float y, const Vector4& color) {
         uiDraw::ShadowText(font, text, x, y, scale, color);
     };
-    const float labelY = position_.y + kLabelOffsetY;
+    const Vector2 titleSize = FontRenderer::MeasureStringW(kTitleText, scale);
+    const float pad = theme.padding * kLabelBackingPaddingRatio;
+    const float labelY = position_.y - titleSize.y - pad - kLabelGapAboveGauge;
+    // 見出しの行は板に乗っていないので、行全体の後ろに1枚の下敷きを敷いて明るい床の上でも読めるようにする
+    const float lineWidth = awakened_
+        ? titleSize.x + kPromptGap + FontRenderer::MeasureStringW(kAwakenedText, scale).x
+        : titleSize.x + kPromptGap + FontRenderer::MeasureStringW(awakenPrompt_, scale).x + kPromptGap + FontRenderer::MeasureStringW(finisherPrompt_, scale).x;
+    font.DrawPanel(position_.x - pad, labelY - pad, lineWidth + pad * kBothSides, titleSize.y + pad * kBothSides, theme.panel);
     drawShadowed(kTitleText, position_.x, labelY, theme.textDim);
-    float x = position_.x + FontRenderer::MeasureStringW(kTitleText, scale).x + kPromptGap;
+    float x = position_.x + titleSize.x + kPromptGap;
     if (awakened_) {
         drawShadowed(kAwakenedText, x, labelY, Pulsed(theme.info, pulse_));
         return;
     }
-    drawShadowed(awakenPrompt_, x, labelY, awakenReady_ ? theme.text : uiDraw::Faded(theme.textDim, kChargingDim));
+    drawShadowed(awakenPrompt_, x, labelY, awakenReady_ ? theme.text : theme.textDim);
     x += FontRenderer::MeasureStringW(awakenPrompt_, scale).x + kPromptGap;
-    const Vector4 finisherColor = finisherReady_ ? Pulsed(theme.accent, pulse_) : uiDraw::Faded(theme.textDim, kChargingDim);
+    const Vector4 finisherColor = finisherReady_ ? Pulsed(theme.accent, pulse_) : theme.textDim;
     drawShadowed(finisherPrompt_, x, labelY, finisherColor);
 }
 /** @brief 覚醒ゲージと覚醒できる量の印を描画する */

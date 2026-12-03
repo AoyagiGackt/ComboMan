@@ -42,7 +42,7 @@ inline constexpr NamedWeaponType kWeaponTypeNames[] = {
 /**
  * @brief 武器種別名をWeaponTypeへ変換する
  * @param type "Sword" "Spear" "Hammer" "Dagger" "Ball" "Greatsword" "Scythe" "Axe" のいずれか
- * @return 対応する種別。未知の文字列はSword
+ * @return 対応する種別、未知の文字列はSword
  */
 inline WeaponType ParseWeaponTypeName(const std::string& type) {
     for (const NamedWeaponType& entry : kWeaponTypeNames) {
@@ -81,7 +81,7 @@ struct WeaponCommand {
 
 /**
  * @brief 覚醒中にその武器がどう強化されるかの倍率（weapons.jsonの"awakened"）
- * @note 覚醒中は武器ごとに手触りが変わる、というコンセプトの最小単位。数値だけで武器ごとの個性を出す
+ * @note 覚醒中は武器ごとに手触りが変わる、というコンセプトの最小単位、数値だけで武器ごとの個性を出す
  */
 struct AwakenedWeaponMods {
     float damageMult = 1.4f; ///< 近接・固有技・銃ダメージの倍率
@@ -104,7 +104,7 @@ struct WeaponData {
     float effectColor[4] = { 1.0f, 1.0f, 1.0f, 1.0f }; ///< ヒット時の属性色
     int effectBurstCount = 0; ///< ヒット時に放出する属性粒子数
     float effectRingRadius = 0.0f; ///< ヒット時に広げる属性リング半径
-    std::string hitStyle; ///< 当たった時の演出と音の種類（hit_effects.json / sounds.json の 名前_hitStyle を使う。空なら共通の演出だけ）
+    std::string hitStyle; ///< 当たった時の演出と音の種類（hit_effects.json / sounds.json の 名前_hitStyle を使う、空なら共通の演出だけ）
     AwakenedWeaponMods awakened; ///< 覚醒中の強化倍率
     std::vector<WeaponCommand> commands;
 };

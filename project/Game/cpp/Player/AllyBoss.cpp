@@ -1,6 +1,6 @@
 /**
  * @file AllyBoss.cpp
- * @brief 味方のボス（AllyBoss）の実装。自動で近くの敵を狙い、2P の時は操作どおりに動いて近接で攻撃する
+ * @brief 味方のボス（AllyBoss）の実装、自動で近くの敵を狙い、2P の時は操作どおりに動いて近接で攻撃する
  */
 #include "AllyBoss.h"
 #include "GroundSupport.h"
@@ -21,7 +21,7 @@ constexpr float kStepDeadZone = 0.05f; // これより小さい左右の入力�
 constexpr float kAttackStopDistance = 0.9f; // 自動の時、敵とこの距離まで近づいたら止まって攻撃する
 constexpr float kHalf = 0.5f; // 半分にする割合
 constexpr float kFaceOnly = 0.5f; // 自動の時に、歩かずに向きだけ変える入力の大きさ（1未満なら歩かない）
-constexpr float kWallBandBottom = 0.3f; // 壁に当たるかを見る体の下端（足元から。段差の上面は見ない）
+constexpr float kWallBandBottom = 0.3f; // 壁に当たるかを見る体の下端（足元から、段差の上面は見ない）
 
 /** @brief 体が地形にめり込んでいるか（壁と閉じた扉で止めるために使う） */
 bool HitsWall(const Vector3& position, float footOffset, const std::vector<engine::AABB>& terrain) {
@@ -95,7 +95,7 @@ const AllyBossTuning& AllyTune() {
     return kTuning;
 }
 
-/** @brief 使う前の準備（モデルの共通設定を覚える。体はまだ作らない） */
+/** @brief 使う前の準備（モデルの共通設定を覚える、体はまだ作らない） */
 void AllyBoss::Initialize(engine::graphics::ModelCommon* modelCommon) {
     modelCommon_ = modelCommon;
     active_ = false;
@@ -103,7 +103,7 @@ void AllyBoss::Initialize(engine::graphics::ModelCommon* modelCommon) {
     respawnTimer_ = 0.0f;
 }
 
-/** @brief 主軸の武器の体を返す（まだ無ければ作る。作った体はステージを出るまで残す） */
+/** @brief 主軸の武器の体を返す（まだ無ければ作る、作った体はステージを出るまで残す） */
 PlayerCloneBody* AllyBoss::BodyFor(WeaponType weapon) {
     auto found = bodies_.find(weapon);
     if (found != bodies_.end()) {
@@ -121,7 +121,7 @@ PlayerCloneBody* AllyBoss::BodyFor(WeaponType weapon) {
 /** @brief 呼び出す（主軸の武器の体を出してプレイヤーの近くに置く） */
 void AllyBoss::Summon(WeaponType weapon, const Vector4& color, const Vector3& position, bool fused) {
     fused_ = fused;
-    // 前の体は隠し、主軸の武器の体を出す
+    // 前の体は隠し主軸の武器の体を出す
     if (body_ != nullptr) {
         body_->SetVisible(false);
     }
@@ -144,7 +144,7 @@ void AllyBoss::Summon(WeaponType weapon, const Vector4& color, const Vector3& po
     active_ = true;
 }
 
-/** @brief 引っ込める（体を隠す。体力はそのまま次に呼んだ時に満タンへ戻す） */
+/** @brief 引っ込める（体を隠す、体力はそのまま次に呼んだ時に満タンへ戻す） */
 void AllyBoss::Dismiss() {
     active_ = false;
     if (body_ != nullptr) {
@@ -206,7 +206,7 @@ float AllyBoss::ThinkMoveX(const AllySurroundings& around, bool& wantsAttack) co
         }
         return toEnemy > 0.0f ? 1.0f : -1.0f;
     }
-    // 敵がいなければ、プレイヤーの少し後ろで待つ
+    // 敵がいなければプレイヤーの少し後ろで待つ
     const float behind = around.playerPosition.x - (toPlayer > 0.0f ? AllyTune().followDistance : -AllyTune().followDistance);
     const float toBehind = behind - position_.x;
     return std::abs(toBehind) > AllyTune().followDistance * kHalf ? (toBehind > 0.0f ? 1.0f : -1.0f) : 0.0f;
@@ -315,7 +315,7 @@ bool AllyBoss::Update(const AllySurroundings& around, const AllyControl* control
         stepX = -facing_ * tune.dodgeSpeed;
     }
     position_.x += stepX;
-    // 壁や閉じた扉に入ったら、入る前へ戻す
+    // 壁や閉じた扉に入ったら入る前へ戻す
     if (around.terrain != nullptr && stepX != 0.0f && HitsWall(position_, tune.footOffset, *around.terrain)) {
         position_.x -= stepX;
     }
@@ -371,7 +371,7 @@ bool AllyBoss::TakeDamage(int amount) {
     if (hp_ > 0) {
         return false;
     }
-    // 倒れたら消えて、しばらく呼べない
+    // 倒れたら消えてしばらく呼べない
     Dismiss();
     respawnTimer_ = AllyTune().respawnSeconds;
     return true;
@@ -404,7 +404,7 @@ void AllyBoss::StartArenaAssist(WeaponType weapon, const Vector4& color, const V
     assistCooldown_ = AllyTune().arenaAssistCooldown;
 }
 
-/** @brief ラスボス戦の援護を1フレーム進める（斬る瞬間なら true。終わったら体を隠す） */
+/** @brief ラスボス戦の援護を1フレーム進める（斬る瞬間なら true、終わったら体を隠す） */
 bool AllyBoss::UpdateArenaAssist() {
     if (assistTimer_ < 0.0f || body_ == nullptr) {
         return false;
@@ -426,13 +426,13 @@ bool AllyBoss::UpdateArenaAssist() {
     return hitNow;
 }
 
-/** @brief 次に援護できるまでの残り秒数を進め、残りを返す */
+/** @brief 次に援護できるまでの残り秒数を進め残りを返す */
 float AllyBoss::TickAssistCooldown(float dt) {
     assistCooldown_ = (std::max)(assistCooldown_ - dt, 0.0f);
     return assistCooldown_;
 }
 
-/** @brief 体のふちの光を進める（味方の目印。ゆっくり強まったり弱まったりさせる） */
+/** @brief 体のふちの光を進める（味方の目印、ゆっくり強まったり弱まったりさせる） */
 void AllyBoss::UpdateRimGlow() {
     if (body_ == nullptr) {
         return;

@@ -1,7 +1,7 @@
 /**
  * @file StageEditorRoomShelf.cpp
  * @brief 部品の棚の部屋のひな形（選んだ物をまとめて保存し、ほかのステージでも押すだけで置ける）
- * @note クラスは StageEditor のまま。保存と置き方は StageEditorPrefabService.cpp の SaveSelectedPrefab / InstantiatePrefab を使う
+ * @note クラスは StageEditor のまま、保存と置き方は StageEditorPrefabService.cpp の SaveSelectedPrefab / InstantiatePrefab を使う
  */
 #include "StageEditor.h"
 #ifdef USE_IMGUI
@@ -58,7 +58,7 @@ void ReloadRooms() {
 }
 } // namespace
 
-/** @brief 部品の棚に、部屋のひな形の保存と置く操作を出す */
+/** @brief 部品の棚に部屋のひな形の保存と置く操作を出す */
 void StageEditor::RenderRoomShelf() {
     if (!ImGui::CollapsingHeader("部屋のひな形")) {
         return;
@@ -66,7 +66,7 @@ void StageEditor::RenderRoomShelf() {
     if (!RoomsLoaded()) {
         ReloadRooms();
     }
-    graphics::editorUI::TextDisabledWrapped("敵の部屋や足場の並びを複数選んで保存すると、ほかのステージでも押すだけで同じ並びを置けます（画面の中央に、床の上へ乗せて置きます）。");
+    graphics::editorUI::TextDisabledWrapped("敵の部屋や足場の並びを複数選んで保存すると、ほかのステージでも押すだけで同じ並びを置けます（画面の中央に、床の上へ乗せて置きます）");
 
     // 選んだ物をまとめて保存する
     ImGui::SetNextItemWidth(-1.0f);

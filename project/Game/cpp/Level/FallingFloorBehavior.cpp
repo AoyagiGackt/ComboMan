@@ -2,7 +2,7 @@
  * @brief 崩れる床の時間設定と演出レシピに従って表示・衝突・粒子を評価する
  */
 #include "FallingFloorBehavior.h"
-// 乱数の種を共通の窓口から取得する。
+// 乱数の種を共通の窓口から取得する
 #include "RandomSeed.h"
 #include "CombatTuning.h"
 #include "JsonFieldTable.h"
@@ -97,13 +97,13 @@ FallingFloorBehavior::Snapshot FallingFloorBehavior::Evaluate(float runtimeTimer
         return state;
     }
     if (phase < timing.respawnStart) {
-        // 床だけが高速で下降すると、通常重力のプレイヤーが空中に取り残される。
-        // 壊れる床はその場で消し、同じフレームから当たり判定も無効にする。
+        // 床だけが高速で下降すると、通常重力のプレイヤーが空中に取り残される
+        // 壊れる床はその場で消し、同じフレームから当たり判定も無効にする
         state.visible = false;
         state.solid = false;
         return state;
     }
-    // 復帰時も途中の高さに当たり判定を出さず、元の位置へ直接戻す。
+    // 復帰時も途中の高さに当たり判定を出さず、元の位置へ直接戻す
     return state;
 }
 
@@ -131,7 +131,7 @@ void FallingFloorBehavior::EmitDebris(ParticleManager* pm, const Vector3& worldP
     std::uniform_real_distribution<float> chance(0.0f, 1.0f);
 
     if (wasSolid && !state.solid) {
-        // 崩落の瞬間：破片が飛び散り、土煙が広がる
+        // 崩落の瞬間：破片が飛び散り土煙が広がる
         std::uniform_real_distribution<float> vx(-effects.collapseDebrisSpreadX, effects.collapseDebrisSpreadX);
         std::uniform_real_distribution<float> vy(effects.collapseDebrisRiseMin, effects.collapseDebrisRiseMax);
         for (int i = 0; i < effects.collapseDebrisCount; ++i) {

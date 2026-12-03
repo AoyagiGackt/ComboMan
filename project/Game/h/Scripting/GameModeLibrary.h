@@ -13,7 +13,7 @@ namespace engine::game {
 /** @brief 道に沿って自動で進む時の決まり */
 struct GameModePathRules {
     bool follow = false; ///< レベルの道に沿って自動で進むか
-    float playerHalfWidth = 8.0f; ///< 道の上の今の位置から、プレイヤーが横に離れてよい幅
+    float playerHalfWidth = 8.0f; ///< 道の上の今の位置からプレイヤーが横に離れてよい幅
     float playerHalfHeight = 6.0f; ///< 道の上の今の位置から、プレイヤーが上下に離れてよい幅
     std::string endFlag = "path_end"; ///< 道の終わりに着いた時に立てるフラグ（ノードグラフで受け取れる）
 };
@@ -35,7 +35,7 @@ struct GameModeControl {
     std::string label; ///< 何ができるか（例 奥へ進む・下がる）
 };
 
-/** @brief 型の点検や部品の棚に使う配置物の種類と、その表示名 */
+/** @brief 型の点検や部品の棚に使う配置物の種類とその表示名 */
 struct GameModeKind {
     std::string kind; ///< レベル JSON の kind に書く種類名
     std::string label; ///< エディタに出す名前（書いていなければ種類名）
@@ -59,7 +59,7 @@ struct GameModeDesc {
 
 /**
  * @brief ゲームの型の一覧を持つ
- * @note 最初に使った時にフォルダを読み、Reload で読み直す。知らない id や空の id は既定の型（kDefaultId）を返す
+ * @note 最初に使った時にフォルダを読み、Reload で読み直す、知らない id や空の id は既定の型（kDefaultId）を返す
  */
 class GameModeLibrary {
 public:
@@ -68,7 +68,7 @@ public:
 
     static GameModeLibrary* GetInstance();
 
-    /** @brief id の型を返す（無ければ既定の型。既定の型のファイルも無ければ組み込みの横スクロール） */
+    /** @brief id の型を返す（無ければ既定の型、既定の型のファイルも無ければ組み込みの横スクロール） */
     const GameModeDesc& Find(const std::string& id) const;
     /** @brief 読み込んだ型の一覧（ファイル名の順） */
     const std::vector<GameModeDesc>& All() const {
