@@ -27,7 +27,7 @@ namespace engine::graphics {
  */
 class CascadedShadowMap {
 public:
-    /** @brief 共有インスタンスを取得する */
+    /** @brief 初回の呼び出しで共有インスタンスを生成し以降は同じポインタを返す */
     static CascadedShadowMap* GetInstance() {
         static CascadedShadowMap sInst;
         return &sInst;
@@ -86,7 +86,7 @@ public:
         return cascadeVP_[i];
     }
 
-    // ダミーバッファアドレス（SpriteCommon 等のスロットバインド用）
+    /** @brief ダミーバッファアドレス（SpriteCommon 等のスロットバインド用） */
     D3D12_GPU_VIRTUAL_ADDRESS GetDummyCBVAddress() const {
         return dummyCBRes_ ? dummyCBRes_->GetGPUVirtualAddress() : 0;
     }
@@ -99,7 +99,7 @@ private:
     CascadedShadowMap(const CascadedShadowMap&) = delete;
     CascadedShadowMap& operator=(const CascadedShadowMap&) = delete;
 
-    // カスケード i の VP 行列を計算（固定フラスタム fitting）
+    /** @brief カスケード i の VP 行列を計算（固定フラスタム fitting） */
     Matrix4x4 ComputeCascadeVP(const Vector3& lightDir, uint32_t cascadeIdx);
 
     /**

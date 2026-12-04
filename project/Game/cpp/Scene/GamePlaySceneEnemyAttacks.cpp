@@ -460,7 +460,7 @@ void GamePlayScene::UpdateExplosiveBarrels() {
                 { playerPos.x - CombatTune().weaponEnemySkillRadius, playerPos.y - CombatTune().skillRangeHalfHeight, -kStageHalfDepth },
                 { playerPos.x + CombatTune().weaponEnemySkillRadius, playerPos.y + CombatTune().skillRangeHalfHeight, kStageHalfDepth }
             };
-            combatDepth::Apply(range, playerPos.z);
+            CombatDepth::Apply(range, playerPos.z);
             hit = Collision::CheckCollision(range, barrelBounds);
         }
 
@@ -596,7 +596,7 @@ void GamePlayScene::UpdateEnemyAttackOnPlayer(float dt) {
         const float bulletHalf = CombatTune().enemyBulletHalfExtent;
         AABB bulletAABB = { { bullet.pos.x - bulletHalf, bullet.pos.y - bulletHalf, -kStageHalfDepth },
             { bullet.pos.x + bulletHalf, bullet.pos.y + bulletHalf, kStageHalfDepth } };
-        combatDepth::Apply(bulletAABB, bullet.pos.z);
+        CombatDepth::Apply(bulletAABB, bullet.pos.z);
         Collider playerCol = player_->GetCollider();
         if (!Collision::CheckCollision(playerCol.aabb, bulletAABB)) {
             ++it;
@@ -654,7 +654,7 @@ void GamePlayScene::ApplyEnemyMeleeSwing(EnemyEntity* attacker) {
         { (std::max)(epos.x, epos.x + dirX * tuning.meleeReach), epos.y + tuning.meleeHitHalfHeight, kStageHalfDepth }
     };
     // 奥行きにも動く型では、敵の奥行きの前後にいる時だけ当たる
-    combatDepth::Apply(swingRange, epos.z);
+    CombatDepth::Apply(swingRange, epos.z);
     if (!Collision::CheckCollision(player_->GetCollider().aabb, swingRange)) {
         return;
     }

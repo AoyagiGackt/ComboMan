@@ -34,7 +34,7 @@ public:
      */
     void Initialize(engine::graphics::ModelCommon* modelCommon, const Vector3& position, WeaponType weapon);
 
-    /** @brief 見せるか */
+    /** @brief 分身を描くか、隠している間も位置と向きは更新できる */
     void SetVisible(bool visible) {
         visible_ = visible;
     }
@@ -51,7 +51,7 @@ public:
     void SetPosition(const Vector3& position) {
         position_ = position;
     }
-    /** @brief 位置を返す */
+    /** @brief 分身の位置、足元はここから footOffset だけ下 */
     const Vector3& GetPosition() const {
         return position_;
     }

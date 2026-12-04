@@ -5,6 +5,7 @@
 #include "AssetPack.h"
 #include "LoadTrace.h"
 #include "AssetReferenceScanner.h"
+#include "EngineAssert.h"
 #include "JsonHelper.h"
 #include "Logger.h"
 #include "StringUtility.h"
@@ -13,7 +14,6 @@
 #include <filesystem>
 #include <iterator>
 #include <optional>
-#include <stdexcept>
 #define NOMINMAX
 #include <windows.h>
 #include <compressapi.h>
@@ -146,9 +146,8 @@ void AssetPack::Initialize(bool forceCook, bool prepareAssets) {
     packPath_ = ResolvePackPath(fileName);
 
     const StartContext context = { std::filesystem::is_directory("Resources/shaders"), fileName };
-    if (prepareAssets && !context.hasSources) {
-        throw std::runtime_error("Asset preparation requires the source Resources folder");
-    }
+    // 素材の準備は開発用の起動の指定なので元素材の無い配布版で頼まれたら設定の誤りとして止める
+    ENGINE_ASSERT(!prepareAssets || context.hasSources);
 
     // 設定ファイルのモード名と起動処理の対応（載っていない名前は off）
     struct ModeStart {
@@ -192,9 +191,8 @@ void AssetPack::StartAuto(const StartContext& context) {
 
 /** @brief 元ファイルから読みつつ変換結果を記録する */
 void AssetPack::StartCook(const StartContext& context) {
-    if (!context.hasSources) {
-        throw std::runtime_error("Asset cook requires the source Resources folder");
-    }
+    // 変換は元素材を読みながら記録するので元素材が無ければ記録する物が無い
+    ENGINE_ASSERT(context.hasSources);
     sourceSnapshot_ = ResourceSnapshot();
     mode_ = Mode::kCook;
     Logger::Log("[AssetPack] cook: 読み込んだ素材を変換済みの形で記録し、終了時に "
@@ -282,7 +280,7 @@ bool AssetPack::OpenPack(const std::wstring& path) {
 
 /** @brief useモードでキーに対応する変換済みデータを読む */
 bool AssetPack::Read(const std::string& key, std::vector<uint8_t>& out) {
-    loadTrace::Scope trace("pak", key);
+    LoadTrace::Scope trace("pak", key);
     if (mode_ != Mode::kUse) {
         return false;
     }
@@ -334,8 +332,8 @@ bool AssetPack::ContainsShader(const std::string& path) const {
 
 /** @brief 元ファイルが無い時に、pakへそのまま入れたファイル（"raw:"+パス）を読む */
 bool AssetPack::ReadRawIfMissing(const std::string& path, std::vector<uint8_t>& out) {
-    std::optional<loadTrace::Scope> trace;
-    if (loadTrace::IsEnabled()) {
+    std::optional<LoadTrace::Scope> trace;
+    if (LoadTrace::IsEnabled()) {
         trace.emplace("pak", kRawKeyPrefix + path);
     }
     if (mode_ != Mode::kUse) {
@@ -498,12 +496,13 @@ void AssetPack::Finalize(DirectXCommon* device, graphics::ModelCommon* modelComm
 
     // 書き出し途中で落ちても前回のpakを壊さないよう、一時ファイルに書いてから置き換える
     const std::wstring tempPath = packPath_ + L".tmp";
-    std::filesystem::create_directories(std::filesystem::path(packPath_).parent_path());
+    std::error_code directoryError;
+    std::filesystem::create_directories(std::filesystem::path(packPath_).parent_path(), directoryError);
     {
         std::ofstream out(tempPath, std::ios::binary | std::ios::trunc);
         if (!out) {
             Logger::LogError("[AssetPack] pakを書き出せませんでした: " + StringUtility::ConvertString(tempPath));
-            throw std::runtime_error("Failed to write asset pack");
+            return;
         }
         // ヘッダー → 目次（素材名・位置・大きさ） → 素材の中身 の順に書く
         out.write(kMagic, sizeof(kMagic));
@@ -525,13 +524,19 @@ void AssetPack::Finalize(DirectXCommon* device, graphics::ModelCommon* modelComm
         }
         out.flush();
         if (!out) {
-            throw std::runtime_error("Failed to finish writing asset pack");
+            Logger::LogError("[AssetPack] pakを最後まで書けませんでした、前の pak を残します: " + StringUtility::ConvertString(tempPath));
+            out.close();
+            std::error_code removeError;
+            std::filesystem::remove(tempPath, removeError);
+            return;
         }
     }
     // 書き終えた一時ファイルで本物の pak を置き換え、大きさを記録する
     std::error_code error;
     if (!MoveFileExW(tempPath.c_str(), packPath_.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-        throw std::runtime_error("Failed to replace asset pack, Windows error " + std::to_string(GetLastError()));
+        Logger::LogError("[AssetPack] pakを置き換えられませんでした（Windows のエラー " + std::to_string(GetLastError()) + "）、前の pak を残します");
+        std::filesystem::remove(tempPath, error);
+        return;
     }
     Logger::Log("[AssetPack] 画像圧縮: " + std::to_string(compressedTextureCount_) + " 枚 / 圧縮前 "
         + std::to_string(textureBytesBefore_) + " bytes / 圧縮後 " + std::to_string(textureBytesAfter_)

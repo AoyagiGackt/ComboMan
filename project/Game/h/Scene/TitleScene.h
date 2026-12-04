@@ -95,16 +95,18 @@ public:
     std::string GetEditorLevelPath() const override {
         return "Resources/Levels/title.json";
     }
-    /** @brief エディタで使うモデルの共通設定を返す */
+    /** @brief タイトルが持つモデルの共通設定、エディタが置いた配置物のモデルを作る時に使う */
     engine::graphics::ModelCommon* GetEditorModelCommon() override {
         return modelCommon_.get();
     }
-    /** @brief エディタで使うカメラを返す */
+    /** @brief タイトルのデモの視点のカメラ、エディタを開いている間は編集の視点として動かす */
     engine::graphics::Camera* GetEditorCamera() override {
         return camera_.get();
     }
     /** @brief エディタ表示中（デモ停止中）もカメラ移動に合わせてデモの見た目の行列だけ更新する */
     void RefreshVisualTransformsForEditor() override;
+    /** @brief 今のメニューのページの様子（自動テストプレイがメニューを順に開いて調べるのに使う） */
+    MenuTourState GetMenuTourState() const override;
 
 private:
     /** @brief タイトルのメニューの1ページ（メイン / 設定 / コマンド表） */
@@ -120,8 +122,11 @@ private:
     class MainMenuPage;
     class OptionsMenuPage;
     class CommandListPage;
+    /** @brief メインメニューの共有インスタンスを返す */
     static const IMenuPage& MainMenu();
+    /** @brief 設定メニューの共有インスタンスを返す */
     static const IMenuPage& OptionsMenu();
+    /** @brief コマンド表のページの共有インスタンスを返す */
     static const IMenuPage& CommandListMenu();
 
     /** @brief NEW GAME等の選択と決定（OPTIONSでは画面を切り替えず設定メニューを開く） */
@@ -221,7 +226,7 @@ private:
     /** @brief 急な回避や踏み込みでも画面が跳ねないよう補間したカメラX座標 */
     float demoCameraX_ = 0.0f;
     /** @brief 的の復帰位置・攻撃間隔のばらつきと演出に使う乱数 */
-    std::mt19937 demoRng_ { engine::randomSeed::Next() };
+    std::mt19937 demoRng_ { engine::RandomSeed::Next() };
     /** @brief 次に切り替える武器のインデックス（weaponManager_->GetList()内） */
     int demoWeaponIndex_ = 0;
 

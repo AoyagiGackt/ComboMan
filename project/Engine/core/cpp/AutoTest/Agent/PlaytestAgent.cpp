@@ -17,7 +17,7 @@ constexpr uint32_t kModelMagic = 0x47415450u; // 学んだ中身のファイル�
 constexpr uint32_t kModelVersion = 1; // 学んだ中身のファイルの形の版
 constexpr const char* kQTableName = "qtable"; // 表の Q 学習の名前
 constexpr const char* kNetworkName = "network"; // ネットの Q 学習の名前
-constexpr const char* kRandomName = "random"; // いつもでたらめの名前
+constexpr const char* kRandomName = "random"; // 常にランダムの名前
 constexpr double kMillisecondsPerSecond = 1000.0; // 1秒のミリ秒
 constexpr const char* kTemporarySuffix = ".tmp"; // 書き終えるまでの仮のファイルの後ろに付ける文字
 
@@ -111,7 +111,7 @@ void PlaytestAgent::CreateLearner(size_t stateSize, size_t actionCount) {
     Logger::LogWarning("[AI] 前に学んだ中身の形が今と合わないので、何も知らない所から始めます");
 }
 
-/** @brief 今のでたらめに選ぶ割合 */
+/** @brief 今のランダムに選ぶ割合 */
 float PlaytestAgent::Exploration() const {
     if (!learner_) {
         return 1.0f;
@@ -137,7 +137,7 @@ size_t PlaytestAgent::Decide(const std::vector<float>& state, size_t actionCount
         CreateLearner(state.size(), actionCount);
         startExperience_ = experience_;
     }
-    // 状態や操作の数が途中で変わったら、その体験は使えないので学ばずにでたらめに選ぶ
+    // 状態や操作の数が途中で変わったら、その体験は使えないので学ばずにランダムに選ぶ
     if (state.size() != stateSize_ || actionCount != actionCount_) {
         Cut();
         ++randomDecisions_;
@@ -165,7 +165,7 @@ size_t PlaytestAgent::Decide(const std::vector<float>& state, size_t actionCount
         }
     }
     bestProgress_ = (std::max)(bestProgress_, signals.progress);
-    // ある割合ででたらめに選び、それ以外は学んだ中で一番良さそうな操作を選ぶ
+    // ある割合でランダムに選び、それ以外は学んだ中で一番良さそうな操作を選ぶ
     size_t action = 0;
     if (!learner_ || std::uniform_real_distribution<float>(0.0f, 1.0f)(rng_) < Exploration()) {
         action = anyAction(rng_);

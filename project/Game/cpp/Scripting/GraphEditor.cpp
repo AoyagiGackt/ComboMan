@@ -417,11 +417,11 @@ void GraphEditor::UpdateWarnings() {
     // 開始地点自体がない時は最初に直す場所を案内する
     for (const auto& [id, node] : graph_.nodes) {
         if (depths.empty()) {
-            warnings_[id] = "開始ノードがありません。最初に動かすノードを選んで開始ノードに設定してください。";
+            warnings_[id] = "開始ノードがありません、最初に動かすノードを選んで開始ノードに設定してください";
         } else if (!depths.contains(id)) {
             warnings_[id] = incoming.contains(id)
                 ? "開始ノードからここまで実行の線が続いていません"
-                : "前のノードから実行の線が来ていません。左上の入力につないでください。";
+                : "前のノードから実行の線が来ていません、左上の入力につないでください";
         }
     }
 }

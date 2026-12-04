@@ -10,6 +10,20 @@
 
 namespace engine::graphics::textDrawLog {
 
+/** @brief 描いた文字の下敷きの板1枚ぶん */
+struct Panel {
+    float x = 0.0f; ///< 左上の横の位置（内部解像度の画面の座標）
+    float y = 0.0f; ///< 左上の縦の位置（内部解像度の画面の座標）
+    float width = 0.0f; ///< 幅
+    float height = 0.0f; ///< 高さ
+    float alpha = 0.0f; ///< 不透明度（透明に近い板は、文字のはみ出しを調べるのに使わない）
+};
+
+/** @brief 描いた板を1枚覚える（記録していない時は何もしない） */
+void RecordPanel(const Panel& panel);
+/** @brief Clear してから覚えた板の一覧 */
+const std::vector<Panel>& Panels();
+
 /** @brief 描いた文字列1つぶん */
 struct Entry {
     std::wstring text; ///< 文字列
@@ -25,7 +39,7 @@ struct Entry {
 void SetEnabled(bool enabled);
 /** @brief 記録しているか */
 bool IsEnabled();
-/** @brief 覚えている文字を消す（調べたい画面を描く前に呼ぶ） */
+/** @brief 覚えている文字と板を消す（調べたい画面を描く前に呼ぶ） */
 void Clear();
 /** @brief 描いた文字列を1つ覚える（記録していない時や、覚えすぎた時は何もしない） */
 void Record(Entry entry);

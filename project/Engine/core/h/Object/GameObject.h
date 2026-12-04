@@ -15,7 +15,7 @@ namespace engine {
 class GameObject {
 public:
     /**
-     * @brief 仮想デストラクタ
+     * @brief 基底型を通じて破棄するときも派生型のデストラクタを呼ぶ
      * @note 派生クラスのインスタンスが適切に破棄されることを保証するために仮想関数にしています
      */
     virtual ~GameObject() = default;
@@ -35,7 +35,7 @@ public:
     virtual void Draw() = 0;
 
     /**
-     * @brief 当たり判定情報を取得する
+     * @brief 派生クラスが設定した形状を値で返す、戻り値の編集は元の形状に影響しない
      * @return オブジェクトの当たり判定情報のスナップショット
      * @note この関数を呼び出して、オブジェクト同士の衝突をチェックします
      */

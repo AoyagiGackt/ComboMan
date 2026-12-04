@@ -18,7 +18,9 @@ class SrvManager;
  */
 class SpaceDistortionEffect {
 public:
+    /** @brief 空間のゆがみの描画資源を用意する */
     void Initialize(engine::DirectXCommon* dxCommon, SrvManager* srvManager);
+    /** @brief 空間のゆがみの描画資源を解放する */
     void Finalize();
 
     /** @brief 歪みの中心を画面UV（0〜1）で設定する */

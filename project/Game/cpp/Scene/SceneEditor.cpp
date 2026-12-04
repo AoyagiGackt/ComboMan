@@ -70,30 +70,24 @@ constexpr int kMinSmoothFrames = 1;
 constexpr int kMaxSmoothFrames = 60;
 
 #ifdef USE_IMGUI
-/** @brief シーンエディタの項目の、開いた時の値を覚えておく入れ物（パネルを開き直すと覚え直す） */
-engine::editor::FieldMemory& SceneFields() {
-    static engine::editor::FieldMemory sFields;
-    return sFields;
-}
-
 /** @brief カメラの平滑化のフレーム数のスライダーを出す（変えたら古い平均が混ざらないよう履歴を消す） */
-void DrawSmoothFramesSlider(const SceneEditor::EditContext& ctx) {
-    if (SceneFields().Track(ImGui::SliderInt("なめらかさ(フレーム)", ctx.cameraSmoothFrames, kMinSmoothFrames, kMaxSmoothFrames),
-            *ctx.cameraSmoothFrames, "カメラが目標へ追いつくまでのフレーム数です。大きいほどゆっくり、なめらかに動きます")) {
+void DrawSmoothFramesSlider(engine::editor::FieldMemory& fields, const SceneEditor::EditContext& ctx) {
+    if (fields.Track(ImGui::SliderInt("なめらかさ(フレーム)", ctx.cameraSmoothFrames, kMinSmoothFrames, kMaxSmoothFrames),
+            *ctx.cameraSmoothFrames, "カメラが目標へ追いつくまでのフレーム数です、大きいほどゆっくりなめらかに動きます")) {
         ctx.cameraPosHistory->clear();
         ctx.cameraRotHistory->clear();
     }
 }
 
 /** @brief 回転体メッシュに共通する位置・回転・拡大率を編集し、変化した値を実体へ反映する */
-void RenderMeshTransform(RevolvedMeshBase& mesh, Vector3& position, Vector3& rotation, float& scale) {
-    if (SceneFields().Track(ImGui::DragFloat3("位置", &position.x, kDragStepPosition), position, "置く場所です（横・高さ・奥行き）")) {
+void RenderMeshTransform(engine::editor::FieldMemory& fields, RevolvedMeshBase& mesh, Vector3& position, Vector3& rotation, float& scale) {
+    if (fields.Track(ImGui::DragFloat3("位置", &position.x, kDragStepPosition), position, "置く場所です（横・高さ・奥行き）")) {
         mesh.SetPosition(position);
     }
-    if (SceneFields().Track(ImGui::DragFloat3("向き", &rotation.x, kDragStepRotation), rotation, "それぞれの軸まわりの回転です")) {
+    if (fields.Track(ImGui::DragFloat3("向き", &rotation.x, kDragStepRotation), rotation, "それぞれの軸まわりの回転です")) {
         mesh.SetRotation(rotation);
     }
-    if (SceneFields().Track(ImGui::DragFloat("大きさ", &scale, kDragStepScale, kMinEditableSize, kMaxObjectScale), scale, "全体を何倍にするかです")) {
+    if (fields.Track(ImGui::DragFloat("大きさ", &scale, kDragStepScale, kMinEditableSize, kMaxObjectScale), scale, "全体を何倍にするかです")) {
         mesh.SetScale(scale);
     }
 }
@@ -185,11 +179,11 @@ void SceneEditor::Update(const EditContext& ctx, engine::Input* input) {
 #ifdef USE_IMGUI
     // F3 か F8 のエディタ一覧のボタンで開閉する
     const bool hubToggle = editor::EditorHub::GetInstance()->Offer("scene", "シーンエディタ", "F3",
-        "画面に出ている物の位置やカメラを動かし、スコアやシーンの切り替えも試せます", visible_);
+        "画面に出ている物の位置やカメラを動かしスコアやシーンの切り替えも試せます", visible_);
     if ((input && input->TriggerKey(DIK_F3)) || hubToggle) {
         visible_ = !visible_;
         if (visible_) {
-            SceneFields().Forget();
+            fields_.Forget();
         }
     }
     if (!visible_) {
@@ -369,10 +363,10 @@ void SceneEditor::RenderCameraControl(const EditContext& ctx) {
     ImGui::Begin("カメラ操作###Camera Control");
 
     // ドラッグスライダーで目標座標・角度を変更する
-    SceneFields().Track(ImGui::DragFloat3("位置", &ctx.cameraTargetPos->x, kDragStepPosition), *ctx.cameraTargetPos, "カメラが向かう場所です");
-    SceneFields().Track(ImGui::DragFloat3("向き", &ctx.cameraTargetRot->x, kDragStepRotation), *ctx.cameraTargetRot, "カメラが向く角度です");
+    fields_.Track(ImGui::DragFloat3("位置", &ctx.cameraTargetPos->x, kDragStepPosition), *ctx.cameraTargetPos, "カメラが向かう場所です");
+    fields_.Track(ImGui::DragFloat3("向き", &ctx.cameraTargetRot->x, kDragStepRotation), *ctx.cameraTargetRot, "カメラが向く角度です");
 
-    DrawSmoothFramesSlider(ctx);
+    DrawSmoothFramesSlider(fields_, ctx);
 
     ImGui::Spacing();
 
@@ -424,9 +418,9 @@ void SceneEditor::CameraState::RenderInspector(const EditContext& ctx, SceneEdit
 #ifdef USE_IMGUI
     ImGui::TextColored(ImVec4(1, 1, 0, 1), "カメラ");
     ImGui::Separator();
-    SceneFields().Track(ImGui::DragFloat3("位置", &ctx.cameraTargetPos->x, kDragStepPosition), *ctx.cameraTargetPos, "カメラが向かう場所です"); // ドラッグで位置を変更
-    SceneFields().Track(ImGui::DragFloat3("向き", &ctx.cameraTargetRot->x, kDragStepRotation), *ctx.cameraTargetRot, "カメラが向く角度です"); // ドラッグで角度を変更
-    DrawSmoothFramesSlider(ctx);
+    editor.fields_.Track(ImGui::DragFloat3("位置", &ctx.cameraTargetPos->x, kDragStepPosition), *ctx.cameraTargetPos, "カメラが向かう場所です"); // ドラッグで位置を変更
+    editor.fields_.Track(ImGui::DragFloat3("向き", &ctx.cameraTargetRot->x, kDragStepRotation), *ctx.cameraTargetRot, "カメラが向く角度です"); // ドラッグで角度を変更
+    DrawSmoothFramesSlider(editor.fields_, ctx);
     ImGui::Separator();
     if (ImGui::Button("保存##inspCam")) {
         editor.SaveCameraParams(ctx);
@@ -436,7 +430,7 @@ void SceneEditor::CameraState::RenderInspector(const EditContext& ctx, SceneEdit
 }
 
 // Ring を選んでいるときの Inspector 表示
-void SceneEditor::RingState::RenderInspector(const EditContext& ctx, SceneEditor&) {
+void SceneEditor::RingState::RenderInspector(const EditContext& ctx, SceneEditor& editor) {
 #ifdef USE_IMGUI
     ImGui::TextColored(kRingHeaderColor, "輪");
     ImGui::Separator();
@@ -444,25 +438,25 @@ void SceneEditor::RingState::RenderInspector(const EditContext& ctx, SceneEditor
         ImGui::TextDisabled("輪は使用できません");
         return;
     }
-    RenderMeshTransform(*ctx.ring, *ctx.ringPosition, *ctx.ringRotation, *ctx.ringScale);
+    RenderMeshTransform(editor.fields_, *ctx.ring, *ctx.ringPosition, *ctx.ringRotation, *ctx.ringScale);
     ImGui::Separator();
-    if (SceneFields().Track(ImGui::DragFloat("内側の半径", ctx.ringInnerRadius, kDragStepRadius, kMinEditableSize, *ctx.ringOuterRadius - kRadiusGap),
-            *ctx.ringInnerRadius, "輪の穴の大きさです。外側の半径より小さくなります")) {
+    if (editor.fields_.Track(ImGui::DragFloat("内側の半径", ctx.ringInnerRadius, kDragStepRadius, kMinEditableSize, *ctx.ringOuterRadius - kRadiusGap),
+            *ctx.ringInnerRadius, "輪の穴の大きさです、外側の半径より小さくなります")) {
         ctx.ring->SetInnerRadius(*ctx.ringInnerRadius);
     }
-    if (SceneFields().Track(ImGui::DragFloat("外側の半径", ctx.ringOuterRadius, kDragStepRadius, *ctx.ringInnerRadius + kRadiusGap, kMaxRadius),
+    if (editor.fields_.Track(ImGui::DragFloat("外側の半径", ctx.ringOuterRadius, kDragStepRadius, *ctx.ringInnerRadius + kRadiusGap, kMaxRadius),
             *ctx.ringOuterRadius, "輪の外側の大きさです")) {
         ctx.ring->SetOuterRadius(*ctx.ringOuterRadius);
     }
     ImGui::Separator();
-    if (SceneFields().Track(ImGui::ColorEdit4("色", &ctx.ringColor->x), *ctx.ringColor, "輪の色と透明度です")) {
+    if (editor.fields_.Track(ImGui::ColorEdit4("色", &ctx.ringColor->x), *ctx.ringColor, "輪の色と透明度です")) {
         ctx.ring->SetColor(*ctx.ringColor);
     }
 #endif
 }
 
 // Cylinder を選んでいるときの Inspector 表示
-void SceneEditor::CylinderState::RenderInspector(const EditContext& ctx, SceneEditor&) {
+void SceneEditor::CylinderState::RenderInspector(const EditContext& ctx, SceneEditor& editor) {
 #ifdef USE_IMGUI
     ImGui::TextColored(kCylinderHeaderColor, "円柱");
     ImGui::Separator();
@@ -470,25 +464,25 @@ void SceneEditor::CylinderState::RenderInspector(const EditContext& ctx, SceneEd
         ImGui::TextDisabled("円柱は使用できません");
         return;
     }
-    RenderMeshTransform(*ctx.cylinder, *ctx.cylinderPosition, *ctx.cylinderRotation, *ctx.cylinderScale);
+    RenderMeshTransform(editor.fields_, *ctx.cylinder, *ctx.cylinderPosition, *ctx.cylinderRotation, *ctx.cylinderScale);
     ImGui::Separator();
-    if (SceneFields().Track(ImGui::DragFloat("上の半径", ctx.cylinderTopRadius, kDragStepRadius, kMinEditableSize, kMaxRadius),
+    if (editor.fields_.Track(ImGui::DragFloat("上の半径", ctx.cylinderTopRadius, kDragStepRadius, kMinEditableSize, kMaxRadius),
             *ctx.cylinderTopRadius, "円柱の上の面の大きさです")) {
         ctx.cylinder->SetTopRadius(*ctx.cylinderTopRadius);
     }
-    if (SceneFields().Track(ImGui::DragFloat("下の半径", ctx.cylinderBottomRadius, kDragStepRadius, kMinEditableSize, kMaxRadius),
+    if (editor.fields_.Track(ImGui::DragFloat("下の半径", ctx.cylinderBottomRadius, kDragStepRadius, kMinEditableSize, kMaxRadius),
             *ctx.cylinderBottomRadius, "円柱の下の面の大きさです")) {
         ctx.cylinder->SetBottomRadius(*ctx.cylinderBottomRadius);
     }
-    if (SceneFields().Track(ImGui::DragFloat("高さ", ctx.cylinderHeight, kDragStepRadius, kMinEditableSize, kMaxRadius),
+    if (editor.fields_.Track(ImGui::DragFloat("高さ", ctx.cylinderHeight, kDragStepRadius, kMinEditableSize, kMaxRadius),
             *ctx.cylinderHeight, "円柱の高さです")) {
         ctx.cylinder->SetHeight(*ctx.cylinderHeight);
     }
     ImGui::Separator();
-    if (SceneFields().Track(ImGui::ColorEdit4("色", &ctx.cylinderColor->x), *ctx.cylinderColor, "円柱の色と透明度です")) {
+    if (editor.fields_.Track(ImGui::ColorEdit4("色", &ctx.cylinderColor->x), *ctx.cylinderColor, "円柱の色と透明度です")) {
         ctx.cylinder->SetColor(*ctx.cylinderColor);
     }
-    if (SceneFields().Track(ImGui::SliderFloat("切り抜きの境目", ctx.cylinderAlphaRef, 0.0f, 1.0f),
+    if (editor.fields_.Track(ImGui::SliderFloat("切り抜きの境目", ctx.cylinderAlphaRef, 0.0f, 1.0f),
             *ctx.cylinderAlphaRef, "この値より薄い所を描かずに切り抜きます")) {
         ctx.cylinder->SetAlphaReference(*ctx.cylinderAlphaRef);
     }
@@ -496,17 +490,17 @@ void SceneEditor::CylinderState::RenderInspector(const EditContext& ctx, SceneEd
 }
 
 // Skydome を選んでいるときの Inspector 表示
-void SceneEditor::SkydomeState::RenderInspector(const EditContext& ctx, SceneEditor&) {
+void SceneEditor::SkydomeState::RenderInspector(const EditContext& ctx, SceneEditor& editor) {
 #ifdef USE_IMGUI
     ImGui::TextColored(kSkydomeHeaderColor, "空");
     ImGui::Separator();
     if (ctx.skydome) {
-        if (SceneFields().Track(ImGui::ColorEdit4("空の色", &ctx.skyColor->x), *ctx.skyColor, "空に掛ける色です")) {
+        if (editor.fields_.Track(ImGui::ColorEdit4("空の色", &ctx.skyColor->x), *ctx.skyColor, "空に掛ける色です")) {
             ctx.skydome->SetSkyColor(*ctx.skyColor);
         }
         // 天球を Y 軸回転させることで、朝夕方夜のような方角の変化を演出できる
-        if (SceneFields().Track(ImGui::SliderFloat("空の回転", ctx.skyRotOffsetY, -gameConstants::kPi, gameConstants::kPi),
-                *ctx.skyRotOffsetY, "空をぐるりと回して、見える方角を変えます")) {
+        if (editor.fields_.Track(ImGui::SliderFloat("空の回転", ctx.skyRotOffsetY, -gameConstants::kPi, gameConstants::kPi),
+                *ctx.skyRotOffsetY, "空をぐるりと回して見える方角を変えます")) {
             ctx.skydome->SetRotationOffsetY(*ctx.skyRotOffsetY);
         }
         if (ImGui::Button("空の回転を戻す")) {
@@ -520,7 +514,7 @@ void SceneEditor::SkydomeState::RenderInspector(const EditContext& ctx, SceneEdi
 }
 
 // Human を選んでいるときの Inspector 表示
-void SceneEditor::HumanState::RenderInspector(const EditContext& ctx, SceneEditor&) {
+void SceneEditor::HumanState::RenderInspector(const EditContext& ctx, SceneEditor& editor) {
 #ifdef USE_IMGUI
     ImGui::TextColored(kHumanHeaderColor, "人型モデル");
     ImGui::Separator();
@@ -528,19 +522,19 @@ void SceneEditor::HumanState::RenderInspector(const EditContext& ctx, SceneEdito
         ImGui::TextDisabled("人型モデルは使用できません");
         return;
     }
-    if (SceneFields().Track(ImGui::DragFloat3("位置", &ctx.humanPosition->x, kDragStepFinePosition), *ctx.humanPosition, "置く場所です")) {
+    if (editor.fields_.Track(ImGui::DragFloat3("位置", &ctx.humanPosition->x, kDragStepFinePosition), *ctx.humanPosition, "置く場所です")) {
         ctx.human->SetPosition(*ctx.humanPosition);
     }
-    if (SceneFields().Track(ImGui::DragFloat3("向き", &ctx.humanRotation->x, kDragStepRotation), *ctx.humanRotation, "体の向きです")) {
+    if (editor.fields_.Track(ImGui::DragFloat3("向き", &ctx.humanRotation->x, kDragStepRotation), *ctx.humanRotation, "体の向きです")) {
         ctx.human->SetRotation(*ctx.humanRotation);
     }
-    if (SceneFields().Track(ImGui::DragFloat3("大きさ", &ctx.humanScale->x, kDragStepScale, kMinEditableHumanScale, kMaxHumanScale),
+    if (editor.fields_.Track(ImGui::DragFloat3("大きさ", &ctx.humanScale->x, kDragStepScale, kMinEditableHumanScale, kMaxHumanScale),
             *ctx.humanScale, "横・高さ・奥行きの倍率です")) {
         ctx.human->SetScale(*ctx.humanScale);
     }
     ImGui::Separator();
-    if (SceneFields().Track(ImGui::SliderFloat("動きの速さ", ctx.humanAnimSpeed, 0.0f, kMaxAnimSpeed),
-            *ctx.humanAnimSpeed, "動きを何倍の速さで再生するかです。0で止まります")) {
+    if (editor.fields_.Track(ImGui::SliderFloat("動きの速さ", ctx.humanAnimSpeed, 0.0f, kMaxAnimSpeed),
+            *ctx.humanAnimSpeed, "動きを何倍の速さで再生するかです、0で止まります")) {
         ctx.human->SetAnimSpeed(*ctx.humanAnimSpeed);
     }
     ImGui::Separator();
@@ -556,12 +550,12 @@ void SceneEditor::HumanState::RenderInspector(const EditContext& ctx, SceneEdito
         ctx.human->SetAnimSpeed(*ctx.humanAnimSpeed);
     }
     ImGui::Separator();
-    SceneFields().Track(ImGui::Checkbox("骨を見せる", ctx.showSkeleton), *ctx.showSkeleton, "体を動かす骨の並びを線で重ねて見せます");
+    editor.fields_.Track(ImGui::Checkbox("骨を見せる", ctx.showSkeleton), *ctx.showSkeleton, "体を動かす骨の並びを線で重ねて見せます");
 #endif
 }
 
 // White Particles を選んでいるときの Inspector 表示
-void SceneEditor::ParticlesState::RenderInspector(const EditContext& ctx, SceneEditor&) {
+void SceneEditor::ParticlesState::RenderInspector(const EditContext& ctx, SceneEditor& editor) {
 #ifdef USE_IMGUI
     ImGui::TextColored(ImVec4(1.0f, 1.0f, 1.0f, 1), "白い粒");
     ImGui::Separator();
@@ -569,11 +563,11 @@ void SceneEditor::ParticlesState::RenderInspector(const EditContext& ctx, SceneE
         ImGui::TextDisabled("白い粒は使用できません");
         return;
     }
-    SceneFields().Track(ImGui::DragFloat3("位置", &ctx.whiteParticlePos->x, kDragStepPosition), *ctx.whiteParticlePos, "粒を出す場所です");
-    SceneFields().Track(ImGui::ColorEdit4("色", &ctx.whiteParticleColor->x), *ctx.whiteParticleColor, "粒の色です");
-    SceneFields().Track(ImGui::DragFloat("大きさ", ctx.whiteParticleScale, kDragStepScale, kMinEditableSize, kMaxParticleScale),
+    editor.fields_.Track(ImGui::DragFloat3("位置", &ctx.whiteParticlePos->x, kDragStepPosition), *ctx.whiteParticlePos, "粒を出す場所です");
+    editor.fields_.Track(ImGui::ColorEdit4("色", &ctx.whiteParticleColor->x), *ctx.whiteParticleColor, "粒の色です");
+    editor.fields_.Track(ImGui::DragFloat("大きさ", ctx.whiteParticleScale, kDragStepScale, kMinEditableSize, kMaxParticleScale),
         *ctx.whiteParticleScale, "粒1つの大きさです");
-    SceneFields().Track(ImGui::SliderInt("数", ctx.whiteParticleCount, 1, kMaxParticleCount), *ctx.whiteParticleCount, "出す粒の数です。出し直すと反映されます");
+    editor.fields_.Track(ImGui::SliderInt("数", ctx.whiteParticleCount, 1, kMaxParticleCount), *ctx.whiteParticleCount, "出す粒の数です、出し直すと反映されます");
     ImGui::Separator();
     if (ImGui::Button("粒を出し直す", ImVec2(-1, 0))) {
         engine::Services().particles->EmitScatterLoop(
@@ -669,7 +663,7 @@ void SceneEditor::UIElementState::RenderInspector(const EditContext& ctx, SceneE
     // Delete で一覧から削除、Save/Load で JSON に保存・復元する（削除は保存まで行うので元に戻せず、確認を挟む）
     engine::editor::FlowRow files;
     files.Next(engine::editor::FlowRow::ButtonWidth("削除##ui"));
-    if (graphics::editorUI::ConfirmButton("削除##ui", "このUI要素を消して、レイアウトを保存しますか？\n元に戻せません。")) {
+    if (graphics::editorUI::ConfirmButton("削除##ui", "このUI要素を消してレイアウトを保存しますか？\n元に戻せません")) {
         // 消した要素を指したままにならないよう、選択を外して名前の編集状態も戻す
         editor.uiElements_.erase(editor.uiElements_.begin() + idx);
         editor.ChangeState(Selection::kNone);

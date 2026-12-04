@@ -103,7 +103,7 @@ public:
     void DrawVisualNote() const override {
         ImGui::TextDisabled("背景モデル（レベルJSONに保存）");
         ImGui::SameLine();
-        editorUI::HelpMarker("モデル・テクスチャ・位置・回転・スケールを通常のオブジェクトと同様に調整できます。当たり判定は初期状態で無効です。");
+        editorUI::HelpMarker("モデル・テクスチャ・位置・回転・スケールを通常のオブジェクトと同様に調整できます、当たり判定は初期状態で無効です");
     }
 #endif
 };
@@ -179,16 +179,16 @@ public:
             RecordUndo(editor);
             desc.gimmickMotion = motion.empty() ? kMotions[0] : motion;
         }
-        editorUI::HelpMarker("customは移動方向・回転量・往復方式を自由に組み合わせる汎用動作です。プリセットに無い動きはここで作れます");
+        editorUI::HelpMarker("customは移動方向・回転量・往復方式を自由に組み合わせる汎用動作です、プリセットに無い動きはここで作れます");
         capture(ImGui::DragFloat("動作量", &desc.motionAmount, editorUi::kDragStepPosition));
         capture(ImGui::DragFloat("動作速度", &desc.motionSpeed, editorUi::kDragStepPosition, 0.0f, editorUi::kMaxSpeed));
         if (!MotionOf(desc)->IsFreeform()) {
             return;
         }
         capture(ImGui::DragFloat3("移動方向", &desc.motionAxis.x, editorUi::kDragStepFine));
-        editorUI::HelpMarker("この方向へ動作量ぶん動きます。(0,0,0)なら移動しません");
+        editorUI::HelpMarker("この方向へ動作量ぶん動きます、(0,0,0)なら移動しません");
         capture(ImGui::DragFloat3("回転量(rad)", &desc.motionRotation.x, editorUi::kDragStepFine));
-        editorUI::HelpMarker("進行度1.0に対する各軸の回転量です。(0,0,0)なら回転しません");
+        editorUI::HelpMarker("進行度1.0に対する各軸の回転量です、(0,0,0)なら回転しません");
         int modeIndex = static_cast<int>(desc.motionMode);
         if (ImGui::Combo("往復方式", &modeIndex, kMotionModeNames, static_cast<int>(std::size(kMotionModeNames)))) {
             RecordUndo(editor);
@@ -280,7 +280,7 @@ public:
         capture(ImGui::DragFloat("回収半径", &desc.pickupRadius, editorUi::kDragStepFine, editorUi::kMinRadius, kMaxPickupRadius));
         capture(ImGui::DragFloat("覚醒ゲージ増加量", &desc.pickupGaugeAmount, editorUi::kDragStepRatio, 0.0f, 1.0f));
         capture(ImGui::ColorEdit4("表示色", &desc.pickupColor.x));
-        editorUI::HelpMarker("回収するとGameFlagsに pickup_<名前> が立ちます。ノードグラフのフラグ起動やGetFlagで反応できます");
+        editorUI::HelpMarker("回収するとGameFlagsに pickup_<名前> が立ちます、ノードグラフのフラグ起動やGetFlagで反応できます");
     }
     /** @brief 実行中の拾える物の状態をインスペクターに出す */
     void DrawRuntimeStatus(const StageEditor& editor, int index) const override {
@@ -347,7 +347,7 @@ public:
             RecordUndo(editor);
         }
         capture(ImGui::ColorEdit4("表示色", &desc.breakableColor.x));
-        editorUI::HelpMarker("壊すとGameFlagsに broken_<名前> が立ちます。当たり判定ONと爆風半径0にすると壊せる壁になり、どの武器でも壊せて、壊すと敵を巻き込みながら吹き飛びます");
+        editorUI::HelpMarker("壊すとGameFlagsに broken_<名前> が立ちます、当たり判定ONと爆風半径0にすると壊せる壁になりどの武器でも壊せて壊すと敵を巻き込みながら吹き飛びます");
     }
     /** @brief 実行中の壊せる物の状態をインスペクターに出す */
     void DrawRuntimeStatus(const StageEditor& editor, int index) const override {

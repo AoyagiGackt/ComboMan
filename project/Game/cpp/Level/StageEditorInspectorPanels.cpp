@@ -72,8 +72,8 @@ void StageEditorInspectorPanel::RenderScreenAnchorOcclusionWarning(StageEditor& 
     if (!hiddenByPanel) {
         return;
     }
-    ImGui::TextColored(editorUi::kCautionColor, "この位置は編集パネルの下に隠れており、3Dビュー上ではドラッグできません");
-    ImGui::TextDisabled("上の「位置」欄で直接数値を入力するか、下のボタンで一旦ドラッグできる位置へ移動してください");
+    ImGui::TextColored(editorUi::kCautionColor, "この位置は編集パネルの下に隠れており 3Dビュー上ではドラッグできません");
+    ImGui::TextDisabled("上の「位置」欄で直接数値を入力するか下のボタンで一旦ドラッグできる位置へ移動してください");
     if (ImGui::Button("ドラッグできる位置へ移動")) {
         editor.RecordUndoSnapshotNow();
         desc.position.x = (visibleLeft + visibleRight) * 0.5f;
@@ -364,7 +364,7 @@ bool StageEditorInspectorPanel::RenderTriggerInspector(StageEditor& editor) {
         desc.flag = flagBuf;
     }
     captureItemUndo(flagChanged);
-    editorUI::HelpMarker("プレイヤーが球に入ると、この名前のフラグが立ちます。\nノードエディタ(F1)のGetFlagノードで参照できます");
+    editorUI::HelpMarker("プレイヤーが球に入るとこの名前のフラグが立ちます\nノードエディタ(F1)のGetFlagノードで参照できます");
 
     // 範囲と進入した時の振る舞い
     captureItemUndo(ImGui::DragFloat3("位置", &desc.position.x, editorUi::kDragStepPosition));
@@ -390,7 +390,7 @@ bool StageEditorInspectorPanel::RenderTriggerInspector(StageEditor& editor) {
             desc.spawnsWaterSplash = spawnsWaterSplash;
             trigger.SetDesc(desc);
         }
-        editorUI::HelpMarker("動作対象やイベントパネルでの接続は不要です。プレイヤーがこのトリガーに進入した瞬間、この位置で水しぶきが発生します");
+        editorUI::HelpMarker("動作対象やイベントパネルでの接続は不要です、プレイヤーがこのトリガーに進入した瞬間この位置で水しぶきが発生します");
     }
     // 今プレイヤーが範囲内にいるかを確認用に出す
     ImGui::TextDisabled(editor.triggers_[editor.selIndex_].IsInside() ? "プレイヤーは範囲内にいます" : "プレイヤーは範囲外です");
@@ -495,7 +495,7 @@ void StageEditorInspectorPanel::Render(StageEditor& editor) {
         ImGui::Separator();
     }
     if (!StageEditor::SelectionKindOf(editor.selKind_).DrawInspector(editor)) {
-        ImGui::TextWrapped("編集したい物を、画面上か左の一覧でクリックしてください");
+        ImGui::TextWrapped("編集したい物を画面上か左の一覧でクリックしてください");
         ImGui::Spacing();
         ImGui::TextWrapped("1. 左下の素材をクリックして配置\n2. 画面上でつかんで移動\n3. ここで大きさや動作を調整\n4. 上部のテストで確認して保存");
         if (ImGui::Button("詳しい使い方を見る", ImVec2(-1.0f, 0.0f))) {

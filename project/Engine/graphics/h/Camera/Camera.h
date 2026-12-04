@@ -3,60 +3,61 @@
  * @brief カメラの座標やビュー・プロジェクション行列を管理するファイル
  *
  * 使い方:
- *   camera->SetTranslate({0, 5, -10}); // 座標をセット（行列は自動で更新）
- *   camera->SetRotate({0.1f, 0, 0});   // 回転をセット（行列は自動で更新）
+ *   camera->SetTranslate({0, 5, -10}); // 視点の位置を指定
+ *   camera->SetRotate({0.1f, 0, 0});   // 各軸の回転角をラジアンで指定
  *   // Update() を呼ばなくても GetViewMatrix() は常に最新を返す
  */
 #pragma once
 #include "MakeAffine.h"
 namespace engine::graphics {
 /**
- * @brief 3D空間のカメラを表現するクラス
+ * @brief カメラの姿勢と透視投影の条件を保持し描画側にビュー行列と投影行列を提供する
  *
- * パラメータを変更すると行列が自動的に再計算されます
- * Update() は後方互換のために残していますが、呼ばなくても動作します
+ * 設定変更は行列を読み出すまで保留し複数の変更を一度の再計算にまとめる
+ * Update を明示的に呼ぶとその場で両方の行列を更新する
  */
 class Camera {
 public:
+    /** @brief 既定の視点とクライアント領域の縦横比で最初の行列取得に備える */
     Camera();
 
     /**
-     * @brief 行列を強制更新する（後方互換のため残してあります）
-     * @note SetTranslate/SetRotate 等を呼ぶと自動で再計算されるため、
+     * @brief 設定の変更有無にかかわらずその場で両方の行列を計算する
+     * @note 行列の取得時にも保留中の変更が反映されるため
      *       通常は明示的に呼ぶ必要はありません
      */
     void Update() {
         RecalcMatrices();
     }
 
-    // セッター（呼ぶだけで行列が自動更新される）
+    // 姿勢と投影条件の変更は次の行列取得までまとめて保持する
 
-    /** @brief カメラの回転を設定する */
+    /** @brief 各軸の回転角をラジアンで指定し次の行列更新に反映する */
     void SetRotate(const Vector3& rotate) {
         transform_.rotate = rotate;
         isDirty_ = true;
     }
-    /** @brief カメラの位置を設定する */
+    /** @brief 視点のワールド座標を指定し次の行列更新に反映する */
     void SetTranslate(const Vector3& translate) {
         transform_.translate = translate;
         isDirty_ = true;
     }
-    /** @brief 縦の画角を設定する */
+    /** @brief 透視投影の垂直画角をラジアンで指定する */
     void SetFovY(float fovY) {
         fovY_ = fovY;
         isDirty_ = true;
     }
-    /** @brief アスペクト比を設定する */
+    /** @brief 投影先の幅を高さで割った比を次の透視投影に使う */
     void SetAspectRatio(float aspectRatio) {
         aspectRatio_ = aspectRatio;
         isDirty_ = true;
     }
-    /** @brief 近い側のクリップ距離を設定する */
+    /** @brief 視点から近クリップ面までの距離を次の透視投影に使う */
     void SetNearClip(float nearClip) {
         nearClip_ = nearClip;
         isDirty_ = true;
     }
-    /** @brief 遠い側のクリップ距離を設定する */
+    /** @brief 視点から遠クリップ面までの距離を次の透視投影に使う */
     void SetFarClip(float farClip) {
         farClip_ = farClip;
         isDirty_ = true;
@@ -64,15 +65,15 @@ public:
 
     // ゲッター（常に最新の行列を返す）
 
-    /** @brief カメラの回転を返す */
+    /** @brief 各軸の回転角をラジアンで参照する */
     const Vector3& GetRotate() const {
         return transform_.rotate;
     }
-    /** @brief カメラの位置を返す */
+    /** @brief 視点のワールド座標を参照する */
     const Vector3& GetTranslate() const {
         return transform_.translate;
     }
-    /** @brief カメラのトランスフォームを返す */
+    /** @brief カメラが保持する姿勢と位置を行列に変換する前の値で参照する */
     const Transform& GetTransform() const {
         return transform_;
     }
@@ -105,7 +106,7 @@ public:
     }
 
 private:
-    /** @brief ビュー行列とプロジェクション行列を再計算する */
+    /** @brief カメラのワールド行列の逆行列をビュー行列とし同じ時点の投影条件でキャッシュを更新する */
     void RecalcMatrices() const;
 
     Transform transform_;

@@ -124,10 +124,10 @@ void SpriteCommon::Initialize(DirectXCommon* dxCommon) {
     ENGINE_ASSERT(rootSignature_);
     Logger::LogInfo(bindless_ ? "Sprite: バインドレスでテクスチャを渡す" : "Sprite: 記述子テーブルでテクスチャを渡す（GPU がバインドレスに未対応）");
 
-    Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = dxCommon_->CompileShader(L"Resources/shaders/object3d/Object3dVS.hlsl", L"vs_6_0");
+    Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = dxCommon_->GetShaderCompiler().CompileShader(L"Resources/shaders/object3d/Object3dVS.hlsl", L"vs_6_0");
     Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob = bindless_
-        ? dxCommon_->CompileShader(L"Resources/shaders/sprite/SpriteBindlessPS.hlsl", L"ps_6_6")
-        : dxCommon_->CompileShader(L"Resources/shaders/sprite/SpritePS.hlsl", L"ps_6_0");
+        ? dxCommon_->GetShaderCompiler().CompileShader(L"Resources/shaders/sprite/SpriteBindlessPS.hlsl", L"ps_6_6")
+        : dxCommon_->GetShaderCompiler().CompileShader(L"Resources/shaders/sprite/SpritePS.hlsl", L"ps_6_0");
 
     // PSO の作成（アルファブレンド固定・深度テストなし）
     D3D12_GRAPHICS_PIPELINE_STATE_DESC graphicsPipelineStateDesc = ph::MakeDefault3dPsoDesc();

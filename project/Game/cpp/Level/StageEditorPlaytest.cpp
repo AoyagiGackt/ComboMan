@@ -56,14 +56,6 @@ struct History {
     bool dirty = false;
     bool readable = true;
 };
-/** @brief レベルを切り替えても未保存の記録を保持する */
-std::map<std::string, History> sHistories;
-const StageEditor* sOwner = nullptr;
-std::string sRecordingPath;
-const StageEditor* sObservedEditor = nullptr;
-bool sDefeated = false;
-int sPreviousHp = 0;
-bool sShow = true;
 
 /** @brief レベル名から記録の保存先を組み立てる */
 std::string PathFor(const StageEditor& editor) {
@@ -106,15 +98,6 @@ History Load(const std::string& path) {
     return history;
 }
 
-/** @brief 初めて開くレベルだけ記録を読み込む */
-History& HistoryFor(const std::string& path) {
-    auto [entry, inserted] = sHistories.try_emplace(path);
-    if (inserted) {
-        entry->second = Load(path);
-    }
-    return entry->second;
-}
-
 /** @brief 完了した回を含む一覧を一時ファイル経由で保存する */
 void Save(const std::string& path, History& history) {
     auto runs = nlohmann::json::array();
@@ -128,12 +111,6 @@ void Save(const std::string& path, History& history) {
     }
     history.dirty = !JsonHelper::Save(path, { { "runCount", history.runs.size() }, { "sectionWidth", history.sectionWidth },
         { "runs", std::move(runs) } });
-}
-
-/** @brief 記録中の回に時刻と位置を追加する */
-void AddPoint(const Vector3& position, bool defeat) {
-    auto& run = sHistories.at(sRecordingPath).runs.back();
-    run.points.push_back({ position, run.seconds, defeat });
 }
 
 /** @brief 記録から分かる直す所の気づき1件（文と、見るボタンでカメラを寄せる所） */
@@ -179,13 +156,13 @@ std::vector<Insight> CollectInsights(const History& history) {
     for (const auto& [section, count] : defeats) {
         if (count >= kManyDefeats) {
             insights.push_back({ count * kManyHits, SectionRangeText(section, history.sectionWidth) + " で " + std::to_string(count)
-                + " 回やられています。敵を減らすか、手前に回復を置くと遊びやすくなります", focusOf(section) });
+                + " 回やられています、敵を減らすか手前に回復を置くと遊びやすくなります", focusOf(section) });
         }
     }
     for (const auto& [section, count] : hits) {
         if (count >= kManyHits) {
             insights.push_back({ count, SectionRangeText(section, history.sectionWidth) + " で " + std::to_string(count)
-                + " 回攻撃を受けています。敵の並びがきつすぎないか見てみましょう", focusOf(section) });
+                + " 回攻撃を受けています、敵の並びがきつすぎないか見てみましょう", focusOf(section) });
         }
     }
     // 長くいすぎた区間はいた区間の平均と比べる
@@ -200,7 +177,7 @@ std::vector<Insight> CollectInsights(const History& history) {
                 char ratio[textBufferCapacity::kShortText];
                 std::snprintf(ratio, sizeof(ratio), "%.1f", time / average);
                 insights.push_back({ static_cast<int>(time / average), SectionRangeText(section, history.sectionWidth) + " に平均の "
-                    + ratio + " 倍の時間いました。道に迷っているか、敵が固すぎるかもしれません", focusOf(section) });
+                    + ratio + " 倍の時間いました、道に迷っているか敵が固すぎるかもしれません", focusOf(section) });
             }
         }
     }
@@ -218,7 +195,7 @@ std::vector<Insight> CollectInsights(const History& history) {
 void DrawInsights(StageEditor& editor, const History& history) {
     ImGui::SeparatorText("記録から分かること");
     if (history.runs.empty()) {
-        ImGui::TextWrapped("まだ記録がありません。テストで遊ぶと、ここに直すとよい所が出ます。");
+        ImGui::TextWrapped("まだ記録がありません、テストで遊ぶとここに直すとよい所が出ます");
         return;
     }
     // 1回のテストの平均の長さ
@@ -228,7 +205,7 @@ void DrawInsights(StageEditor& editor, const History& history) {
     }
     ImGui::TextWrapped("1回のテストは平均 %.0f 秒でした", total / static_cast<float>(history.runs.size()));
     if (history.runs.size() < kMinRunsForAdvice) {
-        ImGui::TextWrapped("記録が %zu 回だけなので、もう少し遊ぶと分かりやすくなります", history.runs.size());
+        ImGui::TextWrapped("記録が %zu 回だけなのでもう少し遊ぶと分かりやすくなります", history.runs.size());
     }
     const std::vector<Insight> insights = CollectInsights(history);
     if (insights.empty()) {
@@ -272,38 +249,98 @@ void DrawBands(const History& history, ImDrawList& draw) {
         }
     }
 }
+
+/**
+ * @brief テストプレイの記録を持ち、エディタの操作に合わせて足していく
+ * @note テストを始めたエディタだけが書き足せる（別のエディタからの被弾の知らせは無視する）
+ *       レベルを切り替えても保存前の記録は残したいので、記録はレベルの保存先ごとに持つ
+ */
+class Recorder {
+public:
+    /** @brief 記録の置き場（エディタを作り直しても記録を残すので1つだけ） */
+    static Recorder& Instance();
+    /** @brief 現在のレベルで一回分の記録を開始する */
+    void Begin(const StageEditor& editor);
+    /** @brief 指定のエディタで進行中の記録を保存する */
+    void End(const StageEditor& editor);
+    /** @brief プレイヤーがいる区間に経過時間を足す */
+    void Tick(const StageEditor& editor, const Vector3& position, float seconds);
+    /** @brief 攻撃を受けた位置を記録する */
+    void Hit(const StageEditor& editor, const Vector3& position);
+    /** @brief 体力と敗北状態の変化を記録する */
+    void ObservePlayer(const StageEditor& editor, const Vector3& position, bool defeated);
+    /** @brief 記録の表示設定と削除の確認、気づきを描く */
+    void Controls(StageEditor& editor);
+    /** @brief 中央ビューに滞在時間と被弾地点を描く */
+    void Draw(const StageEditor& editor, bool hovered);
+
+private:
+    /** @brief 初めて開くレベルだけ記録を読み込む（ファイルを毎フレーム読まないように覚えておく） */
+    History& HistoryFor(const std::string& path);
+    /** @brief 記録中の回に時刻と位置を追加する */
+    void AddPoint(const Vector3& position, bool defeat);
+
+    std::map<std::string, History> histories_; ///< レベルの保存先ごとの記録（保存前の物も含む）
+    const StageEditor* owner_ = nullptr; ///< 記録中のエディタ（記録していなければ null）
+    std::string recordingPath_; ///< 記録中のレベルの保存先
+    const StageEditor* observedEditor_ = nullptr; ///< 前のフレームに様子を知らせてきたエディタ
+    bool defeated_ = false; ///< 前のフレームにやられていたか（やられた瞬間だけ記録するため）
+    int previousHp_ = 0; ///< 前のフレームの体力（減った時だけ被弾として記録するため）
+    bool show_ = true; ///< 記録を中央ビューに重ねるか
+};
+}
+
+/** @brief 記録の置き場を返す */
+Recorder& Recorder::Instance() {
+    static Recorder sInstance;
+    return sInstance;
+}
+
+/** @brief 初めて開くレベルだけ記録を読み込む */
+History& Recorder::HistoryFor(const std::string& path) {
+    auto [entry, inserted] = histories_.try_emplace(path);
+    if (inserted) {
+        entry->second = Load(path);
+    }
+    return entry->second;
+}
+
+/** @brief 記録中の回に時刻と位置を追加する */
+void Recorder::AddPoint(const Vector3& position, bool defeat) {
+    auto& run = histories_.at(recordingPath_).runs.back();
+    run.points.push_back({ position, run.seconds, defeat });
 }
 
 /** @brief 編集からテストに入る時に一回分を追加する */
-void Begin(const StageEditor& editor) {
-    if (sOwner || editor.GetLevelPath().empty()) {
+void Recorder::Begin(const StageEditor& editor) {
+    if (owner_ || editor.GetLevelPath().empty()) {
         return;
     }
     auto path = PathFor(editor);
     auto& history = HistoryFor(path);
     if (history.readable) {
         history.runs.emplace_back();
-        sRecordingPath = std::move(path);
-        sOwner = &editor;
-        sPreviousHp = RunData::GetInstance()->GetHp();
-        if (sObservedEditor != &editor) {
-            sDefeated = false;
+        recordingPath_ = std::move(path);
+        owner_ = &editor;
+        previousHp_ = RunData::GetInstance()->GetHp();
+        if (observedEditor_ != &editor) {
+            defeated_ = false;
         }
     }
 }
 
 /** @brief 終了したテストを元のレベル名で保存する */
-void End(const StageEditor& editor) {
-    if (sOwner == &editor) {
-        Save(sRecordingPath, sHistories.at(sRecordingPath));
-        sOwner = nullptr;
+void Recorder::End(const StageEditor& editor) {
+    if (owner_ == &editor) {
+        Save(recordingPath_, histories_.at(recordingPath_));
+        owner_ = nullptr;
     }
 }
 
 /** @brief 横位置を負の側も含めて区間に分ける */
-void Tick(const StageEditor& editor, const Vector3& position, float seconds) {
-    if (sOwner == &editor && seconds > 0) {
-        auto& history = sHistories.at(sRecordingPath);
+void Recorder::Tick(const StageEditor& editor, const Vector3& position, float seconds) {
+    if (owner_ == &editor && seconds > 0) {
+        auto& history = histories_.at(recordingPath_);
         auto& run = history.runs.back();
         run.seconds += seconds;
         run.sections[static_cast<int>(std::floor(position.x / history.sectionWidth))] += seconds;
@@ -311,42 +348,42 @@ void Tick(const StageEditor& editor, const Vector3& position, float seconds) {
 }
 
 /** @brief 命中処理からプレイヤーの現在位置を受け取る */
-void Hit(const StageEditor& editor, const Vector3& position) {
-    if (sOwner == &editor) {
+void Recorder::Hit(const StageEditor& editor, const Vector3& position) {
+    if (owner_ == &editor) {
         AddPoint(position, false);
-        sPreviousHp = RunData::GetInstance()->GetHp();
+        previousHp_ = RunData::GetInstance()->GetHp();
     }
 }
 
 /** @brief グラフによる体力減少と、敗北状態への切り替わりを拾う */
-void ObservePlayer(const StageEditor& editor, const Vector3& position, bool defeated) {
-    if (sOwner == &editor) {
+void Recorder::ObservePlayer(const StageEditor& editor, const Vector3& position, bool defeated) {
+    if (owner_ == &editor) {
         const int hp = RunData::GetInstance()->GetHp();
-        if (hp < sPreviousHp) {
+        if (hp < previousHp_) {
             AddPoint(position, false);
         }
-        sPreviousHp = hp;
-        if (defeated && !sDefeated) {
+        previousHp_ = hp;
+        if (defeated && !defeated_) {
             AddPoint(position, true);
         }
     }
-    sDefeated = defeated;
-    sObservedEditor = &editor;
+    defeated_ = defeated;
+    observedEditor_ = &editor;
 }
 
 /** @brief レベル単位の表示と保存操作をまとめる */
-void Controls(StageEditor& editor) {
+void Recorder::Controls(StageEditor& editor) {
     if (editor.GetLevelPath().empty()) {
         ImGui::TextUnformatted("記録にはレベル名が必要です");
         return;
     }
     const auto path = PathFor(editor);
     auto& history = HistoryFor(path);
-    ImGui::Checkbox("テスト記録を表示", &sShow);
+    ImGui::Checkbox("テスト記録を表示", &show_);
     ImGui::Text("記録 %zu 回　黄は被弾、赤は敗北", history.runs.size());
     ImGui::TextWrapped("下の帯が濃いほど、その区間に長くいました");
     DrawInsights(editor, history);
-    ImGui::BeginDisabled(sOwner != nullptr);
+    ImGui::BeginDisabled(owner_ != nullptr);
     if (history.dirty) {
         ImGui::TextWrapped("記録を保存できませんでした");
         if (ImGui::Button("保存をやり直す")) {
@@ -354,7 +391,7 @@ void Controls(StageEditor& editor) {
         }
     }
     if (!history.readable) {
-        ImGui::TextWrapped("記録を読み込めません。消去すると新しく記録できます。");
+        ImGui::TextWrapped("記録を読み込めません、消去すると新しく記録できます");
     }
     if (ImGui::Button("このレベルの記録を消す")) {
         history.clearFailed = false;
@@ -385,8 +422,8 @@ void Controls(StageEditor& editor) {
 }
 
 /** @brief 中央ビューの切り抜き内に記録を重ね、重なった点も一覧で示す */
-void Draw(const StageEditor& editor, bool hovered) {
-    if (!sShow || editor.GetLevelPath().empty()) {
+void Recorder::Draw(const StageEditor& editor, bool hovered) {
+    if (!show_ || editor.GetLevelPath().empty()) {
         return;
     }
     const auto& history = HistoryFor(PathFor(editor));
@@ -418,6 +455,41 @@ void Draw(const StageEditor& editor, bool hovered) {
     if (tip) {
         ImGui::EndTooltip();
     }
+}
+
+/** @brief 現在のレベルで一回分の記録を開始する */
+void Begin(const StageEditor& editor) {
+    Recorder::Instance().Begin(editor);
+}
+
+/** @brief 指定のエディタで進行中の記録を保存する */
+void End(const StageEditor& editor) {
+    Recorder::Instance().End(editor);
+}
+
+/** @brief プレイヤーがいる区間に経過時間を足す */
+void Tick(const StageEditor& editor, const Vector3& position, float seconds) {
+    Recorder::Instance().Tick(editor, position, seconds);
+}
+
+/** @brief 攻撃を受けた位置を記録する */
+void Hit(const StageEditor& editor, const Vector3& position) {
+    Recorder::Instance().Hit(editor, position);
+}
+
+/** @brief 体力と敗北状態の変化を記録する */
+void ObservePlayer(const StageEditor& editor, const Vector3& position, bool defeated) {
+    Recorder::Instance().ObservePlayer(editor, position, defeated);
+}
+
+/** @brief 記録の表示設定と削除の確認、気づきを描く */
+void Controls(StageEditor& editor) {
+    Recorder::Instance().Controls(editor);
+}
+
+/** @brief 中央ビューに滞在時間と被弾地点を描く */
+void Draw(const StageEditor& editor, bool hovered) {
+    Recorder::Instance().Draw(editor, hovered);
 }
 }
 #endif

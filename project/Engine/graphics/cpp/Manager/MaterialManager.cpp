@@ -5,17 +5,17 @@
 #include "MaterialManager.h"
 
 namespace engine::graphics {
-/** @brief 既定のマテリアルを用意して初期化する */
+/** @brief 4 色のプリセットを用意し最初は赤を選択する */
 MaterialManager::MaterialManager()
     : currentMaterialIndex_(0) {
     InitMaterials();
 }
 
-/** @brief 現在描画に使用するマテリアルのインデックスを設定する */
+/** @brief 次の取得で使用するプリセットを選ぶ、呼び出し側で有効な番号を渡す */
 void MaterialManager::SetCurrentMaterialIndex(size_t index) {
     currentMaterialIndex_ = index;
 }
-/** @brief 現在選択されているマテリアルのインデックス番号を取得する */
+/** @brief プリセットの選択番号を返す、初期値は赤を表す 0 */
 size_t MaterialManager::GetCurrentMaterialIndex() const {
     return currentMaterialIndex_;
 }
@@ -24,22 +24,21 @@ Material MaterialManager::GetCurrentMaterial() const {
     return materials_[currentMaterialIndex_];
 }
 
-/** @brief 初期化時にいくつかのデフォルトマテリアル（赤、緑、青など）を生成してリストに登録する */
+/** @brief 各色とも照明を有効にし UV を変換しない状態で登録する */
 void MaterialManager::InitMaterials() {
-    // 赤、緑、青
     materials_.push_back({ { 1, 0, 0, 1 }, 1, { 0, 0, 0 }, MakeIdentity4x4() });
     materials_.push_back({ { 0, 1, 0, 1 }, 1, { 0, 0, 0 }, MakeIdentity4x4() });
     materials_.push_back({ { 0, 0, 1, 1 }, 1, { 0, 0, 0 }, MakeIdentity4x4() });
     materials_.push_back({ { 1, 1, 1, 1 }, 1, { 0, 0, 0 }, MakeIdentity4x4() });
 }
 
-/** @brief MaterialManagerの唯一のインスタンスを取得する */
+/** @brief 呼び出し間でプリセットの選択を共有する静的インスタンスを返す */
 MaterialManager* MaterialManager::GetInstance() {
     static MaterialManager sInstance;
     return &sInstance;
 }
 
-/** @brief マネージャーの終了処理を行う（必要に応じてリソースを解放する） */
+/** @brief 終了時もプリセットと選択番号を保持する */
 void MaterialManager::Finalize() {
 }
 } // namespace engine::graphics

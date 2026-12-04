@@ -114,13 +114,13 @@ void BloomEffect::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager) {
     enabled_ = GraphicsTuning::Int("bloom.enabled", 1, 0, 1) != 0;
 
     // 全画面三角形の頂点シェーダーを、明部抽出・ぼかし・合成の3つのピクセルシェーダーで共有する
-    Microsoft::WRL::ComPtr<IDxcBlob> vsBlob = dxCommon->CompileShader(
+    Microsoft::WRL::ComPtr<IDxcBlob> vsBlob = dxCommon->GetShaderCompiler().CompileShader(
         L"Resources/shaders/postprocess/FullscreenVS.hlsl", L"vs_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> brightPS = dxCommon->CompileShader(
+    Microsoft::WRL::ComPtr<IDxcBlob> brightPS = dxCommon->GetShaderCompiler().CompileShader(
         L"Resources/shaders/postprocess/BloomBrightPS.hlsl", L"ps_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> blurPS = dxCommon->CompileShader(
+    Microsoft::WRL::ComPtr<IDxcBlob> blurPS = dxCommon->GetShaderCompiler().CompileShader(
         L"Resources/shaders/postprocess/BloomBlurPS.hlsl", L"ps_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> combPS = dxCommon->CompileShader(
+    Microsoft::WRL::ComPtr<IDxcBlob> combPS = dxCommon->GetShaderCompiler().CompileShader(
         L"Resources/shaders/postprocess/BloomCombinePS.hlsl", L"ps_6_0");
 
     // 明部抽出とぼかしは定数1つ＋テクスチャ1枚、合成は元画像とぼかし結果の2枚を読む

@@ -33,7 +33,7 @@ GamePlayScene::WeaponEnemyHit GamePlayScene::DetectWeaponEnemyHit(const WeaponEn
     }
     if (!result.hit && player_->JustFired()) {
         // 弾は手前の相手で止まるので、射撃の的に選ばれた時だけ当たる
-        result.hit = gunShotPicker_->IsTarget(entry.enemy) && combatDepth::IsNear(playerPos.z, entry.enemy->GetPosition().z);
+        result.hit = gunShotPicker_->IsTarget(entry.enemy) && CombatDepth::IsNear(playerPos.z, entry.enemy->GetPosition().z);
         result.gun = result.hit;
     }
     // 固有技: プレイヤーを中心にした横長の範囲に入っていたか

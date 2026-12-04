@@ -7,7 +7,7 @@
 #include <limits>
 
 namespace engine {
-/** @brief 矩形の一覧から格子を構築する */
+/** @brief 入力配列の添字を矩形の識別子として格子を再構築する、セル幅が正でない場合は既定幅を使う */
 void UniformGridX::Build(const std::vector<AABB>& boxes, float cellWidth) {
     cellWidth_ = cellWidth > 0.0f ? cellWidth : kDefaultCellWidth;
     entries_.clear();

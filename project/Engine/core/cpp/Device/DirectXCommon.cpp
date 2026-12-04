@@ -54,8 +54,8 @@ void DirectXCommon::Initialize(WinApp* winApp) {
     ENGINE_ASSERT(winApp);
     winApp_ = winApp;
 
-    // FPS固定初期化
-    InitializeFixFPS();
+    // フレームの速さをそろえる待ちを測り始める
+    frameLimiter_.Reset();
     // デバイス初期化
     InitializeDevice();
     frameUploadAllocator_.Initialize(this, kFrameCount);
@@ -78,14 +78,14 @@ void DirectXCommon::Initialize(WinApp* winApp) {
     // フェンス作成
     CreateFence();
     // DXCコンパイラ初期化
-    InitializeDXC();
+    shaderCompiler_.Initialize();
     // パイプラインの保存と再利用を始める（これより後に作るパイプラインはすべてここを通る）
     graphics::PipelineCache::GetInstance()->Initialize(this);
     // 色バッファをスワップチェーンへ写すパイプライン作成（シェーダーを使うのでコンパイラの後）
     CreatePresentPipeline();
 }
 
-/** @brief DirectX12基盤の終了処理 */
+/** @brief GPU の完了を待って遅延解放中の資源を手放しフェンス待機用のイベントを閉じる */
 void DirectXCommon::Finalize() {
     // GPU の処理がすべて終わるまで待つ
     WaitForGpu();
@@ -95,12 +95,7 @@ void DirectXCommon::Finalize() {
     // このプレイで新しく作ったパイプラインをファイルへ保存し、覚えていたパイプラインを手放す
     graphics::PipelineCache::GetInstance()->Finalize();
 
-#ifdef _DEBUG
-    if (infoQueue_ && diagnosticsCallbackCookie_ != 0) {
-        infoQueue_->UnregisterMessageCallback(diagnosticsCallbackCookie_);
-        diagnosticsCallbackCookie_ = 0;
-    }
-#endif
+    diagnostics_.Detach();
 
     // スワップチェーンのフルスクリーン解除（解放前に必須）
     BOOL fullscreen = FALSE;
@@ -120,7 +115,7 @@ void DirectXCommon::Finalize() {
     }
 }
 
-/** @brief 描画前処理 */
+/** @brief 現在のバックバッファに対応する資源が再利用可能になるまで待ちこのフレームの記録を開始する */
 void DirectXCommon::PreDraw() {
     UINT backBufferIndex = swapChain_->GetCurrentBackBufferIndex();
 
@@ -169,7 +164,7 @@ void DirectXCommon::PreDraw() {
     commandList_->RSSetScissorRects(1, &scissorRect);
 }
 
-/** @brief 描画後処理 */
+/** @brief 記録した描画を提出して画面に提示しフレーム資源を次に再利用できるフェンス値を記録する */
 void DirectXCommon::PostDraw() {
     HRESULT hr;
 
@@ -193,7 +188,7 @@ void DirectXCommon::PostDraw() {
         const HRESULT reason = device_->GetDeviceRemovedReason();
         Logger::LogError(std::format(
             "GPU command submission failed. context={} signal=0x{:08X} reason=0x{:08X}",
-            diagnosticContext_, static_cast<unsigned long>(hr), static_cast<unsigned long>(reason)));
+            diagnostics_.GetContext(), static_cast<unsigned long>(hr), static_cast<unsigned long>(reason)));
     }
     ENGINE_ASSERT(SUCCEEDED(hr));
     frameFenceValues_[backBufferIndex] = fenceValue_;
@@ -201,7 +196,7 @@ void DirectXCommon::PostDraw() {
     deferredReleaseQueue_.EndFrame(fenceValue_);
 
     // 頼まれていれば、描き終えた絵を画面へ出す前に写し取って保存する
-    CaptureRequestedScreenshot(backBufferIndex);
+    screenCapture_.CaptureIfRequested(commandQueue_.Get(), swapChainResources_[backBufferIndex].Get(), GetBackBufferViewport());
 
     // フリップ (画面更新)
     // VSyncオフ時はSyncInterval=0、ティアリング許可済みならALLOW_TEARINGを付けて真の非同期表示にする
@@ -224,9 +219,7 @@ void DirectXCommon::PostDraw() {
     }
 
     // FPS固定（GPU が動いている間に CPU 側で余った時間を使って待機）、速回しの時は待たない
-    if (frameLimitEnabled_) {
-        UpdateFixFPS();
-    }
+    frameLimiter_.Wait();
 }
 
 
@@ -255,7 +248,7 @@ void DirectXCommon::OnResize(uint32_t width, uint32_t height) {
     // フォーマットは DXGI_FORMAT_UNKNOWN を渡して既存のもの（作成時のUNORM）を維持する
     // Flagsは作成時（tearingSupported_に応じたALLOW_TEARING）と同じ値にする必要がある
     const UINT flags = tearingSupported_ ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0;
-    HRESULT hr = swapChain_->ResizeBuffers(2, width, height, DXGI_FORMAT_UNKNOWN, flags);
+    HRESULT hr = swapChain_->ResizeBuffers(kFrameCount, width, height, DXGI_FORMAT_UNKNOWN, flags);
     ENGINE_ASSERT(SUCCEEDED(hr));
 
     CreateRTV();
@@ -425,6 +418,25 @@ Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> DirectXCommon::CreateDescriptorHeap
     HRESULT hr = device->CreateDescriptorHeap(&desc, IID_PPV_ARGS(&heap));
     ENGINE_ASSERT(SUCCEEDED(hr));
     return heap;
+}
+
+/** @brief 描画に使っているアダプターの名前を返す */
+std::string DirectXCommon::GetGpuName() const {
+    DXGI_ADAPTER_DESC desc {};
+    return adapter_ && SUCCEEDED(adapter_->GetDesc(&desc)) ? StringUtility::ConvertString(std::wstring(desc.Description)) : std::string();
+}
+
+/** @brief このアプリが今使っている GPU のメモリの量 */
+uint64_t DirectXCommon::GetGpuMemoryUsage() const {
+    if (!adapter_) {
+        return 0;
+    }
+    // GPU に載っている分（ローカル）だけを数える
+    DXGI_QUERY_VIDEO_MEMORY_INFO info {};
+    if (FAILED(adapter_->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &info))) {
+        return 0;
+    }
+    return info.CurrentUsage;
 }
 
 } // namespace engine

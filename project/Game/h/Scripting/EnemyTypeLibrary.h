@@ -26,6 +26,7 @@ struct EnemyTypeDef {
 /** @brief 敵の種類の一覧を読み書きする */
 class EnemyTypeLibrary {
 public:
+    /** @brief ただ1つの敵の種類一覧を返す（初回の呼び出しで作る） */
     static EnemyTypeLibrary* GetInstance();
 
     /** @brief ファイルから読み直す */

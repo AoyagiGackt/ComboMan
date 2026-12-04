@@ -619,7 +619,7 @@ int StageEditor::AddUITextAt(const Vector3& position, bool screenSpace) {
     showUIText_ = true;
     focusTextEditor_ = true;
     transformTool_ = TransformTool::kMove;
-    statusMessage_ = "右の「文章UI」で編集できます。画面の十字をドラッグして配置し、Ctrl+Sで保存します";
+    statusMessage_ = "右の「文章UI」で編集できます、画面の十字をドラッグして配置し Ctrl+Sで保存します";
     statusTimer_ = StageEditor::kStatusVeryLongSeconds;
     return index;
 }

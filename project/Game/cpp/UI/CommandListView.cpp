@@ -14,6 +14,7 @@
 #include "Input.h"
 #include "JsonHelper.h"
 #include "MeleeCombo.h"
+#include "MenuTourState.h"
 #include "ModelCommon.h"
 #include "ModelManager.h"
 #include "Object3d.h"
@@ -251,6 +252,21 @@ void CommandListView::ResetPreviewScene() {
     targetFlash_ = 0.0f;
 }
 
+/** @brief 見本の欄の範囲を UI の座標から描画先の座標へ直して描画範囲にし、深度を消す */
+void BeginPreviewArea(const CommandPreviewRenderer& renderer, const Vector2& position, const Vector2& size) {
+    ID3D12GraphicsCommandList* commandList = renderer.dxCommon->GetCommandList();
+    const PreviewTarget target = SelectPreviewTarget(renderer.dxCommon, renderer.rtv);
+    const float scale = target.screen.Width / gameConstants::kScreenWidth;
+    const D3D12_VIEWPORT viewport = { target.screen.TopLeftX + position.x * scale, target.screen.TopLeftY + position.y * scale,
+        size.x * scale, size.y * scale, 0.0f, 1.0f };
+    const D3D12_RECT scissor = { static_cast<LONG>(viewport.TopLeftX), static_cast<LONG>(viewport.TopLeftY),
+        static_cast<LONG>(viewport.TopLeftX + viewport.Width), static_cast<LONG>(viewport.TopLeftY + viewport.Height) };
+    commandList->OMSetRenderTargets(1, &renderer.rtv, FALSE, &target.dsv);
+    commandList->RSSetViewports(1, &viewport);
+    commandList->RSSetScissorRects(1, &scissor);
+    commandList->ClearDepthStencilView(target.dsv, D3D12_CLEAR_FLAG_DEPTH, kDepthClearValue, 0, 1, &scissor);
+}
+
 /** @brief 開いた時に呼ぶ（今装備している武器のページから始める） */
 void CommandListView::Open() {
     weaponIndex_ = WeaponManager::GetInstance()->GetIndex();
@@ -451,6 +467,18 @@ bool CommandListView::Update(Input* input) {
     return false;
 }
 
+/** @brief 自動テストが見て回る時の今の様子 */
+MenuTourState CommandListView::GetTourState(const std::string& page) const {
+    MenuTourState state;
+    state.kind = MenuTourKind::kList;
+    state.page = page;
+    state.cursor = cursor_;
+    state.count = static_cast<int>(rows_.size());
+    state.tab = weaponIndex_;
+    state.tabCount = static_cast<int>(WeaponManager::GetInstance()->GetList().size());
+    return state;
+}
+
 /** @brief 説明文を指定幅で折り返す */
 std::wstring CommandListView::WrapText(const std::wstring& text, float maxWidth, float scale) {
     std::wstring result;
@@ -580,30 +608,18 @@ void CommandListView::Draw(const Input* input) {
     // 戻るは Backspace（パッドは B）、ESC はアプリの終了に使われているので案内しない
     const bool gamepad = (input != nullptr) && input->IsUsingGamepad();
     const std::wstring backLabel = gamepad ? L"B" : L"Backspace";
-    font.DrawStringW(L"←→: 武器を切り替え    ↑↓: 技を選ぶ    " + backLabel + L": 戻る", helpPos.x, helpPos.y,
-        layout.Float("help.scale", kHelpScale), Theme().textDim);
+    // 下の地面や景色が明るくても読めるよう板に載せる
+    uiDraw::Label(font, L"←→: 武器を切り替え    ↑↓: 技を選ぶ    " + backLabel + L": 戻る", helpPos.x, helpPos.y,
+        layout.Float("help.scale", kHelpScale), layout.Color("help.color", Theme().text));
 }
 
 /** @brief 見本の欄にプレイヤーを3Dで描く（FontRenderer::Draw() の後に呼ぶ、見本が無ければ何もしない） */
 void CommandListView::DrawPreview(const CommandPreviewRenderer& renderer) {
-    const bool ready = renderer.dxCommon != nullptr && renderer.modelCommon != nullptr && renderer.objectCommon != nullptr
-        && renderer.shadowManager != nullptr && renderer.srvManager != nullptr;
-    if (!previewPosed_ || previewActor_ == nullptr || !ready || previewSize_.x <= 0.0f || previewSize_.y <= 0.0f) {
+    if (!previewPosed_ || previewActor_ == nullptr || !renderer.IsReady() || previewSize_.x <= 0.0f || previewSize_.y <= 0.0f) {
         return;
     }
     ID3D12GraphicsCommandList* commandList = renderer.dxCommon->GetCommandList();
-
-    // 文字と同じ描画先のうち、見本の欄だけを描画範囲にし、その範囲の深度だけを消す（欄のパネルの上に重なる）
-    const PreviewTarget target = SelectPreviewTarget(renderer.dxCommon, renderer.rtv);
-    const float scale = target.screen.Width / gameConstants::kScreenWidth;
-    const D3D12_VIEWPORT viewport = { target.screen.TopLeftX + previewPos_.x * scale, target.screen.TopLeftY + previewPos_.y * scale,
-        previewSize_.x * scale, previewSize_.y * scale, 0.0f, 1.0f };
-    const D3D12_RECT scissor = { static_cast<LONG>(viewport.TopLeftX), static_cast<LONG>(viewport.TopLeftY),
-        static_cast<LONG>(viewport.TopLeftX + viewport.Width), static_cast<LONG>(viewport.TopLeftY + viewport.Height) };
-    commandList->OMSetRenderTargets(1, &renderer.rtv, FALSE, &target.dsv);
-    commandList->RSSetViewports(1, &viewport);
-    commandList->RSSetScissorRects(1, &scissor);
-    commandList->ClearDepthStencilView(target.dsv, D3D12_CLEAR_FLAG_DEPTH, kDepthClearValue, 0, 1, &scissor);
+    BeginPreviewArea(renderer, previewPos_, previewSize_);
 
     // プレイヤーと的の真ん中を真横から写すカメラ（プレイヤーは左右を向くので、手前から見ると技の動きが横に見える）
     const Vector3 origin = previewActor_->GetPosition();

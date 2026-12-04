@@ -5,6 +5,7 @@
  *       例外の中から読むので、記録はヒープを使わない固定の箱に入れ、ロックも取らない
  */
 #pragma once
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
@@ -56,6 +57,15 @@ private:
     static uint64_t Count();
     /** @brief 通し番号 index の記録を返す */
     static const Entry& At(uint64_t index);
+    /**
+     * @brief 記録の置き場（1つだけ、最初に使う時に作る）
+     * @note 起動の最初に記録するので、落ちた時に読む頃には作られていて、読んでもヒープを触らない
+     */
+    static CrashBreadcrumbs& Instance();
+
+    Entry entries_[kCapacity] {}; ///< 記録の箱（輪のように使い回す）
+    std::atomic<uint64_t> count_ { 0 }; ///< これまでに記録した件数（次に書く通し番号）
+    std::atomic<uint64_t> frame_ { 0 }; ///< 今のフレーム番号
 };
 
 } // namespace engine

@@ -11,8 +11,8 @@
 namespace engine::game {
 namespace {
 constexpr const char* kEnemyTypesPath = "Resources/Config/enemy_types.json";
-constexpr const char* kComment = "エディタの「敵を作る」で作った敵の種類。behavior=動き方（basic=歩く flying=飛ぶ healer=回復役） "
-                                 "look=見た目（enemy_params.json の visuals の名前。空なら騎士） weapon=持たせて奪わせる武器（空なら持たない） "
+constexpr const char* kComment = "エディタの「敵を作る」で作った敵の種類、behavior=動き方（basic=歩く flying=飛ぶ healer=回復役） "
+                                 "look=見た目（enemy_params.json の visuals の名前、空なら騎士） weapon=持たせて奪わせる武器（空なら持たない） "
                                  "hpScale / damageScale / speedScale = HP・攻撃力・近づく速さの倍率";
 
 constexpr JsonField<EnemyTypeDef> kTypeFields[] = {

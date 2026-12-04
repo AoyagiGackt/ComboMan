@@ -8,6 +8,7 @@
 #include "DirectXCommon.h"
 #include "ImGuiManager.h"
 #include "Input.h"
+#include "MenuTourState.h"
 #include "Vector3.h"
 #include <memory>
 #include <string>
@@ -181,6 +182,10 @@ public:
     /** @brief 選ぶ画面を出して、決定が押されるまでゲームを止めているか（自動テストプレイが決定を押すのに使う） */
     virtual bool IsWaitingForMenuChoice() const {
         return false;
+    }
+    /** @brief 今出ているメニューの様子（自動テストプレイがメニューを順に開いて文字のはみ出しを調べるのに使う、出ていなければ kNone） */
+    virtual MenuTourState GetMenuTourState() const {
+        return {};
     }
     // ここから下はStageEditorの自動配線用フック、既定値のままなら何もしない（安全）
 

@@ -311,6 +311,48 @@ bool PauseMenu::Update(Input* input, bool canOpen) {
     return wasPaused || mode != GamePauseController::UpdateMode::kPlay;
 }
 
+/** @brief 一時停止をすぐ解いて開いているページも閉じる */
+void PauseMenu::ForceResume() {
+    controller_.Resume();
+    if (page_ == &CommandList()) {
+        commandList_.Close();
+    }
+    page_ = &Menu();
+}
+
+/** @brief 自動テストが見て回る時の今のページの様子 */
+MenuTourState PauseMenu::GetTourState() const {
+    MenuTourState state;
+    if (!controller_.IsPaused()) {
+        return state;
+    }
+    if (page_ == &CommandList()) {
+        return commandList_.GetTourState("ポーズのコマンド表");
+    }
+    if (page_ == &FusionBook()) {
+        return fusionBook_.GetTourState();
+    }
+    if (page_ != &Menu()) {
+        // 操作説明・コンボ練習・退出の確認は、戻るでメニューへ戻るだけにする（決定すると練習が始まったり退出したりする）
+        state.kind = MenuTourKind::kText;
+        state.page = page_ == &Controls() ? "ポーズの操作説明" : "ポーズのほかのページ";
+        return state;
+    }
+    state.kind = MenuTourKind::kMenu;
+    state.page = "ポーズ";
+    state.cursor = menu_.GetSelectedIndex();
+    state.count = menu_.GetItemCount();
+    state.root = true;
+    state.closeWithBack = true;
+    // 開いて戻ってこられるページの行だけ決定する（再開・退出・設定の切り替えは押さない）
+    for (size_t i = 0; i < rows_.size(); ++i) {
+        if (rows_[i] == Row::kControls || rows_[i] == Row::kCommandList || rows_[i] == Row::kFusionBook) {
+            state.openRows.push_back(static_cast<int>(i));
+        }
+    }
+    return state;
+}
+
 /** @brief メニューページの入力（音量・オートコンボ・決定） */
 void PauseMenu::UpdateMenu(Input* input) {
     menu_.Update(input);
@@ -444,10 +486,15 @@ void PauseMenu::Draw(const Input* input) {
     page_->Draw(*this, input);
 }
 
-/** @brief コマンド表を開いていれば技の見本を3Dで描く */
+/** @brief 開いているページに合わせて、技の見本か合体した武器を3Dで描く */
 void PauseMenu::DrawCommandPreview(const CommandPreviewRenderer& renderer) {
-    if (controller_.IsPaused() && page_ == &CommandList()) {
+    if (!controller_.IsPaused()) {
+        return;
+    }
+    if (page_ == &CommandList()) {
         commandList_.DrawPreview(renderer);
+    } else if (page_ == &FusionBook()) {
+        fusionBook_.DrawPreview(renderer);
     }
 }
 

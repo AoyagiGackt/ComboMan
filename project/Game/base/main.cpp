@@ -1,6 +1,6 @@
 /**
  * @file main.cpp
- * @brief アプリケーションの入口、クラッシュ時の処理を登録し、ゲームを起動して終了まで回す
+ * @brief アプリケーションの入口、クラッシュ時の処理を登録しゲームを起動して終了まで回す
  */
 #include "CrashHandler.h"
 #include "D3D12ResourceLeakChecker.h"

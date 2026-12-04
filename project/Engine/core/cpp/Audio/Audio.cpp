@@ -41,7 +41,7 @@ struct SceneBgmConfig {
     bool loop = true;
 };
 
-/** @brief シーンの BGM 設定を取得する */
+/** @brief シーンと曲の対応を共有する静的な設定への参照を返す */
 SceneBgmConfig& BgmConfig() {
     static SceneBgmConfig sConfig;
     return sConfig;
@@ -65,7 +65,7 @@ void SubmitAndStart(IXAudio2SourceVoice* voice, const SoundData& soundData, bool
 }
 } // namespace
 
-/** @brief オーディオエンジンの初期化 */
+/** @brief 再生に使うマスターボイスと用途別の出力バスを準備する */
 void Audio::Initialize() {
     HRESULT hr;
 
@@ -318,7 +318,7 @@ HRESULT Audio::AppendSample(IMFSourceReader* reader, std::vector<byte>& bytes, b
 
 /** @brief 音声を最後まで展開して返す */
 SoundData Audio::LoadAudio(const std::string& filename) {
-    loadTrace::Scope trace("音", filename);
+    LoadTrace::Scope trace("音", filename);
     SoundData sound{};
     ComPtr<IMFSourceReader> reader;
     const HRESULT openResult = OpenReader(filename, reader, sound.wfex);
@@ -373,7 +373,7 @@ void Audio::StopBGM() {
 }
 
 // BGM の音量を変更する（0.0f = 無音、1.0f = 標準、それ以上 = 増幅）
-/** @brief 曲のフェード音量を設定する */
+/** @brief 進行中のフェードを終了し指定音量を 0〜1 に収めて再生中の曲に反映する */
 void Audio::SetBGMVolume(float volume) {
     bgmCurrentVolume_ = std::clamp(volume, 0.0f, 1.0f);
     bgmTargetVolume_ = bgmCurrentVolume_;
@@ -383,7 +383,7 @@ void Audio::SetBGMVolume(float volume) {
     }
 }
 
-/** @brief 全SEへ適用するカテゴリ音量を設定する */
+/** @brief 以後の効果音再生に掛ける音量倍率を 0〜1 に収めて保持する */
 void Audio::SetSEVolume(float volume) {
     seVolume_ = std::clamp(volume, 0.0f, 1.0f);
 }

@@ -77,7 +77,7 @@ public:
             }
             // D3D12のBeginEventはPIX形式のメタデータが必要になる環境があるため使わない
             // パス名はDirectXCommonの診断コンテキストへ保存してエラーログへ付加する
-            dxCommon_->SetDiagnosticContext(pass.name);
+            dxCommon_->GetDiagnostics().SetContext(pass.name);
             ValidateDeclarations(pass.resources);
             for (const PassResource& use : pass.resources.reads) {
                 if (use.resource != nullptr) {

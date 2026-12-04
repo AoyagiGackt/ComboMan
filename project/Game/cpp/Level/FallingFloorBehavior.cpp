@@ -109,7 +109,7 @@ FallingFloorBehavior::Snapshot FallingFloorBehavior::Evaluate(float runtimeTimer
 
 /** @brief 落ちる床の破片に使う乱数生成器を返す */
 static std::mt19937& FallFloorDebrisRng() {
-    static std::mt19937 sRng { engine::randomSeed::Next() };
+    static std::mt19937 sRng { engine::RandomSeed::Next() };
     return sRng;
 }
 

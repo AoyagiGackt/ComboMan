@@ -20,7 +20,6 @@ void SrvManager::Initialize(DirectXCommon* dxCommon) {
     dxCommon_ = dxCommon;
     ID3D12Device* device = dxCommon_->GetDevice();
 
-    // デスクリプタヒープの生成
     D3D12_DESCRIPTOR_HEAP_DESC descriptorHeapDesc = { };
     descriptorHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
     descriptorHeapDesc.NumDescriptors = kMaxSRVCount;
@@ -29,10 +28,8 @@ void SrvManager::Initialize(DirectXCommon* dxCommon) {
     HRESULT hr = device->CreateDescriptorHeap(&descriptorHeapDesc, IID_PPV_ARGS(&descriptorHeap_));
     ENGINE_ASSERT(SUCCEEDED(hr));
 
-    // デスクリプタ1個分のサイズを取得
     descriptorSize_ = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
-    // インデックスをリセット
     useIndex_ = 0;
 }
 
@@ -82,7 +79,7 @@ uint32_t SrvManager::Allocate() {
     return useIndex_++;
 }
 
-/** @brief 使い終わったデスクリプタインデックスを解放し、以後のAllocate()で再利用可能にする */
+/** @brief 番号をフレームの解放待ちに加え GPU が使用を終えるまで再割り当てを保留する */
 void SrvManager::Free(uint32_t srvIndex) {
     // 今のフレームの命令がまだこの番号を使っているかもしれないので、フレームの終わり（EndFrame）でフェンスの値を付けてから待たせる
     freedThisFrame_.push_back(srvIndex);
@@ -96,7 +93,6 @@ void SrvManager::CreateSrvForTexture2D(uint32_t srvIndex, ID3D12Resource* pResou
     srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
     srvDesc.Texture2D.MipLevels = mipLevels;
 
-    // 指定されたインデックスの場所にSRVを作成
     dxCommon_->GetDevice()->CreateShaderResourceView(pResource, &srvDesc, GetCPUDescriptorHandle(srvIndex));
 }
 

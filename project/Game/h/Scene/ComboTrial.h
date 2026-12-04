@@ -50,7 +50,7 @@ public:
     void Start(size_t index);
     /** @brief 練習をやめる */
     void Stop();
-    /** @brief 練習中か */
+    /** @brief コンボ練習のお題を出している最中か */
     bool IsActive() const {
         return active_;
     }

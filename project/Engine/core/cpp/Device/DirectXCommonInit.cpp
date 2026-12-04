@@ -87,55 +87,9 @@ void DirectXCommon::InitializeDevice() {
 
     ENGINE_ASSERT(device_ != nullptr);
 
-#ifdef _DEBUG
-    // ERROR/CORRUPTIONメッセージが出た瞬間にその場でブレークさせる
-    // （出力ウィンドウに流れるだけだと見逃し、原因のドローコールから離れた場所で気づくことになるため）
-    if (SUCCEEDED(device_->QueryInterface(IID_PPV_ARGS(&infoQueue_)))) {
-        infoQueue_->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_CORRUPTION, TRUE);
-        infoQueue_->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_ERROR, TRUE);
-        // 保存したパイプラインを探して無かった時・ドライバが変わって読めない時の知らせは、想定どおりの動きなので受け取らない
-        // （PipelineCache はその時に作り直して保存するだけで、エラーではない）
-        D3D12_MESSAGE_ID expectedPipelineLibraryMessages[] = {
-            D3D12_MESSAGE_ID_LOADPIPELINE_NAMENOTFOUND,
-            D3D12_MESSAGE_ID_LOADPIPELINE_INVALIDDESC,
-            D3D12_MESSAGE_ID_STOREPIPELINE_DUPLICATENAME,
-            D3D12_MESSAGE_ID_CREATEPIPELINELIBRARY_DRIVERVERSIONMISMATCH,
-            D3D12_MESSAGE_ID_CREATEPIPELINELIBRARY_ADAPTERVERSIONMISMATCH,
-            D3D12_MESSAGE_ID_CREATEPIPELINELIBRARY_UNSUPPORTED,
-        };
-        D3D12_INFO_QUEUE_FILTER pipelineLibraryFilter = { };
-        pipelineLibraryFilter.DenyList.NumIDs = _countof(expectedPipelineLibraryMessages);
-        pipelineLibraryFilter.DenyList.pIDList = expectedPipelineLibraryMessages;
-        infoQueue_->PushStorageFilter(&pipelineLibraryFilter);
-        infoQueue_->RegisterMessageCallback(
-            &DirectXCommon::DiagnosticsMessageCallback,
-            D3D12_MESSAGE_CALLBACK_FLAG_NONE, this, &diagnosticsCallbackCookie_);
-    }
-#endif
+    // デバッグレイヤーの知らせを受け取り始める（Debug ビルドの時だけ）
+    diagnostics_.Attach(device_.Get());
 }
-
-#ifdef _DEBUG
-/** @brief D3D12デバッグレイヤーのメッセージをエンジンログへ転送する */
-void CALLBACK DirectXCommon::DiagnosticsMessageCallback(
-    D3D12_MESSAGE_CATEGORY, D3D12_MESSAGE_SEVERITY severity,
-    D3D12_MESSAGE_ID id, LPCSTR description, void* context) {
-    auto* self = static_cast<DirectXCommon*>(context);
-    const std::string message = std::format(
-        "D3D12 message id={} context={} detail={}", static_cast<int>(id),
-        self ? self->diagnosticContext_ : "unknown", description ? description : "no description");
-
-    const bool isError = severity == D3D12_MESSAGE_SEVERITY_ERROR || severity == D3D12_MESSAGE_SEVERITY_CORRUPTION;
-    if (isError) {
-        Logger::LogError(message);
-    } else if (severity == D3D12_MESSAGE_SEVERITY_WARNING) {
-        Logger::LogWarning(message);
-    }
-    // 受け取る関数が登録されていれば、警告とエラーを渡す（自動テストが記録する）
-    if (self != nullptr && self->debugMessageHandler_ && (isError || severity == D3D12_MESSAGE_SEVERITY_WARNING)) {
-        self->debugMessageHandler_(isError, static_cast<int>(id), description != nullptr ? description : "");
-    }
-}
-#endif
 
 /** @brief コマンドキュー・コマンドアロケーター・コマンドリストを生成する */
 void DirectXCommon::CreateCommand() {
@@ -178,7 +132,7 @@ void DirectXCommon::CreateSwapChain() {
     swapChainDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
     swapChainDesc.SampleDesc.Count = 1;
     swapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-    swapChainDesc.BufferCount = 2; // ダブルバッファ
+    swapChainDesc.BufferCount = kFrameCount; // 描くバッファと画面に出すバッファを交互に使う
     swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
     swapChainDesc.Flags = tearingSupported_ ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0;
 
@@ -193,7 +147,6 @@ void DirectXCommon::CreateSwapChain() {
 
 /** @brief オフスクリーン描画用の深度バッファを生成する */
 void DirectXCommon::CreateDepthBuffer() {
-    // 深度ステンシルテクスチャの設定
     D3D12_RESOURCE_DESC resourceDesc = { };
     resourceDesc.Width = winApp_->kClientWidth;
     resourceDesc.Height = winApp_->kClientHeight;
@@ -219,10 +172,8 @@ void DirectXCommon::CreateDepthBuffer() {
         IID_PPV_ARGS(&depthStencilResource_)); // depthStencilResource_ に保存
     ENGINE_ASSERT(SUCCEEDED(hr));
 
-    // DSVヒープの作成
     dsvDescriptorHeap_ = CreateDescriptorHeap(device_.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1, false);
 
-    // DSVの作成
     D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc = { };
     dsvDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
     dsvDesc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;
@@ -262,24 +213,21 @@ void DirectXCommon::CreateBackBufferDepthBuffer() {
 
 /** @brief バックバッファのRTVを生成する */
 void DirectXCommon::CreateRTV() {
-    HRESULT hr;
-    hr = swapChain_->GetBuffer(0, IID_PPV_ARGS(&swapChainResources_[0]));
-    ENGINE_ASSERT(SUCCEEDED(hr));
-    hr = swapChain_->GetBuffer(1, IID_PPV_ARGS(&swapChainResources_[1]));
-    ENGINE_ASSERT(SUCCEEDED(hr));
-
     // スワップチェーンへ描くのは、フレームの最後に色バッファを写す時だけ
     D3D12_RENDER_TARGET_VIEW_DESC rtvDesc = { };
     rtvDesc.Format = kSwapChainRtvFormat;
     rtvDesc.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D;
 
-    D3D12_CPU_DESCRIPTOR_HANDLE rtvStartHandle = rtvDescriptorHeap_->GetCPUDescriptorHandleForHeapStart();
-
-    rtvHandles_[0] = rtvStartHandle;
-    device_->CreateRenderTargetView(swapChainResources_[0].Get(), &rtvDesc, rtvHandles_[0]);
-
-    rtvHandles_[1].ptr = rtvHandles_[0].ptr + device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
-    device_->CreateRenderTargetView(swapChainResources_[1].Get(), &rtvDesc, rtvHandles_[1]);
+    // RTV はヒープの先頭からバッファの順に並べる（PreDraw がバッファの番号で引く）
+    D3D12_CPU_DESCRIPTOR_HANDLE handle = rtvDescriptorHeap_->GetCPUDescriptorHandleForHeapStart();
+    const UINT handleStep = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+    for (UINT i = 0; i < kFrameCount; ++i) {
+        const HRESULT hr = swapChain_->GetBuffer(i, IID_PPV_ARGS(&swapChainResources_[i]));
+        ENGINE_ASSERT(SUCCEEDED(hr));
+        rtvHandles_[i] = handle;
+        device_->CreateRenderTargetView(swapChainResources_[i].Get(), &rtvDesc, rtvHandles_[i]);
+        handle.ptr += handleStep;
+    }
 }
 
 /** @brief GPUとの同期に使うフェンスとイベントを生成する */
@@ -291,53 +239,6 @@ void DirectXCommon::CreateFence() {
 
     fenceEvent_ = CreateEvent(NULL, FALSE, FALSE, NULL);
     ENGINE_ASSERT(fenceEvent_ != nullptr);
-}
-
-/** @brief シェーダーコンパイラ（DXC）を初期化する */
-void DirectXCommon::InitializeDXC() {
-    HRESULT hr;
-    // dxcUtilsの初期化
-    hr = DxcCreateInstance(CLSID_DxcUtils, IID_PPV_ARGS(&dxcUtils_));
-    ENGINE_ASSERT(SUCCEEDED(hr));
-
-    // dxcCompilerの初期化
-    hr = DxcCreateInstance(CLSID_DxcCompiler, IID_PPV_ARGS(&dxcCompiler_));
-    ENGINE_ASSERT(SUCCEEDED(hr));
-
-    // includeHandlerの初期化
-    hr = dxcUtils_->CreateDefaultIncludeHandler(&includeHandler_);
-    ENGINE_ASSERT(SUCCEEDED(hr));
-}
-
-/** @brief FPS固定用に基準時刻を記録する */
-void DirectXCommon::InitializeFixFPS() {
-    // 現在時間を記録する
-    reference_ = std::chrono::steady_clock::now();
-}
-
-/** @brief 1フレームの目標時間に達するまで待ってFPSを固定する */
-void DirectXCommon::UpdateFixFPS() {
-
-    static constexpr float kFpsMargin = 65.0f; // 60fps未達のチェック閾値
-    static constexpr float kMicrosecondsPerSecond = 1000000.0f;
-    const std::chrono::microseconds kMinTime(uint64_t(kMicrosecondsPerSecond / engineConstants::kTargetFps));
-    const std::chrono::microseconds kMinCheckTime(uint64_t(kMicrosecondsPerSecond / kFpsMargin));
-    // 現在時間を取得
-    std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
-    // 前回記録からの経過時間を取得する
-    std::chrono::microseconds elapsed = std::chrono::duration_cast<std::chrono::microseconds>(now - reference_);
-
-    // 60フレーム立っていない場合
-    if (elapsed < kMinCheckTime) {
-        // 60フレームになるまで微小なスリープを繰り返す
-        while (std::chrono::steady_clock::now() - reference_ < kMinTime) {
-            // 1マイクロ秒スリープ
-            std::this_thread::sleep_for(std::chrono::microseconds(1));
-        }
-    }
-
-    // 現在時間を記録する
-    reference_ = std::chrono::steady_clock::now();
 }
 
 } // namespace engine

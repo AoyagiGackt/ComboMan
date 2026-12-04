@@ -84,9 +84,14 @@ public:
      */
     bool ConsumeConfirm(Input* input);
 
-    /** @brief 現在選択中の項目インデックスを取得する */
+    /** @brief 選んでいる項目の番号、項目を足した順に 0 から数える */
     int GetSelectedIndex() const {
         return selection_.GetSelectedIndex();
+    }
+
+    /** @brief 項目の数 */
+    int GetItemCount() const {
+        return static_cast<int>(selection_.Count());
     }
 
     /** @brief メニュー左上の現在位置（項目の横に値を添えて描く時に使う） */

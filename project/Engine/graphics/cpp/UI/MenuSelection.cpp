@@ -15,9 +15,11 @@ void MenuSelection::SetItems(const std::vector<UIButton>& items) {
     }
 }
 
-/** @brief 端を越えずに無効な項目を飛ばして移動する */
+/** @brief 無効な項目を飛ばして移動する（一番上で上なら一番下へ、一番下で下なら一番上へ回る） */
 void MenuSelection::Step(int direction) {
-    for (int i = cursor_ + direction; i >= 0 && i < static_cast<int>(Count()); i += direction) {
+    const int count = static_cast<int>(Count());
+    for (int offset = 1; offset < count; ++offset) {
+        const int i = ((cursor_ + direction * offset) % count + count) % count;
         if (IsEnabled(i)) {
             cursor_ = i;
             break;

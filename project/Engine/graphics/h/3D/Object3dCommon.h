@@ -14,7 +14,7 @@
 namespace engine::graphics {
 
 /**
- * @brief 3Dオブジェクト全体で共有されるライティング設定を管理するクラス
+ * @brief 各オブジェクトが同じ照明で描かれるよう、平行光源と点光源群を共通のルート引数に割り当てる
  */
 class Object3dCommon {
 public:
@@ -39,7 +39,7 @@ public:
 
     // 初期化・ライティング更新
 
-    /** @brief 初期化（ライト定数バッファの作成） */
+    /** @brief 描画時に転送する光源データの編集先を設定し点光源が空の状態から始める */
     void Initialize(engine::DirectXCommon* dxCommon);
 
     /**
@@ -117,23 +117,23 @@ public:
         }
     }
 
-    // ゲッター
+    /** @brief 平行光源の方向を返す、初期化前は下向きの単位ベクトルを返す */
     Vector3 GetLightDirectionRaw() const {
         return lightData_ ? lightData_->direction : Vector3 { 0, -1, 0 };
     }
-    /** @brief ライトの色を返す */
+    /** @brief 平行光源の RGBA を返す、初期化前は白 */
     Vector4 GetLightColor() const {
         return lightData_ ? lightData_->color : Vector4 { 1, 1, 1, 1 };
     }
-    /** @brief ライトの強さを返す */
+    /** @brief ライトの強さを返す、初期化前は 1.0 を使う */
     float GetLightIntensity() const {
         return lightData_ ? lightData_->intensity : 1.0f;
     }
-    /** @brief 環境光の色を返す */
+    /** @brief 環境光の RGB を返す、初期化前は白 */
     Vector3 GetAmbientColor() const {
         return lightData_ ? lightData_->ambientColor : Vector3 { 1, 1, 1 };
     }
-    /** @brief 環境光の強さを返す */
+    /** @brief 環境光の強さを返す、初期化前は既定値を使う */
     float GetAmbientIntensity() const {
         return lightData_ ? lightData_->ambientIntensity : kDefaultAmbientIntensity;
     }

@@ -16,7 +16,7 @@ public:
     bool& Enabled() {
         return enabled_;
     }
-    /** @brief スナップを使うか */
+    /** @brief 一時的な有効化を含まない配置スナップの設定値を返す */
     bool Enabled() const {
         return enabled_;
     }
@@ -24,7 +24,7 @@ public:
     float& Step() {
         return step_;
     }
-    /** @brief スナップの間隔 */
+    /** @brief 配置座標と同じ単位で格子の間隔を返す */
     float Step() const {
         return step_;
     }

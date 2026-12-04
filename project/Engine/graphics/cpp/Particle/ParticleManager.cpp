@@ -29,6 +29,8 @@ constexpr unsigned int kQuadIndexCount = 6;
 constexpr uint32_t kCounterElementCount = 4;
 // 寿命の見込みに足す余裕（GPU が寿命を判定して枠を返し終えるまで更新を続ける）
 constexpr float kAliveMargin = 0.1f;
+// 1回で進める粒の時間の上限（ゲームの更新の回数）、読み込みなどで長く止まった後に粒を一度に消し飛ばさない
+constexpr uint64_t kMaxStepsPerUpdate = 8;
 // ソフトパーティクルで、後ろの物にこの奥行きまで近づくと薄くなり始める（graphics_tuning.json の particle.softRange）
 constexpr float kDefaultSoftRange = 0.6f;
 
@@ -389,7 +391,12 @@ bool ParticleManager::NeedsUpdate(const ParticleGroup& group) {
 
 /** @brief 全グループで、空にする・頼まれた粒を出す・エミッター・動かすの順に計算用シェーダーを回す */
 void ParticleManager::Update(Camera* camera) {
-    const float deltaSeconds = engineConstants::kFrameDeltaTime;
+    // 描画1回につき1回呼ばれるが、遅れを取り戻す時はその間にゲームが何回も進むので、進んだ回数ぶんだけ粒の時間を進める
+    // 描いた回数で進めると重くなった時だけ粒がゲームより長く残る、同じ描画で2回呼ばれても2回目は進めない
+    const uint64_t gameFrame = CrashBreadcrumbs::Frame();
+    const uint64_t steps = lastUpdateGameFrame_ == 0 ? 1 : (std::min)(gameFrame - lastUpdateGameFrame_, kMaxStepsPerUpdate);
+    lastUpdateGameFrame_ = gameFrame;
+    const float deltaSeconds = engineConstants::kFrameDeltaTime * static_cast<float>(steps);
     ++frameCounter_;
 
     auto* cmd = dxCommon_->GetCommandList();

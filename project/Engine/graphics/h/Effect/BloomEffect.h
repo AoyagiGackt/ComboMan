@@ -36,7 +36,7 @@ namespace engine::graphics {
  */
 class BloomEffect {
 public:
-    /** @brief 共有インスタンスを取得する */
+    /** @brief 初回の呼び出しで共有インスタンスを生成し以降は同じポインタを返す */
     static BloomEffect* GetInstance() {
         static BloomEffect sInstance;
         return &sInstance;
@@ -90,24 +90,24 @@ public:
         return enabled_;
     }
 
-    /** @brief 光らせる明るさのしきい値を設定する */
+    /** @brief 光らせる明るさのしきい値を定数バッファに反映する、バッファ確保後に呼ぶ */
     void SetThreshold(float t) {
         if (brightCbData_) {
             brightCbData_->threshold = t;
         }
     }
-    /** @brief 光らせる明るさのしきい値を返す */
+    /** @brief 光らせる明るさのしきい値を返す、定数バッファの確保前は既定値を使う */
     float GetThreshold() const {
         return brightCbData_ ? brightCbData_->threshold : kDefaultThreshold;
     }
 
-    /** @brief ブルームの強さを設定する */
+    /** @brief ブルームの強さを定数バッファに反映する、バッファ確保後に呼ぶ */
     void SetIntensity(float i) {
         if (brightCbData_) {
             brightCbData_->intensity = i;
         }
     }
-    /** @brief ブルームの強さを返す */
+    /** @brief ブルームの強さを返す、定数バッファの確保前は 1.0 を使う */
     float GetIntensity() const {
         return brightCbData_ ? brightCbData_->intensity : 1.0f;
     }
@@ -129,6 +129,7 @@ private:
     // ヘルパー
 
     /// リソースバリアを発行するユーティリティ
+    /** @brief リソースの状態を切り替えるバリアを積む */
     void Barrier(ID3D12GraphicsCommandList* cmd,
         ID3D12Resource* res,
         D3D12_RESOURCE_STATES before,
@@ -143,6 +144,7 @@ private:
     void ComposeToBackBuffer(ID3D12GraphicsCommandList* cmd, SrvManager* srvManager, uint32_t sourceSrvIndex);
 
     /// RTV / SRV 付きの浮動小数点テクスチャを生成する
+    /** @brief ブルームの途中結果を書くレンダーテクスチャを生成する */
     void CreateRenderTexture(ID3D12Device* device,
         SrvManager* srvManager,
         UINT width, UINT height,
@@ -155,13 +157,16 @@ private:
 
     // ルートシグネチャ生成ヘルパー
     Microsoft::WRL::ComPtr<ID3D12RootSignature>
+    /** @brief 定数バッファ1つとSRV1つを使うルートシグネチャを生成する */
     CreateRS_CB_SRV(ID3D12Device* device) const; // b0 + t0 (Bright/Blur)
 
     Microsoft::WRL::ComPtr<ID3D12RootSignature>
+    /** @brief SRVを2つ使うルートシグネチャを生成する */
     CreateRS_SRV2(ID3D12Device* device) const; // t0 + t1 (Combine)
 
     // PSO 生成ヘルパー
     Microsoft::WRL::ComPtr<ID3D12PipelineState>
+    /** @brief 指定したピクセルシェーダーで全画面描画用のPSOを生成する */
     CreatePSO(ID3D12Device* device,
         ID3D12RootSignature* rootSig,
         IDxcBlob* vsBlob, IDxcBlob* psBlob,

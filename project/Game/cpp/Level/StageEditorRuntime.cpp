@@ -261,13 +261,17 @@ void StageEditor::UpdateObjects(ParticleManager* pm, const Vector3& playerPos) {
     // ヒットストップ中（時間が止まっている間）は押し離しも止め、止まった敵が滑って見えないようにする
     const bool separateEnemies = !ShouldPauseGame() && !gameplayHeld_ && kRuntimeDeltaSeconds > 0.0f;
     // 地形はこのフレームの動く床の位置で作る（GetSolidColliders と同じく実体の更新前に集める）
-    const std::vector<engine::AABB> walls = separateEnemies ? CollectSolidColliders(false) : std::vector<engine::AABB> {};
+    // 進行を止めている間（演出・ヒットストップ）も、倒した敵の武器を浮かべる位置は地形に合わせるので集める
+    const bool resolveWeapons = !ShouldPauseGame();
+    const std::vector<engine::AABB> walls = resolveWeapons ? CollectSolidColliders(false) : std::vector<engine::AABB> {};
     for (auto& entry : objects_) {
         UpdateRuntimeEntry(entry, pm, playerPos, kRuntimeDeltaSeconds);
     }
     if (separateEnemies) {
         UpdateEnemiesOnTerrain(walls);
         SeparateOverlappingEnemies(walls, enemiesAvoidPlayer_ ? std::optional<Vector3>(playerPos) : std::nullopt);
+    } else if (resolveWeapons) {
+        ResolveDroppedWeapons(walls);
     }
     // レベル紐付きグラフは配置物の状態が確定した後に進める（編集停止中はロジックも止める）
     if (!ShouldPauseGame() && !gameplayHeld_) {
@@ -288,6 +292,15 @@ void StageEditor::SeparateOverlappingEnemies(const std::vector<engine::AABB>& wa
     }
     for (IEnemyEntity* enemy : EnemySeparation::Resolve(targets, walls, playerPosition)) {
         entries.at(enemy)->desc.position = enemy->GetPosition();
+    }
+}
+
+/** @brief 落とした武器と撃破後に浮かべる武器を地形に合わせる（進行を止めている間に倒した敵の武器も天井に刺さらないように） */
+void StageEditor::ResolveDroppedWeapons(const std::vector<engine::AABB>& solids) {
+    for (auto& entry : objects_) {
+        if (entry.runtimeActive && entry.enemy) {
+            entry.enemy->ResolveDroppedWeaponTerrain(solids);
+        }
     }
 }
 

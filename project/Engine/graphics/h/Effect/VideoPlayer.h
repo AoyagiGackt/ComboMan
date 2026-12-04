@@ -15,7 +15,7 @@
 namespace engine::graphics {
 
 /**
- * @brief 動画再生・描画管理クラス
+ * @brief 動画をデコードして専用テクスチャに転送しその SRV を参照するスプライトで画面に描く
  * @note Media Foundation でデコードした映像フレームを動的にテクスチャへ書き込み、
  * Sprite クラスを通じて画面に表示します
  */
@@ -60,7 +60,7 @@ public:
     // スプライト操作の中継
 
     /**
-     * @brief 動画の表示座標を取得
+     * @brief 初期化で生成したスプライトの画面座標をピクセル単位で参照する
      * @return const Vector2& 座標(x, y)
      */
     const Vector2& GetPosition() const {
@@ -68,7 +68,7 @@ public:
     }
 
     /**
-     * @brief 動画の表示座標を設定
+     * @brief 初期化後にスプライトの基準点を画面上のピクセル座標で指定する
      * @param pos 座標(x, y)
      */
     void SetPosition(const Vector2& pos) {
@@ -78,7 +78,7 @@ public:
     }
 
     /**
-     * @brief 動画の表示サイズを取得
+     * @brief 画面上に表示する幅と高さをピクセル単位で参照する
      * @return const Vector2& サイズ(width, height)
      */
     const Vector2& GetSize() const {
@@ -86,7 +86,7 @@ public:
     }
 
     /**
-     * @brief 動画の表示サイズを設定
+     * @brief デコード解像度とは独立に画面上での幅と高さをピクセル単位で指定する
      * @param size サイズ(width, height)
      */
     void SetSize(const Vector2& size) {

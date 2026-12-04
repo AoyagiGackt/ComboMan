@@ -1,15 +1,15 @@
 /**
  * @file StageEditorEventPanels.cpp
- * @brief イベント・グラフ・Wave設定パネルの描画
+ * @brief 発生条件と配置物のイベント接続を編集するパネル
  */
 #include "StageEditor.h"
+#include "StageEditorEventPanel.h"
 #ifdef USE_IMGUI
 #include "Camera.h"
 #include "DiagnosticsDraw.h"
 #include "EditorUI.h"
 #include "EnemyEntity.h"
 #include "GameFlags.h"
-#include "GraphEditor.h"
 #include "KnightEnemy.h"
 #include "StageEditorPanels.h"
 #include "SceneManager.h"
@@ -30,37 +30,34 @@ namespace {
 namespace editorUi = engine::game::stageEditorUiStyle;
 
 constexpr float kMaxEventDelaySeconds = 30.0f;
-constexpr int kMaxWaveEnemyCount = 32;
-constexpr float kMinWaveSpacing = 0.5f;
-constexpr float kMaxWaveSpacing = 20.0f;
 } // namespace
 
 /** @brief トリガーと配置対象を選ぶだけでイベント接続を構築する */
-void StageEditor::RenderNoCodeEventPanel() {
+void StageEditorEventPanel::Render(StageEditor& editor) {
     // 補助パネル領域のタブとして出す（選ばれていない間は中身を作らない）
-    if (!ImGui::BeginTabItem("イベント", &showNoCodeEventPanel_)) {
+    if (!ImGui::BeginTabItem("イベント", &editor.showNoCodeEventPanel_)) {
         return;
     }
-    ImGui::TextWrapped("条件が成立したとき、敵・扉・カメラなどへ動作を伝える設定です。上から条件、対象、動作の順に選びます。");
+    ImGui::TextWrapped("条件が成立したとき敵・扉・カメラなどへ動作を伝える設定です、上から条件、対象、動作の順に選びます");
     ImGui::TextDisabled("例  部屋へ入る  0秒後  敵を出現させる");
     // 上から順に テンプレート生成→発生条件→動作対象→動作→接続→接続一覧 を並べる
-    RenderEventTemplateButtons();
-    RenderEventSourceSelector();
-    RenderEventTargetSelector();
-    RenderEventActionSettings();
-    RenderEventConnectButton();
-    RenderEventConnectionList();
+    RenderEventTemplateButtons(editor);
+    RenderEventSourceSelector(editor);
+    RenderEventTargetSelector(editor);
+    RenderEventActionSettings(editor);
+    RenderEventConnectButton(editor);
+    RenderEventConnectionList(editor);
     ImGui::EndTabItem();
 }
 
 /** @brief 戦闘部屋・扉・壊せる壁などの部品テンプレートを画面中央に生成するボタン群 */
-void StageEditor::RenderEventTemplateButtons() {
+void StageEditorEventPanel::RenderEventTemplateButtons(StageEditor& editor) {
     // 戦闘部屋は一番よく使うので折りたたみの外に置く
     if (ImGui::Button("戦闘部屋テンプレートを生成", ImVec2(-1.0f, 0.0f))) {
-        RecordUndoSnapshotNow();
-        AppendGeneratedContent(StageEditorContentFactory::CreateBattleRoom(ViewCenterOnGround(), nextSerial_));
-        statusMessage_ = "戦闘部屋テンプレートを生成しました";
-        statusTimer_ = StageEditor::kStatusNormalSeconds;
+        editor.RecordUndoSnapshotNow();
+        editor.AppendGeneratedContent(StageEditorContentFactory::CreateBattleRoom(editor.ViewCenterOnGround(), editor.nextSerial_));
+        editor.statusMessage_ = "戦闘部屋テンプレートを生成しました";
+        editor.statusTimer_ = StageEditor::kStatusNormalSeconds;
     }
     if (!ImGui::CollapsingHeader("部品テンプレート（画面中央に生成）")) {
         return;
@@ -71,173 +68,173 @@ void StageEditor::RenderEventTemplateButtons() {
 
     // スライド扉: 入力した条件フラグが立つと開く
     ImGui::SetNextItemWidth(-1.0f);
-    ImGui::InputTextWithHint("##doorCondition", "開く条件のフラグ名（condition_xxx）", templateDoorCondition_, sizeof(templateDoorCondition_));
+    ImGui::InputTextWithHint("##doorCondition", "開く条件のフラグ名（condition_xxx）", editor.templateDoorCondition_, sizeof(editor.templateDoorCondition_));
     if (ImGui::Button("スライド扉", ImVec2(-1.0f, 0.0f))) {
-        RecordUndoSnapshotNow();
-        AppendGeneratedContent(StageEditorContentFactory::CreateSlidingDoor(ViewCenterOnGround(), templateDoorCondition_, nextSerial_));
-        statusMessage_ = "スライド扉を生成しました（条件フラグが立つとせり上がって消えます）";
-        statusTimer_ = kTemplateStatusSeconds;
+        editor.RecordUndoSnapshotNow();
+        editor.AppendGeneratedContent(StageEditorContentFactory::CreateSlidingDoor(editor.ViewCenterOnGround(), editor.templateDoorCondition_, editor.nextSerial_));
+        editor.statusMessage_ = "スライド扉を生成しました（条件フラグが立つとせり上がって消えます）";
+        editor.statusTimer_ = kTemplateStatusSeconds;
     }
 
     // 壊せる壁: どの武器でも壊せて、壊すと敵を巻き込みながら吹き飛ぶ
     if (ImGui::Button("壊せる壁", ImVec2(-1.0f, 0.0f))) {
-        RecordUndoSnapshotNow();
-        AppendGeneratedContent(StageEditorContentFactory::CreateBreakableWall(ViewCenterOnGround(), nextSerial_));
-        statusMessage_ = "壊せる壁を生成しました（どの武器でも壊せます）";
-        statusTimer_ = kTemplateStatusSeconds;
+        editor.RecordUndoSnapshotNow();
+        editor.AppendGeneratedContent(StageEditorContentFactory::CreateBreakableWall(editor.ViewCenterOnGround(), editor.nextSerial_));
+        editor.statusMessage_ = "壊せる壁を生成しました（どの武器でも壊せます）";
+        editor.statusTimer_ = kTemplateStatusSeconds;
     }
 
     // 区画トリガー＋案内文: 範囲に入ると入力した案内文を出す
     ImGui::SetNextItemWidth(-1.0f);
-    ImGui::InputTextWithHint("##guideText", "案内文", templateGuideText_, sizeof(templateGuideText_));
+    ImGui::InputTextWithHint("##guideText", "案内文", editor.templateGuideText_, sizeof(editor.templateGuideText_));
     if (ImGui::Button("区画トリガー＋案内文", ImVec2(-1.0f, 0.0f))) {
-        RecordUndoSnapshotNow();
-        AppendGeneratedContent(StageEditorContentFactory::CreateZoneGuide(ViewCenterOnGround(), templateGuideText_, nextSerial_));
-        statusMessage_ = "区画トリガーと案内文を生成しました（前の案内はグラフのSetObjectEnabledで消せます）";
-        statusTimer_ = kTemplateStatusSeconds;
+        editor.RecordUndoSnapshotNow();
+        editor.AppendGeneratedContent(StageEditorContentFactory::CreateZoneGuide(editor.ViewCenterOnGround(), editor.templateGuideText_, editor.nextSerial_));
+        editor.statusMessage_ = "区画トリガーと案内文を生成しました（前の案内はグラフのSetObjectEnabledで消せます）";
+        editor.statusTimer_ = kTemplateStatusSeconds;
     }
 
     // 収集物を等間隔に並べる
     if (ImGui::Button("収集物を3つ並べる", ImVec2(-1.0f, 0.0f))) {
-        RecordUndoSnapshotNow();
-        AppendGeneratedContent(StageEditorContentFactory::CreatePickupRow(ViewCenterOnGround(), kPickupRowCount, kPickupRowSpacing, nextSerial_));
-        statusMessage_ = "収集物を生成しました";
-        statusTimer_ = kTemplateStatusSeconds;
+        editor.RecordUndoSnapshotNow();
+        editor.AppendGeneratedContent(StageEditorContentFactory::CreatePickupRow(editor.ViewCenterOnGround(), kPickupRowCount, kPickupRowSpacing, editor.nextSerial_));
+        editor.statusMessage_ = "収集物を生成しました";
+        editor.statusTimer_ = kTemplateStatusSeconds;
     }
 }
 
 /** @brief イベントの発生条件（トリガー/イベント条件）を選ぶ欄 */
-void StageEditor::RenderEventSourceSelector() {
+void StageEditorEventPanel::RenderEventSourceSelector(StageEditor& editor) {
     // 発生条件の番号は トリガー → イベント条件の配置物 の順に通し番号で持っている
-    const int triggerCount = static_cast<int>(triggers_.size());
+    const int triggerCount = static_cast<int>(editor.triggers_.size());
     const char* sourcePreview = "イベントトリガーを選択";
-    const int sourceIndex = eventConnection_.GetSourceIndex();
+    const int sourceIndex = editor.eventConnection_.GetSourceIndex();
     if (sourceIndex >= 0 && sourceIndex < triggerCount) {
-        sourcePreview = triggers_[sourceIndex].GetDesc().name.c_str();
+        sourcePreview = editor.triggers_[sourceIndex].GetDesc().name.c_str();
     } else if (sourceIndex >= triggerCount) {
         const int objectIndex = sourceIndex - triggerCount;
-        if (objectIndex >= 0 && objectIndex < static_cast<int>(objects_.size())
-            && objects_[objectIndex].desc.kind == objectKindName::kEventCondition) {
-            sourcePreview = objects_[objectIndex].desc.name.c_str();
+        if (objectIndex >= 0 && objectIndex < static_cast<int>(editor.objects_.size())
+            && editor.objects_[objectIndex].desc.kind == objectKindName::kEventCondition) {
+            sourcePreview = editor.objects_[objectIndex].desc.name.c_str();
         }
     }
     if (ImGui::BeginCombo("発生条件", sourcePreview)) {
         // トリガーを先に並べる
         for (int i = 0; i < triggerCount; ++i) {
-            const TriggerDesc& trigger = triggers_[i].GetDesc();
-            if (ImGui::Selectable(trigger.name.c_str(), eventConnection_.GetSourceIndex() == i)) {
-                eventConnection_.SetSourceIndex(i);
+            const TriggerDesc& trigger = editor.triggers_[i].GetDesc();
+            if (ImGui::Selectable(trigger.name.c_str(), editor.eventConnection_.GetSourceIndex() == i)) {
+                editor.eventConnection_.SetSourceIndex(i);
             }
         }
         // 続けてイベント条件の配置物を、条件の種類つきで並べる
-        for (int i = 0; i < static_cast<int>(objects_.size()); ++i) {
-            if (objects_[i].desc.kind != objectKindName::kEventCondition) {
+        for (int i = 0; i < static_cast<int>(editor.objects_.size()); ++i) {
+            if (editor.objects_[i].desc.kind != objectKindName::kEventCondition) {
                 continue;
             }
-            std::string label = objects_[i].desc.name + "  [" + objects_[i].desc.conditionType + "]";
+            std::string label = editor.objects_[i].desc.name + "  [" + editor.objects_[i].desc.conditionType + "]";
             const int encodedIndex = triggerCount + i;
-            if (ImGui::Selectable(label.c_str(), eventConnection_.GetSourceIndex() == encodedIndex)) {
-                eventConnection_.SetSourceIndex(encodedIndex);
+            if (ImGui::Selectable(label.c_str(), editor.eventConnection_.GetSourceIndex() == encodedIndex)) {
+                editor.eventConnection_.SetSourceIndex(encodedIndex);
             }
         }
         ImGui::EndCombo();
     }
     ImGui::SameLine();
     // 3Dビューでトリガー/イベント条件を選択中なら、それをそのまま発生条件に使えるようにする
-    const int selectedSourceIndex = SelectionKindOf(selKind_).EventSourceIndex(*this, selIndex_);
+    const int selectedSourceIndex = StageEditor::SelectionKindOf(editor.selKind_).EventSourceIndex(editor, editor.selIndex_);
     ImGui::BeginDisabled(selectedSourceIndex < 0);
     if (ImGui::SmallButton("選択中を使う##sourceUseSelection")) {
-        eventConnection_.SetSourceIndex(selectedSourceIndex);
+        editor.eventConnection_.SetSourceIndex(selectedSourceIndex);
     }
     ImGui::EndDisabled();
-    editorUI::HelpMarker("いつ動かすかを選択します。進入トリガーはプレイヤーが範囲へ入った時、全滅条件は指定グループの敵が全員倒れた時に成立します。3Dビューでトリガー/条件を選択中なら「選択中を使う」で反映できます。");
+    editorUI::HelpMarker("いつ動かすかを選択します、進入トリガーはプレイヤーが範囲へ入った時全滅条件は指定グループの敵が全員倒れた時に成立します、3Dビューでトリガー/条件を選択中なら「選択中を使う」で反映できます");
 }
 
 /** @brief イベントの動作対象（出現地点・ギミック・カメラ）を選ぶ欄 */
-void StageEditor::RenderEventTargetSelector() {
+void StageEditorEventPanel::RenderEventTargetSelector(StageEditor& editor) {
     const char* targetPreview = "動作対象を選択";
-    if (eventConnection_.GetTargetIndex() >= 0 && eventConnection_.GetTargetIndex() < static_cast<int>(objects_.size())) {
-        targetPreview = objects_[eventConnection_.GetTargetIndex()].desc.name.c_str();
+    if (editor.eventConnection_.GetTargetIndex() >= 0 && editor.eventConnection_.GetTargetIndex() < static_cast<int>(editor.objects_.size())) {
+        targetPreview = editor.objects_[editor.eventConnection_.GetTargetIndex()].desc.name.c_str();
     }
     // 動作対象になれる配置物だけを種類つきで並べる
     if (ImGui::BeginCombo("動作対象", targetPreview)) {
-        for (int i = 0; i < static_cast<int>(objects_.size()); ++i) {
-            if (!StageEditorEventConnection::SupportsTarget(objects_[i].desc)) {
+        for (int i = 0; i < static_cast<int>(editor.objects_.size()); ++i) {
+            if (!StageEditorEventConnection::SupportsTarget(editor.objects_[i].desc)) {
                 continue;
             }
-            const ObjectDesc& object = objects_[i].desc;
+            const ObjectDesc& object = editor.objects_[i].desc;
             std::string label = object.name + "  [" + object.kind + "]";
-            if (ImGui::Selectable(label.c_str(), eventConnection_.GetTargetIndex() == i)) {
-                eventConnection_.SetTargetIndex(i);
+            if (ImGui::Selectable(label.c_str(), editor.eventConnection_.GetTargetIndex() == i)) {
+                editor.eventConnection_.SetTargetIndex(i);
             }
         }
         ImGui::EndCombo();
     }
     ImGui::SameLine();
     // 3Dビューで動作対象になれる配置物を選択中なら、それをそのまま動作対象に使えるようにする
-    const bool hasValidSelection = selKind_ == SelKind::kObject && selIndex_ >= 0
-        && selIndex_ < static_cast<int>(objects_.size())
-        && StageEditorEventConnection::SupportsTarget(objects_[selIndex_].desc);
+    const bool hasValidSelection = editor.selKind_ == StageEditor::SelKind::kObject && editor.selIndex_ >= 0
+        && editor.selIndex_ < static_cast<int>(editor.objects_.size())
+        && StageEditorEventConnection::SupportsTarget(editor.objects_[editor.selIndex_].desc);
     ImGui::BeginDisabled(!hasValidSelection);
     if (ImGui::SmallButton("選択中を使う##targetUseSelection")) {
-        eventConnection_.SetTargetIndex(selIndex_);
+        editor.eventConnection_.SetTargetIndex(editor.selIndex_);
     }
     ImGui::EndDisabled();
-    editorUI::HelpMarker("何を動かすかを選択します。敵の出現地点、扉などのギミック、演出用カメラを対象にできます。3Dビューで対象を選択中なら「選択中を使う」で反映できます。");
+    editorUI::HelpMarker("何を動かすかを選択します、敵の出現地点、扉などのギミック、演出用カメラを対象にできます、3Dビューで対象を選択中なら「選択中を使う」で反映できます");
 }
 
 /** @brief 実行する動作と遅延秒数の欄 */
-void StageEditor::RenderEventActionSettings() {
+void StageEditorEventPanel::RenderEventActionSettings(StageEditor& editor) {
     // 動作の並びは StageEditorEventConnection::Action の値の順
     const char* actions[] = { "対象を有効化", "対象を無効化" };
-    int actionIndex = static_cast<int>(eventConnection_.GetAction());
+    int actionIndex = static_cast<int>(editor.eventConnection_.GetAction());
     if (ImGui::Combo("実行する動作", &actionIndex, actions, static_cast<int>(std::size(actions)))) {
-        eventConnection_.SetAction(static_cast<StageEditorEventConnection::Action>(actionIndex));
+        editor.eventConnection_.SetAction(static_cast<StageEditorEventConnection::Action>(actionIndex));
     }
-    editorUI::HelpMarker("有効化は対象を出現または動作させます。無効化は対象を消す、または停止する用途に使います。");
-    float delaySeconds = eventConnection_.GetDelaySeconds();
+    editorUI::HelpMarker("有効化は対象を出現または動作させます、無効化は対象を消す、または停止する用途に使います");
+    float delaySeconds = editor.eventConnection_.GetDelaySeconds();
     if (ImGui::DragFloat("実行までの遅延 秒", &delaySeconds, editorUi::kDragStepSeconds, 0.0f, kMaxEventDelaySeconds, "%.1f")) {
-        eventConnection_.SetDelaySeconds(delaySeconds);
+        editor.eventConnection_.SetDelaySeconds(delaySeconds);
     }
-    editorUI::HelpMarker("条件成立から動作開始まで待つ秒数です。0なら即座に実行します。");
+    editorUI::HelpMarker("条件成立から動作開始まで待つ秒数です、0なら即座に実行します");
 }
 
 /** @brief 選んだ発生条件と動作対象を接続するボタン */
-void StageEditor::RenderEventConnectButton() {
+void StageEditorEventPanel::RenderEventConnectButton(StageEditor& editor) {
     // 発生条件と動作対象の両方がそろうまでボタンを押せなくする
-    ObjectDesc* selectedTarget = eventConnection_.GetTargetIndex() >= 0
-            && eventConnection_.GetTargetIndex() < static_cast<int>(objects_.size())
-        ? &objects_[eventConnection_.GetTargetIndex()].desc
+    ObjectDesc* selectedTarget = editor.eventConnection_.GetTargetIndex() >= 0
+            && editor.eventConnection_.GetTargetIndex() < static_cast<int>(editor.objects_.size())
+        ? &editor.objects_[editor.eventConnection_.GetTargetIndex()].desc
         : nullptr;
-    const bool canConnect = eventConnection_.CanConnect(static_cast<int>(objects_.size()), selectedTarget);
+    const bool canConnect = editor.eventConnection_.CanConnect(static_cast<int>(editor.objects_.size()), selectedTarget);
     ImGui::BeginDisabled(!canConnect);
     if (ImGui::Button("接続する", ImVec2(-1.0f, 0.0f))) {
-        RecordUndoSnapshotNow();
+        editor.RecordUndoSnapshotNow();
         std::string sourceName;
-        if (eventConnection_.GetSourceIndex() < static_cast<int>(triggers_.size())) {
+        if (editor.eventConnection_.GetSourceIndex() < static_cast<int>(editor.triggers_.size())) {
             // トリガーは設定をコピーして書き換え、トリガー本体へ戻す
-            TriggerVolume& volume = triggers_[eventConnection_.GetSourceIndex()];
+            TriggerVolume& volume = editor.triggers_[editor.eventConnection_.GetSourceIndex()];
             TriggerDesc trigger = volume.GetDesc();
-            sourceName = eventConnection_.Connect(trigger, *selectedTarget);
+            sourceName = editor.eventConnection_.Connect(trigger, *selectedTarget);
             volume.SetDesc(trigger);
         } else {
             // イベント条件は配置物の設定を直接書き換える
-            const int conditionIndex = eventConnection_.GetSourceIndex() - static_cast<int>(triggers_.size());
-            if (conditionIndex >= 0 && conditionIndex < static_cast<int>(objects_.size())) {
-                sourceName = eventConnection_.Connect(objects_[conditionIndex].desc, *selectedTarget);
+            const int conditionIndex = editor.eventConnection_.GetSourceIndex() - static_cast<int>(editor.triggers_.size());
+            if (conditionIndex >= 0 && conditionIndex < static_cast<int>(editor.objects_.size())) {
+                sourceName = editor.eventConnection_.Connect(editor.objects_[conditionIndex].desc, *selectedTarget);
             }
         }
-        statusMessage_ = sourceName + " から " + selectedTarget->name + " へ接続しました";
-        statusTimer_ = StageEditor::kStatusShortSeconds;
+        editor.statusMessage_ = sourceName + " から " + selectedTarget->name + " へ接続しました";
+        editor.statusTimer_ = StageEditor::kStatusShortSeconds;
     }
     ImGui::EndDisabled();
 }
 
 /** @brief 指定フラグで動く動作対象の配置物番号を集める */
-std::vector<int> StageEditor::CollectEventTargets(const std::string& flag) const {
+std::vector<int> StageEditorEventPanel::CollectEventTargets(const StageEditor& editor, const std::string& flag) {
     std::vector<int> targetIndices;
-    for (int objectIndex = 0; objectIndex < static_cast<int>(objects_.size()); ++objectIndex) {
-        const ObjectDesc& target = objects_[objectIndex].desc;
+    for (int objectIndex = 0; objectIndex < static_cast<int>(editor.objects_.size()); ++objectIndex) {
+        const ObjectDesc& target = editor.objects_[objectIndex].desc;
         if (StageEditorEventConnection::SupportsTarget(target) && target.activationFlag == flag) {
             targetIndices.push_back(objectIndex);
         }
@@ -246,13 +243,13 @@ std::vector<int> StageEditor::CollectEventTargets(const std::string& flag) const
 }
 
 /** @brief 現在の接続を発生条件ごとに一覧表示し、解除ボタンを出す */
-void StageEditor::RenderEventConnectionList() {
+void StageEditorEventPanel::RenderEventConnectionList(StageEditor& editor) {
     ImGui::SeparatorText("現在の接続");
     // 解除は一覧を描き終えてから行う（描画中に配置物の設定を書き換えないため）
     int disconnectIndex = -1;
     // 接続先1件を、遅延秒・有効化か無効化か・対象名の1行で出す
     auto renderConnectionTarget = [&](int objectIndex) {
-        const ObjectDesc& target = objects_[objectIndex].desc;
+        const ObjectDesc& target = editor.objects_[objectIndex].desc;
         // 同じラベルの解除ボタンが並ぶので配置物の番号で区別する
         ImGui::PushID(objectIndex);
         ImGui::Bullet();
@@ -267,10 +264,10 @@ void StageEditor::RenderEventConnectionList() {
     };
 
     // 1つの発生条件から複数へ繋げているケースが一目で分かるよう、対象ごとではなく発生条件ごとにまとめて表示する
-    for (const auto& triggerEntry : triggers_) {
+    for (const auto& triggerEntry : editor.triggers_) {
         const TriggerDesc& trigger = triggerEntry.GetDesc();
         // このトリガーのフラグで動く配置物を集める（1件も無ければ見出しも出さない）
-        const std::vector<int> targetIndices = CollectEventTargets(trigger.flag);
+        const std::vector<int> targetIndices = CollectEventTargets(editor, trigger.flag);
         if (targetIndices.empty()) {
             continue;
         }
@@ -282,11 +279,11 @@ void StageEditor::RenderEventConnectionList() {
         }
     }
     // イベント条件の配置物も同じく条件ごとにまとめる（見出しに条件の種類も出す）
-    for (const auto& conditionEntry : objects_) {
+    for (const auto& conditionEntry : editor.objects_) {
         if (conditionEntry.desc.kind != objectKindName::kEventCondition) {
             continue;
         }
-        const std::vector<int> targetIndices = CollectEventTargets(ConditionFlagName(conditionEntry.desc.name));
+        const std::vector<int> targetIndices = CollectEventTargets(editor, ConditionFlagName(conditionEntry.desc.name));
         if (targetIndices.empty()) {
             continue;
         }
@@ -298,15 +295,15 @@ void StageEditor::RenderEventConnectionList() {
         }
     }
     // トリガー/条件が削除された等で接続元が見つからないものは最後にまとめて警告表示する
-    for (int objectIndex = 0; objectIndex < static_cast<int>(objects_.size()); ++objectIndex) {
-        const ObjectDesc& target = objects_[objectIndex].desc;
+    for (int objectIndex = 0; objectIndex < static_cast<int>(editor.objects_.size()); ++objectIndex) {
+        const ObjectDesc& target = editor.objects_[objectIndex].desc;
         // 接続先になれない種類と、どこにも繋がっていない配置物は対象外
         if (!StageEditorEventConnection::SupportsTarget(target) || target.activationFlag.empty()) {
             continue;
         }
         // フラグを立てる元が見つかれば正常な接続なので飛ばす
         Vector3 sourcePosition = { };
-        if (FindEventSourcePosition(target.activationFlag, sourcePosition)) {
+        if (editor.FindEventSourcePosition(target.activationFlag, sourcePosition)) {
             continue;
         }
         ImGui::PushID(objectIndex);
@@ -319,161 +316,9 @@ void StageEditor::RenderEventConnectionList() {
     }
     // 押された解除をまとめて反映する（元に戻せるよう先に履歴を取る）
     if (disconnectIndex >= 0) {
-        RecordUndoSnapshotNow();
-        eventConnection_.Disconnect(objects_[disconnectIndex].desc);
+        editor.RecordUndoSnapshotNow();
+        editor.eventConnection_.Disconnect(editor.objects_[disconnectIndex].desc);
     }
-}
-
-/** @brief レベルに紐付ける常駐グラフとフラグ起動グラフの一覧を編集する */
-void StageEditor::RenderGraphPanel() {
-    constexpr float kRemoveButtonWidth = 24.0f;
-    constexpr float kStatusSeconds = 3.0f;
-    // 補助パネル領域のタブとして出し、常駐とフラグ起動の違いを先頭に説明する
-    if (!ImGui::BeginTabItem("グラフ", &showGraphPanel_)) {
-        return;
-    }
-    ImGui::TextWrapped("このレベルで動かすノードグラフ（F1で編集）を紐付けます。常駐グラフは読込直後から走り、フラグ起動グラフは指定フラグが立った瞬間に走ります。");
-
-    // 常駐グラフ: 一覧から選ぶ（このレベルのタブと同じ欄）
-    ImGui::SeparatorText("常駐グラフ");
-    RenderResidentGraphPicker();
-
-    // フラグ起動グラフの一覧（x で削除、開くでノードエディタへ）
-    ImGui::SeparatorText("フラグ起動グラフ");
-    ImGui::TextDisabled("例  トリガーのフラグ room_start_0 → 敵出現の演出グラフ");
-    for (int i = 0; i < static_cast<int>(flagGraphs_.size()); ++i) {
-        // 削除した時点で並びが変わるので、この回で一覧の表示を打ち切る
-        ImGui::PushID(i);
-        if (ImGui::Button("x", ImVec2(kRemoveButtonWidth, 0.0f))) {
-            RecordUndoSnapshotNow();
-            flagGraphs_.erase(flagGraphs_.begin() + i);
-            ImGui::PopID();
-            break;
-        }
-        ImGui::SameLine();
-        // この紐付けのグラフをノードエディタで開く
-        if (ImGui::SmallButton("開く")) {
-            GraphEditor::GetInstance()->OpenAndShow(flagGraphs_[i].graphPath);
-        }
-        ImGui::SameLine();
-        // どのフラグでどのグラフが走るかを1行で出す
-        ImGui::TextWrapped("%s  →  %s", flagGraphs_[i].flag.c_str(), flagGraphs_[i].graphPath.c_str());
-        ImGui::PopID();
-    }
-    // フラグ名とグラフのパスが両方入力されたら紐付けを追加できる
-    ImGui::SetNextItemWidth(-1.0f);
-    ImGui::InputTextWithHint("##newFlag", "フラグ名（トリガー/条件のフラグ、pickup_<名前> 等）", newFlagGraphFlag_, sizeof(newFlagGraphFlag_));
-    // 紐付けるグラフは一覧から選ぶか、フラグ名から新しく作る（下の欄で直接書き換えもできる）
-    std::string pickedFlagGraph = newFlagGraphPath_;
-    if (RenderGraphPathPicker("##newFlagPathPicker", pickedFlagGraph, false)) {
-        strncpy_s(newFlagGraphPath_, pickedFlagGraph.c_str(), _TRUNCATE);
-    }
-    ImGui::BeginDisabled(newFlagGraphFlag_[0] == '\0');
-    if (ImGui::Button("フラグ名で新しく作る")) {
-        const std::string created = MakeNewGraphPath(newFlagGraphFlag_);
-        strncpy_s(newFlagGraphPath_, created.c_str(), _TRUNCATE);
-        GraphEditor::GetInstance()->OpenAndShow(created);
-        statusMessage_ = "新しいグラフ " + created + " を開きました。ノードエディタで保存してから紐付けを追加してください";
-        statusTimer_ = kStatusSeconds;
-    }
-    ImGui::EndDisabled();
-    ImGui::SetNextItemWidth(-1.0f);
-    ImGui::InputTextWithHint("##newFlagPath", "グラフJSONのパス", newFlagGraphPath_, sizeof(newFlagGraphPath_));
-    const bool canAdd = newFlagGraphFlag_[0] != '\0' && newFlagGraphPath_[0] != '\0';
-    ImGui::BeginDisabled(!canAdd);
-    if (ImGui::Button("紐付けを追加", ImVec2(-1.0f, 0.0f))) {
-        // 元に戻せるよう追加する前に履歴を取る
-        RecordUndoSnapshotNow();
-        FlagGraphBinding binding;
-        binding.flag = newFlagGraphFlag_;
-        binding.graphPath = newFlagGraphPath_;
-        flagGraphs_.push_back(std::move(binding));
-        // 同じグラフを別のフラグで続けて紐付けやすいよう、フラグ名だけ空に戻す
-        newFlagGraphFlag_[0] = '\0';
-    }
-    ImGui::EndDisabled();
-
-    // 編集した内容でレベルのグラフを最初から走らせ直す
-    ImGui::SeparatorText("実行状態");
-    ImGui::Text("実行中のグラフ: %d", levelGraphs_.GetRunningCount());
-    if (ImGui::Button("グラフを再起動（保存内容で読み直す）", ImVec2(-1.0f, 0.0f))) {
-        // 今の編集内容からグラフの設定だけを詰めて渡す
-        LevelData data;
-        data.graphPath = graphPath_;
-        data.flagGraphs = flagGraphs_;
-        levelGraphs_.Start(data);
-        statusMessage_ = "レベルのグラフを再起動しました";
-        statusTimer_ = kStatusSeconds;
-    }
-    editorUI::HelpMarker("グラフの編集はF1のノードエディタで行い、保存後にここで再起動すると反映されます");
-    ImGui::EndTabItem();
-}
-
-/** @brief 敵Wave用のSpawnPoint群を表形式の設定から生成する */
-void StageEditor::RenderWavePanel() {
-    // 補助パネル領域のタブとして出し、使い方の説明を先頭に出す
-    if (!ImGui::BeginTabItem("Wave作成", &showWavePanel_)) {
-        return;
-    }
-    ImGui::TextWrapped("同じグループの敵をまとめて生成します。生成後は各出現地点を個別に移動できます。");
-    ImGui::TextDisabled("例  room_1、敵数 3、開始条件 room_entry");
-    // グループ名・敵の種類・数・間隔を入力する（敵数は上限で丸める）
-    ImGui::InputText("グループ名", waveGroupName_, sizeof(waveGroupName_));
-    editorUI::HelpMarker("全滅判定でまとめて扱うための名前です。同じ戦闘に出す敵は同じ名前にします。");
-    // 出現できる敵の表から、選択肢に出す表示名だけを取り出す
-    const char* enemyTypes[std::size(kSpawnTypes)] = {};
-    for (size_t i = 0; i < std::size(kSpawnTypes); ++i) {
-        enemyTypes[i] = kSpawnTypes[i].label;
-    }
-    ImGui::Combo("敵種類", &waveEnemyType_, enemyTypes, static_cast<int>(std::size(enemyTypes)));
-    // 敵数は1体以上、上限以下に収める
-    ImGui::InputInt("敵数", &waveEnemyCount_);
-    waveEnemyCount_ = std::clamp(waveEnemyCount_, 1, kMaxWaveEnemyCount);
-    ImGui::DragFloat("配置間隔", &waveSpacing_, editorUi::kDragStepPosition, kMinWaveSpacing, kMaxWaveSpacing);
-    editorUI::HelpMarker("生成する敵同士の横方向の間隔です。単位はワールド座標です。");
-
-    // 開始条件は 開始直後 か、トリガーの中から1つを選ぶ
-    // 閉じている時の表示は、選んだトリガーの名前（番号が範囲外なら開始直後）
-    const char* triggerPreview = "開始直後";
-    if (waveStartTrigger_ >= 0 && waveStartTrigger_ < static_cast<int>(triggers_.size())) {
-        triggerPreview = triggers_[waveStartTrigger_].GetDesc().name.c_str();
-    }
-    if (ImGui::BeginCombo("開始条件", triggerPreview)) {
-        // 開始直後は番号 -1 で表す
-        if (ImGui::Selectable("開始直後", waveStartTrigger_ < 0)) {
-            waveStartTrigger_ = -1;
-        }
-        // 配置済みのトリガーを順に選択肢へ並べる
-        for (int i = 0; i < static_cast<int>(triggers_.size()); ++i) {
-            if (ImGui::Selectable(triggers_[i].GetDesc().name.c_str(), waveStartTrigger_ == i)) {
-                waveStartTrigger_ = i;
-            }
-        }
-        ImGui::EndCombo();
-    }
-    editorUI::HelpMarker("開始直後ならステージ開始時に出現します。トリガーを選ぶとプレイヤーが範囲へ入った時に出現します。");
-
-    // 画面中央を基準に、選んだ設定で出現地点をまとめて生成する
-    if (ImGui::Button("Waveを生成", ImVec2(-1.0f, 0.0f))) {
-        RecordUndoSnapshotNow();
-        const Vector3 center = ViewCenterOnGround();
-        std::string startFlag;
-        if (waveStartTrigger_ >= 0 && waveStartTrigger_ < static_cast<int>(triggers_.size())) {
-            startFlag = triggers_[waveStartTrigger_].GetDesc().flag;
-        }
-        StageEditorWaveConfig config;
-        config.groupName = waveGroupName_;
-        config.spawnType = kSpawnTypes[std::clamp(waveEnemyType_, 0, static_cast<int>(std::size(kSpawnTypes)) - 1)].name;
-        config.activationFlag = startFlag;
-        config.enemyCount = waveEnemyCount_;
-        config.spacing = waveSpacing_;
-        config.center = center;
-        AppendGeneratedContent(StageEditorContentFactory::CreateWave(config, nextSerial_));
-        statusMessage_ = std::string(waveGroupName_) + "を生成しました";
-        statusTimer_ = StageEditor::kStatusShortSeconds;
-    }
-    ImGui::TextDisabled("生成後も各SpawnPointを個別に移動できます");
-    ImGui::EndTabItem();
 }
 
 } // namespace engine::game

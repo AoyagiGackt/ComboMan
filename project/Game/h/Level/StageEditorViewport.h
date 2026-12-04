@@ -22,13 +22,14 @@ namespace engine::game {
  */
 class StageEditorViewport {
 public:
-    /** @brief 操作対象のカメラを設定する */
+    /** @brief 画面とワールドの座標の変換に使うカメラを決める、所有はしない */
     void SetCamera(engine::graphics::Camera* camera) {
         camera_ = camera;
     }
 
     /** @brief 保持している参照とドラッグ状態を破棄する */
     void Reset();
+    /** @brief プレビュー画像の表示位置・大きさとマウスが乗っているかを設定する */
     void SetImageRect(float x, float y, float width, float height, bool hovered);
     /** @brief プレビュー画像の表示範囲を消す */
     void ClearImageRect() {
@@ -39,12 +40,15 @@ public:
     bool IsImageMode() const {
         return imageMode_;
     }
-    /** @brief マウスがプレビュー画像の上にあるかを返す */
+    /** @brief マウスがゲーム画面のプレビュー画像の上にあるか、この間は ImGui がマウスを使っていても配置物を選べる */
     bool IsImageHovered() const {
         return imageHovered_;
     }
+    /** @brief プレビュー画像上の座標を画面座標へ変換する */
     Vector3 ImageToScreen(float x, float y) const;
+    /** @brief 画面座標をプレビュー画像上の座標へ変換する */
     Vector3 ScreenToImage(float x, float y) const;
+    /** @brief エディタのビューポートの中心を返す */
     Vector3 ViewCenter() const;
 
     /**

@@ -29,7 +29,7 @@ public:
     void Load(); // save/settings.json から読み込む（ファイルがなければデフォルト値）
     void Save(); // save/settings.json へ書き込む
 
-    /** @brief 現在の設定値のスナップショットを取得する */
+    /** @brief 今の設定値の写し、書き換えても Apply を呼ぶまで反映されない */
     GameSettings Get() const {
         return settings_;
     }

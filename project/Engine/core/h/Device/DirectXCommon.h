@@ -5,9 +5,13 @@
 #pragma once
 #include <Windows.h>
 #include "DeferredReleaseQueue.h"
+#include "FrameLimiter.h"
 #include "FrameUploadAllocator.h"
+#include "GpuDiagnostics.h"
 #include "ParallelBundleRecorder.h"
 #include "ResourceStateTracker.h"
+#include "ScreenCapture.h"
+#include "ShaderCompiler.h"
 #include <cassert>
 #include <chrono>
 #include <d3d12.h>
@@ -24,26 +28,27 @@ namespace engine {
 class WinApp;
 
 /**
- * @brief DirectX12の共通基盤クラス
- * @note アプリケーション全体で共有されるDirectX12の基本オブジェクト（Device, CommandList等）を保持します
- * 描画の開始(PreDraw)と終了(PostDraw)の管理、およびFPSの固定化機能も備えています
+ * @brief 描画コマンドの記録先と画面出力を所有しフレームごとの資源の再利用をフェンスで同期する
+ * @note アプリケーション全体で共有されるDirectX12の基本オブジェクト（Device, CommandList等）とスワップチェーンを保持し、
+ * 描画の開始(PreDraw)と終了(PostDraw)でフレームを進める
+ * シェーダーのコンパイル・画面の写し取り・デバッグレイヤーの知らせ・フレームの速さの固定は、それぞれ別のクラスが受け持つ
  */
 class DirectXCommon {
 public: // メンバ関数
     /**
-     * @brief DirectX12基盤の初期化
+     * @brief 生成済みのウィンドウを表示先として描画とフレーム同期に使う資源を準備する
      * @param winApp 管理対象となるWinApp（ウィンドウ管理）のポインタ
      */
     void Initialize(WinApp* winApp);
 
     /**
-     * @brief DirectX12基盤の終了処理
+     * @brief GPU の完了を待って遅延解放中の資源を手放しフェンス待機用のイベントを閉じる
      * @note GPU完了を待ち、スワップチェーンのフルスクリーン解除など安全な順序で解放する
      */
     void Finalize();
 
     /**
-     * @brief 描画前処理
+     * @brief 現在のバックバッファに対応する資源が再利用可能になるまで待ちこのフレームの記録を開始する
      * @note コマンドアロケータとリストのリセット、バックバッファの状態遷移、画面クリアなどを行います
      */
     void PreDraw();
@@ -69,7 +74,7 @@ public: // メンバ関数
     }
 
     /**
-     * @brief 描画後処理
+     * @brief 記録した描画を提出して画面に提示しフレーム資源を次に再利用できるフェンス値を記録する
      * @note バックバッファをPresentation状態に戻し、コマンドの実行、画面の入れ替え（Flip）、FPS固定の待ちを行います
      */
     void PostDraw();
@@ -109,103 +114,45 @@ public: // メンバ関数
     /** @brief バックバッファの RTV と深度を描画先にし、中央寄せのビューポートとシザーを設定する（影のパスなどの後に戻す時に使う） */
     void SetBackBufferRenderTarget();
 
-    /** @brief VSyncの有効/無効を設定する */
+    /** @brief 次回の Present で垂直同期を待つかを指定する */
     void SetVSyncEnabled(bool enabled) {
         vsyncEnabled_ = enabled;
     }
-    /** @brief VSyncが有効かどうかを返す */
+    /** @brief Present に適用する垂直同期の設定値を返す */
     bool IsVSyncEnabled() const {
         return vsyncEnabled_;
     }
-    /** @brief VSyncの有効/無効を切り替える */
+    /** @brief 次回の Present に適用する垂直同期の設定を反転する */
     void ToggleVSync() {
         vsyncEnabled_ = !vsyncEnabled_;
     }
-    /**
-     * @brief 1秒に目標のフレーム数より速く進まないよう待つかを設定する
-     * @note 自動テストを速く回す時だけ false にする（VSync を切っても、これが有効なら目標の速さで待つ）
-     */
-    void SetFrameLimitEnabled(bool enabled) {
-        frameLimitEnabled_ = enabled;
+    /** @brief フレームの速さをそろえる待ち（自動テストを速く回す時に止める） */
+    FrameLimiter& GetFrameLimiter() {
+        return frameLimiter_;
     }
-
-    /**
-     * @brief GPU診断ログへ添える現在の処理名を設定する
-     * @param context シーン名や描画パス名などの短い識別名
-     */
-    void SetDiagnosticContext(const std::string& context) {
-        diagnosticContext_ = context;
+    /** @brief デバッグレイヤーの知らせの受け口と、GPU のエラーのログへ添える処理名 */
+    GpuDiagnostics& GetDiagnostics() {
+        return diagnostics_;
     }
-
-    /** @brief デバッグレイヤーの知らせ1件を受け取る関数（isError は ERROR か CORRUPTION の時 true） */
-    using DebugMessageHandler = std::function<void(bool isError, int id, const std::string& description)>;
-    /**
-     * @brief デバッグレイヤーの警告とエラーを受け取る関数を登録する（Debug ビルドの時だけ届く、空の関数で外す）
-     * @param handler 受け取る関数
-     */
-    void SetDebugMessageHandler(DebugMessageHandler handler);
-    /**
-     * @brief デバッグレイヤーのエラーで止めるか（ふだんは止める、自動テストでは止めずに記録して先へ進む）
-     * @param enabled 止めるなら true
-     */
-    void SetBreakOnDebugErrors(bool enabled);
-    /**
-     * @brief 次に画面へ出す絵を PNG で保存するよう頼む（PostDraw の中で、描き終えて画面へ出す前に写し取る）
-     * @param path 保存する場所
-     * @note 写し取る時に GPU を待つので、自動テストで不具合を見つけた時など、たまにだけ使う
-     */
-    void RequestScreenshot(const std::wstring& path) {
-        screenshotPath_ = path;
+    /** @brief 画面へ出す前のバックバッファの写し取り（自動テストの画面の保存と監視に使う） */
+    ScreenCapture& GetScreenCapture() {
+        return screenCapture_;
     }
-    /** @brief 写し取った画面の画素（上の行から並び、1画素は赤・緑・青・不透明度の4バイト） */
-    struct FrameSample {
-        uint32_t width = 0; ///< バックバッファの幅
-        uint32_t height = 0; ///< バックバッファの高さ
-        size_t rowPitch = 0; ///< 1行のバイト数
-        const uint8_t* pixels = nullptr; ///< 画素（受け取った関数の中でだけ使える）
-        D3D12_VIEWPORT gameViewport {}; ///< ゲームの絵が映っている範囲（ウィンドウの大きさが内部解像度と違うと拡大され、まわりは黒）
-    };
-    /** @brief 写し取った画面の画素を受け取る関数 */
-    using FrameSampleHandler = std::function<void(const FrameSample&)>;
-    /**
-     * @brief 次に画面へ出す絵を写し取って、画素を関数へ渡すよう頼む（自動テストが白飛びや文字の見づらさを調べるのに使う）
-     * @param handler 画素を受け取る関数（PostDraw の中で一度だけ呼ぶ）
-     * @note 写し取る時に GPU を待つので、自動テストの間だけ、間を空けて使う
-     */
-    void RequestFrameSample(FrameSampleHandler handler) {
-        frameSampleHandler_ = std::move(handler);
+    /** @brief シェーダーのコンパイルとキャッシュ */
+    ShaderCompiler& GetShaderCompiler() {
+        return shaderCompiler_;
     }
     /** @brief このアプリが今使っている GPU のメモリの量（バイト、取れなければ 0） */
     uint64_t GetGpuMemoryUsage() const;
     /** @brief 描画に使っているアダプターの名前を返す */
     std::string GetGpuName() const;
 
-    /**
-     * @brief シェーダーファイルをコンパイルする
-     * @param filePath シェーダーファイルのパス
-     * @param profile コンパイルプロファイル（例: L"vs_6_0", L"ps_6_0"）
-     * @return コンパイルされたシェーダーデータ
-     */
-    Microsoft::WRL::ComPtr<IDxcBlob> CompileShader(const std::wstring& filePath, const wchar_t* profile);
-
-    /**
-     * @brief pak とキャッシュを通さずにファイルからコンパイルし直す（シェーダーのホットリロード用）
-     * @return 成功したらコンパイル結果（キャッシュも置き換える）、エラーや警告が出たらログに出して nullptr
-     */
-    Microsoft::WRL::ComPtr<IDxcBlob> CompileShaderFromSource(const std::wstring& filePath, const wchar_t* profile);
-
-    /**
-     * @brief バイトコードの先頭のアドレスから、それをコンパイルしたファイルとプロファイルを引く
-     * @return CompileShader か CompileShaderFromSource で作ったバイトコードなら true
-     */
-    bool FindShaderSource(const void* bytecode, std::wstring& outPath, std::wstring& outProfile) const;
-
-    /** @brief デバイスの取得 */
+    /** @brief GPU 資源の生成に使うデバイスを借用する */
     ID3D12Device* GetDevice() {
         return device_.Get();
     }
 
-    /** @brief グラフィックスコマンドリストの取得 */
+    /** @brief 呼び出しスレッドが記録中のバンドルを返す、それ以外はメインのリストを返す */
     ID3D12GraphicsCommandList* GetCommandList() {
         // 描画を複数のスレッドでバンドルへ記録している間は、そのスレッドのバンドルへ積ませる
         if (ID3D12GraphicsCommandList* bundle = ParallelBundleRecorder::ThreadCommandList()) {
@@ -214,22 +161,22 @@ public: // メンバ関数
         return commandList_.Get();
     }
 
-    /** @brief コマンドキューの取得 */
+    /** @brief 描画コマンドを GPU に提出するキューを借用する */
     ID3D12CommandQueue* GetCommandQueue() {
         return commandQueue_.Get();
     }
 
-    /** @brief スワップチェーンの取得 */
+    /** @brief 画面への提示に使うスワップチェーンを借用する */
     IDXGISwapChain4* GetSwapChain() {
         return swapChain_.Get();
     }
 
-    /** @brief 現在のバックバッファ用コマンドアロケータの取得 */
+    /** @brief 現在のバックバッファに対応するアロケータを借用する */
     ID3D12CommandAllocator* GetCommandAllocator() {
         return commandAllocators_[swapChain_->GetCurrentBackBufferIndex()].Get();
     }
 
-    /** @brief SRV用デスクリプタヒープの取得 */
+    /** @brief シェーダーからリソースを参照するためのデスクリプタヒープを借用する */
     ID3D12DescriptorHeap* GetSrvDescriptorHeap() {
         return srvDescriptorHeap_.Get();
     }
@@ -351,22 +298,22 @@ public: // メンバ関数
 
     // フェンス関連
 
-    /** @brief フェンスの取得 */
+    /** @brief 描画キューの完了値を照会するためのフェンスを借用する */
     ID3D12Fence* GetFence() {
         return fence_.Get();
     }
 
-    /** @brief 現在のフェンス値を取得 */
+    /** @brief CPU 側で管理しているフェンス値を返す、GPU の完了値はフェンスから取得する */
     uint64_t GetFenceValue() const {
         return fenceValue_;
     }
 
-    /** @brief フェンスイベントのハンドルを取得 */
+    /** @brief GPU のフェンス完了通知を CPU で待つためのイベントを借用する */
     HANDLE GetFenceEvent() {
         return fenceEvent_;
     }
 
-    /** @brief フェンス値をインクリメントする */
+    /** @brief 次の通知に使う CPU 側の値を進める、キューへの通知は呼び出し側で行う */
     void IncrementFenceValue() {
         fenceValue_++;
     }
@@ -406,27 +353,6 @@ private:
     // GPU同期用フェンスの生成
     void CreateFence();
 
-    // DXCシェーダーコンパイラの初期化
-    void InitializeDXC();
-    /** @brief ファイルを読んでコンパイルする（読めない・エラーや警告が出た時はログに出して nullptr を返す） */
-    Microsoft::WRL::ComPtr<IDxcBlob> CompileShaderSource(const std::wstring& filePath, const wchar_t* profile);
-    /** @brief コンパイルの結果をキャッシュへ入れ、バイトコードから元のファイルを引けるようにする */
-    void RememberShader(const std::wstring& cacheKey, const std::wstring& filePath, const wchar_t* profile,
-        const Microsoft::WRL::ComPtr<IDxcBlob>& shaderBlob);
-
-    // FPS固定関連
-    void InitializeFixFPS(); ///< FPS固定用の参照時間初期化
-    void UpdateFixFPS(); ///< 1/60秒に満たない場合に待機する
-    /** @brief RequestScreenshot・RequestFrameSample で頼まれていれば、今のバックバッファを写し取って保存する・画素を渡す（画面へ出す前に呼ぶ） */
-    void CaptureRequestedScreenshot(UINT backBufferIndex);
-
-#ifdef _DEBUG
-    /** @brief D3D12デバッグレイヤーのメッセージをエンジンログへ転送する */
-    static void CALLBACK DiagnosticsMessageCallback(
-        D3D12_MESSAGE_CATEGORY category, D3D12_MESSAGE_SEVERITY severity,
-        D3D12_MESSAGE_ID id, LPCSTR description, void* context);
-#endif
-
 private:
     /** @brief フレームインフライト数（スワップチェーンのバッファ数と一致させる） */
     static constexpr UINT kFrameCount = 2;
@@ -458,7 +384,7 @@ private:
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> dsvDescriptorHeap_;
 
     // リソース
-    Microsoft::WRL::ComPtr<ID3D12Resource> swapChainResources_[2];
+    Microsoft::WRL::ComPtr<ID3D12Resource> swapChainResources_[kFrameCount];
     Microsoft::WRL::ComPtr<ID3D12Resource> depthStencilResource_;
     Microsoft::WRL::ComPtr<ID3D12Resource> backBufferDepthResource_;
     DepthTarget activeDepthTarget_ = DepthTarget::kBackBuffer; ///< 今描画先にしている深度バッファ
@@ -472,23 +398,13 @@ private:
     Microsoft::WRL::ComPtr<ID3D12RootSignature> presentRootSignature_; ///< 写すパスのルートシグネチャ
     Microsoft::WRL::ComPtr<ID3D12PipelineState> presentPipeline_; ///< 写すパスのパイプライン
 
-    // DXC (Shader Compiler)
-    Microsoft::WRL::ComPtr<IDxcUtils> dxcUtils_;
-    Microsoft::WRL::ComPtr<IDxcCompiler3> dxcCompiler_;
-    Microsoft::WRL::ComPtr<IDxcIncludeHandler> includeHandler_;
-    /** @brief 同一プロセス内で再利用するコンパイル済みシェーダー */
-    std::unordered_map<std::wstring, Microsoft::WRL::ComPtr<IDxcBlob>> shaderCache_;
-    /** @brief コンパイル結果のファイルとプロファイル（バイトコードのアドレスから引く、シェーダーのホットリロードに使う） */
-    struct ShaderSource {
-        std::wstring path;
-        std::wstring profile;
-    };
-    std::unordered_map<const void*, ShaderSource> shaderSources_;
-    /** @brief シーン初期化が並行した場合のシェーダーキャッシュを保護する */
-    mutable std::mutex shaderCacheMutex_;
+    ShaderCompiler shaderCompiler_; ///< シェーダーのコンパイルとキャッシュ
+    ScreenCapture screenCapture_; ///< 画面へ出す前のバックバッファの写し取り
+    GpuDiagnostics diagnostics_; ///< デバッグレイヤーの知らせの受け口
+    FrameLimiter frameLimiter_; ///< フレームの速さをそろえる待ち
 
     // 同期・管理用メンバ
-    D3D12_CPU_DESCRIPTOR_HANDLE rtvHandles_[2];
+    D3D12_CPU_DESCRIPTOR_HANDLE rtvHandles_[kFrameCount];
     uint64_t fenceValue_;
     HANDLE fenceEvent_;
     /** @brief バックバッファごとにそのアロケータをGPUが使い終わったフェンス値を記録する
@@ -496,26 +412,11 @@ private:
      * 毎フレーム無条件にWaitForGpu()するのを避けている */
     uint64_t frameFenceValues_[kFrameCount] = { };
 
-    // FPS固定用
-    std::chrono::steady_clock::time_point reference_;
-
     WinApp* winApp_ = nullptr;
 
     // VSync（ティアリング許可）
     bool vsyncEnabled_ = true;
     bool tearingSupported_ = false;
-    bool frameLimitEnabled_ = true; ///< 目標のフレーム数より速く進まないよう待つか
-
-    /** @brief GPUエラー発生時に直前の処理を特定するための識別名 */
-    std::string diagnosticContext_ = "Engine initialization";
-    DebugMessageHandler debugMessageHandler_; ///< デバッグレイヤーの知らせを受け取る関数（空なら呼ばない）
-    std::wstring screenshotPath_; ///< 次に保存する画面の場所（空なら保存しない）
-    FrameSampleHandler frameSampleHandler_; ///< 次に写し取った画素を渡す関数（空なら渡さない）
-
-#ifdef _DEBUG
-    Microsoft::WRL::ComPtr<ID3D12InfoQueue1> infoQueue_;
-    DWORD diagnosticsCallbackCookie_ = 0;
-#endif
 };
 
 } // namespace engine

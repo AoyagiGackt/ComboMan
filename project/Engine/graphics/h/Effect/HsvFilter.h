@@ -9,7 +9,7 @@ namespace engine::graphics {
 /** @brief 画面の色相と彩度と明度を調整する */
 class HsvFilter : public PostEffectFullscreenPass {
 public:
-    /** @brief 共有インスタンスを取得する */
+    /** @brief 初回の呼び出しで共有インスタンスを生成し以降は同じポインタを返す */
     static HsvFilter* GetInstance() {
         static HsvFilter sInstance;
         return &sInstance;

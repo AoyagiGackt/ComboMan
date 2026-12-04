@@ -72,7 +72,7 @@ void NodeRegistry::RegisterRuleNodes() {
         "このランの点数がvalue以上になるまで待つ（目標の点数を取ったらクリア、などに使う）", "進行" });
     Register("RequestGameOver", ExecRequestGameOver);
     RegisterSpec("RequestGameOver", { { }, false, VT::kAny,
-        "ゲームオーバーにする（時間切れで負け、などに使う。やられ演出の後に本編と同じ流れになる）", "進行" });
+        "ゲームオーバーにする（時間切れで負けなどに使う、やられ演出の後に本編と同じ流れになる）", "進行" });
 }
 
 } // namespace engine::game

@@ -440,6 +440,10 @@ void GamePlayScene::Update() {
     // 一時停止中はHUDを出さないが、文字コマンドの破棄だけは毎フレーム行う
     // （破棄はふだんDrawStyleUI()が行うため、飛ばすとポーズ画面の文字が溜まり続けて上限を超えた分から消える）
     pauseMenu_->SetPreviewActor(player_.get()); // コマンド表の技の見本はこのプレイヤーが演じる
+    // 自動テストのでたらめ操作が一時停止を開いたまま終わっていても、すぐクリアとやられ演出のキーは効かせる
+    if (SmokeTestRunner::IsActive() && pauseMenu_->IsPaused() && (input_->TriggerKey(DIK_F5) || input_->TriggerKey(DIK_F9))) {
+        pauseMenu_->ForceResume();
+    }
     const bool choosingWeapon = IsWeaponChoiceOpen();
     const bool paused = pauseMenu_->Update(input_, !choosingWeapon);
     // ポーズ中と開始演出の間は、配置物・敵の進行も止める（BaseScene が Update の後に配置物を更新するため）
@@ -471,9 +475,9 @@ void GamePlayScene::Update() {
     // GO! を出した瞬間から操作できるので、残っている文字の表示時間だけここで進める
     stageIntro_->Update(input_);
 
-    // 自動テストプレイの間だけ、遊んでいる様子からおかしな所を探して記録する（ふだんは何もしない）
+    // 自動テストプレイの間だけ、遊んでいる様子から不具合を探して記録する（ふだんは何もしない）
     // クリアの演出とやられ演出の間は、止まって当然なので調べない
-    // 自動テストの頼みがあれば、見張りより先にボスと向き合う準備をする（移した位置を見張りが壁抜けと間違えないように）
+    // 自動テストの頼みがあれば、監視より先にボスと向き合う準備をする（移した位置を監視が壁抜けと間違えないように）
     // ボスがまだ出ていない間は頼みを残し、出てきた所で受け取る
     if (CanPrepareBossDuelForTest() && GameSmokeTest::ConsumeBossDuelRequest()) {
         PrepareBossDuelForTest();
@@ -886,7 +890,7 @@ void GamePlayScene::RestoreEnemyAfterSlice() {
 void GamePlayScene::Finalize() {
     motionEditor_->Close(*player_);
     // 奥行きの当たりの切り替えは、ほかのシーンへ持ち越さない
-    combatDepth::SetBand(0.0f);
+    CombatDepth::SetBand(0.0f);
     // このシーンのプレイヤーはこの後消えるので、ほかの所から指したままにしない（消えた後に読まれると落ちる）
     if (PlayerBridge::GetInstance()->Get() == player_.get()) {
         PlayerBridge::GetInstance()->SetPlayer(nullptr);

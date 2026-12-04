@@ -40,12 +40,7 @@ using namespace Microsoft::WRL;
 
 /** @brief モデルとテクスチャを読み込み、頂点とインデックスのバッファを生成する */
 void Model::Initialize(ModelCommon* modelCommon, const std::string& modelFilePath, const std::string& textureFilePath) {
-    // テクスチャを読み、キューブマップかどうかを覚えておく
-    modelCommon_ = modelCommon;
-    textureFilePath_ = textureFilePath;
-
-    TextureManager::GetInstance()->LoadTexture(textureFilePath);
-    isCubemap_ = TextureManager::GetInstance()->GetMetaData(textureFilePath).IsCubemap();
+    LoadTextureForDraw(modelCommon, textureFilePath);
 
     // 拡張子で読み込み関数を切り替える
     // 拡張子を小文字で取り出す
@@ -77,6 +72,31 @@ void Model::Initialize(ModelCommon* modelCommon, const std::string& modelFilePat
         (this->*(loader != std::end(kLoaders) ? loader->load : &Model::LoadGltfFile))(modelFilePath);
         RecordPackedGeometry(packKey);
     }
+    CreateGpuBuffers();
+}
+
+/** @brief プログラムで作った三角形の頂点列から描画用バッファを生成する */
+void Model::InitializeFromVertices(ModelCommon* modelCommon, const std::vector<VertexData>& vertices, const std::string& textureFilePath) {
+    LoadTextureForDraw(modelCommon, textureFilePath);
+    vertices_ = vertices;
+    // 頂点を共有しない三角形の並びなので添字は頂点の順そのまま
+    indices_.resize(vertices_.size());
+    for (size_t i = 0; i < indices_.size(); ++i) {
+        indices_[i] = static_cast<uint32_t>(i);
+    }
+    CreateGpuBuffers();
+}
+
+/** @brief テクスチャを読み込み、キューブマップかどうかを覚える（どの作り方でも最初に呼ぶ） */
+void Model::LoadTextureForDraw(ModelCommon* modelCommon, const std::string& textureFilePath) {
+    modelCommon_ = modelCommon;
+    textureFilePath_ = textureFilePath;
+    TextureManager::GetInstance()->LoadTexture(textureFilePath);
+    isCubemap_ = TextureManager::GetInstance()->GetMetaData(textureFilePath).IsCubemap();
+}
+
+/** @brief vertices_ と indices_ から囲む箱を求めアップロードヒープに頂点と添字のバッファを作る */
+void Model::CreateGpuBuffers() {
     // 画面外の判定に使う全頂点を囲む箱
     ComputeLocalBounds();
 
@@ -90,7 +110,6 @@ void Model::Initialize(ModelCommon* modelCommon, const std::string& modelFilePat
     vertexBufferView_.SizeInBytes = static_cast<UINT>(sizeInBytes);
     vertexBufferView_.StrideInBytes = sizeof(VertexData);
 
-    // インデックスバッファ作成
     size_t indexSizeInBytes = sizeof(uint32_t) * indices_.size();
 
     indexResource_ = pipelineHelper::CreateUploadBufferFrom(device, indices_);
@@ -146,7 +165,7 @@ void Model::ComputeLocalBounds() {
 
 // OBJファイル読み込み
 void Model::LoadObjFile(const std::string& filePath) {
-    loadTrace::Scope trace("モデル", filePath);
+    LoadTrace::Scope trace("モデル", filePath);
     ParseObjFile(filePath);
     ComputeTangents();
 }
@@ -314,7 +333,7 @@ void Model::ComputeTangents() {
 
 /** @brief Assimpを使ってGLTF/FBX等のメッシュを読み込む内部関数 */
 void Model::LoadGltfFile(const std::string& filePath) {
-    loadTrace::Scope trace("モデル", filePath);
+    LoadTrace::Scope trace("モデル", filePath);
     Assimp::Importer importer;
     const aiScene* scene = importer.ReadFile(filePath,
         aiProcess_Triangulate | aiProcess_FlipUVs | aiProcess_GenSmoothNormals | aiProcess_CalcTangentSpace | aiProcess_MakeLeftHanded | aiProcess_FlipWindingOrder);

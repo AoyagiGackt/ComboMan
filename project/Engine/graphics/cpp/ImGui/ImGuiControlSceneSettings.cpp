@@ -19,19 +19,22 @@ constexpr float kPointLightDragSpeed = 0.1f;
 
 /** @brief メッシュの設定欄を出す */
 void ImGuiControlPanel::ShowMeshSettings() {
-    // メッシュ設定
     if (ImGui::CollapsingHeader("メッシュ設定", ImGuiTreeNodeFlags_DefaultOpen)) {
         const char* meshItems[] = { "球体", "立方体", "平面" };
+        // 訓練シーンでプレイヤーの前に見本を出す、選んだ色はマテリアル設定の物を当てる
+        bool previewVisible = MeshManager::GetInstance()->IsPreviewVisible();
+        if (ImGui::Checkbox("訓練シーンに見本を出す", &previewVisible)) {
+            MeshManager::GetInstance()->SetPreviewVisible(previewVisible);
+        }
         int currentMesh = static_cast<int>(MeshManager::GetInstance()->GetCurrentMeshType());
 
         if (ImGui::Combo("メッシュ種類", &currentMesh, meshItems, IM_ARRAYSIZE(meshItems))) {
             MeshManager::GetInstance()->SetCurrentMeshType(static_cast<MeshType>(currentMesh));
         }
 
-        const char* meshNames[] = { "Sphere", "Cube", "Plane" };
         for (int i = 0; i < static_cast<int>(MeshType::kCount); ++i) {
             ImGui::PushID(i);
-            if (ImGui::TreeNode(meshNames[i])) {
+            if (ImGui::TreeNode(meshItems[i])) {
                 const MeshType type = static_cast<MeshType>(i);
                 Transform transform = MeshManager::GetInstance()->GetMeshTransform(type);
                 bool changed = ImGui::DragFloat3("スケール", &transform.scale.x, kTransformDragSpeed);
@@ -49,7 +52,6 @@ void ImGuiControlPanel::ShowMeshSettings() {
 
 /** @brief マテリアルの設定欄を出す */
 void ImGuiControlPanel::ShowMaterialSettings() {
-    // マテリアル設定
     if (ImGui::CollapsingHeader("マテリアル設定", ImGuiTreeNodeFlags_DefaultOpen)) {
         const char* matItems[] = { "赤", "緑", "青", "白" };
         int currentMat = (int)MaterialManager::GetInstance()->GetCurrentMaterialIndex();
@@ -73,7 +75,6 @@ void ImGuiControlPanel::ShowLightingSettings() {
 
 /** @brief ガラス割れの設定欄を出す */
 void ImGuiControlPanel::ShowGlassShatterSection() {
-    // ガラス割れエフェクト
     if (ImGui::CollapsingHeader("ガラス割れエフェクト")) {
         if (sGlassShatterTrigger) {
             if (ImGui::Button("テスト再生")) {
@@ -82,7 +83,7 @@ void ImGuiControlPanel::ShowGlassShatterSection() {
             ImGui::TextDisabled("※ 演出中は再度押しても無視されます");
         } else {
             ImGui::TextWrapped("このシーンではガラス割れエフェクトの\n"
-                               "テスト再生は登録されていません。");
+                               "テスト再生は登録されていません");
         }
     }
 }
@@ -93,8 +94,8 @@ void ImGuiControlPanel::ShowLightSection() {
     if (ImGui::CollapsingHeader("ライト", ImGuiTreeNodeFlags_DefaultOpen)) {
         if (!sObj3dCommon) {
             ImGui::TextColored(kWarningTextColor,
-                "RegisterObject3dCommon() が未呼出しです。\n"
-                "初期化時に RegisterObject3dCommon(obj3dCommon) を呼んでください。");
+                "RegisterObject3dCommon() が未呼出しです\n"
+                "初期化時に RegisterObject3dCommon(obj3dCommon) を呼んでください");
         } else {
             ShowDirectionalLightSection();
             ImGui::Separator();
@@ -110,7 +111,7 @@ void ImGuiControlPanel::ShowPointLightSection() {
         return;
     }
     const int maxLights = static_cast<int>(Object3dCommon::kMaxPointLights);
-    ImGui::TextDisabled("最大 %d 個。毎フレーム VisitEditorPointLights() をシーンで適用してください。", maxLights);
+    ImGui::TextDisabled("最大 %d 個、毎フレーム VisitEditorPointLights() をシーンで適用してください", maxLights);
     ImGui::Separator();
 
     // ライト追加ボタン（初期位置は EditorPointLight の既定値）

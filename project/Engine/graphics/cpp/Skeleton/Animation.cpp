@@ -112,7 +112,7 @@ Animation LoadAnimationFile(const std::string& directoryPath, const std::string&
         return cacheIt->second;
     }
 
-    loadTrace::Scope trace("アニメ", cacheKey);
+    LoadTrace::Scope trace("アニメ", cacheKey);
     Animation animation;
 
     // pakに変換済みのキーフレームがあれば、数MBあるglbファイル全体のassimp解析を省く

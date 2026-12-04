@@ -13,7 +13,7 @@ namespace engine::graphics {
 class ModelCommon;
 
 /**
- * @brief 1つの3Dモデルデータを管理するクラス
+ * @brief 1 モデル分の頂点・インデックスバッファとテクスチャ情報を保持し通常描画と影描画で同じ形状を使う
  * @note 初期化時にOBJまたはAssimp対応モデルを読み込み、描画用バッファを作成する
  */
 class Model {
@@ -43,6 +43,13 @@ public:
      * @param textureFilePath 貼り付けるテクスチャ画像のパス（例: "Resources/texture.png"）
      */
     void Initialize(ModelCommon* modelCommon, const std::string& modelFilePath, const std::string& textureFilePath);
+    /**
+     * @brief プログラムで作った三角形の頂点列から描画用バッファを生成する
+     * @param vertices 3つずつで1枚の三角形になる頂点列（添字は頂点の順に振る）
+     * @param textureFilePath 貼り付けるテクスチャ画像のパス
+     * @note ファイルを持たないので pak には記録しない、法線マップを使わない前提で接線は 0 のまま
+     */
+    void InitializeFromVertices(ModelCommon* modelCommon, const std::vector<VertexData>& vertices, const std::string& textureFilePath);
 
     /**
      * @brief モデルの描画コマンド（DrawIndexedInstanced）を積む
@@ -163,6 +170,11 @@ private:
 
     /** @brief vertices_ の全頂点を囲む箱を計算する（頂点が無ければ原点の点にする） */
     void ComputeLocalBounds();
+
+    /** @brief テクスチャを読み込み、キューブマップかどうかを覚える（どの作り方でも最初に呼ぶ） */
+    void LoadTextureForDraw(ModelCommon* modelCommon, const std::string& textureFilePath);
+    /** @brief vertices_ と indices_ から囲む箱を求めアップロードヒープに頂点と添字のバッファを作る */
+    void CreateGpuBuffers();
 
     /**
      * @brief Assimpを使ってGLTF/FBX等のメッシュを読み込む内部関数

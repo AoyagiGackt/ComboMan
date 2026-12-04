@@ -209,11 +209,10 @@ void SSAOEffect::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager) {
     blurCbData_->texH = float(height);
     blurCbData_->pad[0] = blurCbData_->pad[1] = 0.0f;
 
-    // シェーダーコンパイル
-    Microsoft::WRL::ComPtr<IDxcBlob> fsVS = dxCommon->CompileShader(L"Resources/shaders/postprocess/FullscreenVS.hlsl", L"vs_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> ssaoPS = dxCommon->CompileShader(L"Resources/shaders/postprocess/SSAOPS.hlsl", L"ps_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> blurPS = dxCommon->CompileShader(L"Resources/shaders/postprocess/SSAOBlurPS.hlsl", L"ps_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> applyPS = dxCommon->CompileShader(L"Resources/shaders/postprocess/SSAOApplyPS.hlsl", L"ps_6_0");
+    Microsoft::WRL::ComPtr<IDxcBlob> fsVS = dxCommon->GetShaderCompiler().CompileShader(L"Resources/shaders/postprocess/FullscreenVS.hlsl", L"vs_6_0");
+    Microsoft::WRL::ComPtr<IDxcBlob> ssaoPS = dxCommon->GetShaderCompiler().CompileShader(L"Resources/shaders/postprocess/SSAOPS.hlsl", L"ps_6_0");
+    Microsoft::WRL::ComPtr<IDxcBlob> blurPS = dxCommon->GetShaderCompiler().CompileShader(L"Resources/shaders/postprocess/SSAOBlurPS.hlsl", L"ps_6_0");
+    Microsoft::WRL::ComPtr<IDxcBlob> applyPS = dxCommon->GetShaderCompiler().CompileShader(L"Resources/shaders/postprocess/SSAOApplyPS.hlsl", L"ps_6_0");
 
     // NormalCapture PSO: Object3dVS + NormalCapturePS
     {

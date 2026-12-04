@@ -34,7 +34,7 @@ void RevolvedMeshBase::SetupCommonBuffers(DirectXCommon* dxCommon, const std::st
     TextureManager::GetInstance()->LoadTexture(textureFilePath_);
 
     // 派生側のCPUデータを保持し、描画時にフレーム領域へコピーする
-    materialData_ = *mappedMaterialOut;
+    materialSource_ = *mappedMaterialOut;
     materialBytes_ = materialCBSize;
 
     vertices_.resize(vertexCount_);
@@ -59,7 +59,7 @@ void RevolvedMeshBase::Draw() {
     vbv_.BufferLocation = dxCommon_->GetFrameUploadAllocator().Allocate(vertices_.data(), vbv_.SizeInBytes);
     cmd->IASetVertexBuffers(0, 1, &vbv_);
 
-    cmd->SetGraphicsRootConstantBufferView(pipelineHelper::effectMeshRootSlot::kConstants, dxCommon_->GetFrameUploadAllocator().Allocate(materialData_, materialBytes_));
+    cmd->SetGraphicsRootConstantBufferView(pipelineHelper::effectMeshRootSlot::kConstants, dxCommon_->GetFrameUploadAllocator().Allocate(materialSource_, materialBytes_));
 
     SrvManager::GetInstance()->PreDraw();
     D3D12_GPU_DESCRIPTOR_HANDLE texHandle = TextureManager::GetInstance()->GetSrvHandleGPU(textureFilePath_);

@@ -8,14 +8,14 @@
 #include <functional>
 namespace engine {
 /**
- * @brief WindowsAPIを使用したウィンドウ管理クラス
+ * @brief 描画対象のウィンドウを所有しサイズ変更と終了要求をメインループへ伝える
  * @note ウィンドウクラスの登録、ウィンドウの生成、およびOSからのメッセージ（入力や閉じる操作）
  * の処理を担いDirectXの描画対象となる土台を作成します
  */
 class WinApp {
 public:
     /**
-     * @brief ウィンドウプロシージャ（静的メンバ関数）
+     * @brief サイズ変更をウィンドウごとの登録先へ通知し破棄時には終了メッセージを発行する
      * @param hwnd ウィンドウハンドル
      * @param uMsg メッセージ番号
      * @param wParam パラメータ1
@@ -27,44 +27,44 @@ public:
 
 public: // メンバ関数
     /**
-     * @brief ウィンドウシステムの初期化
+     * @brief 描画対象を既定のクライアントサイズで生成し表示の有無を起動用途に合わせる
      * @note ウィンドウクラスの登録を行い、指定された解像度でウィンドウを表示します
      * @param visible false ならウィンドウを作るだけで画面には出さない（素材のpak化を裏で行う時）
      */
     void Initialize(bool visible = true);
 
     /**
-     * @brief ウィンドウの更新処理
+     * @brief フレーム更新用の空のフック、メッセージの取得は ProcessMessage が担う
      * @note 本エンジンではメッセージ処理を ProcessMessage() で行っているため、
      * 拡張用の空関数として用意されています
      */
     void Update();
 
     /**
-     * @brief ウィンドウシステムの終了処理
-     * @note 登録したウィンドウクラスの解除（UnregisterClass）などを行います
+     * @brief 起動時に要求したタイマー分解能を戻し COM の利用を終了する
+     * @note Initialize を呼んだスレッドで COM の初期化と対にする
      */
     void Finalize();
 
-    /** @brief ウィンドウハンドルの取得 */
+    /** @brief 描画対象の HWND を借用する、生成前は nullptr */
     HWND GetHwnd() const {
         return hwnd_;
     }
 
-    /** @brief インスタンスハンドルの取得 */
+    /** @brief ウィンドウクラスの登録に使ったモジュールのハンドルを返す */
     HINSTANCE GetHInstance() const {
         return wndClass_.hInstance;
     }
 
     /**
-     * @brief Windowsメッセージを処理する
+     * @brief メインループを止めずにキューから最大1件を処理する
      * @return bool 終了メッセージ(WM_QUIT)を受け取った場合は true を返す
      * @note メインループの継続判定に使用します内部で PeekMessage を呼び出します
      */
     bool ProcessMessage();
 
     /**
-     * @brief フルスクリーンとウィンドウモードを切り替える
+     * @brief 枠なし全画面と通常表示を切り替え通常表示に戻す時は起動時のサイズで中央に配置する
      */
     void ToggleFullscreen();
 

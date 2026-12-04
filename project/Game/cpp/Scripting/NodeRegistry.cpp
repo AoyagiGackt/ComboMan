@@ -175,7 +175,7 @@ NodeResult ExecRandom(GraphRuntime& rt, const GraphNode& node, std::string& outN
     if (mn > mx) {
         std::swap(mn, mx);
     }
-    static std::mt19937 sRng { engine::randomSeed::Next() };
+    static std::mt19937 sRng { engine::RandomSeed::Next() };
     std::uniform_real_distribution<float> dist(mn, mx);
     rt.SetNodeOutput(node.id, GraphValue { dist(sRng) });
     outNextId = node.next;
@@ -503,7 +503,7 @@ void NodeRegistry::RegisterBuiltins() {
     Register("SetVariable", ExecSetVariable);
     RegisterSpec("SetVariable", { { { "name", VT::kString, kDefaultVariable }, { "value", VT::kAny } }, true, VT::kAny, "変数nameにvalueを代入する（無ければ新規作成）", "よく使う" });
     Register("If", ExecIf);
-    RegisterSpec("If", { { { "var", VT::kString, kDefaultVariable }, { "op", VT::kString, Text("==") }, { "value", VT::kAny } }, false, VT::kAny, "変数varの値をopでvalueと比較し、真ならnextTrue／偽ならnextFalseへ分岐する", "よく使う", true });
+    RegisterSpec("If", { { { "var", VT::kString, kDefaultVariable }, { "op", VT::kString, Text("==") }, { "value", VT::kAny } }, false, VT::kAny, "変数varの値をopでvalueと比較し真ならnextTrue／偽ならnextFalseへ分岐する", "よく使う", true });
     Register("Wait", ExecWait);
     RegisterSpec("Wait", { { { "seconds", VT::kFloat, kOne } }, false, VT::kAny, "seconds秒待ってから次へ進む（フレームをまたいで待機する）", "よく使う" });
     Register("EmitEvent", ExecEmitEvent);
@@ -552,14 +552,14 @@ void NodeRegistry::RegisterBuiltins() {
     Register("StopBGM", ExecStopBGM);
     RegisterSpec("StopBGM", { { }, false, VT::kAny, "再生中のBGMを止める", "演出・音声" });
     Register("ScreenFlash", ExecScreenFlash);
-    RegisterSpec("ScreenFlash", { { { "r", VT::kFloat, kOne }, { "g", VT::kFloat, kOne }, { "b", VT::kFloat, kOne }, { "a", VT::kFloat, graphNodeDefaults::kFlashAlpha }, { "duration", VT::kFloat, graphNodeDefaults::kFlashDuration } }, false, VT::kAny, "画面全体を指定色(r,g,b,a)でフラッシュさせ、duration秒かけて元に戻す", "演出・音声" });
+    RegisterSpec("ScreenFlash", { { { "r", VT::kFloat, kOne }, { "g", VT::kFloat, kOne }, { "b", VT::kFloat, kOne }, { "a", VT::kFloat, graphNodeDefaults::kFlashAlpha }, { "duration", VT::kFloat, graphNodeDefaults::kFlashDuration } }, false, VT::kAny, "画面全体を指定色(r,g,b,a)でフラッシュさせ duration秒かけて元に戻す", "演出・音声" });
     Register("HitStop", ExecHitStop);
     RegisterSpec("HitStop", { { { "frames", VT::kFloat, graphNodeDefaults::kHitStopFrames } }, false, VT::kAny, "framesフレームぶんゲームを一瞬止める演出用のヒットストップ", "演出・音声" });
     // ── 配置物（ステージエディタで置いた配置物をnameで操作、敵・ギミック・ブロック等すべて対象）──
     Register("SetObjectVisible", ExecSetObjectVisible);
     RegisterSpec("SetObjectVisible", { { { "target", VT::kString, kDefaultObjectTarget }, { "visible", VT::kBool, true } }, false, VT::kAny, "レベルの配置物targetの表示/非表示を切り替える（当たり判定も一緒に消える）", "配置物" });
     Register("SetObjectEnabled", ExecSetObjectEnabled);
-    RegisterSpec("SetObjectEnabled", { { { "target", VT::kString, kDefaultObjectTarget }, { "enabled", VT::kBool, true } }, false, VT::kAny, "レベルの配置物targetを有効/無効にする（有効化フラグより優先。敵なら生成/消滅、ギミックなら動作停止）", "配置物" });
+    RegisterSpec("SetObjectEnabled", { { { "target", VT::kString, kDefaultObjectTarget }, { "enabled", VT::kBool, true } }, false, VT::kAny, "レベルの配置物targetを有効/無効にする（有効化フラグより優先、敵なら生成/消滅、ギミックなら動作停止）", "配置物" });
     Register("TeleportObject", ExecTeleportObject);
     RegisterSpec("TeleportObject", { { { "target", VT::kString, kDefaultObjectTarget }, { "x", VT::kFloat }, { "y", VT::kFloat }, { "z", VT::kFloat } }, false, VT::kAny, "レベルの配置物targetを座標(x,y,z)へ瞬間移動させる（親がいる場合は親からの相対位置）", "配置物" });
     Register("MoveObject", ExecMoveObject);

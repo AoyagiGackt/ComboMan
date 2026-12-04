@@ -23,9 +23,6 @@ namespace engine::game {
 namespace {
 constexpr int kNoPickups = 0; // 収集物の個数の初期値（置かれていないレベルはこのまま）
 constexpr int kNoPickupBonus = 0; // 全回収していない時のボーナス
-
-// 確認用のクリアで、次に銃の演出を見せるか（剣と銃を交互に見せる、シーンが作り直されても順番を覚えておく）
-bool sNextDebugClearByGun = false;
 }
 
 /** @brief クリアの決め演出を始める（爆弾のとどめなら爆発、最後の一撃が銃なら弾痕、それ以外なら斬線） */
@@ -162,8 +159,7 @@ void GamePlayScene::StartDebugClear(bool previewOnly) {
         return;
     }
     // 押すたびに剣 → 銃 → 剣 … と切り替え、両方の見え方を確かめられるようにする
-    bossFinishedByGun_ = sNextDebugClearByGun;
-    sNextDebugClearByGun = !sNextDebugClearByGun;
+    bossFinishedByGun_ = RunData::GetInstance()->TakeNextDebugClearByGun();
     glassShatterDebugTest_ = previewOnly;
     clearTriggered_ = true;
     StartClearFinish();

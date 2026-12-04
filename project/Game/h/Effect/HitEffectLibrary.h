@@ -233,14 +233,23 @@ public:
     /** @brief JSONを読み直す */
     void Reload();
 
+    /** @brief 名前の衝撃（ヒットストップ・カメラの揺れ）のレシピを返す */
     const ImpactDef& Impact(const std::string& name) const;
+    /** @brief 名前のリングのレシピを返す */
     const RingBurstDef& Ring(const std::string& name) const;
+    /** @brief 名前の火花のレシピを返す */
     const SparkBurstDef& Sparks(const std::string& name) const;
+    /** @brief 名前の斬線のレシピを返す */
     const SlashDef& Slash(const std::string& name) const;
+    /** @brief 名前の画面フラッシュのレシピを返す */
     const FlashDef& Flash(const std::string& name) const;
+    /** @brief 名前のきらめきのレシピを返す */
     const StarDef& Star(const std::string& name) const;
+    /** @brief 名前のパーティクルのレシピを返す */
     const ParticleDef& Particle(const std::string& name) const;
+    /** @brief 名前の軌跡のレシピを返す */
     const TrailDef& Trail(const std::string& name) const;
+    /** @brief 名前の色を返す */
     const Vector4& Color(const std::string& name) const;
     /**
      * @brief その節（impacts・rings・sparks・slashes・flashes・stars）に名前のレシピがあるか

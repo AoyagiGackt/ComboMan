@@ -100,6 +100,7 @@ public:
     float GetMotionProgress() const;
 
 private:
+    /** @brief 指定した段を始め経過時間と命中済みの印を消す */
     void StartStep(const GunShotDef* def, int tableIdx);
 
     const GunShotDef* active_ = nullptr;

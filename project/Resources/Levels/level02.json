@@ -847,7 +847,7 @@
         1
       ],
       "activationFlag": "s2_zone_boss",
-      "text": "槍のボス  投擲と範囲攻撃を避けて、覚醒 {Awaken} で一気に削れ"
+      "text": "槍のボス  投擲と範囲攻撃を避けて覚醒 {Awaken} で一気に削れ"
     },
     {
       "name": "guide_s2_done",

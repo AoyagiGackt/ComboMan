@@ -22,7 +22,7 @@ public:
 
     /** @brief アシストの有効/無効を切り替える（無効にしたら出しかけの追撃ジャンプ・固有技も取り消す） */
     void SetEnabled(bool enabled);
-    /** @brief オートコンボが有効かを返す */
+    /** @brief 攻撃の連打だけでコンボのルートを自動で選ぶ補助が有効か、設定の autoCombo に従って毎フレーム決まる */
     bool IsEnabled() const {
         return enabled_;
     }

@@ -19,6 +19,15 @@
 
 namespace engine::graphics {
 namespace {
+/**
+ * @brief ファイルの更新日時を返す、取れない時は空の日時
+ * @note 空の日時はどの更新日時よりも古いので取れなかったファイルは変更なしとして扱われる
+ */
+std::filesystem::file_time_type LastWriteTimeOrEmpty(const std::string& path) {
+    std::error_code error;
+    const std::filesystem::file_time_type time = std::filesystem::last_write_time(path, error);
+    return error ? std::filesystem::file_time_type {} : time;
+}
 
 // RGBA画像のピクセル容量
 constexpr UINT64 kRgbaBytesPerPixel = 4;
@@ -170,7 +179,7 @@ void TextureManager::Initialize(DirectXCommon* dxCommon) {
 
 /** @brief 画像ファイルをデコードしGPUリソース／アップロードバッファを作成する（コピーコマンドはまだ記録しない） */
 DecodedTexture TextureManager::DecodeTexture(const std::string& filePath) {
-    loadTrace::Scope trace("テクスチャ", filePath);
+    LoadTrace::Scope trace("テクスチャ", filePath);
     ENGINE_ASSERT(dxCommon_);
     ID3D12Device* device = dxCommon_->GetDevice();
 
@@ -184,7 +193,6 @@ DecodedTexture TextureManager::DecodeTexture(const std::string& filePath) {
     // 画像ファイルを読み込む
     std::wstring filePathW = StringUtility::ConvertString(filePath);
 
-    // 拡張子を取得して小文字化
     std::string ext = filePath.substr(filePath.find_last_of('.') + 1);
     std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) {
         return std::tolower(c);
@@ -240,7 +248,6 @@ DecodedTexture TextureManager::DecodeTexture(const std::string& filePath) {
         }
     }
 
-    // テクスチャリソース記述子
     const DirectX::TexMetadata& metadata = finalImage.GetMetadata();
     decoded.metadata = metadata;
     D3D12_RESOURCE_DESC resourceDesc { };
@@ -400,10 +407,7 @@ void TextureManager::LoadTexturesParallel(const std::vector<std::string>& filePa
         data.resource = decoded.resource;
         data.srvIndex = srvIndex;
         data.metadata = metadata;
-        try {
-            data.lastWriteTime = std::filesystem::last_write_time(toLoad[i]);
-        } catch (...) {
-        }
+        data.lastWriteTime = LastWriteTimeOrEmpty(toLoad[i]);
     }
 }
 
@@ -439,10 +443,7 @@ void TextureManager::LoadTexture(const std::string& filePath) {
     data.resource = resource;
     data.srvIndex = srvIndex; // インデックスを保存
     data.metadata = metadata;
-    try {
-        data.lastWriteTime = std::filesystem::last_write_time(filePath);
-    } catch (...) {
-    }
+    data.lastWriteTime = LastWriteTimeOrEmpty(filePath);
 }
 
 // ══════════════════════════════════════════════════════
@@ -546,12 +547,8 @@ void TextureManager::CheckHotReload() {
         if (data.lastWriteTime == std::filesystem::file_time_type { }) {
             continue;
         }
-        std::filesystem::file_time_type writeTime;
-        try {
-            writeTime = std::filesystem::last_write_time(path);
-        } catch (...) {
-            continue;
-        } // ファイルが一時的に開けない等は無視して次フレームに回す
+        // ファイルが一時的に開けない時は空の日時になるので次のフレームにもう一度調べる
+        const std::filesystem::file_time_type writeTime = LastWriteTimeOrEmpty(path);
         if (writeTime <= data.lastWriteTime) {
             continue;
         }

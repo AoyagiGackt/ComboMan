@@ -237,7 +237,13 @@ uint64_t ModelThumbnailBaker::RequestThumbnail(const std::string& model, const s
     const std::string key = "__model_thumbnail/" + std::to_string(model.size()) + ":" + model + texture;
     const auto [it, inserted] = cache_.try_emplace(key, 0);
     if (inserted) {
-        pending_.push_back({ model, texture, key });
+        // 別の持ち主が先に作った縮小画像はテクスチャの登録名で見つかるので作り直さない
+        TextureManager* textures = TextureManager::GetInstance();
+        if (textures->HasTexture(key)) {
+            it->second = textures->GetSrvHandleGPU(key).ptr;
+        } else {
+            pending_.push_back({ model, texture, key });
+        }
     }
     return it->second;
 }

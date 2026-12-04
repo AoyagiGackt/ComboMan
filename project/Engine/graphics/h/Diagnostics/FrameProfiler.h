@@ -21,7 +21,7 @@ enum class FramePhase {
 // BeginFrame() / EndFrame() を毎フレーム呼ぶだけで使える
 class FrameProfiler {
 public:
-    /** @brief 共有インスタンスを取得する */
+    /** @brief 初回の呼び出しで共有インスタンスを生成し以降は同じポインタを返す */
     static FrameProfiler* GetInstance() {
         static FrameProfiler sInst;
         return &sInst;
@@ -75,11 +75,11 @@ public:
         fps_ = avgMs_ > 0.0f ? kMillisecondsPerSecond / avgMs_ : 0.0f;
     }
 
-    /** @brief FPS を返す */
+    /** @brief 直近のフレーム時間の平均から算出した毎秒フレーム数を返す */
     float GetFPS() const {
         return fps_;
     }
-    /** @brief 1フレームの処理時間（ミリ秒）を返す */
+    /** @brief 記録したフレーム時間の移動平均をミリ秒で返す */
     float GetMs() const {
         return avgMs_;
     }

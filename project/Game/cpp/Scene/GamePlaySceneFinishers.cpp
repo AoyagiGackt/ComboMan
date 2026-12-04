@@ -63,7 +63,10 @@ std::vector<GamePlayScene::FinisherTarget> GamePlayScene::CollectFinisherTargets
 }
 
 /** @brief 締めの動作のダメージを与える（ボスはひるんでいない間は吹き飛ばさないので、反応してよいかも返す） */
-bool GamePlayScene::DamageByFinisher(const FinisherTarget& target, float damageMult, float weaponDamage) {
+bool GamePlayScene::DamageByFinisher(const FinisherTarget& target, float damageMult, float weaponDamage, WeaponType weapon) {
+    if (target.isBoss) {
+        RecordBossMeleeHit(weapon);
+    }
     const int damage = (std::max)(1,
         static_cast<int>(std::round(weaponDamage * damageMult / CombatTune().meleeDamageDivisor * CurrentDamageMult())));
     target.enemy->TakeDamage(damage);
@@ -130,7 +133,7 @@ void GamePlayScene::ForEachTargetInFront(float length, float halfHeight, const s
     const float dirX = player_->GetLastDirX();
     AABB area = { { (std::min)(ppos.x, ppos.x + dirX * length), ppos.y - halfHeight, -kStageHalfDepth },
         { (std::max)(ppos.x, ppos.x + dirX * length), ppos.y + halfHeight, kStageHalfDepth } };
-    combatDepth::Apply(area, ppos.z);
+    CombatDepth::Apply(area, ppos.z);
     for (const FinisherTarget& target : CollectFinisherTargets()) {
         if (Collision::CheckCollision(area, EnemyHitBoxAt(target.enemy->GetPosition()))) {
             visit(target);
@@ -143,7 +146,7 @@ void GamePlayScene::FinishThrust(const WeaponFinisherData& data) {
     const Vector3& ppos = player_->GetPosition();
     const float dirX = player_->GetLastDirX();
     ForEachTargetInFront(data.length, data.halfHeight, [&](const FinisherTarget& target) {
-        if (DamageByFinisher(target, data.damageMult, CurrentWeaponDamage())) {
+        if (DamageByFinisher(target, data.damageMult, CurrentWeaponDamage(), WeaponManager::GetInstance()->GetCurrent().type)) {
             target.enemy->ApplyComboReaction(dirX * data.knockX, data.knockY, false, ppos.x, true);
             target.enemy->ApplyHitstun(data.stunSeconds, true);
         }
@@ -163,7 +166,7 @@ void GamePlayScene::FinishShockwave(const WeaponFinisherData& data) {
         if (std::abs(epos.x - ppos.x) > data.radius || std::abs(epos.y - ppos.y) > data.halfHeight) {
             continue;
         }
-        if (DamageByFinisher(target, data.damageMult, CurrentWeaponDamage())) {
+        if (DamageByFinisher(target, data.damageMult, CurrentWeaponDamage(), WeaponManager::GetInstance()->GetCurrent().type)) {
             // 叩いた所から外へ向けて崩す
             target.enemy->ApplyComboReaction(SignOf(epos.x - ppos.x) * data.knockX, data.knockY, false, ppos.x, true);
             target.enemy->ApplyHitstun(data.stunSeconds, true);
@@ -179,7 +182,7 @@ void GamePlayScene::FinishSlamDown(const WeaponFinisherData& data) {
     const Vector3& ppos = player_->GetPosition();
     const float dirX = player_->GetLastDirX();
     ForEachTargetInFront(data.length, data.halfHeight, [&](const FinisherTarget& target) {
-        if (DamageByFinisher(target, data.damageMult, CurrentWeaponDamage())) {
+        if (DamageByFinisher(target, data.damageMult, CurrentWeaponDamage(), WeaponManager::GetInstance()->GetCurrent().type)) {
             // 下向きの速さを与えると、浮いている敵は地面へ落ち、地上の敵はその場に留まる
             target.enemy->Launch(-data.slamSpeed);
             target.enemy->ApplyHitstun(data.stunSeconds, true);
@@ -200,7 +203,7 @@ void GamePlayScene::FinishPullSpin(const WeaponFinisherData& data) {
         if (std::abs(dx) > data.radius || std::abs(epos.y - ppos.y) > data.halfHeight) {
             continue;
         }
-        if (!DamageByFinisher(target, data.damageMult, CurrentWeaponDamage())) {
+        if (!DamageByFinisher(target, data.damageMult, CurrentWeaponDamage(), WeaponManager::GetInstance()->GetCurrent().type)) {
             continue;
         }
         // 離れている敵だけを、手元の決めた距離まで寄せる（寄せた先が壁の中なら寄せない）
@@ -251,7 +254,7 @@ void GamePlayScene::FinishWarpBehind(const WeaponFinisherData& data) {
     player_->FaceTarget(epos);
     fx.Ring(data.ring, behind);
     fx.Sparks(data.sparks, epos);
-    if (DamageByFinisher(*nearest, data.damageMult, CurrentWeaponDamage())) {
+    if (DamageByFinisher(*nearest, data.damageMult, CurrentWeaponDamage(), WeaponManager::GetInstance()->GetCurrent().type)) {
         nearest->enemy->ApplyHitstun(data.stunSeconds, true);
     }
 }
@@ -331,7 +334,7 @@ void GamePlayScene::UpdateThrownWeapons() {
             continue;
         }
         const FinisherTarget target = { hit.target, hit.target == enemy_ };
-        if (DamageByFinisher(target, data.damageMult, ThrownWeaponDamage())) {
+        if (DamageByFinisher(target, data.damageMult, ThrownWeaponDamage(), WeaponType::kAxe)) {
             const float pushDir = SignOf(hit.target->GetPosition().x - hit.position.x);
             hit.target->ApplyComboReaction(pushDir * data.knockX * kThrowHitReactionScale, data.knockY, false, ppos.x, false);
             hit.target->ApplyHitstun(data.stunSeconds, true);

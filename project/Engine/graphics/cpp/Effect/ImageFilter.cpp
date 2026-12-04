@@ -205,14 +205,14 @@ void ImageFilter::InitRootSignatures(DirectXCommon* dxCommon) {
 void ImageFilter::InitPipelineStates(DirectXCommon* dxCommon) {
     ID3D12Device* device = dxCommon->GetDevice();
 
-    Microsoft::WRL::ComPtr<IDxcBlob> vsBlob = dxCommon->CompileShader(L"Resources/shaders/postprocess/FullscreenVS.hlsl", L"vs_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> boxPsBlob = dxCommon->CompileShader(L"Resources/shaders/postprocess/KernelFilterPS.hlsl", L"ps_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> gaussianPsBlob = dxCommon->CompileShader(L"Resources/shaders/postprocess/GaussianFilterPS.hlsl", L"ps_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> prewittPsBlob = dxCommon->CompileShader(L"Resources/shaders/postprocess/PrewittEdgePS.hlsl", L"ps_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> depthOlPsBlob = dxCommon->CompileShader(L"Resources/shaders/postprocess/DepthOutlinePS.hlsl", L"ps_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> radialBlurPsBlob = dxCommon->CompileShader(L"Resources/shaders/postprocess/RadialBlurPS.hlsl", L"ps_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> dissolvePsBlob = dxCommon->CompileShader(L"Resources/shaders/postprocess/DissolvePS.hlsl", L"ps_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> noiseGenPsBlob = dxCommon->CompileShader(L"Resources/shaders/postprocess/NoisePS.hlsl", L"ps_6_0");
+    Microsoft::WRL::ComPtr<IDxcBlob> vsBlob = dxCommon->GetShaderCompiler().CompileShader(L"Resources/shaders/postprocess/FullscreenVS.hlsl", L"vs_6_0");
+    Microsoft::WRL::ComPtr<IDxcBlob> boxPsBlob = dxCommon->GetShaderCompiler().CompileShader(L"Resources/shaders/postprocess/KernelFilterPS.hlsl", L"ps_6_0");
+    Microsoft::WRL::ComPtr<IDxcBlob> gaussianPsBlob = dxCommon->GetShaderCompiler().CompileShader(L"Resources/shaders/postprocess/GaussianFilterPS.hlsl", L"ps_6_0");
+    Microsoft::WRL::ComPtr<IDxcBlob> prewittPsBlob = dxCommon->GetShaderCompiler().CompileShader(L"Resources/shaders/postprocess/PrewittEdgePS.hlsl", L"ps_6_0");
+    Microsoft::WRL::ComPtr<IDxcBlob> depthOlPsBlob = dxCommon->GetShaderCompiler().CompileShader(L"Resources/shaders/postprocess/DepthOutlinePS.hlsl", L"ps_6_0");
+    Microsoft::WRL::ComPtr<IDxcBlob> radialBlurPsBlob = dxCommon->GetShaderCompiler().CompileShader(L"Resources/shaders/postprocess/RadialBlurPS.hlsl", L"ps_6_0");
+    Microsoft::WRL::ComPtr<IDxcBlob> dissolvePsBlob = dxCommon->GetShaderCompiler().CompileShader(L"Resources/shaders/postprocess/DissolvePS.hlsl", L"ps_6_0");
+    Microsoft::WRL::ComPtr<IDxcBlob> noiseGenPsBlob = dxCommon->GetShaderCompiler().CompileShader(L"Resources/shaders/postprocess/NoisePS.hlsl", L"ps_6_0");
 
     // 共通 PSO ベース（深度なし、カリングなし、フルスクリーントライアングル）
     D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = pipelineHelper::MakeFullscreenPsoDesc();
@@ -472,13 +472,13 @@ void ImageFilter::RebuildKernel() {
     }
 }
 
-/** @brief Box フィルターのカーネル半径を設定する */
+/** @brief ボックスぼかしの片側のサンプル数を指定しぼかしモードなら重みを再計算する */
 void ImageFilter::SetRadius(int r) {
     boxRadius_ = r;
     RebuildKernel();
 }
 
-/** @brief Gaussian フィルターの標準偏差σを設定する */
+/** @brief ガウス分布の広がりを指定しぼかしモードなら重みを再計算する */
 void ImageFilter::SetSigma(float s) {
     gaussianSigma_ = s;
     RebuildKernel();

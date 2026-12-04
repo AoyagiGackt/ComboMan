@@ -15,16 +15,21 @@ namespace engine::game {
 /** @brief 遷移演出の資源と状態をまとめ、ロード画面を送信してから切り替えを許可する */
 class SceneTransitionOverlay {
 public:
+    /** @brief フェードと読み込み表示を用意する */
     void Initialize(engine::DirectXCommon* graphics);
+    /** @brief フェードアウトとフェードインの秒数を指定して遷移を始める */
     void Begin(float fadeOutSeconds, float fadeInSeconds);
+    /** @brief フェードを進めシーンを切り替える時なら true を返す */
     bool Update();
+    /** @brief フェードと読み込み中なら読み込み表示を描画する */
     void Draw();
+    /** @brief シーンの切り替えが済んだのでフェードインを始める */
     void FinishSwitch();
-    /** @brief シーンを切り替え中かを返す */
+    /** @brief 暗転し始めてから明けるまでの切り替えの途中か */
     bool IsChanging() const {
         return flow_.IsChanging();
     }
-    /** @brief 読み込み中かを返す */
+    /** @brief 暗転した後に次のシーンを読み込んでいる間か */
     bool IsLoading() const {
         return flow_.IsLoading();
     }

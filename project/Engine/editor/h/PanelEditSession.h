@@ -110,7 +110,7 @@ public:
 
         // まとめて戻す操作は取り返しが付くよう履歴に積むが、押し間違いを防ぐため確認をはさむ
         row.Next(FlowRow::ButtonWidth("保存した値に全部戻す"));
-        if (graphics::editorUI::ConfirmButton("保存した値に全部戻す", "保存していない変更をすべて捨てて、最後に保存した値に戻しますか？", "戻す")) {
+        if (graphics::editorUI::ConfirmButton("保存した値に全部戻す", "保存していない変更をすべて捨てて最後に保存した値に戻しますか？", "戻す")) {
             ReplaceAll(current, saved_);
         }
         row.Next(FlowRow::ButtonWidth("初期値に全部戻す"));
@@ -198,7 +198,7 @@ private:
                 comparing_ = true;
                 ShowCompareSide(current, true);
             }
-            ShowHelp("保存した値と今の値を入れ替えながら遊んで、どちらがよいか比べます");
+            ShowHelp("保存した値と今の値を入れ替えながら遊んでどちらがよいか比べます");
             return false;
         }
         // 今どちらを見せているかを大きく色分けして出す
@@ -215,7 +215,7 @@ private:
         if (compareRow.Button("見比べをやめる")) {
             StopCompare(current);
         }
-        ShowHelp("新しい値 (B) に戻して、また編集できるようにします");
+        ShowHelp("新しい値 (B) に戻してまた編集できるようにします");
         return true;
     }
 

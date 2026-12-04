@@ -3,7 +3,7 @@
  * @brief 今の手順と AI の学び方を、同じ種の組で順番に回して比べる
  * @note 1回目の種で 今の手順 → 表の Q 学習 → ネットの Q 学習、2回目の種で同じ順…のように手法を入れ替えながら回す
  *       (手法ごとにまとめて回すより、PC の状態の変化がどの手法にも同じように効く)
- *       ふだんは main.cpp が手法ごとに1列にして同時に回し、RunComparison は --lanes が手法の数より少ない時の1回ずつの回し方
+ *       ふだんは BugHuntRunner が手法ごとに1列にして同時に回し、RunComparison は --lanes が手法の数より少ない時の1回ずつの回し方
  *       回し終えたら、比べる記録に増えた行を手法ごとにまとめて画面に出し、同じ場所に compare_～.md を書く
  */
 #pragma once
@@ -21,7 +21,7 @@ struct CompareMethod {
     std::string label; ///< 画面に出す名前
 };
 
-/** @brief 比べる手法の一覧（今の手順・AI の操作でいつもでたらめ・表の Q 学習・ネットの Q 学習） */
+/** @brief 比べる手法の一覧（今の手順・AI の操作で常にランダム・表の Q 学習・ネットの Q 学習） */
 const std::vector<CompareMethod>& CompareMethods();
 
 /**

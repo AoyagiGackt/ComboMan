@@ -166,9 +166,13 @@ public:
     static void Update(GraphEditor& editor, engine::Input* input);
 
 private:
+    /** @brief F1 でエディタの表示を切り替え開いている間はゲームの時間を止める（表示中は true） */
     static bool PrepareFrame(GraphEditor& editor, engine::Input* input, float& realDeltaTime);
+    /** @brief 操作の案内を出す */
     static void DrawGuidance(GraphEditor& editor);
+    /** @brief ツールバーを出す */
     static void DrawToolbar(GraphEditor& editor);
+    /** @brief フレームの最後にノードの操作で予約した処理（サブグラフを開くなど）をまとめて行う */
     static void FinishFrame(GraphEditor& editor, float realDeltaTime);
 };
 

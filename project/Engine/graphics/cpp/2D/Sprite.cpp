@@ -27,7 +27,6 @@ void Sprite::Initialize(SpriteCommon* spriteCommon, const std::string& textureFi
     spriteCommon_ = spriteCommon;
     textureFilePath_ = textureFilePath;
 
-    // テクスチャ読み込み (TextureManagerに任せる)
     TextureManager::GetInstance()->LoadTexture(textureFilePath);
 
     // 初期サイズをテクスチャサイズに合わせる
@@ -36,7 +35,6 @@ void Sprite::Initialize(SpriteCommon* spriteCommon, const std::string& textureFi
     textureSize_ = size_; // 切り出しサイズも全体に設定
 
 
-    // 頂点バッファ作成
     vertexResource_ = spriteCommon_->GetDxCommon()->CreateBufferResource(sizeof(VertexDataSprite) * kSpriteVertexCount);
     vertexBufferView_.BufferLocation = vertexResource_->GetGPUVirtualAddress();
     vertexBufferView_.SizeInBytes = sizeof(VertexDataSprite) * kSpriteVertexCount;

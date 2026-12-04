@@ -125,7 +125,7 @@ bool IsRouteAvailable(const ComboRoute& route, WeaponType type) {
 
 /** @brief コンボルートを選ぶ乱数を初期化する */
 AutoComboAssist::AutoComboAssist()
-    : rng_(engine::randomSeed::Next()) {
+    : rng_(engine::RandomSeed::Next()) {
 }
 
 /** @brief アシストの有効/無効を切り替える（無効にしたら出しかけの追撃ジャンプ・固有技も取り消す） */

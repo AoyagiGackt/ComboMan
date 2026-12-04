@@ -11,6 +11,8 @@ namespace engine::game {
 
 /**
  * @brief シーン側の演出ハンドラを保持し、グラフのノードから呼び出すシングルトン
+ * @note カメラの揺れや画面の文字はシーンが持つのでノードグラフからはここに登録された処理を通して頼む
+ *       シーンが初期化で各 Set～Handler を登録し終了処理で空に戻す、登録の無い間の Request～ は何もしない
  */
 class SceneEffectBridge {
 public:

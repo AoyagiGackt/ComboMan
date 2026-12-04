@@ -30,7 +30,7 @@ void ResourceStateTracker::Require(ID3D12Resource* resource, D3D12_RESOURCE_STAT
     const auto found = states_.find(resource);
     // 登録していないリソースは状態が分からないので、バリアを作れない（宣言の書き忘れを早く見つける）
     ENGINE_ASSERT(found != states_.end());
-    if (found == states_.end() || found->second == state) {
+    if (found->second == state) {
         return;
     }
     D3D12_RESOURCE_BARRIER barrier { };

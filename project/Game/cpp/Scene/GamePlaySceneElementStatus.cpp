@@ -16,6 +16,7 @@
 #include "GameConstants.h"
 #include "HitEffectLibrary.h"
 #include "HudLayer.h"
+#include "PauseMenu.h"
 #include "UILayout.h"
 #include "WeaponManager.h"
 #include <algorithm>
@@ -244,6 +245,11 @@ bool GamePlayScene::OpenPreExecutionChoice() {
 bool GamePlayScene::IsWeaponChoiceOpen() const {
     const WeaponManager* wm = WeaponManager::GetInstance();
     return preExecutionChoice_ || ((wm->HasPendingWeapon() || wm->HasPendingBossChoice()) && player_->IsOnGround());
+}
+
+/** @brief 一時停止中のメニューの様子（一時停止していなければ kNone） */
+MenuTourState GamePlayScene::GetMenuTourState() const {
+    return pauseMenu_ ? pauseMenu_->GetTourState() : MenuTourState {};
 }
 
 /** @brief 合体の主軸を選ぶ画面の入力（左右で選び、決定で決める、ゲームは止めておく） */

@@ -11,7 +11,7 @@ namespace {
 const GraphValue kTypeDefaults[] = { 0.0f, false, std::string { }, 0.0f };
 } // namespace
 
-/** @brief エディタでノードを追加した時に入れる初期値を返す */
+/** @brief ノード追加時には明示された初期値を優先し省略時はピンの型に対応する既定値を返す */
 GraphValue NodeParamSpec::InitialValue() const {
     return defaultValue ? *defaultValue : kTypeDefaults[static_cast<std::size_t>(type)];
 }

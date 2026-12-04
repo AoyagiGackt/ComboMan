@@ -85,7 +85,7 @@ public:
         return captureNeeded_;
     }
 
-    // パラメータ調整（Initialize 後に呼べる）
+    /** @brief パラメータ調整（Initialize 後に呼べる） */
     void SetImpactUV(float u, float v);
     /**
      * @brief ひび割れ線の太さを設定する

@@ -197,7 +197,7 @@ bool GraphEditorInteraction::PrepareFrame(GraphEditor& editor, engine::Input* in
     bool wasVisible = editor.visible_;
     // F1 か F8 のエディタ一覧のボタンで開閉する
     const bool hubToggle = engine::editor::EditorHub::GetInstance()->Offer("graph", "ノードグラフ", "F1",
-        "敵を全部倒したら扉が開く、のような仕掛けを、ノードを線でつないで作ります", editor.visible_);
+        "敵を全部倒したら扉が開くのような仕掛けをノードを線でつないで作ります", editor.visible_);
     if ((input && input->TriggerKey(DIK_F1)) || hubToggle) {
         editor.visible_ = !editor.visible_;
     }
@@ -300,9 +300,9 @@ void GraphEditorInteraction::DrawGuidance(GraphEditor& editor) {
                     param.key.c_str(), parameterHelp(param.key).c_str());
             }
             // 値を出力するノードかどうかで、次のノードへの渡し方の案内を変える
-            graphics::editorUI::BulletWrapped("左上の入力で前のノードから実行の順番を受け取ります。開始ノードはここから動きます。");
+            graphics::editorUI::BulletWrapped("左上の入力で前のノードから実行の順番を受け取ります、開始ノードはここから動きます");
             graphics::editorUI::BulletWrapped("%s", selectedSpec->branches
-                    ? "右の緑の出口は条件を満たす時、赤の出口はそれ以外の時に進む先です"
+                    ? "右の緑の出口は条件を満たす時赤の出口はそれ以外の時に進む先です"
                     : "右上の黄色の出口は次に実行するノードにつなぎます");
             if (selectedSpec->hasOutput) {
                 graphics::editorUI::BulletWrapped("右下の色付きピンから処理結果を別のノードの入力へ渡せます");
@@ -312,18 +312,18 @@ void GraphEditorInteraction::DrawGuidance(GraphEditor& editor) {
     // 折りたためる使い方一覧
     if (ImGui::CollapsingHeader("使い方")) {
         // ノードの追加と探し方
-        graphics::editorUI::BulletWrapped("何もない所を右クリックし、お手本から追加を選ぶと、つなぎ方の例を置けます");
+        graphics::editorUI::BulletWrapped("何もない所を右クリックしお手本から追加を選ぶとつなぎ方の例を置けます");
         graphics::editorUI::BulletWrapped("何もない所を右クリック → ノードやコメント枠を追加（よく使う物は直接、他はジャンル別サブメニューに分類）");
-        graphics::editorUI::BulletWrapped("追加メニュー上部の検索欄に入力すると、名前・ジャンル・説明で絞り込める");
-        graphics::editorUI::BulletWrapped("ノードにマウスを乗せると、何ができるノードか説明がツールチップで出る");
+        graphics::editorUI::BulletWrapped("追加メニュー上部の検索欄に入力すると名前・ジャンル・説明で絞り込める");
+        graphics::editorUI::BulletWrapped("ノードにマウスを乗せると何ができるノードか説明がツールチップで出る");
         graphics::editorUI::BulletWrapped("Ctrl+Z: 元に戻す  Ctrl+Y: やり直す  Ctrl+S: 保存  Ctrl+D: 選択ノードを複製  Ctrl+A: 全選択");
         graphics::editorUI::BulletWrapped("F: 選択中のノード（無ければ全体）が収まるように表示");
         graphics::editorUI::BulletWrapped("ホイール: カーソル位置を中心にズーム  中ドラッグかスペース+左ドラッグ: パン");
         // 実行の線と値の線のつなぎ方
-        graphics::editorUI::BulletWrapped("実行の流れ: ノード右上の黄ピンを、次のノードへドラッグして接続（ノードのどこに落としてもよい）");
-        graphics::editorUI::BulletWrapped("配線中は接続できるピンに輪が付き、近づくと吸着する");
-        graphics::editorUI::BulletWrapped("Ifノードは緑ピン=条件が真のとき、赤ピン=偽のときの行き先");
-        graphics::editorUI::BulletWrapped("値の受け渡し: ノード右下の出力ピンを、パラメータ左の同じ色のピンへドラッグ");
+        graphics::editorUI::BulletWrapped("実行の流れ: ノード右上の黄ピンを次のノードへドラッグして接続（ノードのどこに落としてもよい）");
+        graphics::editorUI::BulletWrapped("配線中は接続できるピンに輪が付き近づくと吸着する");
+        graphics::editorUI::BulletWrapped("Ifノードは緑ピン=条件が真のとき赤ピン=偽のときの行き先");
+        graphics::editorUI::BulletWrapped("値の受け渡し: ノード右下の出力ピンをパラメータ左の同じ色のピンへドラッグ");
         graphics::editorUI::BulletWrapped("　ピンの色 = 型: 緑=数値  赤=ON/OFF  紫=文字列  白=なんでも接続可");
         graphics::editorUI::BulletWrapped("線かピンを右クリック → 配線を解除");
         graphics::editorUI::BulletWrapped("つながったパラメータ左のピンをドラッグ → 線を抜いて別の場所へつなぎ替え（何もない所で離すと切断）");
@@ -339,14 +339,14 @@ void GraphEditorInteraction::DrawGuidance(GraphEditor& editor) {
     }
     // 初めて使う人向けに、イベントを1本作る手順を番号付きで出す
     if (ImGui::CollapsingHeader("はじめてのイベント作成", ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::TextWrapped("例として、ステージのトリガーがONになったら1秒待ち、効果音を鳴らす流れを作ります");
-        graphics::editorUI::BulletWrapped("1  空白を右クリックし、フラグを待つ、待つ、効果音を鳴らすの3つを追加する");
+        ImGui::TextWrapped("例としてステージのトリガーがONになったら1秒待ち効果音を鳴らす流れを作ります");
+        graphics::editorUI::BulletWrapped("1  空白を右クリックしフラグを待つ、待つ、効果音を鳴らすの3つを追加する");
         graphics::editorUI::BulletWrapped("2  フラグを待つのフラグ名へ、ステージエディタで設定したフラグ名を入力する");
-        graphics::editorUI::BulletWrapped("3  黄色の実行ピンを、フラグを待つ、待つ、効果音を鳴らすの順につなぐ");
+        graphics::editorUI::BulletWrapped("3  黄色の実行ピンをフラグを待つ、待つ、効果音を鳴らすの順につなぐ");
         graphics::editorUI::BulletWrapped("4  待つの秒数へ1、効果音を鳴らすのファイルへ音声ファイルを指定する");
-        graphics::editorUI::BulletWrapped("5  フラグを待つを選択し、開始ノードに設定する");
+        graphics::editorUI::BulletWrapped("5  フラグを待つを選択し開始ノードに設定する");
         graphics::editorUI::BulletWrapped("6  実行で黄色い枠が順に進むことを確認して保存する");
-        graphics::editorUI::TextDisabledWrapped("値ピンは計算結果を渡す時に使います。固定値だけなら入力欄へ直接入力できます。");
+        graphics::editorUI::TextDisabledWrapped("値ピンは計算結果を渡す時に使います、固定値だけなら入力欄へ直接入力できます");
     }
 }
 
@@ -387,7 +387,7 @@ void GraphEditorInteraction::DrawToolbar(GraphEditor& editor) {
     }
     // 確認で破棄を選んだ時だけ予約したパスを開く
     if (graphics::editorUI::ConfirmModal("グラフを開く確認",
-            "未保存の変更があります。\n変更を破棄して開き直しますか？",
+            "未保存の変更があります\n変更を破棄して開き直しますか？",
             "破棄して開く")
         == graphics::editorUI::ConfirmResult::kOk) {
         editor.Open(editor.pendingConfirmOpenPath_);

@@ -48,7 +48,7 @@ constexpr HierarchyKindFilter kHierarchyKindFilters[] = {
 constexpr char kClearHierarchySearchLabel[] = "×"; // 検索語を消すボタン
 constexpr char kHierarchyKindFilterLabel[] = "種類"; // 種類の絞り込みのコンボの名前
 constexpr char kHierarchyMatchCountFormat[] = "一致 %d 件 / 全 %d 件"; // 絞り込んだ件数の表示
-constexpr char kHierarchyNoMatchesText[] = "検索語を短くするか、種類をすべてに戻してください"; // 1件も無い時の案内
+constexpr char kHierarchyNoMatchesText[] = "検索語を短くするか種類をすべてに戻してください"; // 1件も無い時の案内
 constexpr char kHierarchyPositionFormat[] = "X %.1f  Y %.1f"; // 行の右に出す位置
 constexpr char kHierarchySearchId[] = "##searchObj"; // 平らな一覧の行の識別名の頭
 constexpr char kHierarchyLabelSeparator[] = "  "; // 行の名前と種類の間
@@ -135,9 +135,9 @@ void StageEditorHierarchyPanel::RenderGuideAndFileActions(StageEditor& editor) {
             + static_cast<int>(!editor.triggers_.empty()) + static_cast<int>(hasEventConnection);
         // 済んだ手順の割合と手順ごとの完了表示
         ImGui::ProgressBar(static_cast<float>(completed) / static_cast<float>(kGuideStepCount), ImVec2(-1.0f, 0.0f));
-        ImGui::TextWrapped("上から順に進めると、配置からゲーム進行までコードを書かずに作成できます");
+        ImGui::TextWrapped("上から順に進めると配置からゲーム進行までコードを書かずに作成できます");
         // 最初の手順だけは、未完了なら次にやることとして目立たせる
-        ImGui::BulletText("%s 1 地形を置き、詳細設定で当たり判定を有効にする",
+        ImGui::BulletText("%s 1 地形を置き詳細設定で当たり判定を有効にする",
             hasGround ? "[完了]" : "[次]  ");
         ImGui::BulletText("%s 2 敵またはWaveを配置する",
             hasEnemy ? "[完了]" : "[未]  ");
@@ -164,22 +164,22 @@ void StageEditorHierarchyPanel::RenderGuideAndFileActions(StageEditor& editor) {
             desc.position = center;
             desc.spawnsWaterSplash = true;
             editor.AppendTriggerAndSelect(desc);
-            editor.statusMessage_ = "水イベントを画面中央に作成しました。ドラッグして位置を調整してください";
+            editor.statusMessage_ = "水イベントを画面中央に作成しました、ドラッグして位置を調整してください";
             editor.statusTimer_ = StageEditor::kStatusNormalSeconds;
         }
-        editorUI::HelpMarker("動作対象やイベントパネルでの接続を行わず、この場所に来たら水しぶきが出るトリガーを1回で作ります");
+        editorUI::HelpMarker("動作対象やイベントパネルでの接続を行わずこの場所に来たら水しぶきが出るトリガーを1回で作ります");
         ImGui::SameLine();
         // 手順の詳しい説明は使い方パネルに任せる
         if (ImGui::SmallButton("詳しい説明")) {
             editor.showEditorHelp_ = true;
         }
-        ImGui::TextDisabled("最後に上部のテストで確認し、制作パネルから検証して保存する");
+        ImGui::TextDisabled("最後に上部のテストで確認し制作パネルから検証して保存する");
     }
     // 操作方法の一覧
     if (ImGui::CollapsingHeader("使い方")) {
         // カメラと変形ツールの操作
         ImGui::BulletText("右ボタンを押しながらWASD/QE: カメラ移動    中ドラッグ: 平行移動    ホイール: ズーム");
-        ImGui::BulletText("W/E/R: 移動・回転・拡縮ツール。選択物の矢印・リング・四角をつかんで操作");
+        ImGui::BulletText("W/E/R: 移動・回転・拡縮ツール、選択物の矢印・リング・四角をつかんで操作");
         // 選択とマウスでの配置操作
         ImGui::BulletText("画面上のオブジェクトを左クリック: 選択    何も無い所から左ドラッグ: 範囲選択");
         ImGui::BulletText("本体をそのまま左ドラッグ: つかんで移動（Shift+ドラッグ: 奥行き(Z)移動）");
@@ -195,12 +195,12 @@ void StageEditorHierarchyPanel::RenderGuideAndFileActions(StageEditor& editor) {
         ImGui::BulletText("階層のダブルクリック: その配置物へカメラを寄せる");
         // 各パネルの役割
         ImGui::BulletText("制作パネルのテスト: 画面中央や選択位置にプレイヤーを置いてすぐ遊べる");
-        ImGui::BulletText("スナップをONにすると、移動・配置・複製の座標が指定間隔の倍数に揃う");
+        ImGui::BulletText("スナップをONにすると移動・配置・複製の座標が指定間隔の倍数に揃う");
         ImGui::BulletText("[+]ボタン: 配置物/敵(ナイト・汎用エネミー)を選んで画面中央に新規追加");
         ImGui::BulletText("敵は実際にHPを持って湧く本物の敵配置数・種類は自由に増減できる");
         ImGui::BulletText("左下のアセットパレット: モード切替で新規配置/選択物への差し替えを選べる");
         ImGui::BulletText("右の詳細設定で数値・モデル・親子関係を編集");
-        ImGui::BulletText("親を設定すると、親を動かしたとき子も一緒に動く");
+        ImGui::BulletText("親を設定すると親を動かしたとき子も一緒に動く");
         // 画面上の印の意味と保存
         ImGui::BulletText("トリガー(水色の球): プレイヤーが入るとフラグON");
         ImGui::BulletText("　フラグはノードエディタ(F1)のGetFlagで参照できる");
@@ -283,7 +283,7 @@ void StageEditorHierarchyPanel::RenderFileAndHistoryActions(StageEditor& editor)
         }
         ImGui::EndCombo();
     }
-    editorUI::HelpMarker("Resources/Levels のレベルを切り替えます。本編で使うレベルは game_rules.json の levelPaths で指定します");
+    editorUI::HelpMarker("Resources/Levels のレベルを切り替えます、本編で使うレベルは game_rules.json の levelPaths で指定します");
     // 新規レベル名を入れると作成ボタンが押せるようになる
     ImGui::SetNextItemWidth(kNewLevelNameWidth);
     ImGui::InputTextWithHint("##newLevel", "新規レベル名", editor.newLevelName_, sizeof(editor.newLevelName_));
@@ -294,7 +294,7 @@ void StageEditorHierarchyPanel::RenderFileAndHistoryActions(StageEditor& editor)
         std::error_code existsError;
         if (std::filesystem::exists(newPath, existsError)) {
             // 同じ名前のレベルは上書きしない（作品を消さないため）
-            editor.statusMessage_ = "同じ名前のレベルがあります。別の名前にしてください: " + newPath;
+            editor.statusMessage_ = "同じ名前のレベルがあります、別の名前にしてください: " + newPath;
             editor.statusTimer_ = StageEditor::kStatusLongSeconds;
         } else if (editor.dirty_) {
             // 今の編集を捨てるかをファイルを書く前に確かめる
@@ -307,7 +307,7 @@ void StageEditorHierarchyPanel::RenderFileAndHistoryActions(StageEditor& editor)
     ImGui::EndDisabled();
     // 確認で破棄を選んだ時だけ、新しいレベルを書き出して開く
     if (editorUI::ConfirmModal("新規作成の確認",
-            "未保存の変更があります。\n変更を破棄して、新しいレベルを作りますか？",
+            "未保存の変更があります\n変更を破棄して新しいレベルを作りますか？",
             "破棄して作る")
         == editorUI::ConfirmResult::kOk) {
         CreateAndOpenNewLevel(editor, editor.pendingNewLevelPath_);
@@ -339,7 +339,7 @@ void StageEditorHierarchyPanel::RenderFileAndHistoryActions(StageEditor& editor)
     }
     // 確認で破棄を選んだ時だけ開く（やめた時は、今のレベルと保存先がそのまま残る）
     if (editorUI::ConfirmModal("開くの確認",
-            "未保存の変更があります。\n変更を破棄して読み込み直しますか？",
+            "未保存の変更があります\n変更を破棄して読み込み直しますか？",
             "破棄して開く")
         == editorUI::ConfirmResult::kOk) {
         editor.Open(editor.pendingOpenPath_, editor.modelCommon_, editor.camera_);
@@ -396,7 +396,7 @@ void StageEditorHierarchyPanel::RenderFileAndHistoryActions(StageEditor& editor)
     if (editor.parentLinkChildIndex_ >= 0) {
         ImGui::TextColored(editorUi::kNoticeColor, "接続する親ブロックを画面上でクリック");
     }
-    editorUI::HelpMarker("ドラッグ移動・新規配置・複製の座標を、この間隔の倍数に揃えます");
+    editorUI::HelpMarker("ドラッグ移動・新規配置・複製の座標をこの間隔の倍数に揃えます");
     // 直前の操作結果
     if (editor.statusTimer_ > 0.0f) {
         ImGui::TextDisabled("%s", editor.statusMessage_.c_str());
@@ -657,7 +657,7 @@ void StageEditorHierarchyPanel::Render(StageEditor& editor) {
             editor.AddUITextAt(editorUi::kScreenCenterPosition);
         }
         ImGui::EndDisabled();
-        ImGui::TextWrapped("選択すると右側で文章を編集できます。改行も使えます。");
+        ImGui::TextWrapped("選択すると右側で文章を編集できます、改行も使えます");
         // 1件も無い時の案内に使うので数えておく
         int textCount = 0;
         for (int i = 0; i < static_cast<int>(editor.objects_.size()); ++i) {

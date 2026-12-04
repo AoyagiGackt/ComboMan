@@ -3,6 +3,7 @@
  * @brief トレーニングの説明・ナビゲーション表示を担当するHUD要素の実装
  */
 #include "TrainingHud.h"
+#include "GameConstants.h"
 #include "FontRenderer.h"
 #include "Input.h"
 #include "SceneShared.h"
@@ -24,7 +25,7 @@ constexpr Vector2 kWeaponPanelSize = { 520.0f, 78.0f }; // 見出し1行と操�
 
 // 操作説明パネルが画面外へはみ出さないためのアンカー可動範囲
 constexpr float kControlsAnchorMin = 8.0f;
-constexpr float kControlsAnchorMaxX = 800.0f;
+constexpr float kControlsAnchorMaxX = gameConstants::kScreenWidth - kControlsAnchorMin; // 板の幅が入らない分は DrawControlsHud が左へ寄せる
 constexpr float kControlsAnchorMaxY = 450.0f;
 
 // 見出しの下に出す操作ヒント
@@ -39,7 +40,7 @@ constexpr float kTitleTextScale = 0.9f;
 
 // 既定の配置（F2のエディタで動かした値は Resources/Config/UI/training.json に保存される）
 constexpr const char* kLayoutName = "training";
-constexpr Vector2 kControlsAnchor = { 800.0f, 12.0f };
+constexpr Vector2 kControlsAnchor = { 1050.0f, 12.0f }; // 画面の右上（バトルテストと同じ）
 }
 
 /** @brief トレーニング用HUDのスプライトを用意する */

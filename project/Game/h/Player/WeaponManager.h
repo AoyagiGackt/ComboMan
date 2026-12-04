@@ -5,10 +5,16 @@
 #pragma once
 #include "Weapon.h"
 #include <array>
+#include <optional>
 #include <vector>
 namespace engine::game {
 
-/// @brief スタイル別近接武器と射撃武器の定義を保持し、選択中スタイルを管理する
+/**
+ * @brief スタイル別近接武器と射撃武器の定義を保持し選択中スタイルを管理する
+ * @note 武器の定義は Resources/Config/weapons.json から一度だけ読み、所持枠と選択中の武器はシーンをまたいで残す
+ *       シーンごとに持たせないのは本編・トレーニング・ラスボス戦の間で同じ持ち物を引き継ぐため
+ *       新しいランの初めに ResetForNewRun、テストや演出の切り替えでは Reset で持ち物を初期状態へ戻す
+ */
 class WeaponManager {
 public:
     /** @brief 同時に持てる近接武器の数（HUD・数字キー・交換画面もこの数に追従する） */
@@ -40,11 +46,11 @@ public:
      */
     static std::wstring GetDisplayName(const WeaponData& data);
 
-    /// @brief 選択中の近接武器データを返す
+    /** @brief 選んでいる枠の近接武器の定義、枠が空でも最後に選んだ武器の定義を返す */
     const WeaponData& GetCurrent() const {
         return weapons_[index_];
     }
-    /// @brief 選択中の射撃武器データを返す
+    /** @brief 選んでいる射撃武器の定義、射撃武器は枠を持たず game_rules.json で許した時だけ G で順に切り替える */
     const RangedWeaponData& GetRanged() const {
         return rangedWeapons_[rangedIndex_];
     }
@@ -52,11 +58,11 @@ public:
     int GetIndex() const {
         return index_;
     }
-    /// @brief スタイル総数を返す
+    /** @brief weapons.json に載っている近接武器の種類の数、持っているかどうかに関係なく数える */
     int GetCount() const {
         return static_cast<int>(weapons_.size());
     }
-    /// @brief 全スタイルのリストを返す
+    /** @brief weapons.json の並び順の近接武器の定義、添字は GetIndex や IsUnlocked の番号と同じ */
     const std::vector<WeaponData>& GetList() const {
         return weapons_;
     }
@@ -77,7 +83,7 @@ public:
     /** @brief 全解放済み武器を対象に前を選び、現在スロットへ割り当てる */
     void SelectPrevUnlockedInCurrentSlot();
 
-    /// @brief 指定インデックスのスタイルが解放済みか
+    /** @brief その番号の武器を今のランで手に入れているか、範囲外の番号は false */
     bool IsUnlocked(int i) const {
         return i >= 0 && i < static_cast<int>(unlocked_.size()) && unlocked_[i];
     }
@@ -88,11 +94,11 @@ public:
     int GetSlotWeaponIndex(int slot) const;
     /** @brief その種類の武器をどれかのスロットに持っているか */
     bool Owns(WeaponType type) const;
-    /** @brief 現在選択しているスロット番号を返す */
+    /** @brief 選んでいる枠の番号、0 から kSlotCount - 1 がふつうの枠で kBossSlot はボスの武器の枠 */
     int GetSelectedSlot() const {
         return selectedSlot_;
     }
-    /** @brief 武器を装備しているかを返す */
+    /** @brief 選んでいる枠に武器が入っているか、空の枠を選んでいる間はコンボの段数を 0 として扱う */
     bool HasEquippedWeapon() const {
         return GetSlotWeaponIndex(selectedSlot_) >= 0;
     }
@@ -110,7 +116,7 @@ public:
     bool HasPendingWeapon() const {
         return pendingWeaponIndex_ >= 0;
     }
-    /** @brief 交換待ちの武器データを返す */
+    /** @brief 枠が満杯の時に拾って交換を待っている武器の定義、HasPendingWeapon が true の間だけ呼ぶ */
     const WeaponData& GetPendingWeapon() const {
         return weapons_[pendingWeaponIndex_];
     }
@@ -144,11 +150,11 @@ public:
     BossAcquireResult AcquireBossWeapon(WeaponType type, bool allowFusion = true);
     /** @brief その種類のボスの武器を手に入れた時に、合体の主軸を選ぶ必要があるか（枠は変えずに調べるだけ） */
     bool NeedsBossMainChoice(WeaponType type, bool allowFusion) const;
-    /** @brief ボスの枠に武器が入っているか */
+    /** @brief ボスから奪った武器が専用の枠に入っているか */
     bool HasBossWeapon() const {
         return bossWeaponIndex_ >= 0;
     }
-    /** @brief ボスの枠を選んでいるか */
+    /** @brief ボスの武器の枠を選んでいるか、枠が空なら選んでいても false */
     bool IsBossSlotSelected() const {
         return selectedSlot_ == kBossSlot && bossWeaponIndex_ >= 0;
     }
@@ -175,7 +181,7 @@ public:
     int GetFusedWeaponIndex(int slot) const;
     /** @brief 指定した枠の合体の残り耐久の割合を返す（0〜1、合体していなければ 0） */
     float GetFusionDurabilityRatio(int slot) const;
-    /** @brief 選んでいる枠の武器が合体しているか */
+    /** @brief 選んでいる枠の武器が別の武器と合体しているか */
     bool IsCurrentFused() const {
         return GetFusedWeaponIndex(selectedSlot_) >= 0;
     }
@@ -248,6 +254,20 @@ public:
     Snapshot SaveSnapshot() const;
     /** @brief SaveSnapshot()で退避した状態へ戻す */
     void RestoreSnapshot(const Snapshot& snapshot);
+    /**
+     * @brief 今の持ち物を1つだけ取っておく（チュートリアルで手に入れた武器を本編へ持ち込ませないため）
+     * @note マップのシーンはチュートリアルの間に作り直されるので、取っておいた物はシーンではなくここで持つ
+     */
+    void StashSnapshot() {
+        stash_ = SaveSnapshot();
+    }
+    /** @brief 取っておいた持ち物へ戻して手放す（取っていなければ持ち物を触らない） */
+    void RestoreStashedSnapshot() {
+        if (stash_) {
+            RestoreSnapshot(*stash_);
+            stash_.reset();
+        }
+    }
 
 private:
     WeaponManager();
@@ -256,6 +276,7 @@ private:
 
     std::vector<WeaponData> weapons_;
     std::vector<bool> unlocked_;
+    std::optional<Snapshot> stash_; ///< StashSnapshot で取っておいた持ち物（無ければ空）
     std::array<int, kSlotCount> slots_ { -1, -1, -1 };
     /** @brief 指定した枠の合体の状態が今も有効か（枠の武器が合体した時のままか） */
     bool IsFusionValid(int slot) const;

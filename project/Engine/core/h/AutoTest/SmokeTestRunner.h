@@ -2,11 +2,11 @@
  * @file SmokeTestRunner.h
  * @brief 自動テストプレイ（--smoke-test で起動すると、手順の表のとおりにゲームを自分で遊び、落ちる・止まる所を見つける）
  *       操作は Input::InjectKey で本物のキーと同じ経路から流すので、ゲーム側のコードはテスト用に変えなくてよい
- *       ゲーム側は遊んでいる間におかしな所を見つけたら ReportIssue で知らせる（止めずに記録だけして先へ進む）
+ *       ゲーム側は遊んでいる間に不具合を見つけたら ReportIssue で知らせる（止めずに記録だけして先へ進む）
  *       結果は smoke_test フォルダに書き出す、途中で落ちた場合は CrashHandler の報告に、どの手順の途中だったかが残る
  *       --bug-hunt の時は、前回の記録（BugHuntChanges）から変えたステージだけを遊び、変えた配置物の近くへ移って試す（--all なら全部遊ぶ）
  *       自動テストの間は本物の入力を切り（--allow-input で使える）、乱数の種もすべて1つの種から作るので、同じ表と種で回すと同じ動きになる
- *       おかしな所が見つかったら smoke_test/replay_～.json に再生ファイルを書き、--replay <ファイル> で同じ動きをもう一度見られる
+ *       不具合が見つかったら smoke_test/replay_～.json に再生ファイルを書き、--replay <ファイル> で同じ動きをもう一度見られる
  *       （見つけた所の少し手前までは速回しで進め、そこからふつうの速さで見せる）
  */
 #pragma once
@@ -73,19 +73,19 @@ public:
     int GetUpdatesPerDraw() const {
         return running_ && !finished_ && !WantsRealtime() ? updatesPerDraw_ : 1;
     }
-    /** @brief 今の手順が、先へ進む操作をしているか（進めない所を見張る目安、手順の expectProgress） */
+    /** @brief 今の手順が、先へ進む操作をしているか（進めない所を監視する目安、手順の expectProgress） */
     static bool IsExpectingProgress() {
         return sExpectProgress;
     }
-    /** @brief 手順がプレイヤーを離れた所へ移した回数（見張りが、移す前と後の位置を比べて壁抜けと間違えないように使う） */
+    /** @brief 手順がプレイヤーを離れた所へ移した回数（監視が、移す前と後の位置を比べて壁抜けと間違えないように使う） */
     static uint32_t TeleportCount() {
         return sTeleportCount;
     }
-    /** @brief ゲーム側がプレイヤーを離れた所へ移した事を知らせる（見張りが壁抜けと間違えないように） */
+    /** @brief ゲーム側がプレイヤーを離れた所へ移した事を知らせる（監視が壁抜けと間違えないように） */
     static void NoteTeleport() {
         ++sTeleportCount;
     }
-    /** @brief 今の更新を重い更新と固まりかけの見張りから外す（ゲーム側の見張りが素材を読み込んで調べた更新など、自動テスト自身の重さを報告しないように） */
+    /** @brief 今の更新を重い更新と固まりかけの監視から外す（ゲーム側の監視が素材を読み込んで調べた更新など、自動テスト自身の重さを報告しないように） */
     static void ExcludeCurrentUpdateFromTiming() {
         sSkipFrameHitch = true;
         if (sMonitors != nullptr) {
@@ -94,7 +94,7 @@ public:
     }
 
     /**
-     * @brief 遊んでいる間に見つけたおかしな所を記録する（同じ種類と相手は1件にまとめて回数を数える）
+     * @brief 遊んでいる間に見つけた不具合を記録する（同じ種類と相手は1件にまとめて回数を数える）
      * @param kind 種類（例: 扉の条件・敵の位置）
      * @param subject 相手（敵の名前など、同じ種類でも相手が違えば別の件にする）
      * @param detail 詳しい様子（最初に見つけた時のものを残す）
@@ -110,7 +110,7 @@ public:
 
     /** @brief random の手順を1フレーム進める（終わったら true） */
     bool UpdateRandom(const SmokeTestStep& step);
-    /** @brief でたらめ操作の途中の状態を消す（次の monkey が最初から始まるように） */
+    /** @brief ランダム探索の途中の状態を消す（次の monkey が最初から始まるように） */
     void ResetMonkeyState();
     /** @brief 残りの手順を飛ばし、成功として終える（変えた所を全部回り終えた時） */
     void FinishEarly(const std::string& reason);
@@ -120,10 +120,18 @@ public:
     void ReleaseKeys();
     /** @brief 失敗として記録して終える */
     void Fail(const std::string& reason);
-    /** @brief でたらめ操作の入力を1フレーム進める（長さは呼び出し元の手順が数える） */
+    /** @brief ランダム探索の入力を1フレーム進める（長さは呼び出し元の手順が数える） */
     void AdvanceMonkey(const SmokeTestStep& step);
     /** @brief 指定したキーを押すか離す */
     void InjectKey(uint8_t key, bool pressed);
+    /** @brief 指定した画面を描き終えて文字のはみ出しを調べるよう頼み、調べ終わっていたら true を返す（ゲーム側の手順が、メニューを1つ選ぶごとに呼ぶ） */
+    bool AuditLayout(const std::string& page) {
+        return screenAudit_.AuditLayout(page);
+    }
+    /** @brief 1フレームを描き終えた後に呼ぶ（頼まれた画面の文字のはみ出しを調べる） */
+    void OnDrawn() {
+        screenAudit_.OnDrawn();
+    }
     /** @brief 手順の開始からのフレーム数 */
     int GetStepFrame() const {
         return stepFrame_;
@@ -167,7 +175,7 @@ private:
     /** @brief 終了前に報告を書くバグ探しの実行先 */
     static inline SmokeTestRunner* sActiveBugHunt = nullptr;
     void* stopEvent_ = nullptr; ///< 起動役から中断を受け取るイベント
-    /** @brief でたらめ操作の技1つ（手順の表の monkeyMoves の1要素） */
+    /** @brief ランダム探索の技1つ（手順の表の monkeyMoves の1要素） */
     struct MonkeyMove {
         std::string name; ///< 技の名前（報告と網羅に出す）
         float weight = 1.0f; ///< 選ばれやすさ
@@ -176,7 +184,7 @@ private:
         int gapFrames = 1; ///< 組と組の間に離しておくフレーム数
     };
 
-    /** @brief 見つけたおかしな所1件 */
+    /** @brief 見つけた不具合1件 */
     struct Issue {
         std::string kind; ///< 種類
         std::string subject; ///< 相手
@@ -219,9 +227,9 @@ private:
     void WriteReport(Outcome outcome, const std::string& reason) const;
     /** @brief 報告に何を試したか（網羅）のまとめを書く */
     static void WriteCoverage(std::ostream& out);
-    /** @brief おかしな所があったか止まった時に、再生ファイルを書く（書いた場所を返す、書かなければ空） */
+    /** @brief 不具合があったか止まった時に、再生ファイルを書く（書いた場所を返す、書かなければ空） */
     std::string WriteReplay(bool passed, const std::string& reason) const;
-    /** @brief 見張りをやめて終わったことにする */
+    /** @brief 監視をやめて終わったことにする */
     void Finish();
     /** @brief 再生の時、見せたいフレームに近づいたらふつうの速さにし、見せ終えたら終える（終えたら true） */
     bool UpdateReplay();
@@ -265,11 +273,11 @@ private:
     SmokeTestConfig config_; ///< 使用中の手順の場所とステージの画面名
     SmokeTestGame* game_ = nullptr; ///< ゲーム本体が所有する窓口
     engine::Input* input_ = nullptr;
-    engine::DirectXCommon* dxCommon_ = nullptr; ///< 描画の基盤（見張りと画面の保存に使う、借りもの）
+    engine::DirectXCommon* dxCommon_ = nullptr; ///< 描画の基盤（監視と画面の保存に使う、借りもの）
     nlohmann::json script_; ///< 読んだ手順の表の中身（再生ファイルに入れる）
     SmokeTestReplay replay_; ///< 再生ファイルの読み書きと状態の指紋
-    SmokeTestMonitors monitors_; ///< ゲームの中身とは別の見張り
-    SmokeTestScreenAudit screenAudit_; ///< 画面の見た目（白飛び・文字の見づらさ）の見張り
+    SmokeTestMonitors monitors_; ///< ゲームの中身とは別の監視
+    SmokeTestScreenAudit screenAudit_; ///< 画面の見た目（白飛び・文字の見づらさ）の監視
     std::string runTag_; ///< この回の印（始めた時刻、保存する画面のフォルダ名に使う）
     std::string replayPath_; ///< 読んだ再生ファイル（再生でなければ空）
     uint64_t replayTargetFrame_ = 0; ///< 再生で見せたいフレーム
@@ -282,11 +290,11 @@ private:
     bool speedDownHeld_ = false; ///< 速さを下げるキーが前の更新で押されていたか
     bool replayRealtime_ = false; ///< 再生でふつうの速さに切り替えたか
     bool replayReachedTarget_ = false; ///< 再生で見せたいフレームまで来たか
-    std::vector<MonkeyMove> monkeyMoves_; ///< でたらめ操作の技の表
+    std::vector<MonkeyMove> monkeyMoves_; ///< ランダム探索の技の表
     int monkeyMoveIndex_ = -1; ///< 今出している技（-1 なら選び直す）
     size_t monkeySequenceIndex_ = 0; ///< 今の技の何組目を押しているか
     int monkeySequenceFrame_ = 0; ///< 今の組を押し始めてからのフレーム数
-    uint8_t monkeyDirectionKey_ = 0; ///< でたらめ操作で押し続けている左右のキー（0 なら押していない）
+    uint8_t monkeyDirectionKey_ = 0; ///< ランダム探索で押し続けている左右のキー（0 なら押していない）
     int monkeyDirectionFrames_ = 0; ///< 左右の向きを次に変えるまでのフレーム数
     std::vector<SmokeTestStep> steps_;
     std::vector<std::string> log_; ///< 報告に出す終えた手順の記録
@@ -304,16 +312,16 @@ private:
     bool inStage_ = false; ///< 手順で入ったステージがまだ続いているとみなせるか
     bool pendingStageEntry_ = false; ///< 手順で切り替えを頼み、ステージが落ち着くのを待っているか
     int updatesPerDraw_ = 1; ///< 1回描くごとにゲームを何回進めるか（手順の表の speed、走っている間に PageUp / PageDown で変えられる）
-    std::chrono::steady_clock::time_point lastUpdateTime_; ///< 前のフレームの実時間（固まりかけを見張る）
+    std::chrono::steady_clock::time_point lastUpdateTime_; ///< 前のフレームの実時間（固まりかけを監視する）
     bool hasLastUpdateTime_ = false;
     bool running_ = false;
     static inline bool sActive = false; ///< 自動テストプレイで起動しているか
     static inline bool sExpectProgress = false; ///< 今の手順が先へ進む操作をしているか
-    static inline std::vector<Issue> sIssues; ///< 見つけたおかしな所
+    static inline std::vector<Issue> sIssues; ///< 見つけた不具合
     static inline std::string sContext; ///< 今の手順と画面（記録に添える）
     static inline uint64_t sFrame = 0; ///< 今のフレーム（記録に添える）
-    static inline std::mutex sIssueMutex; ///< おかしな所の記録の鍵（デバッグレイヤーの知らせは描画を記録するスレッドから届くことがある）
-    static inline SmokeTestMonitors* sMonitors = nullptr; ///< 初めて見つけた時に画面を保存する見張り（動いている間だけ）
+    static inline std::mutex sIssueMutex; ///< 不具合の記録の鍵（デバッグレイヤーの知らせは描画を記録するスレッドから届くことがある）
+    static inline SmokeTestMonitors* sMonitors = nullptr; ///< 初めて見つけた時に画面を保存する監視（動いている間だけ）
     static inline uint32_t sStartSeed = 0; ///< ApplySeedFromCommandLine で決めた元の種
     static inline std::string sRunLabel; ///< 結果のファイル名の後ろに付ける印（同時に回す時に、ほかの回と同じ名前にならないように）
     static inline std::thread::id sMainThread; ///< ゲームを進めているスレッド（画面の保存はここからだけ頼む）

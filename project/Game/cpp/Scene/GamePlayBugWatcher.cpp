@@ -1,6 +1,6 @@
 /**
  * @file GamePlayBugWatcher.cpp
- * @brief 自動テストプレイの間だけ、遊んでいる様子からおかしな所を探して SmokeTestRunner へ知らせる見張りを実装するファイル
+ * @brief 自動テストプレイの間だけ、遊んでいる様子から不具合を探して SmokeTestRunner へ知らせる監視を実装するファイル
  * @note 見つけても止めずに記録だけする、一瞬だけの様子（吹き飛んで壁をかすめた等）は数えず、続いた時だけ知らせる
  */
 #include "GamePlayBugWatcher.h"
@@ -32,7 +32,7 @@ constexpr size_t kPlayerTrailSamples = 12; // 床抜けの報告に添える直�
 constexpr float kWeaponChoiceStuckSeconds = 15.0f; // 交換や主軸を選ぶ画面がこれ以上出たままなら止まっているとみなす
 constexpr float kAllyFarRatio = 1.5f; // 味方のボスがプレイヤーから戻す距離のこれだけ倍より離れたままならおかしい
 constexpr float kAllyFallMargin = 15.0f; // 味方のボスがプレイヤーよりこれだけ下にいたままならおかしい
-constexpr float kSustainSeconds = 2.0f; // おかしな様子がこれだけ続いたら知らせる
+constexpr float kSustainSeconds = 2.0f; // 異常な状態がこれだけ続いたら知らせる
 constexpr float kConditionSustainSeconds = 3.0f; // 扉の条件は、倒し切ってから成立するまでの遅れを見込んで少し長く待つ
 constexpr float kStallSeconds = 20.0f; // 先へ進む操作をしているのに、これだけ右へ進めなければ知らせる
 constexpr float kProgressEpsilon = 0.5f; // これ以上右へ進んだら進んだとみなす
@@ -50,7 +50,7 @@ constexpr float kWeaponHalfLength = 0.5f; // 置かれた武器の真ん中か�
 constexpr float kLyingWeaponHalfThickness = 0.1f; // 床に寝かせた武器の真ん中から上の面までの厚み
 constexpr float kEnemyHeadFallback = 1.0f; // 敵の体の高さが分からない時に使う、足元から頭までの高さ
 constexpr float kEnemyHeadProbeRatio = 0.8f; // 頭が埋まったかを、体の高さのこの割合の所で調べる（天井に触れただけでは数えない）
-constexpr float kVisualSustainSeconds = 1.0f; // 見た目のおかしな様子がこれだけ続いたら知らせる（一瞬の揺れは数えない）
+constexpr float kVisualSustainSeconds = 1.0f; // 表示の異常がこれだけ続いたら知らせる（一瞬の揺れは数えない）
 constexpr float kOffScreenSustainSeconds = 1.5f; // プレイヤーがこれだけ画面の外にいたら知らせる
 constexpr float kScreenEdgeNdc = 1.05f; // 画面の端（正規化した座標）、少しはみ出すだけなら数えない
 constexpr float kMinClipW = 0.0001f; // これ以下の w ではカメラの後ろとみなす
@@ -117,10 +117,10 @@ std::string UnreachableReason(const Vector3& position, bool visible, const AABB&
 }
 
 /**
- * @brief おかしな様子が続いた秒数を数え、しきい値を超えたら true（様子が消えたら数え直す）
+ * @brief 異常な状態が続いた秒数を数えしきい値を超えたら true（様子が消えたら数え直す）
  * @param timers 続いている秒数の一覧（相手ごと）
  * @param key 相手を区別する名前
- * @param active 今おかしな様子か
+ * @param active 今異常な状態か
  */
 bool SustainedFor(std::vector<std::pair<std::string, float>>& timers, const std::string& key, bool active, float elapsed, float threshold) {
     auto found = std::find_if(timers.begin(), timers.end(), [&](const auto& entry) {
@@ -141,7 +141,7 @@ bool SustainedFor(std::vector<std::pair<std::string, float>>& timers, const std:
 }
 } // namespace
 
-/** @brief 自動テストプレイの見張りで、プレイヤーの今の様子を直前の記録に足す */
+/** @brief 自動テストプレイの監視で、プレイヤーの今の様子を直前の記録に足す */
 void GamePlayBugWatcher::RecordPlayerTrail(const BugWatchContext& context, const Vector3& position) {
     const Player* player = context.player;
     const EnemyEntity* boss = context.boss;
@@ -181,8 +181,8 @@ void GamePlayBugWatcher::ReportPlayerFall(const Vector3& position, const Vector3
         return;
     }
     SmokeTestRunner::ReportIssue("プレイヤー", "落下", "床を抜けて地形の一番下より下にいた " + FormatPosition(position)
-        + "（最後に立っていた床へ戻した）。最後に床に立っていた所 " + FormatPosition(lastSafeGround)
-        + "。" + FormatPlayerTrail());
+        + "（最後に立っていた床へ戻した）、最後に床に立っていた所 " + FormatPosition(lastSafeGround)
+        + "" + FormatPlayerTrail());
 }
 
 /** @brief 直前の様子の記録を報告に添える1行の文にする */
@@ -191,10 +191,10 @@ std::string GamePlayBugWatcher::FormatPlayerTrail() const {
     for (const std::string& sample : state_.playerTrail) {
         trail += (trail.empty() ? "" : " → ") + sample;
     }
-    return "直前の様子（約 " + std::to_string(kCheckIntervalFrames) + " フレームごと、古い順）: " + trail;
+    return "直前の様子（約 " + std::to_string(kCheckIntervalFrames) + " フレームごと古い順）: " + trail;
 }
 
-/** @brief 自動テストプレイの見張りで、武器の持ち方におかしな所が無いか調べる（選ぶ画面が出たまま・合体の番号が範囲の外など） */
+/** @brief 自動テストプレイの監視で、武器の持ち方に不具合が無いか調べる（選ぶ画面が出たまま・合体の番号が範囲の外など） */
 void GamePlayBugWatcher::CheckWeapons(float elapsed) {
     const WeaponManager* weapons = WeaponManager::GetInstance();
     const int weaponCount = static_cast<int>(weapons->GetList().size());
@@ -207,7 +207,7 @@ void GamePlayBugWatcher::CheckWeapons(float elapsed) {
     // 選んでいる枠と、手に持っている武器が食い違っていないか
     const int selected = weapons->GetSelectedSlot();
     if (selected >= 0 && weapons->HasEquippedWeapon() && weapons->GetSlotWeaponIndex(selected) != weapons->GetIndex()) {
-        SmokeTestRunner::ReportIssue("武器", "持っている武器", "枠 " + std::to_string(selected + 1) + " の武器と、手に持っている武器が違う");
+        SmokeTestRunner::ReportIssue("武器", "持っている武器", "枠 " + std::to_string(selected + 1) + " の武器と手に持っている武器が違う");
     }
     // 合体の相棒の番号が、武器の一覧の中にあるか（ボスの枠も含む）
     for (int slot = 0; slot <= WeaponManager::kBossSlot; ++slot) {
@@ -218,7 +218,7 @@ void GamePlayBugWatcher::CheckWeapons(float elapsed) {
     }
 }
 
-/** @brief 自動テストプレイの見張りで、味方のボスにおかしな所が無いか調べる（離れすぎたまま・落ちたまま・体力が範囲の外） */
+/** @brief 自動テストプレイの監視で、味方のボスに不具合が無いか調べる（離れすぎたまま・落ちたまま・体力が範囲の外） */
 void GamePlayBugWatcher::CheckAlly(const BugWatchContext& context, float elapsed) {
     if (context.ally == nullptr || !context.ally->IsActive()) {
         return;
@@ -240,7 +240,7 @@ void GamePlayBugWatcher::CheckAlly(const BugWatchContext& context, float elapsed
     }
 }
 
-/** @brief 自動テストプレイの間だけ、遊んでいる様子からおかしな所を探して SmokeTestRunner へ知らせる */
+/** @brief 自動テストプレイの間だけ、遊んでいる様子から不具合を探して SmokeTestRunner へ知らせる */
 void GamePlayBugWatcher::Run(const BugWatchContext& context) {
     if (!SmokeTestRunner::IsActive() || context.player == nullptr || context.editor == nullptr) {
         return;
@@ -264,7 +264,7 @@ void GamePlayBugWatcher::Run(const BugWatchContext& context) {
     CheckRecentFeatures(context, elapsed);
 }
 
-/** @brief おかしな様子が threshold 秒続いたか（相手ごとに key で数える） */
+/** @brief 異常な状態が threshold 秒続いたか（相手ごとに key で数える） */
 bool GamePlayBugWatcher::Sustained(const std::string& key, bool active, float elapsed, float threshold) {
     return SustainedFor(state_.suspectSeconds, key, active, elapsed, threshold);
 }
@@ -347,7 +347,7 @@ void GamePlayBugWatcher::CheckPlayer(const BugWatchContext& context, const AABB&
             const bool sameWall = atFrom && atTo && fromBottom == toBottom && fromTop == toTop;
             if (sameWall && fromTop - fromBottom >= kPassThroughWallHeight) {
                 SmokeTestRunner::ReportIssue("プレイヤー", "壁抜け", FormatPosition(from) + " から " + FormatPosition(position)
-                    + " へ動いた間に、x=" + std::to_string(centerX) + " の壁か閉じた扉をすり抜けた。" + FormatPlayerTrail());
+                    + " へ動いた間に x=" + std::to_string(centerX) + " の壁か閉じた扉をすり抜けた" + FormatPlayerTrail());
                 break;
             }
         }
@@ -358,7 +358,7 @@ void GamePlayBugWatcher::CheckPlayer(const BugWatchContext& context, const AABB&
     if (SustainedFor(state_.suspectSeconds, "player_fall", fellOut, elapsed, kSustainSeconds)) {
         // どこから抜けたかを追えるよう、最後に床に立っていた所も添える
         SmokeTestRunner::ReportIssue("プレイヤー", "落下", "床を抜けて地形の一番下より下にいる " + FormatPosition(position)
-            + "。最後に床に立っていた所 " + FormatPosition(state_.lastGroundedPosition));
+            + "、最後に床に立っていた所 " + FormatPosition(state_.lastGroundedPosition));
     }
     const RunData* runData = RunData::GetInstance();
     if (runData->GetHp() < 0 || runData->GetHp() > runData->GetMaxHp()) {
@@ -428,8 +428,8 @@ void GamePlayBugWatcher::CheckPlayer(const BugWatchContext& context, const AABB&
         }
     }
     SmokeTestRunner::ReportIssue("先へ進めない", "x=" + std::to_string(static_cast<int>(state_.bestX)),
-        "右へ進む操作を続けても " + FormatPosition(position) + " から進めない。成立していない条件: " + (unmet.empty() ? "なし" : unmet)
-            + "。残っている敵: " + (survivors.empty() ? "なし" : survivors));
+        "右へ進む操作を続けても " + FormatPosition(position) + " から進めない、成立していない条件: " + (unmet.empty() ? "なし" : unmet)
+            + "、残っている敵: " + (survivors.empty() ? "なし" : survivors));
 }
 
 /** @brief 生きている敵が届かない所にいないか・生き返っていないかを調べる */
@@ -461,7 +461,7 @@ void GamePlayBugWatcher::CheckEnemies(const BugWatchContext& context, const AABB
         // 倒されたのを見た敵が、同じ実体のまま倒されていない扱いに戻った
         if (wasDefeated) {
             SmokeTestRunner::ReportIssue("敵が生き返った", ref.name,
-                "倒された後に、倒されていない扱いに戻った（体力 " + std::to_string(enemy->GetHp()) + "、" + FormatPosition(enemy->GetPosition())
+                "倒された後に倒されていない扱いに戻った（体力 " + std::to_string(enemy->GetHp()) + "、" + FormatPosition(enemy->GetPosition())
                     + (enemy->IsVisible() ? "" : "、見えない") + "）");
             seen.erase(std::remove(seen.begin(), seen.end(), identity), seen.end());
         }
@@ -516,7 +516,7 @@ void GamePlayBugWatcher::ResetForLevel() {
     state_.enemyLastPositions.clear();
 }
 
-/** @brief 見た目のおかしな所を探す（武器が手から浮く・地形にめり込む・見た目と当たりのずれ・画面の外） */
+/** @brief 見た目の不具合を探す（武器が手から浮く・地形にめり込む・見た目と当たりのずれ・画面の外） */
 void GamePlayBugWatcher::CheckVisuals(const BugWatchContext& context, const std::vector<AABB>& terrain, float elapsed) {
     for (const CombatEnemyRef& ref : context.editor->GetCombatEnemies()) {
         if (ref.enemy != nullptr && ref.enemy->IsVisible()) {
@@ -527,7 +527,7 @@ void GamePlayBugWatcher::CheckVisuals(const BugWatchContext& context, const std:
     CheckPlayerOnScreen(context, elapsed);
 }
 
-/** @brief 敵1体の見た目（体・手に持った武器・落とした武器）におかしな所が無いか調べる */
+/** @brief 敵1体の見た目（体・手に持った武器・落とした武器）に不具合が無いか調べる */
 void GamePlayBugWatcher::CheckEnemyVisual(const EnemyEntity& enemy, const std::string& name, const std::vector<AABB>& terrain, float elapsed) {
     const EnemyEntity::VisualProbe probe = enemy.ProbeVisuals();
     // 数でない値が入ると、モデルが消えたり画面いっぱいに伸びたりする
@@ -547,7 +547,7 @@ void GamePlayBugWatcher::CheckEnemyVisual(const EnemyEntity& enemy, const std::s
     // 手に持った武器が手から離れて宙に浮いている
     if (probe.checkHand && !probe.handFound) {
         if (SustainedFor(state_.suspectSeconds, "visual_hand_" + name, true, elapsed, kVisualSustainSeconds)) {
-            SmokeTestRunner::ReportIssue("見た目", "手の骨が無い " + name, "武器を付ける手の骨が見つからず、武器が手に付かない");
+            SmokeTestRunner::ReportIssue("見た目", "手の骨が無い " + name, "武器を付ける手の骨が見つからず武器が手に付かない");
         }
     } else {
         const float hx = probe.weaponPosition.x - probe.handPosition.x;

@@ -32,6 +32,7 @@ constexpr float kTutorialLabelScale = 1.25f; // チュートリアルの入口�
 constexpr float kInfoPanelRightMargin = 16.0f; // 説明パネルの右端と画面の右端の間
 constexpr size_t kSeparatorLength = 1; // 折り返しに使う全角スペースの文字数
 constexpr float kHalf = 0.5f; // 文字を入口の中央にそろえる時に幅へ掛ける割合
+constexpr float kLabelEdgeFadeWidth = 60.0f; // 入口の名前が画面の端へ近づいた時に薄くし始める端からの距離（ピクセル）
 } // namespace
 
 /** @brief 操作説明をほかの案内と同じ板と影付きの文字で出す */
@@ -47,7 +48,15 @@ void MapScene::DrawPortalLabel(const std::wstring& label, float screenX, float s
     const Vector4 labelColor = layout.Color("portal_label.color", theme.text);
     const Vector4 labelNearColor = layout.Color("portal_label.near_color", theme.accent);
     const float labelWidth = FontRenderer::MeasureStringW(label, scale).x;
-    uiDraw::ShadowText(fontRenderer_, label, screenX - labelWidth * kHalf, labelY, scale, selected ? labelNearColor : labelColor);
+    const float labelLeft = screenX - labelWidth * kHalf;
+    // 入口と一緒にスクロールする名前は端に近づくほど薄くし、端に掛かる前に消して切れた文字を見せない
+    const float edgeDistance = (std::min)(labelLeft, gameConstants::kScreenWidth - (labelLeft + labelWidth));
+    if (edgeDistance <= 0.0f) {
+        return;
+    }
+    Vector4 color = selected ? labelNearColor : labelColor;
+    color.w *= (std::min)(1.0f, edgeDistance / kLabelEdgeFadeWidth);
+    uiDraw::ShadowText(fontRenderer_, label, labelLeft, labelY, scale, color);
     if (!selected) {
         return;
     }

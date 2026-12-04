@@ -8,7 +8,11 @@ namespace engine::game {
 
 class Player;
 
-/** @brief ノードグラフから操作するプレイヤーへの参照を管理する */
+/**
+ * @brief ノードグラフから操作するプレイヤーへの参照を管理する
+ * @note ノードグラフのノードはシーンを知らないので操作する Player をここから引く
+ *       シーンが初期化で SetPlayer に自分の Player を渡し終了処理で nullptr に戻す、所有はしない
+ */
 class PlayerBridge {
 public:
     /**

@@ -1,6 +1,6 @@
 /**
  * @file SmokeTestRunner.cpp
- * @brief 自動テストプレイの手順の読み込み・実行・おかしな所の記録・結果の書き出しを実装するファイル
+ * @brief 自動テストプレイの手順の読み込み・実行・不具合の記録・結果の書き出しを実装するファイル
  */
 #include "SmokeTestRunner.h"
 #include "SmokeTestExperimentLog.h"
@@ -164,7 +164,7 @@ void SmokeTestRunner::ApplySeedFromCommandLine(const SmokeTestGame& game) {
         seed = 1;
     }
     sStartSeed = seed;
-    engine::randomSeed::SetBase(seed);
+    engine::RandomSeed::SetBase(seed);
 }
 
 /** @brief コマンド引数に --smoke-test か --bug-hunt か --replay があれば手順を読み込んで始める */
@@ -250,7 +250,7 @@ bool SmokeTestRunner::StartIfRequested(engine::Input* input, engine::DirectXComm
         replayLeadFrames_ = static_cast<uint64_t>(SecondsToFrames(script.value("replayLeadSeconds", kDefaultReplayLeadSeconds)));
         replayAfterFrames_ = static_cast<uint64_t>(SecondsToFrames(script.value("replayAfterSeconds", kDefaultReplayAfterSeconds)));
     }
-    // ゲームの中身とは別の見張りを始める（決め事は手順の表で変えられる）
+    // ゲームの中身とは別の監視を始める（決め事は手順の表で変えられる）
     SmokeTestMonitors::Settings monitorSettings;
     monitorSettings.updateSpikeMs = script.value("updateSpikeMs", monitorSettings.updateSpikeMs);
     monitorSettings.slowUpdateMs = script.value("slowUpdateMs", monitorSettings.slowUpdateMs);
@@ -273,6 +273,10 @@ bool SmokeTestRunner::StartIfRequested(engine::Input* input, engine::DirectXComm
     auditSettings.blownOutSamples = script.value("blownOutSamples", auditSettings.blownOutSamples);
     auditSettings.textContrastMin = script.value("textContrastMin", auditSettings.textContrastMin);
     auditSettings.textSamples = script.value("textSamples", auditSettings.textSamples);
+    auditSettings.overflowTolerance = (std::max)(0.0f, script.value("overflowTolerance", auditSettings.overflowTolerance));
+    auditSettings.panelOverlapRatio = std::clamp(script.value("panelOverlapRatio", auditSettings.panelOverlapRatio), 0.0f, 1.0f);
+    auditSettings.panelMinSide = (std::max)(0.0f, script.value("panelMinSide", auditSettings.panelMinSide));
+    auditSettings.panelMinAlpha = std::clamp(script.value("panelMinAlpha", auditSettings.panelMinAlpha), 0.0f, 1.0f);
     screenAudit_.Start(dxCommon_, auditSettings, static_cast<uint64_t>(SecondsToFrames(auditSettings.intervalSeconds)));
     sMonitors = &monitors_;
     sMainThread = std::this_thread::get_id();
@@ -381,7 +385,7 @@ void SmokeTestRunner::AppendSteps(const nlohmann::json& steps, int depth) {
         if (action == "mark") {
             step.label = value.value("text", std::string("目印"));
         }
-        // AI と比べる時は、ステージの中で自由に遊ぶ区間（押し続けるキーが無いでたらめ操作）を同じ長さだけ AI に任せる
+        // AI と比べる時は、ステージの中で自由に遊ぶ区間（押し続けるキーが無いランダム探索）を同じ長さだけ AI に任せる
         // 右へ進み続ける区間は手順のまま残すので、先へ進む部分は手法によらず同じになる
         if (agentReplacesExploration_ && (action == "random" || action == "monkey") && step.sameStage && step.holdKeys.empty()) {
             step.action = "agent";
@@ -479,6 +483,7 @@ bool SmokeTestRunner::Update() {
             + (skippedStage ? "（変えていないステージなので飛ばした）" : (skipped ? "（ステージから画面が変わったので飛ばした）" : "")));
         ReleaseKeys();
         sExpectProgress = false;
+        screenAudit_.CancelLayout();
         game_->OnStepFinished();
         ++stepIndex_;
         stepFrame_ = 0;
@@ -492,7 +497,7 @@ bool SmokeTestRunner::UpdateStep(const SmokeTestStep& step) {
         if (stepFrame_ < step.timeoutFrames) {
             return false;
         }
-        Fail("止まりました: " + step.label + "（" + std::to_string(step.timeoutFrames) + " フレーム待っても進まない。今の画面は "
+        Fail("止まりました: " + step.label + "（" + std::to_string(step.timeoutFrames) + " フレーム待っても進まない、今の画面は "
             + game_->GetCurrentSceneName() + "）");
         return true;
     };
@@ -609,7 +614,7 @@ void SmokeTestRunner::ConfigureAgent() {
         }
     }
     agent_.Configure(settings, modelPath, modelPath, true, agentSeed);
-    // 学んだ中身を読むのは最初の判断の時なので、その重さを見張りに数えないよう読むのはここではしない
+    // 学んだ中身を読むのは最初の判断の時なので、その重さを監視に数えないよう読むのはここではしない
 }
 
 /** @brief AI の操作を選ぶ（ゲームから状態と報酬の元を集めて AI に渡す） */
@@ -635,7 +640,7 @@ size_t SmokeTestRunner::ChooseAgentAction() {
     const bool firstDecision = !agentUsed_;
     agentUsed_ = true;
     const size_t action = agent_.Decide(state, agentActions_.size(), signals);
-    // 最初の判断では学んだ中身のファイルを読むので、その重さを自動テスト自身の物として見張りから外す
+    // 最初の判断では学んだ中身のファイルを読むので、その重さを自動テスト自身の物として監視から外す
     if (firstDecision) {
         ExcludeCurrentUpdateFromTiming();
     }
@@ -754,7 +759,7 @@ bool SmokeTestRunner::HasLeftStage() const {
     return !inStage_ || game_->GetSceneSwitchCount() != stageSwitchCount_;
 }
 
-/** @brief 遊んでいる間に見つけたおかしな所を記録する */
+/** @brief 遊んでいる間に見つけた不具合を記録する */
 void SmokeTestRunner::ReportIssue(const std::string& kind, const std::string& subject, const std::string& detail) {
     if (!sActive) {
         return;

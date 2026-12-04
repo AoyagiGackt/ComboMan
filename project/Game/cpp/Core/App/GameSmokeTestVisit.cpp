@@ -125,11 +125,13 @@ bool GameSmokeTest::EnterFinalBoss(const SmokeTestStep& step) {
     }
     runner_.SetSkippingStage(false);
     if (!runner_.GetChanges().IsStageSelected(FinalBossTuningStore::Get().level)) {
-        runner_.FinishEarly("ラスボス戦は前回から変えていないので、ここで終える");
+        runner_.FinishEarly("ラスボス戦は前回から変えていないのでここで終える");
         return true;
     }
     // 最後のステージを遊んでクリアした時は、そのまま続けてラスボス戦に入っている
+    // ラスボス戦もステージとして入った印を付け、ラスボスを自分で倒して画面が変わったら、残りのラスボス戦の手順を飛ばせるようにする
     if (scenes->GetCurrentSceneName() == kGameplaySceneName) {
+        runner_.MarkStageEntry();
         return true;
     }
     // 最後のステージを飛ばした時は、マップからラスボス戦へ入る
@@ -138,6 +140,7 @@ bool GameSmokeTest::EnterFinalBoss(const SmokeTestStep& step) {
         return false;
     }
     scenes->ChangeScene(kGameplaySceneName);
+    runner_.MarkStageEntry();
     runner_.AddLog("    ラスボス戦へ入る");
     return true;
 }
@@ -193,7 +196,7 @@ void GameSmokeTest::BuildVisitTargets() {
             visitTargets_.push_back({ desc.name, desc.kind, world });
         }
     });
-    runner_.AddLog("    前回から変えた配置物 " + std::to_string(names.size()) + " 個のうち、" + std::to_string(visitTargets_.size())
+    runner_.AddLog("    前回から変えた配置物 " + std::to_string(names.size()) + " 個のうち" + std::to_string(visitTargets_.size())
         + " 個の近くへ移って試す（上限は手順の表の maxVisitsPerStage）");
 }
 

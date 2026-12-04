@@ -121,13 +121,13 @@ namespace {
         engine::AABB box = { { playerPos.x - left, playerPos.y - halfHeight, -kRangeHalfDepth },
             { playerPos.x + right, playerPos.y + halfHeight, kRangeHalfDepth } };
         // 奥行きにも動く型では、プレイヤーの奥行きの前後だけに届く
-        combatDepth::Apply(box, playerPos.z);
+        CombatDepth::Apply(box, playerPos.z);
         return box;
     }
 
     /** @brief 締めの演出の配置に使う乱数生成器を返す */
     std::mt19937& FinisherRng() {
-        static std::mt19937 sRng { engine::randomSeed::Next() };
+        static std::mt19937 sRng { engine::RandomSeed::Next() };
         return sRng;
     }
 } // namespace
@@ -442,13 +442,14 @@ float DrawHudHeader(FontRenderer& fontRenderer, const wchar_t* headerText, const
 
 /** @brief 右側の操作説明パネルを描画する（見出しと、1行ずつの説明、右端からはみ出さないよう左へ寄せる） */
 void DrawControlsPanel(FontRenderer& fontRenderer, const Vector2& anchor, const std::wstring& header, const std::vector<std::wstring>& rows) {
-    // 板を敷いて、見出しは金色、本文はふつうの文字の色で並べる（明るい背景の上でも読めるように）
+    // 明るい景色の上でも白い文字が沈まないよう、ふつうの板より濃い下地を敷き、見出しは金色、本文はふつうの文字の色で並べる
     const UiTheme& theme = Theme();
     UILayout& layout = UILayout::Get(kSharedHudLayoutName);
     const float scale = layout.Float("controls.scale", kControlsDefaultScale);
     const float lineHeight = FontRenderer::kCharH * scale + kHudSectionGap;
     const Vector4 headerColor = layout.Color("controls.header_color", theme.accent);
     const Vector4 textColor = layout.Color("controls.text_color", theme.text);
+    const Vector4 plateColor = layout.Color("controls.panel_color", theme.backing);
 
     // 一番長い行に合わせて板の幅を決め、右端からはみ出さないよう左へ寄せる
     float maxWidth = FontRenderer::MeasureStringW(header, scale).x;
@@ -457,8 +458,9 @@ void DrawControlsPanel(FontRenderer& fontRenderer, const Vector2& anchor, const 
     }
     const float x = (std::min)(anchor.x, gameConstants::kScreenWidth - kControlsRightMargin - maxWidth - theme.padding);
     const float height = lineHeight * static_cast<float>(rows.size() + 1) + kHudSectionGap;
-    uiDraw::Plate(fontRenderer, x - theme.padding, anchor.y - theme.padding, maxWidth + theme.padding * kTwoSides,
-        height + theme.padding * kTwoSides);
+    const float plateWidth = maxWidth + theme.padding * kTwoSides;
+    fontRenderer.DrawPanel(x - theme.padding, anchor.y - theme.padding, plateWidth, height + theme.padding * kTwoSides, plateColor);
+    fontRenderer.DrawPanel(x - theme.padding, anchor.y - theme.padding, plateWidth, theme.edgeWidth, theme.panelEdge);
     float y = anchor.y;
     uiDraw::ShadowText(fontRenderer, header, x, y, scale, headerColor);
     y += lineHeight + kHudSectionGap;
@@ -519,7 +521,7 @@ void EmitFinisherCharge(ParticleManager* pm,
     std::uniform_real_distribution<float> radiusDist(kMoteRadiusMin, kMoteRadiusMax);
     std::uniform_real_distribution<float> scaleDist(kMoteScaleMin, kMoteScaleMax);
 
-    // 周囲から中心へ吸い込まれる光粒溜め時間内に到達する速度を逆算する
+    // 周囲から中心へ吸い込まれる光粒が溜め時間のうちに中心へ届く速さを逆算する
     constexpr int kMoteCount = 20;
     for (int i = 0; i < kMoteCount; ++i) {
         const float ang = angleDist(rng);

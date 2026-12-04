@@ -31,6 +31,7 @@ public:
         float boneWeights[kMaxBoneInfluences];
     };
 
+    /** @brief スキンメッシュのモデルを読み込んで描画資源を用意する */
     void Initialize(engine::DirectXCommon* dxCommon,
         const std::string& gltfFilePath,
         const std::string& textureFilePath);
@@ -47,15 +48,15 @@ public:
     const std::string& GetTextureFilePath() const {
         return textureFilePath_;
     }
-    /** @brief 逆バインド行列の一覧を返す */
+    /** @brief スキニングパレットの構築に使うモデル固有の逆バインド行列を参照する */
     const std::vector<Matrix4x4>& GetInverseBindMatrices() const {
         return inverseBindMatrices_;
     }
-    /** @brief ボーン名の一覧を返す */
+    /** @brief モデルのボーンをスケルトンのジョイントに対応付ける名前を参照する */
     const std::vector<std::string>& GetBoneNames() const {
         return boneNames_;
     }
-    /** @brief 頂点バッファのリソースを返す */
+    /** @brief モデルが所有する頂点バッファを参照する、呼び出し側への所有権の移動はない */
     ID3D12Resource* GetVertexResource() const {
         return vertexResource_.Get();
     }
@@ -67,7 +68,7 @@ public:
     const Vector3& GetLocalBoundsMax() const {
         return localBoundsMax_;
     }
-    /** @brief 頂点数を返す */
+    /** @brief スキニングの入力となる頂点列の要素数を返す */
     UINT GetVertexCount() const {
         return static_cast<UINT>(vertices_.size());
     }
@@ -78,6 +79,7 @@ private:
     /** @brief pak作成中に頂点と付随データを保存する */
     void RecordPackedGeometry(const std::string& packKey) const;
 
+    /** @brief glTF ファイルからメッシュとスキンの情報を読み込む */
     void LoadGltfFile(engine::DirectXCommon* dxCommon, const std::string& filePath);
 
     std::string textureFilePath_;

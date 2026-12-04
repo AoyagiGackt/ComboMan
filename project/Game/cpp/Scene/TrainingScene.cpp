@@ -241,7 +241,7 @@ void TrainingScene::UpdatePlayerAndBullets() {
         engine::Services().time->RequestHitStop(feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopFinisherSlash));
         ScreenFlash::GetInstance()->Request(SceneVisualTuning::Training().finisherFlashColor, HitEffectLibrary::GetInstance()->SceneParticles().shakeFinisherSlashDur);
 
-        static std::mt19937 sRng { engine::randomSeed::Next() };
+        static std::mt19937 sRng { engine::RandomSeed::Next() };
         std::uniform_real_distribution<float> angleDist(0.0f, gameConstants::kTwoPi);
         std::uniform_real_distribution<float> offXDist(-gameConstants::kCameraHalfW, gameConstants::kCameraHalfW);
         std::uniform_real_distribution<float> offYDist(-gameConstants::kCameraHalfH, gameConstants::kCameraHalfH);

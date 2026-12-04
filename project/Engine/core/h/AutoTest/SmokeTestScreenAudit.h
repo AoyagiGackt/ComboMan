@@ -13,11 +13,19 @@
 
 namespace engine {
 
-/** @brief 画面の見た目（白飛び・文字の見づらさ）の見張り */
+/** @brief 画面の見た目（白飛び・文字の見づらさ）の監視 */
 class SmokeTestScreenAudit {
 public:
-    /** @brief 見張りの決め事（手順の表で変えられる） */
+    /** @brief 監視の決め事（手順の表で変えられる） */
     struct Settings {
+        static constexpr float kOverflowTolerance = 2.0f; ///< overflowTolerance の既定値
+        static constexpr float kPanelOverlapRatio = 0.5f; ///< panelOverlapRatio の既定値
+        static constexpr float kPanelMinSide = 8.0f; ///< panelMinSide の既定値
+        static constexpr float kPanelMinAlpha = 0.25f; ///< panelMinAlpha の既定値
+        float overflowTolerance = kOverflowTolerance; ///< 文字が板や画面からこの距離までなら、はみ出しとみなさない（内部解像度の画面の座標）
+        float panelOverlapRatio = kPanelOverlapRatio; ///< 文字の面積のこの割合以上が板に重なっているのに収まっていなければ、板からのはみ出しとみなす
+        float panelMinSide = kPanelMinSide; ///< 幅か高さがこれより小さい板（縁の線・区切り線）は調べるのに使わない
+        float panelMinAlpha = kPanelMinAlpha; ///< これより透明な板は調べるのに使わない
         float intervalSeconds = 1.0f; ///< 何秒おきに画面を写し取って調べるか（0 以下なら調べない）
         float blownOutRatio = 0.35f; ///< ゲームの絵のうち、ほぼ真っ白の画素がこの割合を超えたら白飛びを疑う
         int blownOutSamples = 3; ///< 白飛びを疑う画面がこの回数続いたら知らせる（一瞬の光は数えない）
@@ -27,13 +35,13 @@ public:
     };
 
     /**
-     * @brief 見張りを始める（文字の位置と色の記録を始める）
+     * @brief 監視を始める（文字の位置と色の記録を始める）
      * @param dxCommon 描画の基盤（nullptr なら何もしない）
      * @param settings 決め事
      * @param intervalFrames 何回の更新おきに調べるか
      */
     void Start(DirectXCommon* dxCommon, const Settings& settings, uint64_t intervalFrames);
-    /** @brief 見張りをやめる（頼んだ写し取りを取り消し、文字の記録をやめる） */
+    /** @brief 監視をやめる（頼んだ写し取りを取り消し、文字の記録をやめる） */
     void Stop();
     /**
      * @brief 1回の更新ごとに呼ぶ（間が来たら、次に描く画面を写し取るよう頼む）
@@ -41,17 +49,33 @@ public:
      * @param scene 今の画面の名前
      */
     void Tick(bool settled, const std::string& scene);
+    /** @brief 指定した画面の描画を待ち、検査が済んだら真を返す */
+    bool AuditLayout(const std::string& page);
+    /** @brief 巡回中の画面を描き終えた時に矩形を調べる */
+    void OnDrawn();
+    /** @brief 手順が終わった時に残った検査を取り消す */
+    void CancelLayout();
     /** @brief 報告の最後に、調べた回数と一番悪かった値を書く */
     void WriteSummary(std::ostream& out) const;
 
 private:
     /** @brief 写し取った画面を調べる */
-    void Analyze(const DirectXCommon::FrameSample& sample, const std::string& scene);
+    void Analyze(const ScreenCapture::FrameSample& sample, const std::string& scene);
     /** @brief ゲームの絵のうち、ほぼ真っ白の画素が多すぎないか調べる */
-    void CheckBlownOut(const DirectXCommon::FrameSample& sample, const std::string& scene);
+    void CheckBlownOut(const ScreenCapture::FrameSample& sample, const std::string& scene);
     /** @brief この画面で描いた文字ごとに、文字の色と後ろの明るさの差が小さすぎないか調べる */
-    void CheckTexts(const DirectXCommon::FrameSample& sample, const std::string& scene);
+    void CheckTexts(const ScreenCapture::FrameSample& sample, const std::string& scene);
 
+    /**
+     * @brief 描いた文字が画面の端に掛かっていないか、重なった板の外へはみ出していないか調べる
+     * @param checkPanels 板からのはみ出しも調べるか（止まったメニューの画面だけ、遊んでいる間は文字も板も動いて誤報になる）
+     */
+    void CheckLayout(const std::string& scene, bool checkPanels);
+
+    std::string pendingPage_; ///< AuditLayout で調べるよう頼まれている画面の名前（空なら頼まれていない）
+    bool pageChecked_ = false; ///< pendingPage_ を描き終えて調べたか
+    std::set<std::string> checkedPages_; ///< AuditLayout で調べた画面の名前（報告に数を出す）
+    std::set<std::string> overflowSubjects_; ///< はみ出しを知らせた文字（同じ文字を何度も知らせない）
     DirectXCommon* dxCommon_ = nullptr; ///< 描画の基盤
     Settings settings_; ///< 決め事
     uint64_t intervalFrames_ = 0; ///< 何回の更新おきに調べるか

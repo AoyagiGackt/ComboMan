@@ -41,7 +41,7 @@ WindowPlacement CenteredWindowPlacement() {
 }
 } // namespace
 
-/** @brief ウィンドウプロシージャ（静的メンバ関数） */
+/** @brief サイズ変更をウィンドウごとの登録先へ通知し破棄時には終了メッセージを発行する */
 LRESULT CALLBACK WinApp::WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
 
 #ifdef USE_IMGUI
@@ -52,11 +52,9 @@ LRESULT CALLBACK WinApp::WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM 
 
 #endif
 
-    // メッセージに応じてゲーム固有の処理を行う
     switch (uMsg) {
-        // ウィンドウが破棄された
     case WM_DESTROY:
-        // OSに対してアプリの終了を伝える
+        // ProcessMessage が WM_QUIT を検出してメインループを終了できるようにする
         PostQuitMessage(0);
         return 0;
 
@@ -76,33 +74,26 @@ LRESULT CALLBACK WinApp::WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM 
     }
     }
 
-    // 標準のメッセージ処理を行う
     return DefWindowProcW(hwnd, uMsg, wParam, lParam);
 }
 
-/** @brief ウィンドウシステムの初期化 */
+/** @brief 描画対象を既定のクライアントサイズで生成し表示の有無を起動用途に合わせる */
 void WinApp::Initialize(bool visible) {
-    // DPI スケーリングを無効化して実ピクセルで描画する
+    // モニターごとの DPI をウィンドウ生成前に有効にし描画領域を実ピクセルで扱う
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 
     HRESULT hr = CoInitializeEx(0, COINIT_MULTITHREADED);
 
-    // WNDCLASSWを使用
     WNDCLASSW wc = { };
 
-    // ウィンドクラスプロシージャ
     wc.lpfnWndProc = WindowProc;
 
-    // ウィンドクラス名
     wc.lpszClassName = L"WindowClass";
 
-    // インスタンスハンドル
     wc.hInstance = GetModuleHandleW(nullptr);
 
-    // カーソル
     wc.hCursor = LoadCursorW(nullptr, (LPCWSTR)IDC_ARROW);
 
-    // ウィンドクラスの登録
     RegisterClassW(&wc);
 
     // 後でインスタンスハンドルを返せるよう、登録した設定をメンバに写しておく
@@ -140,22 +131,22 @@ void WinApp::Initialize(bool visible) {
         }
     }
 
-    // システムタイマーの分解能を上げる
+    // 短い待機の精度を確保するため終了処理までタイマー分解能を要求する
     timeBeginPeriod(kTimerResolutionMs);
 }
 
-/** @brief ウィンドウの更新処理 */
+/** @brief フレーム更新用の空のフック、メッセージの取得は ProcessMessage が担う */
 void WinApp::Update() {
 }
 
-/** @brief ウィンドウシステムの終了処理 */
+/** @brief 起動時に要求したタイマー分解能を戻し COM の利用を終了する */
 void WinApp::Finalize() {
     timeEndPeriod(kTimerResolutionMs);
     CloseWindow(hwnd_);
     CoUninitialize();
 }
 
-/** @brief フルスクリーンとウィンドウモードを切り替える */
+/** @brief 枠なし全画面と通常表示を切り替え通常表示に戻す時は起動時のサイズで中央に配置する */
 void WinApp::ToggleFullscreen() {
     isFullscreen_ = !isFullscreen_;
 
@@ -175,7 +166,7 @@ void WinApp::ToggleFullscreen() {
     }
 }
 
-/** @brief Windowsメッセージを処理する */
+/** @brief メインループを止めずにキューから最大1件を処理する */
 bool WinApp::ProcessMessage() {
     MSG msg { };
 

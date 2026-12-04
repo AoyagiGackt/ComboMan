@@ -81,17 +81,17 @@ struct Collider {
     Capsule capsule = { };
     bool isHit = false;
 
-    // 形状セッター
+    /** @brief 形状種別を AABB に切り替え以後の包含領域の計算に使う境界を保存する */
     void SetAsAABB(const AABB& a) {
         shape = ColliderShape::kAABB;
         aabb = a;
     }
-    /** @brief 球の形を設定する */
+    /** @brief 形状種別を球に切り替え以後の包含領域の計算に使う中心と半径を保存する */
     void SetAsSphere(const Sphere& s) {
         shape = ColliderShape::kSphere;
         sphere = s;
     }
-    /** @brief カプセルの形を設定する */
+    /** @brief 形状種別をカプセルに切り替え以後の包含領域の計算に使う軸と半径を保存する */
     void SetAsCapsule(const Capsule& c) {
         shape = ColliderShape::kCapsule;
         capsule = c;

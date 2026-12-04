@@ -18,6 +18,7 @@ namespace engine::graphics {
  */
 class ImpactRadialBlurEffect {
 public:
+    /** @brief 放射ブラーの描画資源を用意する */
     void Initialize(engine::DirectXCommon* dxCommon, SrvManager* srvManager);
 
     /** @brief ブラーの中心（画面UV 0〜1）と強さを設定する（強さ0で描画しない） */
@@ -42,6 +43,7 @@ private:
         int sampleCount = 16;
     };
 
+    /** @brief 放射ブラー用のパイプラインを生成する */
     void CreatePipeline();
 
     engine::DirectXCommon* dxCommon_ = nullptr;

@@ -51,7 +51,6 @@ void OptionsScene::Initialize(DirectXCommon* dxCommon, Input* input, Audio* audi
         { "BACK" },
     });
 
-    finished_ = false;
     page_ = &Settings();
 }
 

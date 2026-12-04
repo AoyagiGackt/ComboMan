@@ -8,11 +8,11 @@ namespace engine::game {
 
 /** @brief 崩れる床の予告・消失・復帰の時間設定 */
 struct FallingFloorTiming {
-    float warningEnd = 0.6f;
-    float respawnStart = 3.5f;
-    float cycleEnd = 4.0f;
-    float crackLeadTime = 0.28f;
-    float minimumSpeed = 0.01f;
+    float warningEnd = 0.6f; ///< 1周の初めから揺れの予告が終わって床が消えるまでの秒数
+    float respawnStart = 3.5f; ///< 1周の初めから床が戻り始めるまでの秒数
+    float cycleEnd = 4.0f; ///< 予告・消失・復帰の1周の秒数
+    float crackLeadTime = 0.28f; ///< 床が消える何秒前からひびの砂を出すか
+    float minimumSpeed = 0.01f; ///< 配置物ごとの速さの倍率の下限（0 で止まらないようにする）
 };
 
 /** @brief combat_tuning.jsonの内容 */
@@ -188,6 +188,8 @@ struct CombatTuningData {
 
 /**
  * @brief combat_tuning.jsonを読み込んで保持するシングルトン
+ * @note 起動時に Resources/Config/combat_tuning.json を一度読み、各所は CombatTune() から写しではなく参照で値を引く
+ *       調整値エディタで保存すると MyGame が登録した再読み込みで Reload が呼ばれ次のフレームから新しい値になる
  */
 class CombatTuning {
 public:
@@ -205,7 +207,7 @@ public:
         return fallingFloor_;
     }
 
-    /** @brief 読み込んだ調整値を返す */
+    /** @brief combat_tuning.json から読んだ値、Reload すると同じ参照の中身が書き換わる */
     const CombatTuningData& Get() const {
         return data_;
     }
@@ -215,8 +217,8 @@ private:
     CombatTuning(const CombatTuning&) = delete;
     CombatTuning& operator=(const CombatTuning&) = delete;
 
-    CombatTuningData data_;
-    FallingFloorTiming fallingFloor_;
+    CombatTuningData data_; ///< combat_tuning.json から読んだ戦闘の調整値
+    FallingFloorTiming fallingFloor_; ///< 崩れる床の予告・消失・復帰の時間
 };
 
 /** @brief 読み込み済みの戦闘調整値を共通の窓口から取得する */

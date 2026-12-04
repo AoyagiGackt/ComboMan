@@ -101,7 +101,7 @@ void PostProcessOrderEditor::Draw(bool* open) {
         }
     }
     if (graphics::editorUI::ConfirmModal(kDiscardPopupId,
-            "全部の場面の、保存していない変更を捨てて、\n設定ファイルの中身に戻しますか？",
+            "全部の場面の、保存していない変更を捨てて\n設定ファイルの中身に戻しますか？",
             "捨てて戻す")
         == graphics::editorUI::ConfirmResult::kOk) {
         Reload();
@@ -119,7 +119,7 @@ void PostProcessOrderEditor::Draw(bool* open) {
         graphics::editorUI::TextDisabledWrapped("%s", status_.c_str());
     }
     graphics::editorUI::TextDisabledWrapped(
-        "3D を描いた後・UI の前に、上から順に掛けます。チェックを外すと掛けません。トーンマップは明るさを丸めるので、ブルームより下に置きます。");
+        "3D を描いた後・UI の前に上から順に掛けます、チェックを外すと掛けません、トーンマップは明るさを丸めるのでブルームより下に置きます");
     ImGui::Separator();
 
     // 場面ごとの列
@@ -155,7 +155,7 @@ bool PostProcessOrderEditor::DrawStack(const std::string& stackName, nlohmann::j
     const bool openHeader = ImGui::CollapsingHeader(header.c_str(), ImGuiTreeNodeFlags_DefaultOpen);
     if (ImGui::IsItemHovered()) {
         graphics::editorUI::TooltipWrapped("設定ファイルでの名前: %s%s", stackName.c_str(),
-            active ? "（今の画面はこの場面の順番で掛けています）" : "（この場面に入ると、この順番で掛けます）");
+            active ? "（今の画面はこの場面の順番で掛けています）" : "（この場面に入るとこの順番で掛けます）");
     }
     if (!openHeader) {
         return false;
@@ -227,7 +227,7 @@ bool PostProcessOrderEditor::DrawStack(const std::string& stackName, nlohmann::j
         }
     }
     if (!candidates.empty()) {
-        graphics::editorUI::TextDisabledWrapped("並びに無い物（この場面で登録されていれば、いちばん最後に掛かります）");
+        graphics::editorUI::TextDisabledWrapped("並びに無い物（この場面で登録されていればいちばん最後に掛かります）");
         FlowRow addRow;
         for (const std::string& name : candidates) {
             const std::string label = "足す: " + PostProcessStack::GetDisplayName(name) + "##add" + name;

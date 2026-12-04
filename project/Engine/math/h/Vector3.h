@@ -43,7 +43,7 @@ inline float Clamp(float value, float min, float max) {
 }
 
 /**
- * @brief ベクトルの正規化（長さを1にする）
+ * @brief 方向を保った単位ベクトルを返す、長さが 0 の場合は入力をそのまま返す
  * @note 移動ベクトルを一定の速度にする際などに使用します
  */
 inline Vector3 Normalize(const Vector3& v) {
@@ -55,7 +55,7 @@ inline Vector3 Normalize(const Vector3& v) {
 }
 
 /**
- * @brief ベクトルの内積 (Dot Product)
+ * @brief 単位ベクトル同士ではなす角の余弦に等しい内積を返す
  * @note 2つのベクトルがどれくらい同じ方向を向いているかを判定します
  */
 inline float Dot(const Vector3& v1, const Vector3& v2) {
@@ -63,7 +63,7 @@ inline float Dot(const Vector3& v1, const Vector3& v2) {
 }
 
 /**
- * @brief ベクトルの外積 (Cross Product)
+ * @brief 引数の順序で向きが決まる外積を返す、平行な入力では零ベクトルになる
  * @note 2つのベクトルに垂直なベクトルを求めます（面の法線計算などに使用）
  */
 inline Vector3 Cross(const Vector3& v1, const Vector3& v2) {
@@ -74,13 +74,13 @@ inline Vector3 Cross(const Vector3& v1, const Vector3& v2) {
     };
 }
 
-/** @brief ベクトルの引き算 (v1 - v2) */
+/** @brief 位置を渡すと v2 から v1 への変位を返す */
 inline Vector3 Subtract(const Vector3& v1, const Vector3& v2) {
     return { v1.x - v2.x, v1.y - v2.y, v1.z - v2.z };
 }
 
 /**
- * @brief ベクトルの線形補間
+ * @brief t が 0 で始点、1 で終点になり範囲外では同じ直線上に外挿する
  */
 inline Vector3 Lerp(const Vector3& start, const Vector3& end, float t) {
     return { start.x + (end.x - start.x) * t,

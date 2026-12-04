@@ -45,18 +45,18 @@ using engine::graphics::SpriteCommon;
 using engine::graphics::VideoPlayer;
 
 /**
- * @brief アプリケーションの基本骨格となるクラス
+ * @brief ウィンドウと基盤サービスの寿命を管理しゲーム固有の更新と描画を派生クラスに委ねる
  * @note ゲームのメインループと各基盤システムのサイクルを管理します具体的なゲーム内容は、このクラスを継承した派生クラス（例: MyGame）で実装
  */
 class Framework {
 public:
     /**
-     * @brief 仮想デストラクタ
+     * @brief 基底型を通じて破棄するときも派生型のデストラクタを呼ぶ
      */
     virtual ~Framework() = default;
 
     /**
-     * @brief アプリケーションの実行
+     * @brief 初期化後に更新と終了判定を行い、継続するフレームだけ描画する
      * @note 初期化からメインループ、終了処理までを一括で制御する、エンジンのエントリポイントです
      */
     void Run();
@@ -75,19 +75,19 @@ public:
     virtual void Finalize();
 
     /**
-     * @brief システムの更新処理
-     * @note 毎フレーム呼び出され、Windowsメッセージの処理や基盤システムの更新を行います
+     * @brief ゲームの更新に使う入力と振動の状態を進める
+     * @note Run の終了判定と描画に先立って呼ばれる
      */
     virtual void Update();
 
     /**
-     * @brief 描画処理（純粋仮想関数）
+     * @brief 終了要求がなかったフレームの描画を派生クラスに委ねる
      * @note 各ゲーム固有の描画コマンドを積み込むために、必ず派生クラスで実装してください
      */
     virtual void Draw() = 0;
 
     /**
-     * @brief 終了リクエストの確認
+     * @brief 更新後に終了要求、ウィンドウの終了通知、Escape の押下を判定する
      * @return bool 終了すべきなら true
      * @note ウィンドウの閉じるボタンが押されたか、ゲーム内から終了要求があったかを判定します
      */
@@ -96,24 +96,54 @@ public:
     }
 
 protected:
+    /** @brief Framework が所有するウィンドウ、描画と入力の初期化で共有する */
+    WinApp* GetWinApp() const {
+        return winApp_.get();
+    }
+    /** @brief Framework が所有し各描画システムが共有する DirectX 基盤 */
+    DirectXCommon* GetDirectXCommon() const {
+        return dxCommon_.get();
+    }
+    /** @brief Framework がフレーム更新で状態を読み取る入力サービス */
+    Input* GetInput() const {
+        return input_.get();
+    }
+    /** @brief Framework が所有する音声再生サービス */
+    Audio* GetAudio() const {
+        return audio_.get();
+    }
+    /** @brief デバッグ UI のフレーム開始を担う Framework 所有の ImGui 基盤 */
+    ImGuiManager* GetImGuiManager() const {
+        return imguiManager_.get();
+    }
+    /** @brief アプリの終了を頼む（次の IsEndRequest で true になる） */
+    void RequestEnd() {
+        endRequest_ = true;
+    }
+    /** @brief アプリの終了を頼まれているか */
+    bool IsEndRequested() const {
+        return endRequest_;
+    }
+
+private:
     /** @brief 素材のpak化だけ行って終わる起動か（ウィンドウを画面に出さない） */
     bool isAssetBuildOnly_ = false;
 
     // 主要な基盤システム（スマートポインタによる自動管理）
 
-    /** @brief ウィンドウ管理 */
+    /** @brief Framework が所有するウィンドウ、描画と入力の初期化で共有する */
     std::unique_ptr<WinApp> winApp_;
 
-    /** @brief DirectX12基盤 */
+    /** @brief Framework が所有し各描画システムが共有する DirectX 基盤 */
     std::unique_ptr<DirectXCommon> dxCommon_;
 
-    /** @brief 入力管理（キーボード・コントローラー） */
+    /** @brief Framework がフレーム更新で状態を読み取る入力サービス */
     std::unique_ptr<Input> input_;
 
-    /** @brief オーディオ管理 */
+    /** @brief Framework が所有する音声再生サービス */
     std::unique_ptr<Audio> audio_;
 
-    /** @brief ImGui管理（デバッグUI用） */
+    /** @brief デバッグ UI のフレーム開始を担う Framework 所有の ImGui 基盤 */
     std::unique_ptr<ImGuiManager> imguiManager_;
 
     /** @brief ビデオプレイヤー管理（必要に応じて初期化/終了） */

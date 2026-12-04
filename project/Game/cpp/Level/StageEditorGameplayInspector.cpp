@@ -171,7 +171,7 @@ void StageEditorInspectorPanel::RenderObjectText(StageEditor& editor) {
     };
 
     ImGui::SeparatorText("文章UI");
-    ImGui::TextWrapped("文章を入力するとゲーム画面に反映されます。Enterで改行できます。");
+    ImGui::TextWrapped("文章を入力するとゲーム画面に反映されます、Enterで改行できます");
     // 長い文章を編集したときも、固定長のバッファで末尾を切り捨てない
     constexpr size_t kTextEditHeadroom = 4096; // 1回の編集で書き足せる文字数の余裕
     std::vector<char> textBuf(desc.text.size() + kTextEditHeadroom, '\0');

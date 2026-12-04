@@ -6,6 +6,7 @@
 #include "CommandListView.h"
 #include "FusionBookView.h"
 #include "GamePauseController.h"
+#include "MenuTourState.h"
 #include "UIMenu.h"
 #include <functional>
 #include <memory>
@@ -56,6 +57,9 @@ public:
      */
     bool Update(engine::Input* input, bool canOpen = true);
 
+    /** @brief 一時停止をすぐ解いて開いているページも閉じる */
+    void ForceResume();
+
     /**
      * @brief コンボ練習の項目を出す（Initialize の後に呼ぶ、呼ばなければ項目は出ない）
      * @param trial 練習の本体（非所有、シーンが持つ）
@@ -64,10 +68,13 @@ public:
     /** @brief 武器の合体の ON/OFF の項目を出す（オートコンボの下、本編のポーズだけで使う） */
     void EnableWeaponFusionOption();
 
-    /** @brief ポーズ中かを返す */
+    /** @brief 一時停止中か、この間シーンはゲームの更新を止める */
     bool IsPaused() const {
         return controller_.IsPaused();
     }
+
+    /** @brief 自動テストが見て回る時の今のページの様子（一時停止していなければ kNone） */
+    MenuTourState GetTourState() const;
 
     /** @brief 一時停止中なら暗幕と今のページを積む（一時停止中でなければ何もしない） */
     void Draw(const engine::Input* input);
@@ -81,14 +88,15 @@ public:
     }
 
     /**
-     * @brief コマンド表の見本で技を受ける的を用意する（シーンの初期化で1回）
-     * @param modelCommon 的のモデルの描画に使う（シーンが持つもの）
+     * @brief コマンド表の見本で技を受ける的と、合体図鑑の見本の武器のモデルを用意する（シーンの初期化で1回）
+     * @param modelCommon モデルの描画に使う（シーンが持つもの）
      */
     void InitializeCommandPreview(engine::graphics::ModelCommon* modelCommon) {
         commandList_.InitializePreview(modelCommon);
+        fusionBook_.InitializePreview(modelCommon);
     }
 
-    /** @brief コマンド表を開いていれば技の見本を3Dで描く（FontRenderer::Draw() の後に呼ぶ） */
+    /** @brief コマンド表なら技の見本を、合体図鑑なら合体した武器を3Dで描く（FontRenderer::Draw() の後に呼ぶ） */
     void DrawCommandPreview(const CommandPreviewRenderer& renderer);
 
 private:
@@ -99,11 +107,17 @@ private:
     class ControlsPage;
     class ComboTrialPage;
     class ConfirmExitPage;
+    /** @brief メニューのページの共有インスタンスを返す */
     static const IPage& Menu();
+    /** @brief コマンド表のページの共有インスタンスを返す */
     static const IPage& CommandList();
+    /** @brief 合体図鑑のページの共有インスタンスを返す */
     static const IPage& FusionBook();
+    /** @brief 操作説明のページの共有インスタンスを返す */
     static const IPage& Controls();
+    /** @brief コンボ練習の一覧のページの共有インスタンスを返す */
     static const IPage& ComboTrialList();
+    /** @brief 退出の確認のページの共有インスタンスを返す */
     static const IPage& ConfirmExit();
 
     /** @brief メニューの行の種類（並び順は RebuildItems が決める） */

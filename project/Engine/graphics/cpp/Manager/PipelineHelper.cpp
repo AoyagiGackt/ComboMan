@@ -177,7 +177,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateGraphicsPipeline(
 Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateComputePipeline(
     DirectXCommon* dxCommon, ID3D12RootSignature* rootSignature, const wchar_t* shaderPath) {
     // シェーダーの生存期間をPSO生成が完了するまで保つ
-    const auto shader = dxCommon->CompileShader(shaderPath, L"cs_6_0");
+    const auto shader = dxCommon->GetShaderCompiler().CompileShader(shaderPath, L"cs_6_0");
     ENGINE_ASSERT(shader);
     D3D12_COMPUTE_PIPELINE_STATE_DESC desc { };
     desc.pRootSignature = rootSignature;
@@ -305,8 +305,8 @@ void CaptureRenderTarget(ID3D12GraphicsCommandList* cmd,
 Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateGraphicsPipeline(
     DirectXCommon* dxCommon, const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc,
     const wchar_t* vertexShaderPath, const wchar_t* pixelShaderPath) {
-    const auto vertexShader = dxCommon->CompileShader(vertexShaderPath, L"vs_6_0");
-    const auto pixelShader = dxCommon->CompileShader(pixelShaderPath, L"ps_6_0");
+    const auto vertexShader = dxCommon->GetShaderCompiler().CompileShader(vertexShaderPath, L"vs_6_0");
+    const auto pixelShader = dxCommon->GetShaderCompiler().CompileShader(pixelShaderPath, L"ps_6_0");
     auto shaderDesc = desc;
     shaderDesc.VS = { vertexShader->GetBufferPointer(), vertexShader->GetBufferSize() };
     shaderDesc.PS = { pixelShader->GetBufferPointer(), pixelShader->GetBufferSize() };

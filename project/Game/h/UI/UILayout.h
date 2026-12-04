@@ -107,6 +107,7 @@ private:
         float defaultValue[4] = {};
     };
 
+    /** @brief Resources/Config/UI/ の name に対応する JSON を読む、無ければ各要素はコードの既定値のまま */
     explicit UILayout(const std::string& name);
 
     /** @brief 種類ごとの要素数（Floatは1、Vec2/Posは2、Colorは4） */

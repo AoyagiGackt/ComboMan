@@ -1,10 +1,9 @@
 /**
  * @file StageEditorFlagsPanel.cpp
  * @brief ステージエディタのフラグとチェックポイントのパネルを実装するファイル
- * @note StageEditorContentPanels.cppからさらに分割したファイル、クラス自体はStageEditorのまま、
- * 定義の置き場所だけを分けている
  */
 #include "StageEditor.h"
+#include "StageEditorWorkflowPanel.h"
 #include "TextBufferCapacity.h"
 #ifdef USE_IMGUI
 #include "GameFlags.h"
@@ -23,9 +22,9 @@ constexpr float kMaxCheckpointRadius = 20.0f;
 }
 
 /** @brief GameFlagsの現在値一覧とチェックポイントの追加/一覧を表示する */
-void StageEditor::RenderFlagsPanel() {
+void StageEditorWorkflowPanel::RenderFlagsPanel(StageEditor& editor) {
     // 補助パネル領域のタブとして出し、今立っているフラグを色分けで一覧表示する
-    if (!ImGui::BeginTabItem("フラグとチェックポイント", &showFlagsPanel_)) {
+    if (!ImGui::BeginTabItem("フラグとチェックポイント", &editor.showFlagsPanel_)) {
         return;
     }
     // 立っているフラグと下りているフラグを色で分けて1行ずつ出す
@@ -37,18 +36,18 @@ void StageEditor::RenderFlagsPanel() {
     // 今のプレイヤー開始位置にチェックポイントを追加する
     ImGui::SeparatorText("チェックポイント");
     if (ImGui::Button("現在の開始位置へ追加", ImVec2(-1.0f, 0.0f))) {
-        RecordUndoSnapshotNow();
+        editor.RecordUndoSnapshotNow();
         // 名前は 1 から始まる通し番号にする
         CheckpointDesc checkpoint;
-        checkpoint.name = "checkpoint_" + std::to_string(checkpoints_.size() + 1);
-        checkpoint.position = playerSpawn_;
-        checkpoints_.push_back(std::move(checkpoint));
+        checkpoint.name = "checkpoint_" + std::to_string(editor.checkpoints_.size() + 1);
+        checkpoint.position = editor.playerSpawn_;
+        editor.checkpoints_.push_back(std::move(checkpoint));
     }
 
     // チェックポイントごとに名前・復帰位置・半径を編集する（削除は一覧を描き終えてから行う）
     int removeIndex = -1;
-    for (int i = 0; i < static_cast<int>(checkpoints_.size()); ++i) {
-        CheckpointDesc& checkpoint = checkpoints_[i];
+    for (int i = 0; i < static_cast<int>(editor.checkpoints_.size()); ++i) {
+        CheckpointDesc& checkpoint = editor.checkpoints_[i];
         // 同じ名前のチェックポイントがあっても入力欄が混ざらないよう番号で区別する
         ImGui::PushID(i);
         if (ImGui::TreeNodeEx(checkpoint.name.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
@@ -56,18 +55,18 @@ void StageEditor::RenderFlagsPanel() {
             char name[textBufferCapacity::kName] = { };
             strncpy_s(name, checkpoint.name.c_str(), _TRUNCATE);
             const bool nameChanged = ImGui::InputText("名前", name, sizeof(name));
-            if (CaptureItemUndo(nameChanged)) {
+            if (editor.CaptureItemUndo(nameChanged)) {
                 checkpoint.name = name;
             }
 
             // 位置は値を直接書き換え、編集の開始と終わりで元に戻す履歴を取る
             const bool positionChanged = ImGui::DragFloat3("復帰位置", &checkpoint.position.x, editorUi::kDragStepPosition);
-            CaptureItemUndo(positionChanged);
+            editor.CaptureItemUndo(positionChanged);
 
             // 半径は最小値より小さくならないように丸める
             const bool radiusChanged = ImGui::DragFloat(
                 "有効化半径", &checkpoint.activationRadius, editorUi::kDragStepFine, editorUi::kMinRadius, kMaxCheckpointRadius);
-            if (CaptureItemUndo(radiusChanged)) {
+            if (editor.CaptureItemUndo(radiusChanged)) {
                 checkpoint.activationRadius = (std::max)(checkpoint.activationRadius, editorUi::kMinRadius);
             }
 
@@ -81,15 +80,11 @@ void StageEditor::RenderFlagsPanel() {
     }
     // 削除ボタンが押されたチェックポイントを、戻せるようにしてから消す
     if (removeIndex >= 0) {
-        RecordUndoSnapshotNow();
-        checkpoints_.erase(checkpoints_.begin() + removeIndex);
+        editor.RecordUndoSnapshotNow();
+        editor.checkpoints_.erase(editor.checkpoints_.begin() + removeIndex);
     }
     ImGui::EndTabItem();
 }
-#else
-/** @brief GameFlagsの現在値一覧とチェックポイントの追加/一覧を表示する */
-void StageEditor::RenderFlagsPanel() { }
-
 #endif
 
 } // namespace engine::game

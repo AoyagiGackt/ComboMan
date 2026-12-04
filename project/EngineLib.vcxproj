@@ -169,11 +169,13 @@
     <ClCompile Include="Engine\graphics\cpp\Light\LightingMode.cpp" />
     <ClCompile Include="Engine\graphics\cpp\Camera\Camera.cpp" />
     <ClCompile Include="Engine\core\cpp\Device\DirectXCommon.cpp" />
-    <ClCompile Include="Engine\core\cpp\Device\DirectXCommonCapture.cpp" />
     <ClCompile Include="Engine\core\cpp\Device\FrameUploadAllocator.cpp" />
     <ClCompile Include="Engine\core\cpp\Device\DirectXCommonInit.cpp" />
-    <ClCompile Include="Engine\core\cpp\Device\DirectXCommonShader.cpp" />
     <ClCompile Include="Engine\core\cpp\Device\DirectXCommonPresent.cpp" />
+    <ClCompile Include="Engine\core\cpp\Device\FrameLimiter.cpp" />
+    <ClCompile Include="Engine\core\cpp\Device\GpuDiagnostics.cpp" />
+    <ClCompile Include="Engine\core\cpp\Device\ScreenCapture.cpp" />
+    <ClCompile Include="Engine\core\cpp\Device\ShaderCompiler.cpp" />
     <ClCompile Include="Engine\core\cpp\Device\ResourceStateTracker.cpp" />
     <ClCompile Include="Engine\core\cpp\Device\ParallelBundleRecorder.cpp" />
     <ClCompile Include="Engine\graphics\cpp\Diagnostics\CrashHandler.cpp" />
@@ -226,6 +228,7 @@
     <ClCompile Include="Engine\graphics\cpp\3D\Object3dCommon.cpp" />
     <ClCompile Include="Engine\graphics\cpp\Light\ShadowManager.cpp" />
     <ClCompile Include="Engine\graphics\cpp\3D\Model.cpp" />
+    <ClCompile Include="Engine\graphics\cpp\3D\PrimitivePreview.cpp" />
     <ClCompile Include="Engine\graphics\cpp\3D\ModelThumbnailBaker.cpp" />
     <ClCompile Include="Engine\graphics\cpp\3D\Object3d.cpp" />
     <ClCompile Include="Engine\graphics\cpp\Manager\ModelManager.cpp" />
@@ -298,6 +301,10 @@
     <ClInclude Include="Engine\graphics\h\Camera\CameraRig.h" />
     <ClInclude Include="Engine\graphics\h\Diagnostics\D3D12ResourceLeakChecker.h" />
     <ClInclude Include="Engine\core\h\Device\DirectXCommon.h" />
+    <ClInclude Include="Engine\core\h\Device\FrameLimiter.h" />
+    <ClInclude Include="Engine\core\h\Device\GpuDiagnostics.h" />
+    <ClInclude Include="Engine\core\h\Device\ScreenCapture.h" />
+    <ClInclude Include="Engine\core\h\Device\ShaderCompiler.h" />
     <ClInclude Include="Engine\core\h\Device\FrameUploadAllocator.h" />
     <ClInclude Include="Engine\core\h\Device\ResourceStateTracker.h" />
     <ClInclude Include="Engine\core\h\Device\ParallelBundleRecorder.h" />
@@ -342,6 +349,7 @@
     <ClInclude Include="Engine\graphics\h\3D\ObjectMaterialLayout.h" />
     <ClInclude Include="Engine\graphics\h\Light\ShadowManager.h" />
     <ClInclude Include="Engine\graphics\h\3D\Model.h" />
+    <ClInclude Include="Engine\graphics\h\3D\PrimitivePreview.h" />
     <ClInclude Include="Engine\graphics\h\3D\ModelThumbnailBaker.h" />
     <ClInclude Include="Engine\graphics\h\3D\AssimpVertexReader.h" />
     <ClInclude Include="Engine\graphics\h\3D\Object3d.h" />

@@ -1,9 +1,10 @@
 /**
  * @file StageEditorGameModePanel.cpp
  * @brief ステージエディタのゲームの型を選ぶ欄・道の編集・型に合わせた点検と部品の棚・中央ビューの道の表示
- * @note クラスは StageEditor のまま、型と道に関わる定義だけをここに置く
  */
 #include "StageEditor.h"
+#include "StageEditorGameModePanel.h"
+#include "StageEditorLevelPanel.h"
 #ifdef USE_IMGUI
 #include "DiagnosticsDraw.h"
 #include "EditorFlowRow.h"
@@ -14,10 +15,8 @@
 #include "PathTrack.h"
 #include "StringUtility.h"
 #include <algorithm>
-#include <cctype>
 #include <cstddef>
 #include <cstdio>
-#include <filesystem>
 #include <imgui.h>
 #include <string>
 
@@ -37,49 +36,7 @@ constexpr ImU32 kPathSelectedColor = IM_COL32(255, 200, 60, 255); ///< 選んで
 constexpr float kMidpointRatio = 0.5f; ///< 2つの点のちょうど間
 constexpr size_t kPathLabelCapacity = 48; ///< 点の一覧の1行の文字の入れ物の大きさ
 constexpr float kPathPickRadiusPx = 12.0f; ///< 道の点を掴めるマウスとの距離（ピクセル）
-constexpr const char* kLevelTemplateDirectory = "Resources/Levels/Templates"; ///< お手本のステージを置くフォルダ
-constexpr const char* kLevelsDirectory = "Resources/Levels"; ///< レベルを置くフォルダ
-constexpr const char* kGraphsDirectory = "Resources/Graphs"; ///< グラフを置くフォルダ
 constexpr float kHalfExtentRatio = 0.5f; ///< 大きさから半分の幅を出す割合
-
-/** @brief お手本のステージの一覧の1行 */
-struct LevelTemplate {
-    std::string path; ///< お手本のファイル
-    std::string label; ///< ボタンに出す名前（ファイル名から sample_ を除いた物）
-    std::string comment; ///< マウスを乗せた時に出す説明（_comment）
-};
-
-/** @brief お手本のステージの一覧（一覧を開いた時にフォルダを読み直す） */
-std::vector<LevelTemplate>& LevelTemplates() {
-    static std::vector<LevelTemplate> sTemplates;
-    return sTemplates;
-}
-
-/** @brief フォルダのお手本のステージを読み直す（ファイル名の順） */
-void ReloadLevelTemplates() {
-    std::vector<LevelTemplate>& templates = LevelTemplates();
-    templates.clear();
-    std::error_code error;
-    for (const auto& entry : std::filesystem::directory_iterator(kLevelTemplateDirectory, error)) {
-        if (!entry.is_regular_file() || entry.path().extension() != ".json") {
-            continue;
-        }
-        const std::string path = entry.path().generic_string();
-        const LevelData data = levelLoader::Load(path);
-        const std::string mode = GameModeLibrary::GetInstance()->Find(data.gameMode).name;
-        templates.push_back({ path, mode, data.comment });
-    }
-    std::sort(templates.begin(), templates.end(), [](const LevelTemplate& a, const LevelTemplate& b) {
-        return a.path < b.path;
-    });
-}
-
-/** @brief レベルの名前に使える文字だけか（半角英数字と _、空は不可） */
-bool IsValidLevelName(const std::string& name) {
-    return !name.empty() && std::all_of(name.begin(), name.end(), [](char c) {
-        return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_';
-    });
-}
 
 /** @brief 型の表からこの id の型が本当にあるか */
 bool ModeExists(const std::string& id) {
@@ -103,21 +60,21 @@ PathTrack BuildTrack(const std::vector<PathPointDesc>& points) {
 } // namespace
 
 /** @brief ゲームの型を選ぶ欄と道の点の一覧 */
-void StageEditor::RenderGameModePanel() {
+void StageEditorGameModePanel::Render(StageEditor& editor) {
     ImGui::SeparatorText("ゲームの型");
     GameModeLibrary* library = GameModeLibrary::GetInstance();
     // 下の型を作る欄で保存すると型の一覧が読み直されるので、参照ではなく写しを持つ
-    const GameModeDesc mode = library->Find(gameMode_);
+    const GameModeDesc mode = library->Find(editor.gameMode_);
     // 型を変える（元に戻せるよう、変える前に履歴を取る、既定の型は書かずに空にしておく）
-    auto choose = [this](const std::string& id) {
+    auto choose = [&editor](const std::string& id) {
         const std::string stored = id == GameModeLibrary::kDefaultId ? std::string() : id;
-        if (stored == gameMode_) {
+        if (stored == editor.gameMode_) {
             return;
         }
-        RecordUndoSnapshotNow();
-        gameMode_ = stored;
-        statusMessage_ = "ゲームの型を変えました: " + GameModeLibrary::GetInstance()->Find(gameMode_).name;
-        statusTimer_ = kStatusShortSeconds;
+        editor.RecordUndoSnapshotNow();
+        editor.gameMode_ = stored;
+        editor.statusMessage_ = "ゲームの型を変えました: " + GameModeLibrary::GetInstance()->Find(editor.gameMode_).name;
+        editor.statusTimer_ = StageEditor::kStatusShortSeconds;
     };
     ImGui::SetNextItemWidth(-1.0f);
     if (ImGui::BeginCombo("##gameMode", mode.name.c_str())) {
@@ -142,95 +99,95 @@ void StageEditor::RenderGameModePanel() {
     if (!mode.controls.empty()) {
         ImGui::SeparatorText("この型の操作");
         for (const GameModeControl& control : mode.controls) {
-            const std::string keys = input_ != nullptr
-                ? StringUtility::ConvertString(input_->ExpandPrompts(StringUtility::ConvertString(control.keys)))
+            const std::string keys = editor.input_ != nullptr
+                ? StringUtility::ConvertString(editor.input_->ExpandPrompts(StringUtility::ConvertString(control.keys)))
                 : control.keys;
             graphics::editorUI::BulletWrapped("%s  %s", keys.c_str(), control.label.c_str());
         }
-        graphics::editorUI::TextDisabledWrapped("本編では、この型を初めて遊ぶ時に操作説明として出ます");
+        graphics::editorUI::TextDisabledWrapped("本編ではこの型を初めて遊ぶ時に操作説明として出ます");
     }
-    RenderGameModeChecks();
-    RenderLevelTemplates();
-    RenderGameModeMaker();
+    RenderGameModeChecks(editor);
+    StageEditorLevelPanel::RenderLevelTemplates(editor);
+    RenderGameModeMaker(editor);
 
     // 道を使わない型では、残っている道を消せるようにだけしておく
     if (!mode.path.follow) {
-        if (!path_.empty()) {
-            ImGui::TextDisabled("この型は道を使いません（道の点 %d 個は保存されたままです）", static_cast<int>(path_.size()));
+        if (!editor.path_.empty()) {
+            ImGui::TextDisabled("この型は道を使いません（道の点 %d 個は保存されたままです）", static_cast<int>(editor.path_.size()));
             if (graphics::editorUI::ConfirmButton("道を消す", "このレベルの道の点をすべて消しますか？（元に戻せます）")) {
-                RecordUndoSnapshotNow();
-                path_.clear();
-                selectedPathPoint_ = -1;
+                editor.RecordUndoSnapshotNow();
+                editor.path_.clear();
+                editor.selectedPathPoint_ = -1;
             }
         }
         return;
     }
 
     ImGui::SeparatorText("道");
-    const PathTrack track = BuildTrack(path_);
-    ImGui::Text("点 %d 個  全長 %.1f", static_cast<int>(path_.size()), track.TotalLength());
-    graphics::editorUI::TextDisabledWrapped("プレイヤーとカメラは、この道を点の速さで自動に進みます。終わりに着くと %s のフラグが立ちます。",
+    const PathTrack track = BuildTrack(editor.path_);
+    ImGui::Text("点 %d 個  全長 %.1f", static_cast<int>(editor.path_.size()), track.TotalLength());
+    graphics::editorUI::TextDisabledWrapped("プレイヤーとカメラはこの道を点の速さで自動に進みます、終わりに着くと %s のフラグが立ちます",
         mode.path.endFlag.c_str());
 
     graphics::editorUI::TextDisabledWrapped("点は中央のビューでドラッグしても動かせます");
 
     // 点を足す・挟む・消す（どれも元に戻せる、ボタンは入りきる分だけ横に並べる）
-    ImGui::BeginDisabled(playTestMode_);
+    ImGui::BeginDisabled(editor.playTestMode_);
     engine::editor::FlowRow pathRow;
     if (pathRow.Button("画面中央に点を足す")) {
-        RecordUndoSnapshotNow();
-        path_.push_back({ ViewCenterOnGround(), path_.empty() ? PathPointDesc { }.speed : path_.back().speed });
-        selectedPathPoint_ = static_cast<int>(path_.size()) - 1;
+        editor.RecordUndoSnapshotNow();
+        editor.path_.push_back({ editor.ViewCenterOnGround(), editor.path_.empty() ? PathPointDesc { }.speed : editor.path_.back().speed });
+        editor.selectedPathPoint_ = static_cast<int>(editor.path_.size()) - 1;
     }
-    ImGui::BeginDisabled(path_.empty());
+    ImGui::BeginDisabled(editor.path_.empty());
     if (pathRow.Button("最後の点の先に足す")) {
-        RecordUndoSnapshotNow();
-        PathPointDesc next = path_.back();
+        editor.RecordUndoSnapshotNow();
+        PathPointDesc next = editor.path_.back();
         next.position.x += kPathExtendStep;
-        path_.push_back(next);
-        selectedPathPoint_ = static_cast<int>(path_.size()) - 1;
+        editor.path_.push_back(next);
+        editor.selectedPathPoint_ = static_cast<int>(editor.path_.size()) - 1;
     }
     ImGui::EndDisabled();
-    const bool hasSelection = selectedPathPoint_ >= 0 && selectedPathPoint_ < static_cast<int>(path_.size());
+    const bool hasSelection = editor.selectedPathPoint_ >= 0 && editor.selectedPathPoint_ < static_cast<int>(editor.path_.size());
     ImGui::BeginDisabled(!hasSelection);
     if (pathRow.Button("選んだ点の後ろに挟む")) {
-        RecordUndoSnapshotNow();
-        const size_t index = static_cast<size_t>(selectedPathPoint_);
+        editor.RecordUndoSnapshotNow();
+        const size_t index = static_cast<size_t>(editor.selectedPathPoint_);
         // 次の点があればその間に無ければ先へ離して置く
-        PathPointDesc inserted = path_[index];
-        if (index + 1 < path_.size()) {
-            inserted.position = Lerp(path_[index].position, path_[index + 1].position, kMidpointRatio);
+        PathPointDesc inserted = editor.path_[index];
+        if (index + 1 < editor.path_.size()) {
+            inserted.position = Lerp(editor.path_[index].position, editor.path_[index + 1].position, kMidpointRatio);
         } else {
             inserted.position.x += kPathExtendStep;
         }
-        path_.insert(path_.begin() + static_cast<std::ptrdiff_t>(index + 1), inserted);
-        selectedPathPoint_ = static_cast<int>(index + 1);
+        editor.path_.insert(editor.path_.begin() + static_cast<std::ptrdiff_t>(index + 1), inserted);
+        editor.selectedPathPoint_ = static_cast<int>(index + 1);
     }
     if (pathRow.Button("選んだ点を消す")) {
-        RecordUndoSnapshotNow();
-        path_.erase(path_.begin() + selectedPathPoint_);
-        selectedPathPoint_ = path_.empty() ? -1 : (std::min)(selectedPathPoint_, static_cast<int>(path_.size()) - 1);
+        editor.RecordUndoSnapshotNow();
+        editor.path_.erase(editor.path_.begin() + editor.selectedPathPoint_);
+        editor.selectedPathPoint_ = editor.path_.empty() ? -1 : (std::min)(editor.selectedPathPoint_, static_cast<int>(editor.path_.size()) - 1);
     }
     if (pathRow.Button("この点へ移動") && hasSelection) {
-        FocusCameraOn(path_[static_cast<size_t>(selectedPathPoint_)].position);
+        editor.FocusCameraOn(editor.path_[static_cast<size_t>(editor.selectedPathPoint_)].position);
     }
     ImGui::EndDisabled();
 
     // 点の一覧、選んだ点だけ位置と速さを直せる
-    for (int index = 0; index < static_cast<int>(path_.size()); ++index) {
+    for (int index = 0; index < static_cast<int>(editor.path_.size()); ++index) {
         ImGui::PushID(index);
-        PathPointDesc& point = path_[static_cast<size_t>(index)];
+        PathPointDesc& point = editor.path_[static_cast<size_t>(index)];
         char label[kPathLabelCapacity];
         std::snprintf(label, sizeof(label), "点 %d  速さ %.2f", index + 1, point.speed);
-        if (ImGui::Selectable(label, index == selectedPathPoint_)) {
-            selectedPathPoint_ = index;
+        if (ImGui::Selectable(label, index == editor.selectedPathPoint_)) {
+            editor.selectedPathPoint_ = index;
         }
-        if (index == selectedPathPoint_) {
+        if (index == editor.selectedPathPoint_) {
             ImGui::Indent();
-            CaptureItemUndo(ImGui::DragFloat3("位置", &point.position.x, kPathPositionDragStep));
-            CaptureItemUndo(ImGui::DragFloat("速さ", &point.speed, kPathSpeedDragStep, 0.0f, kMaxPathSpeed, "%.2f /秒"));
+            editor.CaptureItemUndo(ImGui::DragFloat3("位置", &point.position.x, kPathPositionDragStep));
+            editor.CaptureItemUndo(ImGui::DragFloat("速さ", &point.speed, kPathSpeedDragStep, 0.0f, kMaxPathSpeed, "%.2f /秒"));
             if (ImGui::IsItemHovered()) {
-                graphics::editorUI::TooltipWrapped("この点を通る時の進む速さです。前後の点の間はなめらかに変わります");
+                graphics::editorUI::TooltipWrapped("この点を通る時の進む速さです、前後の点の間はなめらかに変わります");
             }
             ImGui::Unindent();
         }
@@ -240,20 +197,20 @@ void StageEditor::RenderGameModePanel() {
 }
 
 /** @brief 選んでいる型でよく使う部品を、押すと画面中央に置けるボタンで並べる */
-void StageEditor::RenderRecommendedParts() {
-    const GameModeDesc& mode = GameModeLibrary::GetInstance()->Find(gameMode_);
+void StageEditorGameModePanel::RenderRecommendedParts(StageEditor& editor) {
+    const GameModeDesc& mode = GameModeLibrary::GetInstance()->Find(editor.gameMode_);
     if (mode.recommendedKinds.empty()) {
         return;
     }
     ImGui::SeparatorText(("この型でよく使う部品（" + mode.name + "）").c_str());
-    ImGui::BeginDisabled(playTestMode_);
+    ImGui::BeginDisabled(editor.playTestMode_);
     // 入りきる分だけ横に並べ入らなければ次の行へ回す
     engine::editor::FlowRow row;
     for (size_t index = 0; index < mode.recommendedKinds.size(); ++index) {
         const GameModeKind& part = mode.recommendedKinds[index];
         ImGui::PushID(static_cast<int>(index));
         if (row.Button(part.label.c_str())) {
-            AddObjectAt(part.kind, ViewCenterOnGround());
+            editor.AddObjectAt(part.kind, editor.ViewCenterOnGround());
         }
         ImGui::PopID();
     }
@@ -290,50 +247,50 @@ void StageEditor::DrawPathOverlay() const {
 }
 
 /** @brief ゲームの型に合っていない所を普通の言葉で返す（ValidateLevel 用に、文だけを取り出す） */
-std::vector<std::string> StageEditor::CollectGameModeIssues() const {
+std::vector<std::string> StageEditorGameModePanel::CollectGameModeIssues(const StageEditor& editor) {
     std::vector<std::string> issues;
-    for (GameModeCheck& check : CollectGameModeChecks()) {
+    for (GameModeCheck& check : CollectGameModeChecks(editor)) {
         issues.push_back(std::move(check.text));
     }
     return issues;
 }
 
 /** @brief ゲームの型に合っていない所を直し方と一緒に返す */
-std::vector<GameModeCheck> StageEditor::CollectGameModeChecks() const {
+std::vector<GameModeCheck> StageEditorGameModePanel::CollectGameModeChecks(const StageEditor& editor) {
     std::vector<GameModeCheck> checks;
     // 書いてある型が無い時は、横スクロールとして動くことを知らせる
-    if (!gameMode_.empty() && !ModeExists(gameMode_)) {
-        checks.push_back({ "ゲームの型が見つかりません: " + gameMode_ + "（横スクロールとして動きます）", GameModeFix::kResetMode });
+    if (!editor.gameMode_.empty() && !ModeExists(editor.gameMode_)) {
+        checks.push_back({ "ゲームの型が見つかりません: " + editor.gameMode_ + "（横スクロールとして動きます）", GameModeFix::kResetMode });
     }
-    const GameModeDesc& mode = GameModeLibrary::GetInstance()->Find(gameMode_);
+    const GameModeDesc& mode = GameModeLibrary::GetInstance()->Find(editor.gameMode_);
     // 型に必ず要る部品が置かれているか
     for (const GameModeKind& required : mode.requiredKinds) {
-        const bool placed = std::any_of(objects_.begin(), objects_.end(), [&required](const ObjectEntry& entry) {
+        const bool placed = std::any_of(editor.objects_.begin(), editor.objects_.end(), [&required](const StageEditor::ObjectEntry& entry) {
             return entry.desc.kind == required.kind;
         });
         if (!placed) {
-            checks.push_back({ mode.name + " には " + required.label + " が必要ですが、まだ置かれていません", GameModeFix::kPlaceKind, required.kind });
+            checks.push_back({ mode.name + " には " + required.label + " が必要ですがまだ置かれていません", GameModeFix::kPlaceKind, required.kind });
         }
     }
     // 奥行きにも動く型では、動ける幅より奥行きの狭い床しか無いと、奥へ動いた時に宙に浮いて見える
     if (mode.player.depthMovement) {
-        const bool wideFloor = std::any_of(objects_.begin(), objects_.end(), [&mode](const ObjectEntry& entry) {
+        const bool wideFloor = std::any_of(editor.objects_.begin(), editor.objects_.end(), [&mode](const StageEditor::ObjectEntry& entry) {
             const float halfDepth = entry.desc.scale.z * kHalfExtentRatio;
             return entry.desc.solid && entry.desc.position.z - halfDepth <= mode.player.depthMin
                 && entry.desc.position.z + halfDepth >= mode.player.depthMax;
         });
         if (!wideFloor) {
-            checks.push_back({ mode.name + " は奥行きにも動けます。床の奥行きが " + std::to_string(static_cast<int>(mode.player.depthMax - mode.player.depthMin))
-                + " より狭いので、奥へ動いた時に宙に浮いて見えます", GameModeFix::kWidenFloor });
+            checks.push_back({ mode.name + " は奥行きにも動けます、床の奥行きが " + std::to_string(static_cast<int>(mode.player.depthMax - mode.player.depthMin))
+                + " より狭いので奥へ動いた時に宙に浮いて見えます", GameModeFix::kWidenFloor });
         }
     }
     // 道に沿って進む型の道
     if (mode.path.follow) {
-        if (path_.size() < 2) {
-            checks.push_back({ mode.name + " は道に沿って進みます。道の点を2つ以上置いてください", GameModeFix::kAddPathPoints });
+        if (editor.path_.size() < 2) {
+            checks.push_back({ mode.name + " は道に沿って進みます、道の点を2つ以上置いてください", GameModeFix::kAddPathPoints });
         }
-        for (size_t index = 0; index < path_.size(); ++index) {
-            if (path_[index].speed <= 0.0f) {
+        for (size_t index = 0; index < editor.path_.size(); ++index) {
+            if (editor.path_[index].speed <= 0.0f) {
                 checks.push_back({ "道の点 " + std::to_string(index + 1) + " の速さが0です（そこで止まって先へ進めません）",
                     GameModeFix::kFixPathSpeed, std::string(), static_cast<int>(index) });
             }
@@ -343,9 +300,9 @@ std::vector<GameModeCheck> StageEditor::CollectGameModeChecks() const {
 }
 
 /** @brief 型の点検の一覧を、直すボタン付きで描く（問題が無ければ1行だけ） */
-void StageEditor::RenderGameModeChecks() {
+void StageEditorGameModePanel::RenderGameModeChecks(StageEditor& editor) {
     ImGui::SeparatorText("この型の点検");
-    const std::vector<GameModeCheck> checks = CollectGameModeChecks();
+    const std::vector<GameModeCheck> checks = CollectGameModeChecks(editor);
     if (checks.empty()) {
         ImGui::TextColored(engine::editor::uiStyle::kOkColor, "この型に合っています");
         return;
@@ -355,13 +312,13 @@ void StageEditor::RenderGameModeChecks() {
         switch (fix) {
         case GameModeFix::kResetMode: return "型を横スクロールに戻します";
         case GameModeFix::kPlaceKind: return "足りない物を画面の中央に置きます";
-        case GameModeFix::kWidenFloor: return "当たり判定のある物の奥行きを、動ける幅まで広げます";
+        case GameModeFix::kWidenFloor: return "当たり判定のある物の奥行きを動ける幅まで広げます";
         case GameModeFix::kAddPathPoints: return "画面の中央から右へ、道の点を足します";
         case GameModeFix::kFixPathSpeed: return "この点の速さを既定の速さにします";
         default: return "";
         }
     };
-    ImGui::BeginDisabled(playTestMode_);
+    ImGui::BeginDisabled(editor.playTestMode_);
     for (size_t index = 0; index < checks.size(); ++index) {
         const GameModeCheck& check = checks[index];
         ImGui::PushID(static_cast<int>(index));
@@ -376,7 +333,7 @@ void StageEditor::RenderGameModeChecks() {
             ImGui::TextWrapped("%s", check.text.c_str());
             ImGui::PopStyleColor();
             if (pressed) {
-                ApplyGameModeFix(check);
+                ApplyGameModeFix(editor, check);
                 ImGui::PopID();
                 break;
             }
@@ -389,137 +346,53 @@ void StageEditor::RenderGameModeChecks() {
 }
 
 /** @brief 点検の1件を直す（元に戻せるよう、直す前に履歴を取る） */
-void StageEditor::ApplyGameModeFix(const GameModeCheck& check) {
-    const GameModeDesc& mode = GameModeLibrary::GetInstance()->Find(gameMode_);
+void StageEditorGameModePanel::ApplyGameModeFix(StageEditor& editor, const GameModeCheck& check) {
+    const GameModeDesc& mode = GameModeLibrary::GetInstance()->Find(editor.gameMode_);
     switch (check.fix) {
     case GameModeFix::kResetMode:
-        RecordUndoSnapshotNow();
-        gameMode_.clear();
+        editor.RecordUndoSnapshotNow();
+        editor.gameMode_.clear();
         break;
     case GameModeFix::kPlaceKind:
         // 置く操作は自分で履歴を取る
-        AddObjectAt(check.kind, ViewCenterOnGround());
+        editor.AddObjectAt(check.kind, editor.ViewCenterOnGround());
         break;
     case GameModeFix::kWidenFloor: {
         // 当たり判定のある物を、動ける奥行きの真ん中に置いて、その幅まで広げる
-        RecordUndoSnapshotNow();
+        editor.RecordUndoSnapshotNow();
         const float depth = mode.player.depthMax - mode.player.depthMin;
         const float center = (mode.player.depthMax + mode.player.depthMin) * kHalfExtentRatio;
-        for (ObjectEntry& entry : objects_) {
+        for (StageEditor::ObjectEntry& entry : editor.objects_) {
             if (entry.desc.solid && entry.desc.scale.z < depth) {
                 entry.desc.scale.z = depth;
                 entry.desc.position.z = center;
-                RegenerateInstances(entry);
+                editor.RegenerateInstances(entry);
             }
         }
         break;
     }
     case GameModeFix::kAddPathPoints:
-        RecordUndoSnapshotNow();
-        if (path_.empty()) {
-            path_.push_back({ ViewCenterOnGround(), PathPointDesc { }.speed });
+        editor.RecordUndoSnapshotNow();
+        if (editor.path_.empty()) {
+            editor.path_.push_back({ editor.ViewCenterOnGround(), PathPointDesc { }.speed });
         }
-        while (path_.size() < 2) {
-            PathPointDesc next = path_.back();
+        while (editor.path_.size() < 2) {
+            PathPointDesc next = editor.path_.back();
             next.position.x += kPathExtendStep;
-            path_.push_back(next);
+            editor.path_.push_back(next);
         }
         break;
     case GameModeFix::kFixPathSpeed:
-        if (check.index >= 0 && check.index < static_cast<int>(path_.size())) {
-            RecordUndoSnapshotNow();
-            path_[static_cast<size_t>(check.index)].speed = PathPointDesc { }.speed;
+        if (check.index >= 0 && check.index < static_cast<int>(editor.path_.size())) {
+            editor.RecordUndoSnapshotNow();
+            editor.path_[static_cast<size_t>(check.index)].speed = PathPointDesc { }.speed;
         }
         break;
     default:
         return;
     }
-    statusMessage_ = "直しました（Ctrl+Z で元に戻せます）";
-    statusTimer_ = kStatusShortSeconds;
-}
-
-/** @brief お手本のステージを名前を付けて写し、新しいレベルとして開く欄 */
-void StageEditor::RenderLevelTemplates() {
-    // 開いた時にフォルダを読み直す（閉じている間は何もしない）
-    const bool open = ImGui::CollapsingHeader("お手本のステージから新しいレベルを作る");
-    if (ImGui::IsItemToggledOpen() || (open && LevelTemplates().empty())) {
-        ReloadLevelTemplates();
-    }
-    if (!open) {
-        return;
-    }
-    graphics::editorUI::TextDisabledWrapped("型ごとのお手本を写して、新しいレベルとして開きます。クリアのグラフも一緒に写すので、すぐに遊んで確かめられます。");
-    ImGui::SetNextItemWidth(-1.0f);
-    ImGui::InputTextWithHint("##templateLevelName", "新しいレベルの名前（半角英数字と _）", templateLevelName_, sizeof(templateLevelName_));
-    const std::string name = templateLevelName_;
-    const bool validName = IsValidLevelName(name);
-    if (!validName) {
-        ImGui::TextColored(engine::editor::uiStyle::kWarningColor, "名前は半角英数字と _ だけにしてください");
-    }
-    if (LevelTemplates().empty()) {
-        ImGui::TextDisabled("%s にお手本がありません", kLevelTemplateDirectory);
-        return;
-    }
-    // お手本ごとのボタン（入りきる分だけ横に並べる）
-    ImGui::BeginDisabled(!validName || playTestMode_);
-    engine::editor::FlowRow row;
-    for (size_t index = 0; index < LevelTemplates().size(); ++index) {
-        const LevelTemplate& entry = LevelTemplates()[index];
-        ImGui::PushID(static_cast<int>(index));
-        if (row.Button(entry.label.c_str())) {
-            CreateLevelFromTemplate(entry.path, name);
-        }
-        if (!entry.comment.empty() && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
-            graphics::editorUI::TooltipWrapped("%s", entry.comment.c_str());
-        }
-        ImGui::PopID();
-    }
-    ImGui::EndDisabled();
-}
-
-/** @brief お手本のステージから新しいレベルを作って開く（クリアのグラフも名前を変えて写す） */
-bool StageEditor::CreateLevelFromTemplate(const std::string& templatePath, const std::string& name) {
-    // 失敗した理由をステータスに出して false を返す
-    const auto fail = [this](const std::string& message) {
-        statusMessage_ = message;
-        statusTimer_ = kStatusLongSeconds;
-        return false;
-    };
-    if (dirty_) {
-        return fail("保存していない変更があります。先に保存してから作ってください");
-    }
-    if (!IsValidLevelName(name)) {
-        return fail("名前は半角英数字と _ だけにしてください");
-    }
-    // 同じ名前のレベルやグラフがあれば上書きしない
-    const std::string levelPath = std::string(kLevelsDirectory) + "/" + name + ".json";
-    const std::string graphPath = std::string(kGraphsDirectory) + "/" + name + "_main.json";
-    std::error_code error;
-    if (std::filesystem::exists(levelPath, error)) {
-        return fail("同じ名前のレベルがあります: " + levelPath);
-    }
-    LevelData data = levelLoader::Load(templatePath);
-    if (data.objects.empty()) {
-        return fail("お手本を読み込めませんでした: " + templatePath);
-    }
-    // クリアのグラフは新しいレベル用に写し、お手本のグラフを書き換えないようにする
-    if (!data.graphPath.empty()) {
-        if (std::filesystem::exists(graphPath, error)) {
-            return fail("同じ名前のグラフがあります: " + graphPath);
-        }
-        std::filesystem::copy_file(data.graphPath, graphPath, error);
-        if (error) {
-            return fail("グラフを写せませんでした: " + data.graphPath);
-        }
-        data.graphPath = graphPath;
-    }
-    if (!levelLoader::Save(levelPath, data)) {
-        return fail("レベルを保存できませんでした: " + levelPath);
-    }
-    Open(levelPath, modelCommon_, camera_);
-    statusMessage_ = "お手本から新しいレベルを作りました: " + levelPath;
-    statusTimer_ = kStatusLongSeconds;
-    return true;
+    editor.statusMessage_ = "直しました（Ctrl+Z で元に戻せます）";
+    editor.statusTimer_ = StageEditor::kStatusShortSeconds;
 }
 
 /** @brief クリックした所が道の点の近くならその点を掴む */

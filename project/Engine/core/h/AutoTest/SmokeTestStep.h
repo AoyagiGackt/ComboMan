@@ -31,7 +31,7 @@ struct SmokeTestStep {
     float chance = 0.0f; ///< random でそれぞれのキーを押す確率
     bool expectProgress = false; ///< この手順の間は先へ進めるはず（進めなければゲーム側が知らせる）
     bool sameStage = false; ///< 入ったステージの中だけの手順（自分でクリアした・やられてリトライした等で画面が変わったら飛ばす）
-    std::vector<std::string> moveNames; ///< でたらめ操作で使う技の名前（空なら手順の表の monkeyMoves の全部）
+    std::vector<std::string> moveNames; ///< ランダム探索で使う技の名前（空なら手順の表の monkeyMoves の全部）
     nlohmann::json raw; ///< 手順の元の要素
 };
 

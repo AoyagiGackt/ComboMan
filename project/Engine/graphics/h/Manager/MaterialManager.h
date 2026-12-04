@@ -27,12 +27,14 @@ struct Material {
 };
 
 /**
- * @brief 複数のマテリアルを保持し、現在使用するマテリアルを切り替えるシングルトンクラス
+ * @brief 赤・緑・青・白の描画用プリセットを CPU 側に保持し選択中の設定を値で渡す
+ * @note 操作パネルで選んだ色をシーンの PrimitivePreview が基本図形に当てて描く
+ *       色ごとのライトの当たり方をモデルの素材を変えずに見比べるために在る
  */
 class MaterialManager {
 public:
     /**
-     * @brief コンストラクタ内部でデフォルトのマテリアル群を初期化する
+     * @brief 4 色のプリセットを用意し最初は赤を選択する
      */
     MaterialManager();
 
@@ -43,25 +45,25 @@ public:
     Material GetCurrentMaterial() const;
 
     /**
-     * @brief 現在描画に使用するマテリアルのインデックスを設定する
-     * @param index 設定するマテリアルのインデックス番号
+     * @brief 次の取得で使用するプリセットを選ぶ、呼び出し側で有効な番号を渡す
+     * @param index 赤・緑・青・白に順に対応する 0〜3 の番号
      */
     void SetCurrentMaterialIndex(size_t index);
 
     /**
-     * @brief 現在選択されているマテリアルのインデックス番号を取得する
+     * @brief プリセットの選択番号を返す、初期値は赤を表す 0
      * @return size_t 現在のインデックス番号
      */
     size_t GetCurrentMaterialIndex() const;
 
     /**
-     * @brief MaterialManagerの唯一のインスタンスを取得する
+     * @brief 呼び出し間でプリセットの選択を共有する静的インスタンスを返す
      * @return MaterialManager* シングルトンインスタンスへのポインタ
      */
     static MaterialManager* GetInstance();
 
     /**
-     * @brief マネージャーの終了処理を行う（必要に応じてリソースを解放する）
+     * @brief 終了時もプリセットと選択番号を保持する
      */
     void Finalize();
 
@@ -73,7 +75,7 @@ private:
     std::vector<Material> materials_;
 
     /**
-     * @brief 初期化時にいくつかのデフォルトマテリアル（赤、緑、青など）を生成してリストに登録する
+     * @brief 各色とも照明を有効にし UV を変換しない状態で登録する
      */
     void InitMaterials();
 };

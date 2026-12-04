@@ -26,6 +26,7 @@
 #include "Input.h"
 #include "KnightEnemy.h"
 #include "MeshSliceEffect.h"
+#include "PrimitivePreview.h"
 #include "Model.h"
 #include "ModelCommon.h"
 #include "Object3d.h"
@@ -104,13 +105,13 @@ public:
     /** @brief ガラス割れ演出を手動テストとして開始する */
     void TriggerGlassShatterTest();
 
-    /** @brief エディタから操作するプレイヤーを返す */
+    /** @brief 訓練シーンが持つプレイヤー、エディタの試し遊びとトリガーの判定がこの位置と見た目を使う */
     Player* GetEditorPlayer() const override {
         return player_.get();
     }
 
     /**
-     * @brief 追加ホットキーの案内文字列を返す
+     * @brief 画面左下のキー一覧に足す訓練シーンだけの行
      * @return コライダー表示のホットキー文字列
      */
     const char* GetHotkeyOverlayExtra() const override {
@@ -130,21 +131,21 @@ public:
         return "Resources/Levels/battletest.json";
     }
     /**
-     * @brief 配置物生成に使用するモデル共通処理を返す
+     * @brief このシーンが持つモデルの共通設定、エディタが置いた配置物のモデルを作る時に使う
      * @return シーンが所有するモデル共通処理
      */
     ModelCommon* GetEditorModelCommon() override {
         return modelCommon_.get();
     }
     /**
-     * @brief 編集ビューに使用するカメラを返す
+     * @brief このシーンのゲームの視点のカメラ、エディタを開いている間は編集の視点として動かす
      * @return シーンが所有するカメラ
      */
     Camera* GetEditorCamera() override {
         return camera_.get();
     }
     /**
-     * @brief 配置敵の演出に使用するパーティクル管理を返す
+     * @brief エンジンの共有のパーティクル、エディタが置いたナイトの演出に使う
      * @return 共有パーティクル管理
      */
     ParticleManager* GetEditorParticleManager() override {
@@ -312,6 +313,8 @@ private:
     PostProcessStack postProcess_;
     /** @brief 解放時にダミーを切断破片へ差し替える演出 */
     MeshSliceEffect dummySlice_;
+    /** @brief 操作パネルの見本の図形と色をプレイヤーの近くに描く（パネルで出すまでは描かない） */
+    engine::graphics::PrimitivePreview primitivePreview_;
 
     std::unique_ptr<SpriteCommon> spriteCommon_;
     std::unique_ptr<ModelCommon> modelCommon_;

@@ -25,11 +25,11 @@ void Cylinder::Initialize(DirectXCommon* dxCommon, const std::string& textureFil
 
 /** @brief 今の形の設定から頂点を作り直す */
 void Cylinder::RebuildVertices() {
-    if (!vertexData_) {
+    if (!HasVertexStorage()) {
         return;
     }
 
-    for (int index = 0; index < divisions_; ++index) {
+    for (int index = 0; index < GetDivisions(); ++index) {
         const SegmentAngles a = SegmentAt(index);
         // -sinでX方向を時計回り、側面法線はXZ平面外向き、上面側を V=0、底面側を V=1 にする
         const Vector4 topCur = { -a.s * topRadius_, height_, a.c * topRadius_, 1.0f };

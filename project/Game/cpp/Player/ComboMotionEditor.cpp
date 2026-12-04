@@ -138,7 +138,7 @@ bool ComboMotionEditor::Update(Input* input, Player& player, WeaponType weaponTy
 #ifdef USE_IMGUI
     // F7 か、F8 のエディタ一覧のボタンでエディタの表示を切り替える
     const bool hubToggle = editor::EditorHub::GetInstance()->Offer("motion", "モーションエディタ", "F7",
-        "武器の技ごとに、体の動きを時間の流れに沿って直します", open_);
+        "武器の技ごとに体の動きを時間の流れに沿って直します", open_);
     if ((input != nullptr && input->TriggerKey(DIK_F7)) || hubToggle) {
         open_ = !open_;
     }
@@ -162,14 +162,14 @@ bool ComboMotionEditor::Update(Input* input, Player& player, WeaponType weaponTy
         if (ImGui::Begin("モーションエディタ (F7)", &open_)) {
             HandlePlaybackKeys();
             ImGui::Checkbox("プレビュー（ゲームを止める）", &previewing_);
-            ShowItemHelp("ゲームを止めて、選んだ段の動きだけを繰り返し見せます");
+            ShowItemHelp("ゲームを止めて選んだ段の動きだけを繰り返し見せます");
             ImGui::SameLine();
             bool enabled = library->IsEnabled();
             if (ImGui::Checkbox("加算モーションを掛ける", &enabled)) {
                 library->SetEnabled(enabled);
             }
-            ShowItemHelp("作った動きを元の技の動きに足します。切ると元の動きだけになり、見比べられます");
-            editorUI::TextDisabledWrapped("武器はQ/Eで切り替え。角度を動かすと今の時刻にキーが打たれます");
+            ShowItemHelp("作った動きを元の技の動きに足します、切ると元の動きだけになり見比べられます");
+            editorUI::TextDisabledWrapped("武器はQ/Eで切り替え、角度を動かすと今の時刻にキーが打たれます");
             editorUI::TextDisabledWrapped("Space: 再生/停止  左右キー: 時刻送り  時間軸の黄色いキーはドラッグで移動");
             // 長い一覧に隠れないよう保存は上に置く
             editorUI::TextDisabledWrapped("Ctrl+C/V: 姿勢コピー/貼り付け  Ctrl+Z/Y: 元に戻す/やり直す  ,/.: 前後のキー");
@@ -530,7 +530,7 @@ void ComboMotionEditor::DrawMotionControls(MotionClip& clip) {
     constexpr const char* kPasteLabel = "この段に貼り付け（上書き）";
     steps.Next(engine::editor::FlowRow::ButtonWidth(kPasteLabel));
     ImGui::BeginDisabled(!copiedClip_ || copiedAttackId_ == selectedAttackId_);
-    if (editorUI::ConfirmButton(kPasteLabel, "この段の動きを上書きしますか？\nCtrl+Z で元に戻せます。", "上書きする")) {
+    if (editorUI::ConfirmButton(kPasteLabel, "この段の動きを上書きしますか？\nCtrl+Z で元に戻せます", "上書きする")) {
         CurrentHistory().Record(clip);
         clip = *copiedClip_;
         playing_ = false;
@@ -585,13 +585,13 @@ void ComboMotionEditor::DrawTimeline(const MeleeAttackDef& attack, MotionClip& c
     // 再生・速さ・時刻のスライダー
     ImGui::SeparatorText("時間軸");
     ImGui::Checkbox("再生", &playing_);
-    ShowItemHelp("時刻を自動で進めて動きを再生します。止めると時刻のスライダーで1コマずつ見られます");
+    ShowItemHelp("時刻を自動で進めて動きを再生します、止めると時刻のスライダーで1コマずつ見られます");
     ImGui::SameLine();
     ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * kPlaySpeedWidthRatio);
     ImGui::SliderFloat("速さ", &playSpeed_, kMinPlaySpeed, kMaxPlaySpeed);
-    ShowItemHelp("再生の速さです。1で本番と同じ速さ、小さいほどゆっくり見られます");
+    ShowItemHelp("再生の速さです、1で本番と同じ速さ、小さいほどゆっくり見られます");
     ImGui::SliderFloat("時刻", &time_, 0.0f, 1.0f);
-    ShowItemHelp("段の始まりを0、終わりを1とした今の位置です。角度を動かすとこの時刻にキーが打たれます");
+    ShowItemHelp("段の始まりを0、終わりを1とした今の位置です、角度を動かすとこの時刻にキーが打たれます");
 
     // ヒットとキャンセルの時刻を、段の長さに対する割合にする
     const float duration = (attack.duration > 0.0f) ? attack.duration : 1.0f;
@@ -690,7 +690,7 @@ void ComboMotionEditor::DrawKeyEditor(MotionClip& clip) {
 
     ImGui::Text("%s  /  時刻 %.2f", selectedBone_.c_str(), time_);
     const bool angleChanged = ImGui::DragFloat3("角度 (度)", &angle.x, kAngleDragSpeed, -kMaxAngle, kMaxAngle);
-    ShowItemHelp("選んだ骨を、元の動きにどれだけ足して曲げるかです（度）。Ctrl+Z で元に戻せます");
+    ShowItemHelp("選んだ骨を元の動きにどれだけ足して曲げるかです（度）、Ctrl+Z で元に戻せます");
     // 掴んでから離すまでを1回分の履歴にする
     EditorHistory<MotionClip>& history = CurrentHistory();
     if (ImGui::IsItemActivated()) {
@@ -729,7 +729,7 @@ void ComboMotionEditor::DrawKeyEditor(MotionClip& clip) {
     }
     constexpr const char* kRemoveLabel = "このボーンの回転キーを全部消す";
     remove.Next(engine::editor::FlowRow::ButtonWidth(kRemoveLabel));
-    if (editorUI::ConfirmButton(kRemoveLabel, "このボーンの回転キーをすべて消しますか？\nCtrl+Z で元に戻せます。")) {
+    if (editorUI::ConfirmButton(kRemoveLabel, "このボーンの回転キーをすべて消しますか？\nCtrl+Z で元に戻せます")) {
         history.Record(clip);
         if (track->posKeys.empty()) {
             clip.RemoveTrack(selectedBone_);
@@ -786,14 +786,14 @@ void ComboMotionEditor::DrawFileControls() {
             unsavedBases_.clear();
             status_ = "読み直しました（保存していない変更は消えました）";
         } else {
-            status_ = "読み直せませんでした（ファイルが無いか形が違うため、今のデータを残しています）";
+            status_ = "読み直せませんでした（ファイルが無いか形が違うため今のデータを残しています）";
         }
     }
     ImGui::Text("未保存の段　%zu 段", unsavedBases_.size());
     if (!unsavedBases_.empty()) {
         editorUI::TextDisabledWrapped("%s", ComboMotionLibrary::GetInstance()->IsEnabled()
-            ? "保存していない変更があります。変更した動きはゲームに反映されています。"
-            : "保存していない変更があります。加算モーションを掛けるとゲームに反映されます。");
+            ? "保存していない変更があります、変更した動きはゲームに反映されています"
+            : "保存していない変更があります、加算モーションを掛けるとゲームに反映されます");
     }
     if (!status_.empty()) {
         editorUI::TextDisabledWrapped("%s", status_.c_str());

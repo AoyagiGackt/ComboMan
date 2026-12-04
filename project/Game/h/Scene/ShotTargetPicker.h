@@ -56,12 +56,12 @@ public:
         target_ = nullptr;
     }
 
-    /** @brief この候補が今回の的か */
+    /** @brief Consider に渡した候補のうちその候補が選ばれた的か */
     bool IsTarget(const void* key) const {
         return target_ != nullptr && target_ == key;
     }
 
-    /** @brief 的があるか */
+    /** @brief 射程の中の候補から的が決まったか */
     bool HasTarget() const {
         return target_ != nullptr;
     }

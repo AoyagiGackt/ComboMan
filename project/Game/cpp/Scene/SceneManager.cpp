@@ -79,7 +79,7 @@ void SceneManager::Initialize(DirectXCommon* dxCommon, Input* input, Audio* audi
     input_ = input;
     audio_ = audio;
     imguiManager_ = imgui;
-    dxCommon_->SetDiagnosticContext("TitleScene");
+    dxCommon_->GetDiagnostics().SetContext("TitleScene");
     CrashHandler::SetContext("TitleScene");
 
     // cook中は、遊ばなかった画面の素材もpakへ入るよう、起動シーンを作る前に全シーンを一度ずつ読み込む
@@ -111,7 +111,7 @@ void SceneManager::Initialize(DirectXCommon* dxCommon, Input* input, Audio* audi
     }
     nextSceneName_ = startupScene;
     currentSceneName_ = startupScene;
-    dxCommon_->SetDiagnosticContext(startupScene);
+    dxCommon_->GetDiagnostics().SetContext(startupScene);
     CrashHandler::SetContext(startupScene);
     transition_.Initialize(dxCommon_);
     engine::Services().textures->FlushUploads();
@@ -251,7 +251,7 @@ void SceneManager::PerformSceneSwitch() {
 
     // ImGuiのセット
     currentScene_->SetImGuiManager(imguiManager_);
-    dxCommon_->SetDiagnosticContext(nextSceneName_);
+    dxCommon_->GetDiagnostics().SetContext(nextSceneName_);
     CrashHandler::SetContext(nextSceneName_);
     // 戻る操作でなければ、離れたシーンを戻り先として覚える（やり直しで同じシーンを開き直した時は積まない、古い物から捨てる）
     if (!goingBack_ && !currentSceneName_.empty() && currentSceneName_ != nextSceneName_) {
@@ -275,7 +275,7 @@ void SceneManager::PerformSceneSwitch() {
 void SceneManager::Draw() {
     if (currentScene_) {
         // D3D12デバッグメッセージへ現在のシーンを添えて原因箇所を絞り込む
-        dxCommon_->SetDiagnosticContext(nextSceneName_.empty() ? "TitleScene" : nextSceneName_);
+        dxCommon_->GetDiagnostics().SetContext(nextSceneName_.empty() ? "TitleScene" : nextSceneName_);
         CrashHandler::SetContext(nextSceneName_.empty() ? "TitleScene" : nextSceneName_);
         currentScene_->Render();
     }
@@ -399,7 +399,7 @@ bool SceneManager::SetDebugStartScene(const std::string& sceneName) {
         }
         debugStartScene_ = sceneName;
         return true;
-    } catch (const std::exception& error) {
+    } catch (const nlohmann::json::exception& error) {
         Logger::LogError("Debug startup settings: " + std::string(error.what()));
         return false;
     }

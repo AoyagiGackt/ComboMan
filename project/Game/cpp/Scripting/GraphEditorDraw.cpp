@@ -463,7 +463,7 @@ void GraphEditor::ReportRejectedDrop(const CanvasFrameState& state) {
     }
     statusMessage_ = nearby->nodeId == dataLinkFromNodeId_
         ? "自分自身のピンへは接続できません"
-        : "型が違うため接続できません。同じ色のピン同士をつないでください";
+        : "型が違うため接続できません、同じ色のピン同士をつないでください";
     statusTimer_ = kStatusNormalSeconds;
 }
 

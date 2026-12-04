@@ -82,7 +82,9 @@ protected:
 
     // オフスクリーンRTV/SRV・定数バッファ(256byte固定)・ルートシグネチャ/PSOを生成する
     // 戻り値はマップ済み定数バッファの先頭アドレス（派生クラスが自分のParams構造体にキャストして使う）
+    /** @brief 全画面ポストエフェクトの共通資源（ルートシグネチャ・PSO・定数バッファ）を作り定数バッファの書き込み先を返す */
     void* InitializeCommon(engine::DirectXCommon* dxCommon, SrvManager* srvManager, const wchar_t* psShaderPath);
+    /** @brief GPUが使用していない共通資源を解放する、呼び出し側で使用完了を保証する */
     void FinalizeCommon();
 
     engine::DirectXCommon* dxCommon_ = nullptr;

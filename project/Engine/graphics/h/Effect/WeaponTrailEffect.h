@@ -36,6 +36,7 @@ struct WeaponTrailStyle {
  */
 class WeaponTrailEffect {
 public:
+    /** @brief 武器の軌跡の描画資源を用意する */
     void Initialize(engine::DirectXCommon* dxCommon);
 
     /**
@@ -126,6 +127,7 @@ private:
         float bornTime = 0.0f; ///< 積んだ時の経過時間（筋の画像の横の位置に使う）
     };
 
+    /** @brief 武器の軌跡用のパイプラインを生成する（定数と筋の画像を読み、深度は書かずに加算で描く） */
     void CreatePipeline();
     /** @brief サンプル列から帯の三角形を組み立てる */
     void RebuildVertices();

@@ -273,7 +273,7 @@ void GamePlayScene::UpdateBossWaves(float dt) {
         AABB box = { { wave.x - tuning.waveHalfWidth, wave.y, -kStageHalfDepth },
             { wave.x + tuning.waveHalfWidth, wave.y + tuning.waveHeight, kStageHalfDepth } };
         // 波はボスの奥行きの前後を走る
-        combatDepth::Apply(box, enemy_ != nullptr ? enemy_->GetPosition().z : position.z);
+        CombatDepth::Apply(box, enemy_ != nullptr ? enemy_->GetPosition().z : position.z);
         if (!wave.struck && StrikePlayerFromBoss(box, position, tuning.waveDamage)) {
             wave.struck = true;
         }
@@ -296,7 +296,7 @@ void GamePlayScene::LandBossLeap(const Vector3& position) {
     ParticleFieldLibrary::Emit(pm_, "boss_leap", position);
     AABB area = { { position.x - tuning.leapRadius, position.y - kLeapHitHalfHeight, -kStageHalfDepth },
         { position.x + tuning.leapRadius, position.y + kLeapHitHalfHeight, kStageHalfDepth } };
-    combatDepth::Apply(area, position.z);
+    CombatDepth::Apply(area, position.z);
     StrikePlayerFromBoss(area, position, tuning.leapDamage);
 }
 
@@ -349,7 +349,7 @@ void GamePlayScene::BurstBossVortex(const Vector3& bossPosition) {
     ParticleFieldLibrary::Emit(pm_, "boss_vortex_burst", bossPosition);
     AABB area = { { center.x - tuning.vortexBurstRadius, center.y - kVortexBurstHalfHeight, -kStageHalfDepth },
         { center.x + tuning.vortexBurstRadius, center.y + kVortexBurstHalfHeight, kStageHalfDepth } };
-    combatDepth::Apply(area, center.z);
+    CombatDepth::Apply(area, center.z);
     StrikePlayerFromBoss(area, center, tuning.vortexDamage);
 }
 

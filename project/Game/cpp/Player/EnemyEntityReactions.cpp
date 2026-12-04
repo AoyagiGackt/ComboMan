@@ -238,7 +238,9 @@ void EnemyEntity::PlaceOfferClearOfTerrain(const std::vector<engine::AABB>& soli
     float x = base.x;
     float ceiling = kNoOfferCeiling;
     float floor = kNoOfferFloor;
-    for (int pass = 0; pass < kOfferPlacementPasses; ++pass) {
+    float stepDirection = 0.0f; // 一度よけ始めた向き（2つの箱の間を行ったり来たりしないよう、次からも同じ向きへよける）
+    // 最後の回はよけずに、その位置で測った天井と床をそのまま使う（よけた先の高さを測らずに決めると刺さる）
+    for (int pass = 0; pass <= kOfferPlacementPasses; ++pass) {
         ceiling = kNoOfferCeiling;
         floor = kNoOfferFloor;
         const engine::AABB* wall = nullptr; // 回収位置の高さを丸ごとふさぐ高い箱（倒れた体の真ん中が壁の中に入った時）
@@ -280,20 +282,19 @@ void EnemyEntity::PlaceOfferClearOfTerrain(const std::vector<engine::AABB>& soli
         }
         // 壁の中でなく、天井と床の間に武器が収まるなら、ここに浮かべる（低い天井の下では回収位置より下げてもよい）
         const bool fits = ceiling >= floor;
-        if (wall == nullptr && fits) {
-            offerX_ = x;
-            hasOfferX_ = true;
-            offerCeilingY_ = ceiling;
-            offerFloorY_ = floor;
-            return;
+        // よけきれない狭い所では、最後に見た位置で天井の下に収める
+        if ((wall == nullptr && fits) || pass == kOfferPlacementPasses) {
+            break;
         }
-        // 壁の中か、低い天井と段差の間に収まらない時は、ふさいでいる箱の近い方の横の外へよけて決め直す
+        // 壁の中か、低い天井と段差の間に収まらない時は、ふさいでいる箱の横の外へよけて決め直す（最初は近い方へ）
         const engine::AABB& blocker = wall != nullptr ? *wall : *lowestCeiling;
         const float left = blocker.min.x - kOfferSideClearance - kOfferSideClearance;
         const float right = blocker.max.x + kOfferSideClearance + kOfferSideClearance;
-        x = x - left <= right - x ? left : right;
+        if (stepDirection == 0.0f) {
+            stepDirection = x - left <= right - x ? -1.0f : 1.0f;
+        }
+        x = stepDirection < 0.0f ? left : right;
     }
-    // よけきれない狭い所では、最後に見た位置で天井の下に収める
     offerX_ = x;
     hasOfferX_ = true;
     offerCeilingY_ = ceiling;
@@ -377,7 +378,8 @@ bool EnemyEntity::ResolveBlownAway(const std::vector<engine::AABB>& solids) {
 
 /** @brief このフレームの横の動きで新しく壁へ入った・壁をまたいだ敵を、来た側の壁際で止める */
 bool EnemyEntity::StopAtWallsEnteredThisFrame(const std::vector<engine::AABB>& solids) {
-    if (defeated_ || IsScripted() || previousX_ == pos_.x) {
+    // とどめの打ち飛ばしは倒した後も大きく飛ばすので、倒した敵も止める（止めないと薄い壁の向こうへ抜ける）
+    if (IsScripted() || previousX_ == pos_.x) {
         return false;
     }
     const EnemySeparationTuning& separation = EnemyTuning::GetInstance()->Separation();

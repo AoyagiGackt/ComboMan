@@ -1,9 +1,8 @@
 /**
- * @file DirectXCommonCapture.cpp
- * @brief DirectXCommon の、確かめるための機能（デバッグレイヤーの知らせの受け口・画面の保存・GPU のメモリの量）を実装するファイル
- * @note 自動テストが不具合を見つけた時に使う、ふだんの描画では何もしない
+ * @file ScreenCapture.cpp
+ * @brief 画面へ出す前のバックバッファの写し取り（PNG の保存・画素の受け渡し）の実装
  */
-#include "DirectXCommon.h"
+#include "ScreenCapture.h"
 #include "DirectXTex.h"
 #include "Logger.h"
 #include "StringUtility.h"
@@ -11,44 +10,8 @@
 
 namespace engine {
 
-/** @brief デバッグレイヤーの警告とエラーを受け取る関数を登録する */
-void DirectXCommon::SetDebugMessageHandler(DebugMessageHandler handler) {
-    debugMessageHandler_ = std::move(handler);
-}
-
-/** @brief デバッグレイヤーのエラーで止めるかを決める（Debug ビルドの時だけ効く） */
-void DirectXCommon::SetBreakOnDebugErrors(bool enabled) {
-#ifdef _DEBUG
-    if (infoQueue_) {
-        infoQueue_->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_CORRUPTION, enabled ? TRUE : FALSE);
-        infoQueue_->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_ERROR, enabled ? TRUE : FALSE);
-    }
-#else
-    (void)enabled;
-#endif
-}
-
-/** @brief 描画に使っているアダプターの名前を返す */
-std::string DirectXCommon::GetGpuName() const {
-    DXGI_ADAPTER_DESC desc {};
-    return adapter_ && SUCCEEDED(adapter_->GetDesc(&desc)) ? StringUtility::ConvertString(std::wstring(desc.Description)) : std::string();
-}
-
-/** @brief このアプリが今使っている GPU のメモリの量 */
-uint64_t DirectXCommon::GetGpuMemoryUsage() const {
-    if (!adapter_) {
-        return 0;
-    }
-    // GPU に載っている分（ローカル）だけを数える
-    DXGI_QUERY_VIDEO_MEMORY_INFO info {};
-    if (FAILED(adapter_->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &info))) {
-        return 0;
-    }
-    return info.CurrentUsage;
-}
-
-/** @brief 頼まれていれば、今のバックバッファを写し取って PNG で保存する・画素を関数へ渡す */
-void DirectXCommon::CaptureRequestedScreenshot(UINT backBufferIndex) {
+/** @brief 頼まれていれば、描き終えたバックバッファを写し取って保存する・画素を渡す */
+void ScreenCapture::CaptureIfRequested(ID3D12CommandQueue* queue, ID3D12Resource* backBuffer, const D3D12_VIEWPORT& gameViewport) {
     if (screenshotPath_.empty() && !frameSampleHandler_) {
         return;
     }
@@ -58,8 +21,7 @@ void DirectXCommon::CaptureRequestedScreenshot(UINT backBufferIndex) {
     frameSampleHandler_ = nullptr;
     // 描き終えたバックバッファは画面へ出す状態になっているので、その状態のまま写し取って戻す
     DirectX::ScratchImage image;
-    HRESULT hr = DirectX::CaptureTexture(commandQueue_.Get(), swapChainResources_[backBufferIndex].Get(), false, image,
-        D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_PRESENT);
+    HRESULT hr = DirectX::CaptureTexture(queue, backBuffer, false, image, D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_PRESENT);
     if (FAILED(hr) || image.GetImageCount() == 0) {
         Logger::LogWarning("画面を写し取れませんでした: " + StringUtility::ConvertString(path));
         return;
@@ -93,7 +55,7 @@ void DirectXCommon::CaptureRequestedScreenshot(UINT backBufferIndex) {
     sample.height = static_cast<uint32_t>(source->height);
     sample.rowPitch = source->rowPitch;
     sample.pixels = source->pixels;
-    sample.gameViewport = GetBackBufferViewport();
+    sample.gameViewport = gameViewport;
     handler(sample);
 }
 

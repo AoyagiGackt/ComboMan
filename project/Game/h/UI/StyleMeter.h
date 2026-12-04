@@ -63,7 +63,7 @@ public:
     void DrawHud();
 
     int GetRankIndex() const; ///< 0=D 〜 6=SSS
-    /** @brief 今の連続ヒット数を返す */
+    /** @brief 今の連続ヒット数、一定時間当てないと 0 に戻る */
     int GetHitCount() const {
         return hitCount_;
     }

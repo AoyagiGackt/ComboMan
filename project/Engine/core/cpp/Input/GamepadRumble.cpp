@@ -12,12 +12,12 @@ namespace {
 constexpr DWORD kUserIndex = 0; // 震わせるパッド（1台目）
 constexpr float kMotorMaximum = 65535.0f; // XInput のモーターの強さの最大値
 }
-/** @brief インスタンスを取得する */
+/** @brief すべての振動要求が同じモーター出力を更新するための共有インスタンスを返す */
 GamepadRumble* GamepadRumble::GetInstance() {
     static GamepadRumble sInstance;
     return &sInstance;
 }
-/** @brief 前回からの実時間を秒で取得する */
+/** @brief 前回この関数を呼んでからの経過秒数を返す、初回は 0 */
 float GamepadRumble::RealDeltaSeconds() {
     const auto now = std::chrono::steady_clock::now();
     static auto sPrevious = now;
@@ -25,7 +25,7 @@ float GamepadRumble::RealDeltaSeconds() {
     sPrevious = now;
     return elapsed;
 }
-/** @brief 各モーターの強さと秒数を指定して振動を開始する */
+/** @brief 両モーターの強さを 0〜1 に収め継続中の振動と重なる場合はモーターごとに強い方を採用する */
 void GamepadRumble::Request(float low, float high, float seconds) {
     if (!enabled_ || !std::isfinite(low) || !std::isfinite(high) || !std::isfinite(seconds) || seconds <= 0.0f) {
         return;
@@ -38,7 +38,7 @@ void GamepadRumble::Request(float low, float high, float seconds) {
     remainingSeconds_ = durationSeconds_;
     Send(low_, high_);
 }
-/** @brief 実時間に合わせて振動を更新する */
+/** @brief 経過秒数を残り時間から引き残り時間の割合に応じて出力を下げる */
 void GamepadRumble::Update(float realDeltaSeconds) {
     if (remainingSeconds_ <= 0.0f || !std::isfinite(realDeltaSeconds) || realDeltaSeconds <= 0.0f) {
         return;
@@ -47,7 +47,7 @@ void GamepadRumble::Update(float realDeltaSeconds) {
     const float ratio = remainingSeconds_ / durationSeconds_;
     Send(low_ * ratio, high_ * ratio);
 }
-/** @brief 振動を停止する */
+/** @brief 残り時間を破棄し両モーターの出力を 0 にする */
 void GamepadRumble::Stop() {
     low_ = 0.0f;
     high_ = 0.0f;
@@ -55,18 +55,18 @@ void GamepadRumble::Stop() {
     durationSeconds_ = 0.0f;
     Send(0.0f, 0.0f);
 }
-/** @brief 振動の有効状態を設定する */
+/** @brief 無効に切り替えると進行中の振動も停止する */
 void GamepadRumble::SetEnabled(bool enabled) {
     enabled_ = enabled;
     if (!enabled_) {
         Stop();
     }
 }
-/** @brief 振動の有効状態を取得する */
+/** @brief 新しい振動要求を受け付ける状態かを返す */
 bool GamepadRumble::IsEnabled() const {
     return enabled_;
 }
-/** @brief 変更された強さを送信する */
+/** @brief 両モーターの出力を16ビットに換算し前回と同じ値なら再送を省く */
 void GamepadRumble::Send(float low, float high) {
     const auto lowValue = static_cast<uint16_t>(low * kMotorMaximum);
     const auto highValue = static_cast<uint16_t>(high * kMotorMaximum);

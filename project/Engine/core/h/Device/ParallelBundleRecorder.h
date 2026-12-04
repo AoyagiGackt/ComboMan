@@ -73,6 +73,12 @@ private:
     UINT frameIndex_ = 0;
     std::vector<Slot> slots_; ///< 作ったバンドル（フレームをまたいで使い回す）
     size_t usedThisFrame_ = 0; ///< このフレームで使ったバンドルの数（1つのバンドルは1フレームに1回しか記録しない）
+
+    /**
+     * @brief 今のスレッドが記録中のバンドル（記録している間だけ入っている）
+     * @note 描く側は記録しているスレッドの中から ThreadCommandList で引くので、実体ではなくスレッドごとに持つ
+     */
+    static thread_local ID3D12GraphicsCommandList* sRecordingBundle;
 };
 
 } // namespace engine

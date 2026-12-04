@@ -93,7 +93,7 @@ public:
      * @param sceneName 開くシーンの名前
      */
     void OpenSceneFromEditor(const std::string& sceneName);
-    /** @brief 1つ前に開いていたシーンへ戻れるかを返す */
+    /** @brief 戻る先の履歴が残っているか、シーンを切り替えるたびに前のシーンの名前を積む */
     bool CanGoBack() const {
         return !sceneHistory_.empty();
     }
@@ -135,6 +135,11 @@ public:
         return currentScene_ && currentScene_->IsWaitingForMenuChoice();
     }
 
+    /** @brief 今の画面に出ているメニューの様子（切り替え中や画面が無い時は kNone） */
+    MenuTourState GetCurrentMenuTourState() const {
+        return currentScene_ && !IsChangingScene() ? currentScene_->GetMenuTourState() : MenuTourState {};
+    }
+
     /** @brief 今の画面の名前を返す（"TITLE" "MAP" "GAMEPLAY" など） */
     const std::string& GetCurrentSceneName() const {
         return currentSceneName_;
@@ -160,6 +165,7 @@ private:
     void PerformSceneSwitch();
     /** @brief cookモードで、全シーンを一度ずつ初期化・破棄して使う素材をpakへ記録させる（起動シーンを作る前に呼ぶ） */
     void CookAllScenes();
+    /** @brief エディタのゲーム画面プレビュー用テクスチャを用意する */
     void PrepareEditorPreview();
     EditorGamePreview editorPreview_;
 

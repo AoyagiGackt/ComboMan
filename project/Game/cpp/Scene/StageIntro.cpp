@@ -14,6 +14,7 @@
 #include "JsonHelper.h"
 #include "Logger.h"
 #include "Player.h"
+#include "RunData.h"
 #include "StringUtility.h"
 #include "UILayout.h"
 #include <algorithm>
@@ -163,12 +164,6 @@ const IntroTuning& Tune() {
 /** @brief 2つのベクトルを要素ごとに割合 t で補間する */
 Vector3 LerpVector(const Vector3& a, const Vector3& b, float t) {
     return { a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t };
-}
-
-/** @brief 見たことのあるステージ（アプリを起動している間だけ覚える） */
-std::set<std::string>& VisitedStages() {
-    static std::set<std::string> sVisited;
-    return sVisited;
 }
 } // namespace
 
@@ -427,7 +422,7 @@ void StageIntro::Start(const Setup& setup, const Services& services) {
     services_ = services;
     phases_.clear();
     // 2回目以降のステージでは初回だけの段階を外す
-    const bool firstVisit = VisitedStages().insert(setup.stageKey).second;
+    const bool firstVisit = RunData::GetInstance()->MarkStageVisited(setup.stageKey);
     const IntroSequence& sequence = Config().sequence;
     for (const std::string& name : sequence.phases) {
         if (!firstVisit && sequence.firstVisitOnly.contains(name)) {

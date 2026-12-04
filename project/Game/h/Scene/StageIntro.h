@@ -96,6 +96,7 @@ private:
     void QueueGoText(FontRenderer& font) const;
     /** @brief 演出を飛ばせることを右下に出す（最後に使った機器に合わせてボタン名を変える） */
     void QueueSkipHint(FontRenderer& font) const;
+    /** @brief 開始演出中のプレイヤーの位置を設定する */
     void SetPlayerPosition(const Vector3& position);
     /** @brief 演出中のプレイヤーの向き・アニメ・武器の付け方を整える（入力と物理は進めない） */
     void UpdatePlayerPose();

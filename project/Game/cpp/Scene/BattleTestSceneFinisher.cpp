@@ -89,7 +89,7 @@ bool BattleTestScene::UpdateFinisherSlash() {
 void BattleTestScene::UpdateFinisherSlashLine() {
     auto* tm = engine::Services().time;
     // 持っている武器ごとの刻み方で、画面を高速で斬り刻む
-    static std::mt19937 sRng { engine::randomSeed::Next() };
+    static std::mt19937 sRng { engine::RandomSeed::Next() };
     const auto* wm = WeaponManager::GetInstance();
     const finisherEffects::BeatSlash slash = finisherEffects::SpawnBeatSlash(sRng, {
         .cameraPos = camera_->GetTranslate(),
@@ -143,7 +143,7 @@ void BattleTestScene::PlayFinisherReleaseEffects() {
     const Vector3& pp = player_->GetPosition();
 
     // 溜めた斬撃線を一斉に白く光らせてから消し、太く短い閃光の斬撃線を重ねる
-    static std::mt19937 sRngRelease { engine::randomSeed::Next() };
+    static std::mt19937 sRngRelease { engine::RandomSeed::Next() };
     finisherEffects::SpawnReleaseSlashes(sRngRelease, pp, camera_->GetTranslate(), &finisherSlashes_);
     gameSounds::Play(SoundCue::kFinisherRelease);
 
@@ -166,7 +166,7 @@ void BattleTestScene::PlayFinisherReleaseEffects() {
         }
     }
     if (nearest != nullptr) {
-        static std::mt19937 sRngSlice { engine::randomSeed::Next() };
+        static std::mt19937 sRngSlice { engine::RandomSeed::Next() };
         const Vector3 slicePos = { nearest->pos.x, nearest->pos.y + kDummyModelFootOffsetY, nearest->pos.z };
         dummySlice_.Start(modelDummy_, slicePos, { kDummyModelScale, kDummyModelScale, kDummyModelScale }, sRngSlice());
         nearest->sliced = true;

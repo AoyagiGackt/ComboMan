@@ -22,6 +22,7 @@ class Camera;
  */
 class BladeFlashEffect {
 public:
+    /** @brief 刃の閃光の描画資源を用意する */
     void Initialize(engine::DirectXCommon* dxCommon);
 
     /**
@@ -95,7 +96,7 @@ private:
     SceneCB sceneCB_ { }; ///< ビュー射影行列
 
     std::vector<Blade> blades_;
-    std::mt19937 rng_ { engine::randomSeed::Next() };
+    std::mt19937 rng_ { engine::RandomSeed::Next() };
 };
 
 } // namespace engine::graphics

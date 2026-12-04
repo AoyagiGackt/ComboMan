@@ -34,9 +34,13 @@ private:
         float yawDegrees = 0.0f;
     };
 
+    /** @brief 左側の種類の一覧と新規・複製・削除のボタンを描く */
     void DrawTypeList();
+    /** @brief 選んだ種類の設定欄を描く */
     void DrawTypeFields(EnemyTypeDef& type, const PlaceCallback& place);
+    /** @brief 見た目の選択欄（サムネイル付き）と新しい見た目を作る欄を描く */
     void DrawLookFields(EnemyTypeDef& type);
+    /** @brief 新しい見た目を作る欄を描く（モデルとテクスチャは Resources から自動で集めた候補から選ぶ） */
     void DrawNewLookFields(EnemyTypeDef& type);
     /** @brief 見た目のサムネイルを出す（まだ作っていなければ予約して何も出さない） */
     void DrawThumbnail(const std::string& model, const std::string& texture);

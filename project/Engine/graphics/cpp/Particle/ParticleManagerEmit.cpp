@@ -256,7 +256,7 @@ void ParticleManager::EmitScatterLoop(const std::string& name,
     count = (std::min)(count, ParticleGroup::kNumMaxInstance);
 
     // 位置・寿命・速度のばらつき
-    static std::mt19937 sRng { engine::randomSeed::Next() };
+    static std::mt19937 sRng { engine::RandomSeed::Next() };
     std::uniform_real_distribution<float> xzDist(-radius, radius);
     std::uniform_real_distribution<float> yDist(0.0f, kScatterHeight);
     std::uniform_real_distribution<float> lifeDist(lifeTimeMin, lifeTimeMax);
@@ -306,7 +306,7 @@ void ParticleManager::EmitBurst(const std::string& name,
     // 前の粒を全部消してから出し直す
     RequestReset(group);
 
-    static std::mt19937 sRng { engine::randomSeed::Next() };
+    static std::mt19937 sRng { engine::RandomSeed::Next() };
     std::uniform_real_distribution<float> distXZ(-kBurstSpreadXZ, kBurstSpreadXZ);
     std::uniform_real_distribution<float> distY(0.0f, kScatterHeight);
     const ParticleMotion motion = flicker ? ParticleMotion::kFlicker : ParticleMotion::kLinear;
@@ -325,7 +325,7 @@ void ParticleManager::EmitHitStar(const std::string& name,
     ENGINE_ASSERT(particleGroups_.contains(name));
     ParticleGroup& group = particleGroups_[name];
 
-    static std::default_random_engine sEngine { engine::randomSeed::Next() };
+    static std::default_random_engine sEngine { engine::RandomSeed::Next() };
     std::uniform_real_distribution<float> rotDist(-std::numbers::pi_v<float>, std::numbers::pi_v<float>);
     const HitStarPreset& preset = LoadedHitStarPreset();
     std::uniform_real_distribution<float> lengthDist(preset.lengthMin, preset.lengthMax);

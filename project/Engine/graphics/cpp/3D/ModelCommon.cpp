@@ -43,8 +43,8 @@ void ModelCommon::Initialize(DirectXCommon* dxCommon) {
     rootSignature_ = ph::CreateRootSignature(device, rootParameters.data(), static_cast<UINT>(rootParameters.size()),
         staticSamplers.data(), static_cast<UINT>(staticSamplers.size()), D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 
-    Microsoft::WRL::ComPtr<IDxcBlob> vsBlob = dxCommon_->CompileShader(L"Resources/shaders/object3d/Object3dVS.hlsl", L"vs_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> psBlob = dxCommon_->CompileShader(L"Resources/shaders/object3d/Object3dPS.hlsl", L"ps_6_0");
+    Microsoft::WRL::ComPtr<IDxcBlob> vsBlob = dxCommon_->GetShaderCompiler().CompileShader(L"Resources/shaders/object3d/Object3dVS.hlsl", L"vs_6_0");
+    Microsoft::WRL::ComPtr<IDxcBlob> psBlob = dxCommon_->GetShaderCompiler().CompileShader(L"Resources/shaders/object3d/Object3dPS.hlsl", L"ps_6_0");
 
     // 通常描画用 PSO（ブレンドモード別）
 
@@ -57,7 +57,7 @@ void ModelCommon::Initialize(DirectXCommon* dxCommon) {
     ph::CreateBlendPipelines(device, psoDesc, L"ModelCommon.Object3dPS.Blend", graphicsPipelineStates_);
 
     // まとめ描き用 PSO（頂点シェーダーと頂点レイアウトだけ違い、ほかは通常描画と同じ）
-    Microsoft::WRL::ComPtr<IDxcBlob> instancedVsBlob = dxCommon_->CompileShader(L"Resources/shaders/object3d/Object3dInstancedVS.hlsl", L"vs_6_0");
+    Microsoft::WRL::ComPtr<IDxcBlob> instancedVsBlob = dxCommon_->GetShaderCompiler().CompileShader(L"Resources/shaders/object3d/Object3dInstancedVS.hlsl", L"vs_6_0");
     D3D12_GRAPHICS_PIPELINE_STATE_DESC instancedPsoDesc = psoDesc;
     instancedPsoDesc.InputLayout = { ph::kInstancedInputLayout, _countof(ph::kInstancedInputLayout) };
     instancedPsoDesc.VS = { instancedVsBlob->GetBufferPointer(), instancedVsBlob->GetBufferSize() };
@@ -74,7 +74,7 @@ void ModelCommon::Initialize(DirectXCommon* dxCommon) {
 
     // シャドウパス用 PSO（深度のみ書き込み）
 
-    Microsoft::WRL::ComPtr<IDxcBlob> shadowVsBlob = dxCommon_->CompileShader(L"Resources/shaders/object3d/ShadowVS.hlsl", L"vs_6_0");
+    Microsoft::WRL::ComPtr<IDxcBlob> shadowVsBlob = dxCommon_->GetShaderCompiler().CompileShader(L"Resources/shaders/object3d/ShadowVS.hlsl", L"vs_6_0");
 
     D3D12_GRAPHICS_PIPELINE_STATE_DESC shadowPsoDesc = ph::MakeDefault3dPsoDesc();
     shadowPsoDesc.pRootSignature = shadowRootSignature_.Get();

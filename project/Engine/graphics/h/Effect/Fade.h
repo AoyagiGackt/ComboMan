@@ -8,7 +8,7 @@
 #include <array>
 namespace engine::graphics {
 /**
- * @brief 画面のフェードイン・フェードアウトを管理するクラス
+ * @brief 帯で画面を覆う段階と開く段階を進め呼び出し側が画面遷移の完了を判定できるようにする
  */
 class Fade {
 public:
@@ -19,23 +19,23 @@ public:
     };
 
     /**
-     * @brief 初期化
+     * @brief 画面を覆う帯と縁のスプライトを準備する
      * @param spriteCommon 2D描画共通設定
      */
     void Initialize(SpriteCommon* spriteCommon);
 
     /**
-     * @brief 更新処理
+     * @brief 経過時間を進めて各帯の位置に反映する、毎フレーム呼ぶ
      */
     void Update();
 
     /**
-     * @brief 描画処理
+     * @brief 現在の被覆状態を帯と縁のスプライトで画面に重ねる
      */
     void Draw();
 
     /**
-     * @brief フェード開始
+     * @brief 指定した秒数で帯を開閉する状態に切り替える
      * @param status フェードの種類（In または Out）
      * @param duration かける時間（秒）
      */
@@ -56,7 +56,9 @@ private:
     class FadeOutState;
     /** @brief 暗転の進行段階に応じた共有状態を返す */
     static const IState& Idle();
+    /** @brief フェードインの共有状態を返す */
     static const IState& FadingIn();
+    /** @brief フェードアウトの共有状態を返す */
     static const IState& FadingOut();
     /** @brief 旧状態の終了と次状態の開始を順に実行する */
     void ChangeState(const IState& next);

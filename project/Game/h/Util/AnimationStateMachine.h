@@ -108,12 +108,12 @@ public:
 
     // 情報取得
 
-    /** @brief 現在の状態名を返す */
+    /** @brief 今の状態の名前、状態を登録した時の名前 */
     const std::string& GetCurrentStateName() const {
         return currentState_;
     }
 
-    /** @brief 現在のアニメーション再生時刻を返す */
+    /** @brief 今の状態のアニメーションの再生位置の秒数、繰り返す状態では長さで折り返す */
     float GetCurrentTime() const {
         return currentTime_;
     }

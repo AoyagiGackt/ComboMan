@@ -9,6 +9,7 @@
 #include "Input.h"
 #include "JsonFieldTable.h"
 #include "JsonHelper.h"
+#include "RunData.h"
 #include "StringUtility.h"
 #include "UILayout.h"
 #include "UiTheme.h"
@@ -55,9 +56,6 @@ const StageGuideTuning& StageTune() {
     return kTuning;
 }
 
-/** @brief アプリを起動してから、ステージの操作説明をもう見せたか */
-bool sStageGuideShown = false;
-
 } // namespace
 
 /** @brief 板と文字を FontRenderer へ積む */
@@ -98,7 +96,7 @@ void GuidePanel::Queue(FontRenderer& font, const std::string& layoutName, const 
 void StageControlsGuide::Arm(const std::string& levelPath) {
     const StageGuideTuning& tune = StageTune();
     const bool listed = (!tune.level.empty() && levelPath == tune.level) || (!tune.extraLevel.empty() && levelPath == tune.extraLevel);
-    armed_ = !sStageGuideShown && listed;
+    armed_ = !RunData::GetInstance()->IsStageGuideShown() && listed;
     // ふつうの操作説明に戻す（型の操作説明は ArmCustom の後でだけ使う）
     customTitle_.clear();
     customLines_.clear();
@@ -126,7 +124,7 @@ bool StageControlsGuide::Update(const Input& input, bool canOpen) {
         timer_ = 0.0f;
         // 型の操作説明を出した時は、ふつうの操作説明をもう見せたことにしない
         if (customLines_.empty()) {
-            sStageGuideShown = true;
+            RunData::GetInstance()->MarkStageGuideShown();
         }
     }
     // 閉じ始めたら薄くして、消え切ったら終わり（その間はもう操作できる）

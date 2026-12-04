@@ -13,7 +13,6 @@
 #include <cctype>
 #include <filesystem>
 #include "EditorFlowRow.h"
-#include <exception>
 #include <utility>
 
 namespace engine::game {
@@ -244,6 +243,13 @@ void SoundAssignEditor::Draw(bool* open) {
                 saveResults_[i] = "変更なし";
             }
         }
+        // 保存か読み直しの途中で失敗した時にその設定ファイルの結果と状態の行へ理由を出す
+        const auto reportSaveFailure = [this](size_t i, const char* reason) {
+            if (original_[i] != edited_[i]) {
+                saveResults_[i] = "保存に失敗しました";
+            }
+            status_ = std::string("処理に失敗しました: ") + kConfigPaths[i] + " / " + reason;
+        };
         bool success = true;
         for (size_t i = 0; i < edited_.size(); ++i) {
             if (original_[i] == edited_[i]) {
@@ -263,11 +269,12 @@ void SoundAssignEditor::Draw(bool* open) {
                 } else if (i == kBgmIndex) {
                     Audio::ReloadBGMConfig();
                 }
-            } catch (const std::exception& error) {
-                if (original_[i] != edited_[i]) {
-                    saveResults_[i] = "保存に失敗しました";
-                }
-                status_ = std::string("処理に失敗しました: ") + kConfigPaths[i] + " / " + error.what();
+            } catch (const nlohmann::json::exception& error) {
+                reportSaveFailure(i, error.what());
+                success = false;
+                break;
+            } catch (const std::filesystem::filesystem_error& error) {
+                reportSaveFailure(i, error.what());
                 success = false;
                 break;
             }
@@ -279,7 +286,7 @@ void SoundAssignEditor::Draw(bool* open) {
     if (hasChanges) {
         editorUI::DrawUnsavedMark();
         actions.Next(engine::editor::FlowRow::ButtonWidth("変更を捨てる"));
-        if (editorUI::ConfirmButton("変更を捨てる", "未保存の変更を捨てますか？\nすでに保存したファイルの内容は戻りません。", "捨てる")) {
+        if (editorUI::ConfirmButton("変更を捨てる", "未保存の変更を捨てますか？\nすでに保存したファイルの内容は戻りません", "捨てる")) {
             edited_ = original_;
             status_.clear();
             saveResults_.clear();
@@ -298,7 +305,7 @@ void SoundAssignEditor::Draw(bool* open) {
     for (size_t i = 0; i < saveResults_.size(); ++i) {
         editorUI::TextDisabledWrapped("%s　%s", kConfigPaths[i], saveResults_[i].c_str());
     }
-    ImGui::TextWrapped("試聴は現在のシーンの Audio を使用します。BGM の試聴は再生中の曲を置き換えます。");
+    ImGui::TextWrapped("試聴は現在のシーンの Audio を使用します、BGM の試聴は再生中の曲を置き換えます");
     if (ImGui::BeginTabBar("SoundAssignTabs")) {
         if (ImGui::BeginTabItem("効果音")) {
             auto& root = edited_[kSoundsIndex];
@@ -346,7 +353,7 @@ void SoundAssignEditor::Draw(bool* open) {
                         Preview(path, std::clamp(volume, kMinVolume, kDefaultVolume), false);
                     }
                     ImGui::TableNextColumn();
-                    if (IsWeaponKey(item.key()) && editorUI::ConfirmButton("削除", "この武器別の音を一覧から消しますか？\n保存するまでファイルは変わりません。")) {
+                    if (IsWeaponKey(item.key()) && editorUI::ConfirmButton("削除", "この武器別の音を一覧から消しますか？\n保存するまでファイルは変わりません")) {
                         removeKey = item.key();
                     }
                     ImGui::PopID();
@@ -430,13 +437,13 @@ void SoundAssignEditor::Draw(bool* open) {
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("演出ごとの音")) {
-            ImGui::TextWrapped("演出ごとの音は保存後、次回起動時に反映されます");
+            ImGui::TextWrapped("演出ごとの音は保存後次回起動時に反映されます");
             for (size_t i = kEffectsBegin; i < edited_.size(); ++i) {
                 ImGui::PushID(kConfigPaths[i]);
                 if (ImGui::CollapsingHeader(kConfigPaths[i])) {
                     DrawComment(edited_[i]);
                     if (effectPaths_[i].empty()) {
-                        ImGui::TextUnformatted("Resources/SE/ で始まる音声項目がありません（未読込の場合も含みます）。");
+                        ImGui::TextUnformatted("Resources/SE/ で始まる音声項目がありません（未読込の場合も含みます）");
                     } else if (ImGui::BeginTable("Effects", kEffectColumns, ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable)) {
                         ImGui::TableSetupColumn("JSON 内の場所");
                         ImGui::TableSetupColumn("ファイル");

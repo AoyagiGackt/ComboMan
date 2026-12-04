@@ -338,7 +338,7 @@ void UILayout::DrawEditorPanel() {
         ImGui::End();
         return;
     }
-    ImGui::TextDisabled("画面上の印をドラッグで移動（Ctrl:10px刻み Shift:縦か横だけ）。印を選ぶと矢印キーで微調整できる");
+    ImGui::TextDisabled("画面上の印をドラッグで移動（Ctrl:10px刻み Shift:縦か横だけ）、印を選ぶと矢印キーで微調整できる");
     ImGui::TextDisabled("Uでこのパネルと印を隠す / Altを押している間は印を無視 / Ctrl+Sでレベルと一緒に保存");
     ImGui::TextDisabled("項目を右クリックすると既定値に戻せる");
     for (const std::string& name : UsedOrder()) {

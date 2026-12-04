@@ -115,7 +115,7 @@ std::optional<std::string> SmokeTestReplay::VerifyCheckpoint(uint64_t frame, con
     }
     // 一度ずれたら、その後は比べても意味が無いので比べない
     diverged_ = true;
-    return "frame " + std::to_string(frame) + " で記録とずれた。記録: " + expected.summary + " / 今: " + actual.summary;
+    return "frame " + std::to_string(frame) + " で記録とずれた、記録: " + expected.summary + " / 今: " + actual.summary;
 }
 
 } // namespace engine
