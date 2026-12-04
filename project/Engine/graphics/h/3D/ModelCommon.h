@@ -10,7 +10,7 @@
 namespace engine::graphics {
 
 /**
- * @brief 3Dモデル描画の共通設定を保持するクラス
+ * @brief モデルごとにパイプラインを作らずに済むよう、通常描画・まとめ描き・影描画のパイプラインを共有する
  */
 class ModelCommon {
 public:

@@ -139,7 +139,7 @@ WeaponType ChooseEnemyWeapon(const ObjectDesc& desc) {
             candidates.push_back(ParseWeaponTypeName(name));
         }
     }
-    static std::mt19937 sRng { engine::randomSeed::Next() };
+    static std::mt19937 sRng { engine::RandomSeed::Next() };
     std::uniform_int_distribution<size_t> pick(0, candidates.size() - 1);
     return candidates[pick(sRng)];
 }

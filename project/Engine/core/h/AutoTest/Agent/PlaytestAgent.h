@@ -1,12 +1,12 @@
 /**
  * @file PlaytestAgent.h
- * @brief AI プレイテストのまとめ役（報酬の計算、でたらめに選ぶ割合、学んだ中身の保存、記録に出す値）
+ * @brief AI プレイテストのまとめ役（報酬の計算、ランダムに選ぶ割合、学んだ中身の保存、記録に出す値）
  * @note 流れは判断のたびに次のとおり
- *       1. ゲームから今の状態の数の並びと、先へ進んだ度合い・試した物の数・おかしな所の数を受け取る
- *       2. 前の判断から今までにもらった報酬を計算する（初めての状態・新しく試せた物・新しいおかしな所・初めて進めた所）
+ *       1. ゲームから今の状態の数の並びと、先へ進んだ度合い・試した物の数・不具合の数を受け取る
+ *       2. 前の判断から今までにもらった報酬を計算する（初めての状態・新しく試せた物・新しい不具合・初めて進めた所）
  *       3. 前の判断の体験として学び方へ渡して学ぶ
- *       4. ある割合ででたらめに、それ以外は学び方が一番良いと言う操作を選ぶ（割合は学ぶほど下げる）
- *       学び方は PlaytestLearner の形で差し替える（表・ネット・いつもでたらめ）
+ *       4. ある割合でランダムに、それ以外は学び方が一番良いと言う操作を選ぶ（割合は学ぶほど下げる）
+ *       学び方は PlaytestLearner の形で差し替える（表・ネット・常にランダム）
  */
 #pragma once
 #include "PlaytestLearner.h"
@@ -20,7 +20,7 @@ namespace engine::playtestAgent {
 struct AgentSignals {
     float progress = 0.0f; ///< ステージの中で先へ進んだ度合い（0〜1）
     size_t coveredCount = 0; ///< これまでに試した物の数
-    size_t issueCount = 0; ///< これまでに見つけたおかしな所の数
+    size_t issueCount = 0; ///< これまでに見つけた不具合の数
 };
 
 /** @brief AI プレイテストのまとめ役 */
@@ -44,7 +44,7 @@ public:
     }
     /**
      * @brief 次の操作を選ぶ
-     * @param state 今の状態（空ならステージで遊んでいないので、学ばずにでたらめに選ぶ）
+     * @param state 今の状態（空ならステージで遊んでいないので、学ばずにランダムに選ぶ）
      * @param actionCount 選べる操作の数
      * @param signals 報酬の元の値
      */
@@ -66,11 +66,11 @@ public:
 private:
     /** @brief 状態の数に合わせて学び方を作り、続きのファイルがあれば読む */
     void CreateLearner(size_t stateSize, size_t actionCount);
-    /** @brief 今のでたらめに選ぶ割合 */
+    /** @brief 今のランダムに選ぶ割合 */
     float Exploration() const;
 
     AgentSettings settings_; ///< 決め事
-    std::unique_ptr<PlaytestLearner> learner_; ///< 学び方（いつもでたらめの時は空）
+    std::unique_ptr<PlaytestLearner> learner_; ///< 学び方（常にランダムの時は空）
     std::filesystem::path modelPath_; ///< 学んだ中身を続けて使うファイル
     std::filesystem::path startModelPath_; ///< 始めに読むファイル
     bool saveOnFinish_ = false; ///< 終わった時に保存するか
@@ -80,7 +80,7 @@ private:
     size_t stateSize_ = 0; ///< 状態の数（学び方を作った時の物）
     size_t actionCount_ = 0; ///< 操作の数（学び方を作った時の物）
     uint64_t startExperience_ = 0; ///< 始めた時までの判断の回数（前の回からの続き）
-    uint64_t experience_ = 0; ///< 今までの判断の回数（前の回からの続き、でたらめに選ぶ割合を決める）
+    uint64_t experience_ = 0; ///< 今までの判断の回数（前の回からの続き、ランダムに選ぶ割合を決める）
     bool hasPending_ = false; ///< 前の判断の体験を持っているか
     std::vector<float> pendingState_; ///< 前の判断の状態
     size_t pendingAction_ = 0; ///< 前の判断で選んだ操作
@@ -88,13 +88,13 @@ private:
     float bestProgress_ = 0.0f; ///< このステージで一番進んだ度合い
     uint64_t decisions_ = 0; ///< この回の判断の回数
     uint64_t learnedDecisions_ = 0; ///< この回で学んだ回数
-    uint64_t randomDecisions_ = 0; ///< この回ででたらめに選んだ回数
+    uint64_t randomDecisions_ = 0; ///< この回でランダムに選んだ回数
     double decideSeconds_ = 0.0; ///< この回の判断にかかった時間の合計
     double learnSeconds_ = 0.0; ///< この回の学びにかかった時間の合計
     double rewardTotal_ = 0.0; ///< この回の報酬の合計
     double noveltyRewardTotal_ = 0.0; ///< 初めての状態の報酬の合計
     double coverageRewardTotal_ = 0.0; ///< 新しく試せた物の報酬の合計
-    double issueRewardTotal_ = 0.0; ///< 新しいおかしな所の報酬の合計
+    double issueRewardTotal_ = 0.0; ///< 新しい不具合の報酬の合計
     double progressRewardTotal_ = 0.0; ///< 初めて進めた所の報酬の合計
 };
 

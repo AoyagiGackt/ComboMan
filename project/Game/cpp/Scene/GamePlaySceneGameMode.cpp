@@ -13,10 +13,10 @@
 #include "GameActions.h"
 #include "GameFlags.h"
 #include "GameModeLibrary.h"
+#include "RunData.h"
 #include "StageEditor.h"
 #include <algorithm>
 #include <cmath>
-#include <set>
 #include <string>
 
 namespace engine::game {
@@ -95,7 +95,7 @@ void GamePlayScene::PrepareDepthInput() {
     depthForward_ = 0.0f;
     const GameModeDesc& mode = GameModeLibrary::GetInstance()->Find(GetStageEditor().GetGameMode());
     // 奥行きにも動く型の時だけ、当たりの箱の奥行きを位置の前後に合わせる（横スクロールでは今までどおり）
-    combatDepth::SetBand(mode.player.depthMovement ? mode.player.hitHalfDepth : 0.0f);
+    CombatDepth::SetBand(mode.player.depthMovement ? mode.player.hitHalfDepth : 0.0f);
     if (!mode.player.depthMovement) {
         return;
     }
@@ -158,11 +158,11 @@ void GamePlayScene::ApplyDepthMovement(float dt) {
 void GamePlayScene::ArmModeControlsGuide() {
     const GameModeDesc& mode = GameModeLibrary::GetInstance()->Find(GetStageEditor().GetGameMode());
     // アプリを起動している間に型ごとに一度だけ出す
-    static std::set<std::string> sShownModes;
-    if (mode.controls.empty() || sShownModes.contains(mode.id)) {
+    RunData* runData = RunData::GetInstance();
+    if (mode.controls.empty() || runData->IsModeGuideShown(mode.id)) {
         return;
     }
-    sShownModes.insert(mode.id);
+    runData->MarkModeGuideShown(mode.id);
     std::string lines;
     for (const GameModeControl& control : mode.controls) {
         lines += control.keys + "  " + control.label + "\n";

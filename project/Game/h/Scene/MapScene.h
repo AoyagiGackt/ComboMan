@@ -24,6 +24,18 @@
 #include <memory>
 #include <vector>
 namespace engine::game {
+
+/** @brief マップの入口へ出入りする演出の調整値（map_portal_motion.json） */
+struct PortalMotionTuning {
+    float alignSeconds = 0.2f; ///< 入口の前へ寄る秒数
+    float enterSeconds = 0.6f; ///< 入口へ入る秒数
+    float exitSeconds = 0.7f; ///< 入口から出てくる秒数
+    float depth = 1.0f; ///< 入口の奥へ下がる距離
+    float smallScale = 0.55f; ///< 奥にいる時の大きさの割合
+    float faintAlpha = 0.0f; ///< 奥にいる時の濃さ
+    float glowStrength = 0.8f; ///< 出入りの途中で入口を光らせる強さ（0〜1）
+    Vector4 glowColor = { 1.0f, 0.95f, 0.7f, 1.0f }; ///< 入口を光らせる色
+};
 using engine::Audio;
 using engine::DirectXCommon;
 using engine::Input;
@@ -55,11 +67,11 @@ public:
     std::string GetEditorLevelPath() const override {
         return "Resources/Levels/map.json";
     }
-    /** @brief エディタで使うモデルの共通設定を返す */
+    /** @brief マップシーンが持つモデルの共通設定、エディタが置いた配置物のモデルを作る時に使う */
     engine::graphics::ModelCommon* GetEditorModelCommon() override {
         return modelCommon_.get();
     }
-    /** @brief エディタで使うカメラを返す */
+    /** @brief マップのゲームの視点のカメラ、エディタを開いている間は編集の視点として動かす */
     engine::graphics::Camera* GetEditorCamera() override {
         return camera_.get();
     }
@@ -139,6 +151,7 @@ private:
     PortalMotion portalMotion_ = PortalMotion::kNone;
     int motionPortalIndex_ = -1;
     float portalMotionTimer_ = 0.0f;
+    PortalMotionTuning portalTune_; ///< 入口の出入り演出の調整値（マップを開くたびに読み直す）
     Vector3 portalMotionStart_ = {};
     bool playerVisible_ = true;
 

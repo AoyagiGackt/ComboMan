@@ -177,7 +177,7 @@ public:
     bool AllowsReaction() const {
         return staggered_;
     }
-    /** @brief 第2段階に入ったか */
+    /** @brief 体力が調整値の割合を下回って咆哮した後の第2段階か、一度入ると戦いの終わりまで戻らない */
     bool IsRaging() const {
         return raging_;
     }

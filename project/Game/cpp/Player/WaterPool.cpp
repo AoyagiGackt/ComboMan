@@ -49,10 +49,10 @@ void WaterPool::Initialize(SpriteCommon* spriteCommon) {
     pm_ = engine::Services().particles;
 
     // 各水面演出の乱数の種を初期化する
-    rippleRng_ = std::mt19937(engine::randomSeed::Next());
-    glintRng_ = std::mt19937(engine::randomSeed::Next());
-    bubbleRng_ = std::mt19937(engine::randomSeed::Next());
-    splashRng_ = std::mt19937(engine::randomSeed::Next());
+    rippleRng_ = std::mt19937(engine::RandomSeed::Next());
+    glintRng_ = std::mt19937(engine::RandomSeed::Next());
+    bubbleRng_ = std::mt19937(engine::RandomSeed::Next());
+    splashRng_ = std::mt19937(engine::RandomSeed::Next());
 
     /** @brief 水場の粒子グループ名と加算合成の有効指定 */
     struct WaterParticleGroup {

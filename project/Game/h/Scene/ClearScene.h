@@ -31,9 +31,13 @@ class UILayout;
  */
 class ClearScene : public BaseScene {
 public:
+    /** @brief 背景・文字を初期化しこのランの戦績をランキングと通算記録へ反映する */
     void Initialize(DirectXCommon* dxCommon, Input* input, Audio* audio) override;
+    /** @brief 終了処理（所有する資源は unique_ptr が解放するので何もしない） */
     void Finalize() override;
+    /** @brief 演出を進める、決定キーで演出を飛ばしすべて出ていればタイトルへ戻る */
     void Update() override;
+    /** @brief 背景の上に演出の進み具合に合わせて文字と板を描く */
     void Draw() override;
 
     /** @brief このシーンのスコアウィンドウを ImGui で描画 */

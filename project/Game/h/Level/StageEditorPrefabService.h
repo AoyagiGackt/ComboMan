@@ -9,7 +9,11 @@
 
 namespace engine::game {
 
-/** @brief 配置物データを再利用可能なプレハブとして永続化するクラス */
+/**
+ * @brief 配置物データを再利用可能なプレハブとして永続化するクラス
+ * @note 選んだ配置物を Resources/Prefabs/ に1件1ファイルの JSON で保存し別のステージへ置けるようにする
+ *       読み込みと保存はレベルと同じ levelLoader を使うのでプレハブもレベルの形式のまま
+ */
 class StageEditorPrefabService {
 public:
     /** @brief 配置物を原点基準のプレハブとして保存し、保存先を返す */

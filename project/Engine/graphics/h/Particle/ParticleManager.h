@@ -530,6 +530,7 @@ private:
 
     std::unordered_map<std::string, ParticleGroup> particleGroups_;
     uint32_t frameCounter_ = 0; ///< 更新の通し番号（GPU での出し直しの乱数の種）
+    uint64_t lastUpdateGameFrame_ = 0; ///< 前に粒を進めた時のゲームの更新の番号（0 ならまだ進めていない）
 
     std::array<SceneDepthCopy, kSceneDepthCopyCount> sceneDepthCopies_ {};
     bool softParticlesEnabled_ = true;

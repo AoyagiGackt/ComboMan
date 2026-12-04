@@ -46,7 +46,7 @@ public:
         kRest,
         kBoss };
 
-    /** @brief ラン進行中かどうか */
+    /** @brief ランの途中か、StartNewRun とセーブからの再開で true になり EndRun で false に戻る */
     bool IsRunActive() const {
         return isRunActive_;
     }
@@ -99,9 +99,47 @@ public:
     void SetTutorialActive(bool active) {
         tutorialActive_ = active;
     }
-    /** @brief チュートリアルのステージを遊んでいるか */
+    /** @brief チュートリアルのステージを遊んでいる間か、この間の結果は進行とセーブに数えない */
     bool IsTutorialActive() const {
         return tutorialActive_;
+    }
+    /**
+     * @brief ステージの操作説明をもう見せたか
+     * @note 見せるのは起動してから一度だけ、新しいランを始めても戻さない（同じ人が続けて遊ぶ前提）
+     */
+    bool IsStageGuideShown() const {
+        return stageGuideShown_;
+    }
+    /** @brief ステージの操作説明を見せたことにする */
+    void MarkStageGuideShown() {
+        stageGuideShown_ = true;
+    }
+    /**
+     * @brief そのゲームの型の操作説明をもう見せたか
+     * @note 型ごとに起動してから一度だけ見せる、ステージの操作説明と同じく新しいランでも戻さない
+     */
+    bool IsModeGuideShown(const std::string& modeId) const {
+        return shownModeGuides_.contains(modeId);
+    }
+    /**
+     * @brief そのステージに初めて入ったなら覚えて true を返す
+     * @note 開始の演出で初回だけの段階を出すのに使う、起動している間だけ覚えてセーブしない
+     */
+    bool MarkStageVisited(const std::string& stageKey) {
+        return visitedStages_.insert(stageKey).second;
+    }
+    /** @brief そのゲームの型の操作説明を見せたことにする */
+    void MarkModeGuideShown(const std::string& modeId) {
+        shownModeGuides_.insert(modeId);
+    }
+    /**
+     * @brief 確認用のクリアで次に銃の演出を見せるかを返し、次の回のために入れ替える
+     * @note 剣と銃の両方の見え方を交互に確かめるため、シーンが作り直されても順番を覚えておく
+     */
+    bool TakeNextDebugClearByGun() {
+        const bool byGun = nextDebugClearByGun_;
+        nextDebugClearByGun_ = !nextDebugClearByGun_;
+        return byGun;
     }
 
     /** @brief 現在選択されているノード種別 */
@@ -114,7 +152,7 @@ public:
         return skills_;
     }
 
-    /** @brief 習得済みスキル数を取得する */
+    /** @brief 今のランで習得した技の数、StartNewRun で 0 に戻る */
     size_t GetSkillCount() const {
         return skills_.size();
     }
@@ -127,7 +165,7 @@ public:
         }
     }
 
-    /** @brief 選択中のノード種別を設定する */
+    /** @brief マップで選んだ次の部屋の種類を決める、本編のシーンはこの種類で部屋の中身を組み立てる */
     void SetCurrentNode(NodeType node) {
         currentNode_ = node;
     }
@@ -163,7 +201,7 @@ public:
             bossTechniques_.push_back(name);
         }
     }
-    /** @brief ボス技を習得済みか */
+    /** @brief 今のランでそのボスの技を習得したか、名前はボスの技の定義の名前 */
     bool HasBossTechnique(const std::string& name) const {
         return std::find(bossTechniques_.begin(), bossTechniques_.end(), name) != bossTechniques_.end();
     }
@@ -178,7 +216,7 @@ public:
     bool RecordFusion(int baseType, int partnerType, bool bossFusion) {
         return FusionRecipes(bossFusion).insert({ baseType, partnerType }).second;
     }
-    /** @brief その組み合わせをこのランで作ったことがあるか */
+    /** @brief その組み合わせの合体を今のランで作ったか、合体図鑑で作った組み合わせだけを見せるのに使う */
     bool HasFusion(int baseType, int partnerType, bool bossFusion) const {
         const std::set<std::pair<int, int>>& recipes = bossFusion ? bossFusionRecipes_ : fusionRecipes_;
         return recipes.contains({ baseType, partnerType });
@@ -240,7 +278,7 @@ public:
     }
 
     /**
-     * @brief 指定スキルを習得済みかどうかを返す
+     * @brief 今のランでその技を習得したか
      * @param s チェックするスキル
      * @return 習得済みなら true
      */
@@ -392,6 +430,10 @@ private:
     bool liberationPending_ = false; ///< クリアしたステージの解放演出をマップでまだ見せていないか
     bool finalBossPending_ = false; ///< ラスボス戦を残しているか
     bool tutorialActive_ = false; ///< チュートリアルのステージを遊んでいるか（セーブしない）
+    bool stageGuideShown_ = false; ///< 起動してからステージの操作説明を見せたか（セーブしない）
+    std::set<std::string> shownModeGuides_; ///< 起動してから操作説明を見せたゲームの型の名前（セーブしない）
+    std::set<std::string> visitedStages_; ///< 起動してから入ったステージの名前（セーブしない）
+    bool nextDebugClearByGun_ = false; ///< 確認用のクリアで次に銃の演出を見せるか（セーブしない）
     NodeType currentNode_ = NodeType::kCombat; ///< 現在選択されているノード種別
 
     /** @brief 習得済みスキルのリスト */

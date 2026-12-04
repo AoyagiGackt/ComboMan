@@ -119,6 +119,7 @@ struct ComboFeelSettings {
  */
 class ComboFeelDirector {
 public:
+    /** @brief 刃の軌跡・光る軌跡・ブラーを初期化し演出設定を JSON から読み込む */
     void Initialize(engine::DirectXCommon* dxCommon, engine::graphics::SrvManager* srvManager);
 
     /** @brief 演出の状態を消す（シーン終了時に呼ぶ） */
@@ -198,7 +199,9 @@ private:
     /** @brief 刃先の動きから斬撃線の向きを決める（動きが取れなければ段の振り方から推定する） */
     Vector2 DecideSlashDirection(const MeleeAttackDef* attack, float facingX) const;
 
+    /** @brief combo_feel.json を読み込み、全項目を読めた場合だけ設定へ反映する */
     void LoadSettings();
+    /** @brief 編集した演出設定をJSONファイルへ保存する */
     bool SaveSettings() const;
 
     /** @brief 今持っている（最後に振った）武器の手応え */

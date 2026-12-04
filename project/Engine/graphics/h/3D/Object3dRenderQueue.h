@@ -41,7 +41,7 @@ public:
      */
     void Sort(const Vector3& cameraPosition);
 
-    /** @brief 集めた数を返す */
+    /** @brief 今回の列に登録された描画対象数を返す、まとめ描き前の件数を数える */
     size_t Size() const {
         return entries_.size();
     }
@@ -64,7 +64,7 @@ public:
     static void SetSortingEnabled(bool enabled) {
         sSortingEnabled = enabled;
     }
-    /** @brief 並べ替えを使うかを返す */
+    /** @brief 全描画列で共有する並べ替えの設定を返す */
     static bool IsSortingEnabled() {
         return sSortingEnabled;
     }
@@ -72,7 +72,7 @@ public:
     static void SetInstancingEnabled(bool enabled) {
         sInstancingEnabled = enabled;
     }
-    /** @brief まとめ描きを使うかを返す */
+    /** @brief 全描画列で共有するまとめ描きの設定を返す */
     static bool IsInstancingEnabled() {
         return sInstancingEnabled;
     }

@@ -22,7 +22,7 @@ namespace engine::game {
 namespace {
 constexpr const char* kDefaultScriptPath = "Resources/Config/smoke_test.json";
 constexpr const char* kBugHuntScriptPath = "BugHunt/bug_hunt.json"; // バグ探しの手順は BugHunt プロジェクトのフォルダに置く
-constexpr uint64_t kChoiceAnswerIntervalFrames = 90; // 選ぶ画面が出ている時に決定を押す間隔（約1.5秒、見張りの15秒より十分短く）
+constexpr uint64_t kChoiceAnswerIntervalFrames = 90; // 選ぶ画面が出ている時に決定を押す間隔（約1.5秒、監視の15秒より十分短く）
 constexpr int kKeepAliveHpDivisor = 2; // keepPlayerAlive の時、体力がこの分の1を切ったら全快させる
 constexpr int kDefaultMaxVisitsPerStage = 12; // 1つのステージで近くへ移って試す配置物の数の上限の既定値
 constexpr float kDefaultVisitOffset = 1.5f; // 配置物からどれだけ左に移るかの既定値
@@ -111,6 +111,8 @@ void GameSmokeTest::OnStart() {
 void GameSmokeTest::OnStepFinished() {
     // 受け取られないまま手順が終わった頼みは、次のステージへ持ち越さない
     sBossDuelRequested = false;
+    // 途中で終わった menuTour は、次の menuTour で最初からやり直す
+    menuTour_ = {};
 }
 
 /** @brief ゲーム固有の手順なら真を返し、完了したかを done に入れる */
@@ -129,6 +131,8 @@ bool GameSmokeTest::UpdateAction(const SmokeTestStep& step, bool& done) {
         done = UpdateGrantWeapon(step);
     } else if (step.action == "coverGaps") {
         done = UpdateCoverGaps(step);
+    } else if (step.action == "menuTour") {
+        done = UpdateMenuTour(step);
     } else if (step.action == "resetTrainingWeapons" || step.action == "visitTrainingPickup"
         || step.action == "expectWeapon" || step.action == "expectDuplicateWeapon" || step.action == "checkLastFusion") {
         done = CheckTrainingWeapon(step);
@@ -138,7 +142,7 @@ bool GameSmokeTest::UpdateAction(const SmokeTestStep& step, bool& done) {
     return true;
 }
 
-/** @brief 見張りに渡すステージの名前を返す */
+/** @brief 監視に渡すステージの名前を返す */
 std::string GameSmokeTest::GetStageLabel() const {
     return RunData::GetInstance()->IsTutorialActive() ? std::string("チュートリアル")
         : "ステージ " + std::to_string(RunData::GetInstance()->GetPlayFloor() + 1);
@@ -175,7 +179,7 @@ bool GameSmokeTest::EnterNextStage() {
     if (floor >= stageCount) {
         // 全部のステージを終えた後は、マップと同じくラスボス戦へ入る
         if (!runData->IsFinalBossPending()) {
-            runner_.Fail("enterNextStage: 全部のステージを終えていて、ラスボス戦も残っていません");
+            runner_.Fail("enterNextStage: 全部のステージを終えていてラスボス戦も残っていません");
             return false;
         }
         SceneManager::GetInstance()->ChangeScene(kGameplaySceneName);

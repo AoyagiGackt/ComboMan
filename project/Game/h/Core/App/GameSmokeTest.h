@@ -1,10 +1,12 @@
 /**
  * @file GameSmokeTest.h
- * @brief ゲーム専用の自動テスト手順と状態の見張り
+ * @brief ゲーム専用の自動テスト手順と状態の監視
  */
 #pragma once
+#include "MenuTourState.h"
 #include "SmokeTestRunner.h"
 #include "Vector3.h"
+#include <set>
 
 namespace engine::game {
 
@@ -53,7 +55,7 @@ public:
     SmokeTestReplay::Checkpoint Capture(uint64_t frame) const override;
     /** @brief 前回の記録と比べるステージの一覧を返す */
     std::vector<BugHuntChanges::Stage> GetStages() const override;
-    /** @brief 見張りに渡すステージの名前を返す */
+    /** @brief 監視に渡すステージの名前を返す */
     std::string GetStageLabel() const override;
     /** @brief 不具合の記録に添える様子を返す */
     std::string GetContextSuffix(const SmokeTestStep& step) const override;
@@ -78,6 +80,32 @@ private:
         std::string reason; ///< 報告に出す狙う物の説明
     };
 
+    /** @brief menuTour の進み具合（どの画面を一巡し、どの行を開いたか） */
+    struct MenuTourProgress {
+        bool started = false; ///< 始めたか（手順に入った最初のフレームで中身を消す）
+        bool pauseRequested = false; ///< ポーズを開くキーを押したか（2回押して閉じないように）
+        std::set<std::string> swept; ///< 全部の行を一巡したメニュー
+        std::set<std::string> opened; ///< 決定して開いた行（画面の名前＋行）
+        std::string current; ///< 今いる画面の名前（変わったら数え直す）
+        int moves = 0; ///< 今の画面（タブ）で押した数
+        int tabsDone = 0; ///< 今の画面で見終わったタブ・ページの数
+        int navigation = 0; ///< 開く行へカーソルを動かした数（届かない行を飛ばすため）
+        int frames = 0; ///< 始めてからのフレーム数
+        int settleFrames = 0; ///< キーを押した後、画面が落ち着くまで待つ残りのフレーム数
+        int auditFrames = 0; ///< 今の画面の文字を調べ終わるのを待ったフレーム数
+        int pages = 0; ///< 調べた画面の数（行・マスごと）
+        uint8_t heldKey = 0; ///< 押していて次のフレームに離すキー（0 なら押していない）
+    };
+
+    /** @brief menuTour の手順を1フレーム進める（メニューの行・タブ・マスを1つずつ選んで文字のはみ出しを調べる、終わったら true） */
+    bool UpdateMenuTour(const SmokeTestStep& step);
+    /**
+     * @brief 今のメニューの様子から次に押すキーを決める
+     * @return 押すキー（0 なら見終わった）
+     */
+    uint8_t NextMenuTourKey(const MenuTourState& state);
+    /** @brief 今の画面を報告に出す時の名前（行・タブ・マスの番号つき） */
+    static std::string MenuTourLabel(const MenuTourState& state);
     /** @brief 今のランで次に遊ぶステージ（最後のステージの後はラスボス戦）へ直接入る */
     bool EnterNextStage();
     /** @brief マップの入口と同じ準備をしてチュートリアルのステージへ直接入る（クリアやポーズで抜けるとマップへ戻る） */
@@ -135,6 +163,8 @@ private:
     float visitOffset_ = 0.0f; ///< 配置物からどれだけ左に移るか（手順の表の visitOffset）
     float visitRaise_ = 0.0f; ///< 配置物からどれだけ上に移るか（手順の表の visitRaise）
     std::vector<std::string> visitSkipKinds_; ///< 近くで試さない種類（手順の表の visitSkipKinds）
+    MenuTourProgress menuTour_; ///< menuTour の進み具合
+    bool menuTourDoneInStage_ = false; ///< ステージのポーズを一度見回したか（once の menuTour を飛ばすため）
     static inline bool sBossDuelRequested = false; ///< ボスと向き合う準備を頼んでいるか（ゲーム側が ConsumeBossDuelRequest で受け取る）
 };
 

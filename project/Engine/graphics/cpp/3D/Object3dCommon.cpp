@@ -65,7 +65,6 @@ void Object3dCommon::UpdateLight(float timeRatio) {
     float dirY = -(std::abs(std::sin(angle)) * kLightVerticalScale + kLightVerticalBias); // 常に下向き
     float dirZ = kLightDirectionZ;
 
-    // 正規化
     float len = std::sqrt(dirX * dirX + dirY * dirY + dirZ * dirZ);
     lightData_->direction = { dirX / len, dirY / len, dirZ / len };
 

@@ -162,8 +162,10 @@ public:
     bool IsWaitingForMenuChoice() const override {
         return IsWeaponChoiceOpen();
     }
+    /** @brief 一時停止中のメニューの様子（自動テストプレイがメニューを順に開いて調べるのに使う） */
+    MenuTourState GetMenuTourState() const override;
 
-    /** @brief エディタから操作するプレイヤーを返す */
+    /** @brief 本編のプレイヤー、エディタの試し遊びとトリガーの判定がこの位置と見た目を使う */
     Player* GetEditorPlayer() const override {
         return player_.get();
     }
@@ -219,7 +221,7 @@ public:
     void StartDebugClear(bool previewOnly);
 
     /**
-     * @brief 追加ホットキーの案内文字列を返す
+     * @brief 画面左下のキー一覧に足す本編だけの行
      * @return シーン調整パネルのホットキー文字列
      */
     const char* GetHotkeyOverlayExtra() const override {
@@ -320,8 +322,11 @@ private:
     // ── 武器ごとの締めの動作（GamePlaySceneFinishers.cpp） ──
     /** @brief 締めの動作で狙える生きた敵を集める（ボスと道中の敵） */
     std::vector<FinisherTarget> CollectFinisherTargets() const;
-    /** @brief 締めの動作のダメージを与え、吹き飛ばしてよいかを返す（ボスはひるんでいる間だけ true） */
-    bool DamageByFinisher(const FinisherTarget& target, float damageMult, float weaponDamage);
+    /**
+     * @brief 締めの動作のダメージを与え、吹き飛ばしてよいかを返す（ボスはひるんでいる間だけ true）
+     * @param weapon 当てた武器、ボスに当てた時はとどめの型と姿勢をこの武器で決める
+     */
+    bool DamageByFinisher(const FinisherTarget& target, float damageMult, float weaponDamage, WeaponType weapon);
     /** @brief 今持っている武器の威力 */
     float CurrentWeaponDamage() const;
     /** @brief 投げる武器（斧）の威力 */
@@ -385,6 +390,7 @@ private:
     bool UpdateClearState();
     // 戦闘ロジック全体の更新
     void UpdateCombat();
+    /** @brief 地形コライダー全体からステージの表示範囲を求める */
     StageBounds GetStageBounds();
     /** @brief ステージ開始演出を始める（最初にレベルを読み込んだ時に1回） */
     void StartStageIntro();
@@ -932,7 +938,7 @@ private:
     SceneEditor sceneEditor_;
 
     float hitCooldown_ = 0.0f;
-    std::mt19937 rng_ { engine::randomSeed::Next() };
+    std::mt19937 rng_ { engine::RandomSeed::Next() };
 
 
     // 敵の遠隔攻撃弾ボスと道中の武器持ち敵が共用する（発射時にプレイヤーが射程内にいる敵だけ撃つ）
@@ -964,7 +970,7 @@ private:
     std::deque<GhostEntry> ghostTrail_;
     std::unique_ptr<Object3d> ghostObject_;
     std::unique_ptr<KickedBombPool> kickedBombs_; ///< 攻撃で吹き飛ばした爆弾（見た目は初期化で作って使い回す）
-    std::unique_ptr<GamePlayBugWatcher> bugWatcher_; ///< 自動テストプレイの見張り（ふだんは何もしない）
+    std::unique_ptr<GamePlayBugWatcher> bugWatcher_; ///< 自動テストプレイの監視（ふだんは何もしない）
     std::map<std::string, RoomClearWatch> roomClearWatches_; ///< 条件の名前 → 様子
     std::map<const EnemyEntity*, std::vector<const EnemyEntity*>> flyerHits_; ///< 吹き飛んでいる敵 → もう当てた敵（同じ相手に2回当てない）
     std::map<const EnemyEntity*, int> flyerChain_; ///< 吹き飛んでいる敵 → 何段目の連鎖で飛ばされたか
@@ -1049,7 +1055,7 @@ private:
     bool glassShatterDebugTest_ = false; ///< 確認用の再生か（結果は見せるが、進行とセーブに反映しない）
     bool bossFinishedByGun_ = false; ///< ボスを倒した最後の一撃が銃だったか（クリアの決め演出の見せ方を変える）
     bool bossFinishedByBomb_ = false; ///< ボスへのとどめが爆弾の型だったか（クリアの決め演出を爆発にする）
-    bool bossHitByMelee_ = false; ///< ボスに近接武器（段か固有技）を当てたことがあるか
+    bool bossHitByMelee_ = false; ///< ボスに近接武器（段・固有技・締め・乱舞・フィニッシャー・投げた斧）を当てたことがあるか
     WeaponType bossLastMeleeWeapon_ {}; ///< ボスに最後に当てた近接武器（とどめの型と姿勢をこの武器で決める）
     std::string executionBombName_; ///< とどめの演出で爆発させる、ボスにめり込んだ爆弾の名前（爆弾の型でなければ空）
     std::unique_ptr<ClearFinish> clearFinish_; ///< クリアの決め演出（Resources/Config/clear_finish.json）

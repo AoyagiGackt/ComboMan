@@ -245,7 +245,7 @@ public:
     int GetStep() const {
         return stepDisplay_;
     }
-    /** @brief このフレームの踏み込みの前進量を返す */
+    /** @brief このフレームに前へ踏み込む距離、段の踏み込みの区間の外では 0 */
     float GetLungeDelta() const {
         return lungeDelta_;
     }

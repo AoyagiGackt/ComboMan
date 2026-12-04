@@ -12,7 +12,7 @@ namespace engine {
 
 // 構造体定義
 
-/** @brief 4x4 行列構造体 */
+/** @brief 行ベクトルに右から掛ける変換行列、平行移動成分は第4行に置く */
 struct Matrix4x4 {
     float m[4][4];
 };
@@ -50,7 +50,7 @@ inline Matrix4x4 MakeIdentity4x4() {
 }
 
 /**
- * @brief 4x4 行列同士の掛け算を行う
+ * @brief 行ベクトルに m1、m2 の順で適用する合成行列を返す
  * @param m1 左側の行列
  * @param m2 右側の行列
  * @return Matrix4x4 計算結果
@@ -82,7 +82,7 @@ inline Matrix4x4 Multiply(const Matrix4x4& m1, const Matrix4x4& m2) {
 
 // 座標変換行列作成
 
-/** @brief X軸回転行列の作成 */
+/** @brief 行ベクトルを X 軸まわりに指定ラジアンだけ回転させる */
 inline Matrix4x4 MakeRotateXMatrix(float radian) {
     float cosTheta = std::cos(radian);
     float sinTheta = std::sin(radian);
@@ -92,7 +92,7 @@ inline Matrix4x4 MakeRotateXMatrix(float radian) {
         0.0f, 0.0f, 0.0f, 1.0f };
 }
 
-/** @brief Y軸回転行列の作成 */
+/** @brief 行ベクトルを Y 軸まわりに指定ラジアンだけ回転させる */
 inline Matrix4x4 MakeRotateYMatrix(float radian) {
     float cosTheta = std::cos(radian);
     float sinTheta = std::sin(radian);
@@ -102,7 +102,7 @@ inline Matrix4x4 MakeRotateYMatrix(float radian) {
         0.0f, 0.0f, 0.0f, 1.0f };
 }
 
-/** @brief Z軸回転行列の作成 */
+/** @brief 行ベクトルを Z 軸まわりに指定ラジアンだけ回転させる */
 inline Matrix4x4 MakeRotateZMatrix(float radian) {
     float cosTheta = std::cos(radian);
     float sinTheta = std::sin(radian);
@@ -113,7 +113,7 @@ inline Matrix4x4 MakeRotateZMatrix(float radian) {
 }
 
 /**
- * @brief スケール、回転、平行移動を合成したアフィン変換行列を作成する
+ * @brief 拡縮、X、Y、Z 軸順の回転、平行移動を順に適用する行列を返す
  */
 inline Matrix4x4 MakeAffineMatrix(const Vector3& scale, const Vector3& rotate, const Vector3& translate) {
     Matrix4x4 result = Multiply(Multiply(MakeRotateXMatrix(rotate.x), MakeRotateYMatrix(rotate.y)), MakeRotateZMatrix(rotate.z));
@@ -247,7 +247,7 @@ inline Matrix4x4 MakeTranslateMatrix(const Vector3& translate) {
 // 特殊演算
 
 /**
- * @brief 4x4 行列の逆行列を求める
+ * @brief 行列式が 0 でないことを前提に逆変換を求める
  * @note カメラのビュー行列作成などで使用します
  */
 inline Matrix4x4 Inverse(const Matrix4x4& m) {

@@ -8,7 +8,7 @@ namespace engine::graphics {
 using engine::LightingMode;
 
 /**
- * @brief ライティングのモードを管理するシングルトンクラス
+ * @brief 描画側から共通の陰影計算方式を参照できるよう、選択中のモードを保持する
  * @note どこからでも LightManager::GetInstance() を通じてアクセスし、
  * 現在のライティング設定を取得・変更することができる
  */
@@ -33,7 +33,7 @@ public:
     }
 
     /**
-     * @brief 現在設定されているライティングモードを取得する
+     * @brief 共通の陰影計算方式を返す、初期値はハーフランバート
      * @return int 現在のライティングモード（LightingMode 列挙型の値）
      */
     int GetLightingMode() const {

@@ -18,6 +18,7 @@ public:
         bool solid = true;
         float phase = 0.0f;
     };
+    /** @brief 周期内の時刻から床の表示と衝突の有効状態を評価する */
     static Snapshot Evaluate(float runtimeTimer, float motionSpeed, float motionAmount);
     static void EmitDebris(engine::graphics::ParticleManager* particles, const Vector3& position,
         const Vector3& halfExtent, const Snapshot& state, bool& wasSolid);

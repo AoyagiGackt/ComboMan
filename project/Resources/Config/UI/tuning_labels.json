@@ -143,7 +143,7 @@
         "finisher",
         "climax"
       ],
-      "help": "feel_tiers.json の段の名前（軽い順に tick かすり / light 小 / medium 中 / strong 強 / heavy 重 / finisher 締め / climax 決め）。書けば止めはこの段の値になり、揺れは書いてある時だけその値を使う"
+      "help": "feel_tiers.json の段の名前（軽い順に tick かすり / light 小 / medium 中 / strong 強 / heavy 重 / finisher 締め / climax 決め）、書けば止めはこの段の値になり揺れは書いてある時だけその値を使う"
     }
   },
   "_hidden": [
@@ -285,7 +285,7 @@
     },
     "gun.holeSize": {
       "name": "弾痕の大きさ",
-      "help": "弾痕の大きさ（画面の座標。ひびの広がりも含めた画像の大きさ）",
+      "help": "弾痕の大きさ（画面の座標、ひびの広がりも含めた画像の大きさ）",
       "type": "float"
     },
     "gun.popScale": {
@@ -323,7 +323,7 @@
       "help": "弾が入った瞬間に鳴らす音（空なら鳴らさない）"
     },
     "shatter.seconds": {
-      "name": "ひびが広がって破片が散り、集まり直して結果画面になるまでの長さ",
+      "name": "ひびが広がって破片が散り集まり直して結果画面になるまでの長さ",
       "type": "float"
     },
     "shatter.crackWidth": {
@@ -597,7 +597,7 @@
     },
     "fusionDurability": {
       "name": "武器の合体の耐久",
-      "help": "近接・固有技を当てるたびに1減る。0になると武器が砕け、最後の1本なら元の武器が残る",
+      "help": "近接・固有技を当てるたびに1減る、0になると武器が砕け最後の1本なら元の武器が残る",
       "type": "int"
     },
     "fusionDamageMult": {
@@ -606,7 +606,7 @@
     },
     "bossWeaponDamageMult": {
       "name": "ボスの枠の武器のダメージ倍率",
-      "help": "合体していない時。ボスの枠の武器は入れ替わらず砕けない",
+      "help": "合体していない時、ボスの枠の武器は入れ替わらず砕けない",
       "type": "float"
     },
     "bossFusionDamageMult": {
@@ -615,7 +615,7 @@
     },
     "bossWeaponFatigueMult": {
       "name": "ボスの枠の武器の効きの落ちやすさ",
-      "help": "ほかの武器で当てた時の何倍たまるか。大きいほど持ち替えないとダメージが出にくい",
+      "help": "ほかの武器で当てた時の何倍たまるか、大きいほど持ち替えないとダメージが出にくい",
       "type": "float"
     },
     "styleRankAwakenGaugeBonus": {
@@ -647,7 +647,7 @@
       "type": "float"
     },
     "weaponFatigueRestDelay": {
-      "name": "戦闘から離れてこの秒数たてば、最後に使った武器も休ませている扱いにする",
+      "name": "戦闘から離れてこの秒数たてば最後に使った武器も休ませている扱いにする",
       "type": "float"
     },
     "fatigueDullStrengthMin": {
@@ -711,7 +711,7 @@
       "type": "float"
     },
     "skillKnockY": {
-      "name": "固有技は浮かせて吹き飛ばし、通常段との格の違いを見せる",
+      "name": "固有技は浮かせて吹き飛ばし通常段との格の違いを見せる",
       "type": "float"
     },
     "bossHitstunScale": {
@@ -1273,8 +1273,8 @@
       "name": "回復役: 回復量"
     },
     "basic.corpseFootOffset": {
-      "name": "倒れた体を落とす時、床の上面からどれだけ上に位置を置くか",
-      "help": "倒れた体を落とす時、床の上面からどれだけ上に位置を置くか（配置した敵の足元と同じ）",
+      "name": "倒れた体を落とす時床の上面からどれだけ上に位置を置くか",
+      "help": "倒れた体を落とす時床の上面からどれだけ上に位置を置くか（配置した敵の足元と同じ）",
       "type": "float"
     },
     "knight.maxHp": {
@@ -1370,8 +1370,8 @@
       "type": "float"
     },
     "separation.playerMinDistanceX": {
-      "name": "敵が自分から食い込んできた時に、プレイヤーの中心からこれだけ離す",
-      "help": "敵が自分から食い込んできた時に、プレイヤーの中心からこれだけ離す（プレイヤー側の minEnemyDistanceX より小さくし、プレイヤーが歩いて敵を押せないようにする）",
+      "name": "敵が自分から食い込んできた時にプレイヤーの中心からこれだけ離す",
+      "help": "敵が自分から食い込んできた時にプレイヤーの中心からこれだけ離す（プレイヤー側の minEnemyDistanceX より小さくしプレイヤーが歩いて敵を押せないようにする）",
       "type": "float"
     },
     "separation.playerMinDistanceY": {
@@ -1445,8 +1445,8 @@
       "help": "新規ラン開始時に最初から持っている近接武器の種別名（空文字なら素手で開始）"
     },
     "randomEnemyWeapons": {
-      "name": "trueなら道中の武器持ちの敵の武器を、プレイヤーがまだ持っていない武器から抽選する",
-      "help": "trueなら道中の武器持ちの敵の武器を、プレイヤーがまだ持っていない武器から抽選する（ボスは配置どおり）"
+      "name": "trueなら道中の武器持ちの敵の武器をプレイヤーがまだ持っていない武器から抽選する",
+      "help": "trueなら道中の武器持ちの敵の武器をプレイヤーがまだ持っていない武器から抽選する（ボスは配置どおり）"
     },
     "gunSwitchEnabled": {
       "name": "trueなら銃切替のボタンで持っている銃を切り替えられる",
@@ -1460,11 +1460,11 @@
       "help": "ボス武器奪取時に習得する技の名前（RunData::AddBossTechnique）"
     },
     "bossTechniqueRadiusMult": {
-      "name": "習得後、叩きつけ系固有技の判定半径に掛かる倍率",
+      "name": "習得後叩きつけ系固有技の判定半径に掛かる倍率",
       "type": "float"
     },
     "bossTechniqueBonusDamage": {
-      "name": "習得後、叩きつけ系固有技に上乗せするダメージ",
+      "name": "習得後叩きつけ系固有技に上乗せするダメージ",
       "type": "int"
     },
     "enemyWeaponPool": {
@@ -1572,11 +1572,11 @@
         "finisher",
         "climax"
       ],
-      "help": "止めの手応えの段。feel_tiers.json の段の名前（軽い順に tick かすり / light 小 / medium 中 / strong 強 / heavy 重 / finisher 締め / climax 決め）"
+      "help": "止めの手応えの段、feel_tiers.json の段の名前（軽い順に tick かすり / light 小 / medium 中 / strong 強 / heavy 重 / finisher 締め / climax 決め）"
     },
     "hitStopAwakenExtra": {
       "name": "覚醒中の多段ヒットの2発目以降",
-      "help": "覚醒中の多段ヒットの2発目以降（刻みを速く見せるため短く）。止めの手応えの段。feel_tiers.json の段の名前（軽い順に tick かすり / light 小 / medium 中 / strong 強 / heavy 重 / finisher 締め / climax 決め）",
+      "help": "覚醒中の多段ヒットの2発目以降（刻みを速く見せるため短く）、止めの手応えの段、feel_tiers.json の段の名前（軽い順に tick かすり / light 小 / medium 中 / strong 強 / heavy 重 / finisher 締め / climax 決め）",
       "type": "string",
       "choices": [
         "tick",
@@ -1600,7 +1600,7 @@
         "finisher",
         "climax"
       ],
-      "help": "止めの手応えの段。feel_tiers.json の段の名前（軽い順に tick かすり / light 小 / medium 中 / strong 強 / heavy 重 / finisher 締め / climax 決め）"
+      "help": "止めの手応えの段、feel_tiers.json の段の名前（軽い順に tick かすり / light 小 / medium 中 / strong 強 / heavy 重 / finisher 締め / climax 決め）"
     },
     "hitStopFinish": {
       "name": "フィニッシュ",
@@ -1614,7 +1614,7 @@
         "finisher",
         "climax"
       ],
-      "help": "止めの手応えの段。feel_tiers.json の段の名前（軽い順に tick かすり / light 小 / medium 中 / strong 強 / heavy 重 / finisher 締め / climax 決め）"
+      "help": "止めの手応えの段、feel_tiers.json の段の名前（軽い順に tick かすり / light 小 / medium 中 / strong 強 / heavy 重 / finisher 締め / climax 決め）"
     },
     "hitStopFinisherSlash": {
       "name": "大技 本命ヒット",
@@ -1628,7 +1628,7 @@
         "finisher",
         "climax"
       ],
-      "help": "止めの手応えの段。feel_tiers.json の段の名前（軽い順に tick かすり / light 小 / medium 中 / strong 強 / heavy 重 / finisher 締め / climax 決め）"
+      "help": "止めの手応えの段、feel_tiers.json の段の名前（軽い順に tick かすり / light 小 / medium 中 / strong 強 / heavy 重 / finisher 締め / climax 決め）"
     },
     "hitStopFinisherBeat": {
       "name": "大技 斬撃線が1本出るごとの小停止",
@@ -1642,7 +1642,7 @@
         "finisher",
         "climax"
       ],
-      "help": "止めの手応えの段。feel_tiers.json の段の名前（軽い順に tick かすり / light 小 / medium 中 / strong 強 / heavy 重 / finisher 締め / climax 決め）"
+      "help": "止めの手応えの段、feel_tiers.json の段の名前（軽い順に tick かすり / light 小 / medium 中 / strong 強 / heavy 重 / finisher 締め / climax 決め）"
     },
     "shakeLaunchAmt": {
       "type": "float"
@@ -1997,8 +1997,8 @@
       "type": "float"
     },
     "camera.closeHeight": {
-      "name": "寄り切った時に、カメラを追う位置よりどれだけ上に置くか",
-      "help": "寄り切った時に、カメラを追う位置よりどれだけ上に置くか（ふだんは gameConstants::kCameraFollowOffsetY）",
+      "name": "寄り切った時にカメラを追う位置よりどれだけ上に置くか",
+      "help": "寄り切った時にカメラを追う位置よりどれだけ上に置くか（ふだんは gameConstants::kCameraFollowOffsetY）",
       "type": "float"
     },
     "hit.seconds": {
@@ -2097,16 +2097,16 @@
       "help": "武器が床に落ちた時の砂ぼこり（sparks）"
     },
     "enemyBounce.clearance": {
-      "name": "倒れ込む位置と敵の中心の横の距離がこれより近いと、体が敵に埋まるとみなす",
+      "name": "倒れ込む位置と敵の中心の横の距離がこれより近いと体が敵に埋まるとみなす",
       "type": "float"
     },
     "enemyBounce.topOffset": {
       "name": "敵の上で跳ねる時の高さ",
-      "help": "敵の上で跳ねる時の高さ（敵の中心から上へ）。高さの差がこれ以上の敵は避けない",
+      "help": "敵の上で跳ねる時の高さ（敵の中心から上へ）、高さの差がこれ以上の敵は避けない",
       "type": "float"
     },
     "enemyBounce.extraDistance": {
-      "name": "跳ねた先を、埋まらない距離からさらにこれだけ離す",
+      "name": "跳ねた先を埋まらない距離からさらにこれだけ離す",
       "type": "float"
     },
     "enemyBounce.seconds": {
@@ -2193,7 +2193,7 @@
     },
     "struggle.reachDirection": {
       "name": "腕を伸ばす向き",
-      "help": "腕を伸ばす向き（モデルの座標。+Zが体の前で、仰向けでは空になる）"
+      "help": "腕を伸ばす向き（モデルの座標、+Zが体の前で仰向けでは空になる）"
     },
     "struggle.reachWeight": {
       "name": "腕を目標の向きへ寄せる割合",
@@ -2327,7 +2327,7 @@
     },
     "movement.minEnemyDistanceX": {
       "name": "敵とめり込まないための最小X距離",
-      "help": "敵とめり込まないための最小X距離（接触ダメージの重なりしろは残す。敵側の separation.playerMinDistanceX より大きくする）",
+      "help": "敵とめり込まないための最小X距離（接触ダメージの重なりしろは残す、敵側の separation.playerMinDistanceX より大きくする）",
       "type": "float"
     },
     "movement.minEnemyDistanceY": {
@@ -2678,12 +2678,12 @@
       "type": "float"
     },
     "overview.zoomSeconds": {
-      "name": "流し終えてから、ふだんの距離まで寄る長さ",
+      "name": "流し終えてからふだんの距離まで寄る長さ",
       "type": "float"
     },
     "overview.maxZoom": {
       "name": "引きの上限",
-      "help": "引きの上限（ふだんの距離の何倍まで引くか）。空の球の半径が約95・遠くを切る距離が100なので、距離24の3.6倍=約86までにする",
+      "help": "引きの上限（ふだんの距離の何倍まで引くか）、空の球の半径が約95・遠くを切る距離が100なので距離24の3.6倍=約86までにする",
       "type": "float"
     },
     "boss.holdSeconds": {
@@ -2759,12 +2759,12 @@
     },
     "burst.pillarWidth": {
       "name": "光の柱の太さ",
-      "help": "光の柱の太さ（広がり切った時、画面の座標）",
+      "help": "光の柱の太さ（広がり切った時画面の座標）",
       "type": "float"
     },
     "burst.orbSize": {
       "name": "入口からあふれる光の玉の大きさ",
-      "help": "入口からあふれる光の玉の大きさ（広がり切った時、画面の座標）",
+      "help": "入口からあふれる光の玉の大きさ（広がり切った時画面の座標）",
       "type": "float"
     },
     "burst.washSeconds": {
@@ -2942,7 +2942,7 @@
     },
     "hitStyle": {
       "name": "当たった時の演出と音の種類",
-      "help": "当たった時の演出と音の種類（hit_effects.json / sounds.json の 名前_hitStyle を使う。空なら共通の演出だけ）"
+      "help": "当たった時の演出と音の種類（hit_effects.json / sounds.json の 名前_hitStyle を使う、空なら共通の演出だけ）"
     },
     "effect.burstCount": {
       "name": "ヒット時に放出する属性粒子数",
@@ -3014,7 +3014,7 @@
     },
     "types.look": {
       "name": "見た目",
-      "help": "enemy_params.json の visuals の名前。空なら騎士"
+      "help": "enemy_params.json の visuals の名前、空なら騎士"
     },
     "types.weapon": {
       "name": "奪える武器"
@@ -3035,7 +3035,7 @@
   "result_backdrop.json": {
     "color.saturation": {
       "name": "ランクの色を残す割合",
-      "help": "0で灰色、1でランクの色そのまま。上げすぎると帯がぎらつく",
+      "help": "0で灰色、1でランクの色そのまま、上げすぎると帯がぎらつく",
       "type": "float"
     },
     "color.baseBrightness": {

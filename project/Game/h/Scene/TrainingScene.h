@@ -69,7 +69,7 @@ public:
     /** @brief ステージとプレイヤーを描画する */
     void Draw() override;
 
-    /** @brief エディタから操作するプレイヤーを返す */
+    /** @brief トレーニングのプレイヤー、エディタの試し遊びとトリガーの判定がこの位置と見た目を使う */
     Player* GetEditorPlayer() const override {
         return player_.get();
     }
@@ -78,17 +78,17 @@ public:
     std::string GetEditorLevelPath() const override {
         return "Resources/Levels/training.json";
     }
-    /** @brief エディタで使うモデルの共通設定を返す */
+    /** @brief トレーニングが持つモデルの共通設定、エディタが置いた配置物のモデルを作る時に使う */
     ModelCommon* GetEditorModelCommon() override {
         return modelCommon_.get();
     }
-    /** @brief エディタで使うカメラを返す */
+    /** @brief トレーニングのゲームの視点のカメラ、エディタを開いている間は編集の視点として動かす */
     Camera* GetEditorCamera() override {
         return camera_.get();
     }
     /** @brief エディタ表示中（ゲームプレイ停止中）にプレイヤーの見た目だけ追従させる */
     void RefreshVisualTransformsForEditor() override;
-    /** @brief 追加ホットキーの案内文字列を返す */
+    /** @brief 画面左下のキー一覧に足すトレーニングだけの行 */
     const char* GetHotkeyOverlayExtra() const override {
         return "F7: モーションエディタ";
     }
@@ -104,8 +104,11 @@ private:
     void InitializeWeaponPickups();
     /** @brief Initialize()の下請け 覚醒ゲージUI・フォント・斬撃線・SSAO・プロファイラを初期化する */
     void InitializeHudAndEffects();
+    /** @brief 武器スロットのHUDを用意する */
     void InitializeWeaponSlotHud();
+    /** @brief 武器スロットのHUDを今の装備に合わせて更新する */
     void UpdateWeaponSlotHud();
+    /** @brief 武器スロットのHUDを描画する */
     void DrawWeaponSlotHud();
 
     /** @brief プレイヤーとスピン連射弾を更新する */

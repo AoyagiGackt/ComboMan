@@ -141,7 +141,7 @@ void EnemyTypeEditor::Draw(bool* open, const PlaceCallback& place) {
         }
     }
     actions.Next(engine::editor::FlowRow::ButtonWidth("元に戻す"));
-    if (editorUI::ConfirmButton("元に戻す", "未保存の変更を捨てて、保存した内容に戻しますか？", "戻す")) {
+    if (editorUI::ConfirmButton("元に戻す", "未保存の変更を捨てて保存した内容に戻しますか？", "戻す")) {
         EnemyTypeLibrary::GetInstance()->Reload();
         dirty_ = false;
         status_.clear();
@@ -163,7 +163,7 @@ void EnemyTypeEditor::Draw(bool* open, const PlaceCallback& place) {
     // 一覧で削除した直後も範囲内にする
     selected_ = std::clamp(selected_, 0, (std::max)(static_cast<int>(types.size()) - 1, 0));
     if (types.empty()) {
-        ImGui::TextWrapped("まだ敵の種類がありません。左の「新しく作る」から作ってください。");
+        ImGui::TextWrapped("まだ敵の種類がありません、左の「新しく作る」から作ってください");
     } else {
         DrawTypeFields(types[selected_], place);
     }
@@ -194,13 +194,13 @@ void EnemyTypeEditor::DrawTypeList() {
         dirty_ = true;
     }
     actions.Next(engine::editor::FlowRow::ButtonWidth("削除"));
-    if (editorUI::ConfirmButton("削除", "選んでいる敵の種類を消しますか？\nステージに置いた敵はそのまま残ります。") && !types.empty()) {
+    if (editorUI::ConfirmButton("削除", "選んでいる敵の種類を消しますか？\nステージに置いた敵はそのまま残ります") && !types.empty()) {
         types.erase(types.begin() + selected_);
         selected_ = (std::max)(selected_ - 1, 0);
         dirty_ = true;
     }
     ImGui::EndDisabled();
-    editorUI::HelpMarker("消しても、もうステージに置いた敵はそのまま残ります（置いた時に値を写しているため）");
+    editorUI::HelpMarker("消してももうステージに置いた敵はそのまま残ります（置いた時に値を写しているため）");
     ImGui::Separator();
     ImGui::TextDisabled("ドラッグで並べ替え");
     for (int i = 0; i < static_cast<int>(types.size()); ++i) {
@@ -235,10 +235,10 @@ void EnemyTypeEditor::DrawTypeFields(EnemyTypeDef& type, const PlaceCallback& pl
     ImGui::BeginDisabled(flying);
     dirty_ |= ComboFromArray("奪える武器", type.weapon, kWeaponValues, kWeaponLabels);
     ImGui::EndDisabled();
-    editorUI::HelpMarker("武器を持たせると、倒した後にその武器を奪えます。飛ぶ敵には持たせられません");
+    editorUI::HelpMarker("武器を持たせると倒した後にその武器を奪えます、飛ぶ敵には持たせられません");
     if (flying) {
-        editorUI::TextDisabledWrapped("%s", type.weapon.empty() ? "飛ぶ敵は武器を持てないため、ここでは選べません" :
-            "飛ぶ敵では設定済みの武器は使われません。外すには動き方を歩くに変え、武器で持たないを選んでから飛ぶに戻してください。");
+        editorUI::TextDisabledWrapped("%s", type.weapon.empty() ? "飛ぶ敵は武器を持てないためここでは選べません" :
+            "飛ぶ敵では設定済みの武器は使われません、外すには動き方を歩くに変え武器で持たないを選んでから飛ぶに戻してください");
     }
     dirty_ |= ImGui::DragFloat("HPの倍率", &type.hpScale, kStatDragStep, kMinStatScale, kMaxStatScale);
     dirty_ |= ImGui::DragFloat("攻撃力の倍率", &type.damageScale, kStatDragStep, kMinStatScale, kMaxStatScale);
@@ -247,7 +247,7 @@ void EnemyTypeEditor::DrawTypeFields(EnemyTypeDef& type, const PlaceCallback& pl
     if (ImGui::Button("ステージに置く") && place) {
         place(type);
     }
-    editorUI::HelpMarker("画面の真ん中にこの敵を置きます。置いた後もステージエディタの設定欄で個別に直せます");
+    editorUI::HelpMarker("画面の真ん中にこの敵を置きます、置いた後もステージエディタの設定欄で個別に直せます");
     ImGui::PopID();
 }
 
@@ -294,17 +294,17 @@ void EnemyTypeEditor::DrawNewLookFields(EnemyTypeDef& type) {
     if (ImGui::Button("一覧を更新")) {
         ScanAssets();
     }
-    editorUI::HelpMarker("Resources フォルダにモデルや画像を置いたら、このボタンで候補に出せます");
+    editorUI::HelpMarker("Resources フォルダにモデルや画像を置いたらこのボタンで候補に出せます");
     const bool ready = newLook_.name[0] != '\0' && !newLook_.model.empty() && !newLook_.texture.empty();
     ImGui::BeginDisabled(!ready);
     constexpr const char* kSaveLabel = "見た目を enemy_params.json に保存して使う";
     const bool compact = engine::editor::FlowRow::ButtonWidth(kSaveLabel) > ImGui::GetContentRegionAvail().x;
     if (compact) {
-        editorUI::TextDisabledWrapped("見た目を enemy_params.json に保存し、この敵に使います。");
+        editorUI::TextDisabledWrapped("見た目を enemy_params.json に保存しこの敵に使います");
     }
     const bool requested = ImGui::Button(compact ? "保存して使う" : kSaveLabel);
     ImGui::EndDisabled();
-    const std::string message = std::string("見た目 ") + newLook_.name + " を上書きして enemy_params.json に保存します。";
+    const std::string message = std::string("見た目 ") + newLook_.name + " を上書きして enemy_params.json に保存します";
     const bool overwrite = editorUI::ConfirmModal(kOverwritePopup, message.c_str(), "上書きする") == editorUI::ConfirmResult::kOk;
     if ((requested || overwrite) && SaveNewLook(newLook_, overwrite)) {
         type.look = newLook_.name;

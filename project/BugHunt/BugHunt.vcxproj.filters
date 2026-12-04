@@ -7,10 +7,16 @@
   <ItemGroup>
     <ClCompile Include="main.cpp"><Filter>起動役</Filter></ClCompile>
     <ClCompile Include="CompareRuns.cpp"><Filter>起動役</Filter></ClCompile>
+    <ClCompile Include="BugHuntOptions.cpp"><Filter>起動役</Filter></ClCompile>
+    <ClCompile Include="BugHuntRunner.cpp"><Filter>起動役</Filter></ClCompile>
+    <ClCompile Include="BugHuntReport.cpp"><Filter>起動役</Filter></ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\MathTests\TestReport.h"><Filter>起動役</Filter></ClInclude>
     <ClInclude Include="CompareRuns.h"><Filter>起動役</Filter></ClInclude>
+    <ClInclude Include="BugHuntOptions.h"><Filter>起動役</Filter></ClInclude>
+    <ClInclude Include="BugHuntRunner.h"><Filter>起動役</Filter></ClInclude>
+    <ClInclude Include="BugHuntReport.h"><Filter>起動役</Filter></ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="bug_hunt.json"><Filter>手順の表</Filter></None>

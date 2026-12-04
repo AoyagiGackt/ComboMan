@@ -217,7 +217,6 @@ void SkinnedObject3d::Update() {
         }
     }
 
-    // ワールド行列 / WVP を計算
     worldMatrix_ = MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
     if (useWorldPostTransform_) {
         worldMatrix_ = Multiply(worldMatrix_, worldPostTransform_);

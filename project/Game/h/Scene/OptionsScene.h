@@ -30,15 +30,14 @@ using engine::graphics::SpriteCommon;
  */
 class OptionsScene : public BaseScene {
 public:
+    /** @brief 設定画面のメニューと文字を用意する */
     void Initialize(DirectXCommon* dxCommon, Input* input, Audio* audio) override;
+    /** @brief 設定画面の資源を解放する */
     void Finalize() override;
+    /** @brief 設定画面を1フレーム進める */
     void Update() override;
+    /** @brief 設定画面を描画する */
     void Draw() override;
-
-    /** @brief 設定画面を閉じたかを返す */
-    bool IsFinished() const {
-        return finished_;
-    }
 
 private:
     /** @brief オプション画面の1ページ（設定の一覧 / コマンド表） */
@@ -51,9 +50,13 @@ private:
         /** @brief 文字とパネルを積む */
         virtual void Draw(OptionsScene& scene) const = 0;
     };
+    /** @brief 音量と振動を変える設定の一覧のページ */
     class SettingsPage;
+    /** @brief 武器ごとの技の入力を見せるコマンド表のページ */
     class CommandListPage;
+    /** @brief 設定のページの共有インスタンスを返す */
     static const IPage& Settings();
+    /** @brief コマンド表のページの共有インスタンスを返す */
     static const IPage& CommandList();
 
     /** @brief 設定の一覧ページの入力処理 */
@@ -64,24 +67,22 @@ private:
     /** @brief 現在カーソルが合っている行が音量行なら音量を+delta（-1.0〜1.0）だけ増減する */
     void AdjustVolumeAtCursor(float delta);
 
-    DirectXCommon* dxCommon_ = nullptr;
-    Input* input_ = nullptr;
-    Audio* audio_ = nullptr;
+    DirectXCommon* dxCommon_ = nullptr; ///< 描画の共通部、Initialize で借りる
+    Input* input_ = nullptr; ///< 入力、Initialize で借りる
+    Audio* audio_ = nullptr; ///< メニューとコマンド表の効果音を鳴らす、Initialize で借りる
 
-    std::unique_ptr<SpriteCommon> spriteCommon_;
-    std::unique_ptr<Sprite> bgSprite_;
-    FontRenderer fontRenderer_;
-    UIMenu menu_;
-    CommandListView commandList_;
+    std::unique_ptr<SpriteCommon> spriteCommon_; ///< このシーンのスプライトの共通設定
+    std::unique_ptr<Sprite> bgSprite_; ///< 背景の画像
+    FontRenderer fontRenderer_; ///< 項目と説明の文字
+    UIMenu menu_; ///< 設定の一覧の項目とカーソル
+    CommandListView commandList_; ///< コマンド表のページの表示
     const IPage* page_ = nullptr; ///< 表示中のページ
 
-    static constexpr int kRowBgmVolume = 0;
-    static constexpr int kRowSeVolume = 1;
-    static constexpr int kRowVibration = 2;
-    static constexpr int kRowCommandList = 3;
-    static constexpr int kRowBack = 4;
-
-    bool finished_ = false;
+    static constexpr int kRowBgmVolume = 0; ///< 設定の一覧の BGM の音量の行
+    static constexpr int kRowSeVolume = 1; ///< 効果音の音量の行
+    static constexpr int kRowVibration = 2; ///< パッドの振動の行
+    static constexpr int kRowCommandList = 3; ///< コマンド表へ進む行
+    static constexpr int kRowBack = 4; ///< 前の画面へ戻る行
 };
 
 } // namespace engine::game

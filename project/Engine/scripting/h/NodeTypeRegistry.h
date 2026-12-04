@@ -21,7 +21,7 @@ struct NodeParamSpec {
     GraphValueType type = GraphValueType::kAny;
     std::optional<GraphValue> defaultValue; // ノード追加時の初期値（省略時は型ごとの既定値）
 
-    /** @brief エディタでノードを追加した時に入れる初期値を返す */
+    /** @brief ノード追加時には明示された初期値を優先し省略時はピンの型に対応する既定値を返す */
     GraphValue InitialValue() const;
 };
 
@@ -36,7 +36,7 @@ struct NodeTypeSpec {
     std::string openPathParam; // 空でなければ、このパラメータが指すグラフをエディタで開くボタンを出す
 };
 
-/** @brief 名前からノードの実行関数とピン定義を引く登録表 */
+/** @brief ノード型名を実行処理とエディタのピン定義で共有しそれぞれを独立に登録できるようにする */
 template <class NodeExecuteFn>
 class NodeRegistry {
 public:
@@ -50,7 +50,7 @@ public:
         specs_[type] = std::move(spec);
     }
 
-    /** @brief 型名から実行ロジックを引く登録が無ければnullptr */
+    /** @brief 登録表が保持する実行関数へのポインタを返す、未登録の型名は nullptr */
     const NodeExecuteFn* Find(const std::string& type) const {
         auto it = executors_.find(type);
         return (it != executors_.end()) ? &it->second : nullptr;

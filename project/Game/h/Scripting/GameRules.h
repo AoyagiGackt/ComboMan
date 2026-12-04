@@ -49,6 +49,8 @@ struct GameRulesData {
 
 /**
  * @brief game_rules.jsonを読み込んで保持するシングルトン
+ * @note 起動時に Resources/Config/game_rules.json を一度読む、クリアとゲームオーバーの条件・フロアの数・ボスとプレイヤーの体力など、ランの進行の規則だけを持つ
+ *       調整値エディタで保存すると MyGame が登録した再読み込みで Reload が呼ばれる
  */
 class GameRules {
 public:

@@ -36,7 +36,7 @@ namespace engine::graphics {
  */
 class OutlineEffect {
 public:
-    /** @brief シングルトンインスタンスを取得する */
+    /** @brief 初回の呼び出しで共有インスタンスを生成し以降は同じポインタを返す */
     static OutlineEffect* GetInstance() {
         static OutlineEffect sInstance;
         return &sInstance;

@@ -40,13 +40,13 @@ struct MethodTotals {
     int runs = 0; ///< 回した数
     double tried = 0.0; ///< 試した物の数の合計
     double possible = 0.0; ///< 試せる物の数の合計
-    double issues = 0.0; ///< おかしな所の件数の合計
+    double issues = 0.0; ///< 不具合の件数の合計
     double wallSeconds = 0.0; ///< 実際にかかった秒の合計
-    int firstIssueRuns = 0; ///< おかしな所が見つかった回の数
-    double firstIssueSeconds = 0.0; ///< 最初のおかしな所までのゲームの秒の合計
+    int firstIssueRuns = 0; ///< 不具合が見つかった回の数
+    double firstIssueSeconds = 0.0; ///< 最初の不具合までのゲームの秒の合計
     std::map<std::string, double> aiSums; ///< AI の値の合計
     std::map<std::string, int> aiCounts; ///< AI の値があった回の数
-    std::set<std::string> issueKeys; ///< 見つけたおかしな所（種類と相手）
+    std::set<std::string> issueKeys; ///< 見つけた不具合（種類と相手）
 };
 
 /** @brief 小数を決めた桁で文字にする */
@@ -206,7 +206,7 @@ fs::path SummarizeComparison(const fs::path& directory, size_t firstRow, uint32_
         }
         cost << "\n";
     }
-    // ある手法でだけ見つかったおかしな所（AI が新しく見つけた物があるか）
+    // ある手法でだけ見つかった不具合（AI が新しく見つけた物があるか）
     std::ostringstream unique;
     for (const std::string& method : order) {
         for (const std::string& key : totals[method].issueKeys) {

@@ -21,7 +21,9 @@ class BulletPool {
 public:
     static constexpr int kMaxBullets = 48;
 
+    /** @brief 弾のモデルを受け取り弾を必要な数だけ用意する */
     void Initialize(ModelCommon* modelCommon, Model* model);
+    /** @brief 空いている弾を位置と速度を指定して撃ち出す */
     void Spawn(const Vector3& pos, const Vector3& vel);
     // 移動・境界チェックのみ衝突判定は呼び出し側で行い Kill() で無効化する
     /**
@@ -42,15 +44,15 @@ public:
     /** @brief 弾を動かさず、現在のカメラで行列だけ再計算する（ステージエディタ中のカメラ移動用） */
     void RefreshVisualTransforms();
 
-    /** @brief 指定した弾が飛んでいるかを返す */
+    /** @brief その番号の弾が飛んでいるか、番号は 0 から kMaxBullets - 1 */
     bool IsActive(int i) const {
         return slots_[i].active;
     }
-    /** @brief 指定した弾の位置を返す */
+    /** @brief その番号の弾のワールド座標 */
     const Vector3& GetPos(int i) const {
         return slots_[i].pos;
     }
-    /** @brief 指定した弾の速度を返す */
+    /** @brief その番号の弾が1フレームに進む量、Spawn で渡した値のまま変わらない */
     const Vector3& GetVel(int i) const {
         return slots_[i].vel;
     }

@@ -531,6 +531,22 @@ void Player::ResolveBlockCollision(const std::vector<AABB>& blocks) {
         }
     }
 
+    // 1フレームで壁を丸ごと越えた時は（速い突進やダッシュ）、越えた壁の手前で止める
+    // 移動の前も後も壁と重ならないので、下の押し出しでは戻らず壁の向こうへ抜けてしまう
+    const float movedX = pos_.x - prevFrameX_;
+    for (const auto& b : blocks) {
+        const bool overlapY = (pos_.y + kHalf) > b.min.y + kSideOverlapMargin && (pos_.y - kHalf) < b.max.y - kSideOverlapMargin;
+        const bool overlapZ = (pos_.z + kHalf) > b.min.z && (pos_.z - kHalf) < b.max.z;
+        if (!overlapY || !overlapZ) {
+            continue;
+        }
+        if (movedX > 0.0f && prevFrameX_ + kHalf <= b.min.x && pos_.x - kHalf >= b.max.x) {
+            pos_.x = b.min.x - kHalf;
+        } else if (movedX < 0.0f && prevFrameX_ - kHalf >= b.max.x && pos_.x + kHalf <= b.min.x) {
+            pos_.x = b.max.x + kHalf;
+        }
+    }
+
     // 水平方向  側面から重なっているブロックがあれば侵入量が小さい側へ押し出す
     for (const auto& b : blocks) {
         bool overlapY = (pos_.y + kHalf) > b.min.y + kSideOverlapMargin && (pos_.y - kHalf) < b.max.y - kSideOverlapMargin;

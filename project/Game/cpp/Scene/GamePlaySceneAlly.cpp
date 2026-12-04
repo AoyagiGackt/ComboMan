@@ -64,7 +64,7 @@ const wchar_t* GamePlayScene::AllyDeviceName(AllyDevice device) {
 std::wstring GamePlayScene::AllyUnavailableReason() const {
     const WeaponManager* wm = WeaponManager::GetInstance();
     if (!wm->HasBossWeapon()) {
-        return L"ボスの武器を手に入れると、分身が出てくる";
+        return L"ボスの武器を手に入れると分身が出てくる";
     }
     if (ally_.RespawnRemaining() > 0.0f) {
         return L"分身はまだ休んでいる（あと " + std::to_wstring(static_cast<int>(std::ceil(ally_.RespawnRemaining()))) + L" 秒）";
@@ -101,7 +101,7 @@ void GamePlayScene::JoinTwoPlayer(AllyDevice device) {
         const WeaponData* main = nullptr;
         const WeaponData* partner = nullptr;
         if (!ArenaAssistWeapons(main, partner)) {
-            banner_->Show(L"ボスの武器を持っていないので、援護できない", kAllyMessageColor);
+            banner_->Show(L"ボスの武器を持っていないので援護できない", kAllyMessageColor);
             return;
         }
     } else if (!ally_.IsActive() && !SummonAlly()) {
@@ -189,7 +189,7 @@ void GamePlayScene::HandleAllyInput() {
     // 2P が参加している時は、同じ機器の同時押しで抜ける
     if (allyDevice_ != AllyDevice::kNone) {
         if (PressedJoinCombo(allyDevice_)) {
-            LeaveTwoPlayer(L"2P が抜けました。分身は自動で戦います");
+            LeaveTwoPlayer(L"2P が抜けました、分身は自動で戦います");
         }
         return;
     }
@@ -252,7 +252,7 @@ void GamePlayScene::UpdateAlly() {
         control = ReadAllyControl();
         allyIdleSeconds_ = control.any ? 0.0f : allyIdleSeconds_ + gameConstants::kFrameDeltaTime;
         if (allyIdleSeconds_ >= AllyTune().idleSeconds) {
-            LeaveTwoPlayer(L"2P の操作が無いので、分身は自動で戦います");
+            LeaveTwoPlayer(L"2P の操作が無いので分身は自動で戦います");
         } else {
             controlPtr = &control;
         }
@@ -297,7 +297,7 @@ void GamePlayScene::UpdateArenaAssist() {
         const AllyControl control = ReadAllyControl();
         allyIdleSeconds_ = control.any ? 0.0f : allyIdleSeconds_ + gameConstants::kFrameDeltaTime;
         if (allyIdleSeconds_ >= tune.idleSeconds) {
-            LeaveTwoPlayer(L"2P の操作が無いので、分身は自動で援護します");
+            LeaveTwoPlayer(L"2P の操作が無いので分身は自動で援護します");
         }
         request = control.attack && ally_.TickAssistCooldown(0.0f) <= 0.0f;
     } else if (ally_.TickAssistCooldown(0.0f) <= 0.0f) {

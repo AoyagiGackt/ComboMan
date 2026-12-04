@@ -20,7 +20,7 @@ struct EditorPointLight {
     float intensity = 2.f;
 };
 
-/** @brief デバッグImGuiコントロールウィンドウを管理するクラス */
+/** @brief 開発中に照明や演出を調整する窓口としてパネルの操作を登録済みの描画設定や再生処理に反映する */
 class ImGuiControlPanel {
 public:
     /** @brief 初期化時に一度だけ呼ぶ（Object3dCommon を登録する） */
@@ -41,21 +41,31 @@ public:
     static void ShowControls();
 
 private:
-    // ShowControls() から呼ばれる各ウィンドウ・セクションの描画メソッド
+    /** @brief ShowControls() から呼ばれる各ウィンドウ・セクションの描画メソッド */
     static void ShowMeshSettings();
+    /** @brief マテリアルの設定欄を出す */
     static void ShowMaterialSettings();
+    /** @brief ライティングの設定欄を出す */
     static void ShowLightingSettings();
+    /** @brief ポストプロセス（グレースケール等）の調整スライダーを表示する */
     static void ShowPostProcessSettings();
     // アウトライン/ラジアルブラー/ディゾルブ/GPUノイズ/ガラス割れ/ライトを1ウィンドウにまとめて描画する
     static void ShowEffectAndLightSettings();
-    // ShowEffectAndLightSettings() 内の各折りたたみセクション
+    /** @brief ShowEffectAndLightSettings() 内の各折りたたみセクション */
     static void ShowOutlineSection(ImageFilter* imgFilter);
+    /** @brief 放射ブラーの設定欄を出す */
     static void ShowRadialBlurSection(ImageFilter* imgFilter);
+    /** @brief ディゾルブの設定欄を出す */
     static void ShowDissolveSection(ImageFilter* imgFilter);
+    /** @brief ノイズの設定欄を出す */
     static void ShowNoiseSection(ImageFilter* imgFilter);
+    /** @brief ガラス割れの設定欄を出す */
     static void ShowGlassShatterSection();
+    /** @brief ライトの設定欄を出す */
     static void ShowLightSection();
+    /** @brief 平行光源の設定欄を出す */
     static void ShowDirectionalLightSection();
+    /** @brief 点光源の設定欄を出す */
     static void ShowPointLightSection();
 
     static Object3dCommon* sObj3dCommon;

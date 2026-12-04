@@ -15,6 +15,7 @@
 #include "GameModeLibrary.h"
 #include "LevelGraphRunner.h"
 #include "LevelLoader.h"
+#include "ModelThumbnailBaker.h"
 #include "StageEditorContentFactory.h"
 #include "StageEditorEventConnection.h"
 #include "StageEditorViewport.h"
@@ -52,6 +53,10 @@ class UILayout;
 class StageEditorSelectionService;
 class StageEditorHierarchyPanel;
 class StageEditorInspectorPanel;
+class StageEditorEventPanel;
+class StageEditorGameModePanel;
+class StageEditorLevelPanel;
+class StageEditorWorkflowPanel;
 class ObjectKind;
 
 /**
@@ -64,6 +69,10 @@ class StageEditor {
     friend class StageEditorSelectionService;
     friend class StageEditorHierarchyPanel;
     friend class StageEditorInspectorPanel;
+    friend class StageEditorEventPanel;
+    friend class StageEditorGameModePanel;
+    friend class StageEditorLevelPanel;
+    friend class StageEditorWorkflowPanel;
     friend class ObjectKind;
 
 public:
@@ -183,7 +192,7 @@ public:
      * 増減・変更できるようにするための仕組み（GetKnights()と同じ規約）
      */
     std::vector<CombatEnemyRef> GetCombatEnemies() const;
-    /** @brief 敵グループの全滅を待つ条件ごとに、成立したかと見ている敵の様子を返す（自動テストプレイの見張り用） */
+    /** @brief 敵グループの全滅を待つ条件ごとに、成立したかと見ている敵の様子を返す（自動テストプレイの監視用） */
     std::vector<EnemyGroupWatch> CollectEnemyGroupWatches() const;
 
     /**
@@ -405,6 +414,8 @@ private:
     void SeparateOverlappingEnemies(const std::vector<engine::AABB>& walls, const std::optional<Vector3>& playerPosition);
     /** @brief 歩く敵の高さを地形に合わせる（壁を登る・段差に乗る・足場から落ちる、ボスと巡回する敵は配置どおり） */
     void UpdateEnemiesOnTerrain(const std::vector<engine::AABB>& solids);
+    /** @brief 落とした武器と撃破後に浮かべる武器を地形に合わせる（進行を止めている間に倒した敵の武器も天井に刺さらないように） */
+    void ResolveDroppedWeapons(const std::vector<engine::AABB>& solids);
     /** @brief 敵の位置の真下にある床の上で、倒れた体を置く高さを返す（床が無ければ空） */
     std::optional<float> FindCorpseFloorY(const Vector3& position, const std::vector<engine::AABB>& solids) const;
     /** @brief solid=trueの配置物のワールドAABB一覧（includeEnemyBodies=falseなら敵の体を除いた地形だけ） */
@@ -453,6 +464,7 @@ private:
     bool BeginAuxPanelArea();
     /** @brief BeginAuxPanelArea() が true だった時に、タブ列と領域を閉じる */
     void EndAuxPanelArea();
+    /** @brief ゲーム画面のプレビューを描きビューポートでの入力をエディタへ渡す */
     void RenderGameViewport();
     /** @brief 編集停止とゲーム動作テストを切り替えて時間倍率を同期する */
     void SetPlayTestMode(bool enabled);
@@ -467,92 +479,14 @@ private:
     void RenderInspector();
     /** @brief モデル/テクスチャをプリセットから選んで置ける一覧パネル選択中の配置物があればそれに適用、無ければ新規追加する */
     void RenderAssetPalette();
-    /** @brief GameFlagsの現在値一覧とチェックポイントの追加/一覧を表示する */
-    void RenderFlagsPanel();
-    /** @brief プレハブ、検証、自動保存、編集とテストの切り替えをまとめて表示する */
-    void RenderWorkflowPanel();
-    /** @brief トリガーと配置対象を選ぶだけでイベント接続を構築する */
-    void RenderNoCodeEventPanel();
-    /** @brief 戦闘部屋・扉・壊せる壁などの部品テンプレートを画面中央に生成するボタン群 */
-    void RenderEventTemplateButtons();
-    /** @brief イベントの発生条件（トリガー/イベント条件）を選ぶ欄 */
-    void RenderEventSourceSelector();
-    /** @brief イベントの動作対象（出現地点・ギミック・カメラ）を選ぶ欄 */
-    void RenderEventTargetSelector();
-    /** @brief 実行する動作と遅延秒数の欄 */
-    void RenderEventActionSettings();
-    /** @brief 選んだ発生条件と動作対象を接続するボタン */
-    void RenderEventConnectButton();
-    /** @brief 現在の接続を発生条件ごとに一覧表示し、解除ボタンを出す */
-    void RenderEventConnectionList();
-    /**
-     * @brief 指定フラグで動く動作対象の配置物番号を集める
-     * @param flag 発生条件が立てるフラグ名
-     */
-    std::vector<int> CollectEventTargets(const std::string& flag) const;
-    /** @brief レベルに紐付ける常駐グラフとフラグ起動グラフの一覧を編集する */
-    void RenderGraphPanel();
-    /** @brief レベル全体の設定（説明書き・空・常駐グラフ・プレイヤーの出る位置・中身の数）をまとめて編集する */
-    void RenderLevelPanel();
-    /** @brief 空の画像を一覧から選ぶ欄（選ぶとすぐ画面の空に映る） */
-    void RenderSkyPicker();
-    /** @brief ゲームの型を選ぶ欄と、道の点の一覧（StageEditorGameModePanel.cpp） */
-    void RenderGameModePanel();
-    /** @brief 選んでいる型でよく使う部品を、押すと画面中央に置けるボタンで並べる */
-    void RenderRecommendedParts();
     /** @brief 中央ビューに道の線と点を描く */
     void DrawPathOverlay() const;
-    /** @brief ゲームの型に合っていない所を普通の言葉で返す（ValidateLevel から呼ぶ） */
-    std::vector<std::string> CollectGameModeIssues() const;
-    /** @brief ゲームの型に合っていない所を直し方と一緒に返す */
-    std::vector<GameModeCheck> CollectGameModeChecks() const;
-    /** @brief 型の点検の一覧を直すボタン付きで描く */
-    void RenderGameModeChecks();
-    /** @brief 点検の1件を直す（元に戻せるよう、直す前に履歴を取る） */
-    void ApplyGameModeFix(const GameModeCheck& check);
-    /** @brief お手本のステージを名前を付けて写し、新しいレベルとして開く（クリアのグラフも一緒に写す） */
-    void RenderLevelTemplates();
-    /** @brief 今の型を写して新しい型を作る・直す欄（StageEditorGameModeMaker.cpp） */
-    void RenderGameModeMaker();
-    /** @brief 部品の棚の部屋のひな形（保存と、押すだけで置くボタン、StageEditorRoomShelf.cpp） */
-    void RenderRoomShelf();
-    /**
-     * @brief お手本のステージから新しいレベルを作って開く
-     * @param templatePath お手本のレベルのファイル
-     * @param name 新しいレベルの名前（半角英数字と _）
-     * @return 作って開けたら true（失敗した理由はステータスに出す）
-     */
-    bool CreateLevelFromTemplate(const std::string& templatePath, const std::string& name);
     /** @brief クリックした所が道の点の近くなら、その点を掴む（掴んだら true、ほかの選択はしない） */
     bool BeginPathPointDrag(float mouseX, float mouseY);
     /** @brief 掴んでいる道の点をマウスに付いて動かし、離したら確定する（掴んでいる間は true） */
     bool UpdatePathPointDrag();
-    /**
-     * @brief グラフを Resources/Graphs の一覧から選ぶ欄
-     * @param id ImGui の識別名（## で始める）
-     * @param path 選んでいるグラフの場所（選び直すと書き換わる）
-     * @param allowNone なし も選べるか
-     * @return 選び直したら true
-     */
-    bool RenderGraphPathPicker(const char* id, std::string& path, bool allowNone);
-    /** @brief 常駐グラフを選ぶ欄と、開く・新しく作るのボタン（このレベルとグラフのタブで共通） */
-    void RenderResidentGraphPicker();
-    /**
-     * @brief レベルの名前と suffix から、まだ使われていないグラフの場所を作る
-     * @param suffix 名前の後ろ（main やフラグ名）
-     * @return Resources/Graphs/level01_main.json のような場所
-     */
-    std::string MakeNewGraphPath(const std::string& suffix) const;
     /** @brief レベルの空の画像を変えてシーンへ知らせる */
     void SetSky(const std::string& sky);
-    /** @brief 敵Wave用のSpawnPoint群を表形式の設定から生成する */
-    void RenderWavePanel();
-    /** @brief 配置・接続・到達性の問題を解析して一覧表示する */
-    void RenderStageAnalysisPanel();
-    /** @brief 最後に保存した状態との差分を一覧表示する */
-    void RenderDiffPanel();
-    /** @brief 制作手順と確認項目をエディタ内に表示する */
-    void RenderEditorHelpPanel();
     /** @brief チェックポイント・トリガー・配置物・イベント接続線・外部エンティティの補助表示（十字・AABB・接続線）を描画する */
     void DrawGizmos();
 
@@ -646,6 +580,7 @@ private:
      * @return 追加した配置物の添字
      */
     int AddObjectAt(const std::string& kind, const Vector3& position);
+    /** @brief 指定したワールド座標にUI文字を追加しその番号を返す */
     int AddUITextAt(const Vector3& position, bool screenSpace = true);
     /** @brief トリガーを指定位置へ追加して選択する */
     void AddTriggerAt(const Vector3& position);

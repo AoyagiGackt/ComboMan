@@ -46,6 +46,7 @@ constexpr int kOptionsRowBgm = 0;
 constexpr int kOptionsRowSe = 1;
 constexpr int kOptionsRowCommandList = 2;
 constexpr int kOptionsRowBack = 3;
+constexpr int kMainRowOptions = 3; // メインメニューの OPTIONS の行（決定しても画面が切り替わらない唯一の行）
 constexpr float kVolumeTextOffsetX = 260.0f; // メニュー左端から音量表示までの距離
 constexpr float kVolumeTextTopRatio = 0.3f; // UIMenuのラベルと同じ高さに揃える
 constexpr float kVolumeTextScale = 1.5f; // 色は UiTheme の案内の色（ポーズの設定の値と同じ）
@@ -154,6 +155,24 @@ const TitleScene::IMenuPage& TitleScene::CommandListMenu() {
     return kPage;
 }
 
+/** @brief 今のメニューのページの様子 */
+MenuTourState TitleScene::GetMenuTourState() const {
+    if (menuPage_ == &CommandListMenu()) {
+        return commandList_.GetTourState("タイトルのコマンド表");
+    }
+    MenuTourState state;
+    state.kind = MenuTourKind::kMenu;
+    const bool main = menuPage_ == &MainMenu();
+    const UIMenu& menu = main ? menu_ : optionsMenu_;
+    state.page = main ? "タイトル" : "タイトルの設定";
+    state.cursor = menu.GetSelectedIndex();
+    state.count = menu.GetItemCount();
+    state.root = main;
+    // 決定してよいのは開いて戻ってこられる行だけ（NEW GAME などは画面が切り替わる）
+    state.openRows.push_back(main ? kMainRowOptions : kOptionsRowCommandList);
+    return state;
+}
+
 /** @brief シーンの更新処理 */
 void TitleScene::Update() {
     // コマンド表の技の見本はデモのプレイヤーが演じる（開いている間はデモを止めて姿勢を見本に任せる）
@@ -253,7 +272,10 @@ void TitleScene::Draw() {
     DrawDemoShadowPass();
     DrawDemoWorld();
     GetStageEditor().DrawObjects();
-    floatingTitle_.Draw();
+    // コマンド表は画面の上の方まで使うので、開いている間は立体のタイトルを出さない（武器のタブに重なって読めなくなる）
+    if (menuPage_ != &CommandListMenu()) {
+        floatingTitle_.Draw();
+    }
 
     spriteCommon_->CommonDrawSettings();
 

@@ -55,7 +55,7 @@ struct Joint {
  */
 class Skeleton {
 public:
-    // Nodeの階差構造からSkeletonを生成する
+    // Nodeの階層構造からSkeletonを生成する
     /**
      * @brief Node階層をDFSで辿り、親子関係を保持したJoint配列としてSkeletonを構築する
      * @param rootNode 変換元となるノード階層のルート（LoadNodeHierarchyFromFile で読み込んだもの）
@@ -106,6 +106,7 @@ public:
     }
 
 private:
+    /** @brief ノードから関節を作って一覧へ足し子ノードも順にたどって関節にする（作った関節の番号を返す） */
     static int32_t CreateJoint(
         const Node& node,
         const std::optional<int32_t>& parent,
@@ -117,7 +118,7 @@ private:
     std::vector<Joint> joints_; // 全Jointのフラット配列
 };
 
-// assimpを使ってGLTFファイルからNodeの階差構造を読み込む
+// assimpを使ってGLTFファイルからNodeの階層構造を読み込む
 Node LoadNodeHierarchyFromFile(const std::string& directoryPath, const std::string& filename);
 
 } // namespace engine::graphics

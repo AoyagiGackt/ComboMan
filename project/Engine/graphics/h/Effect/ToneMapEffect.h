@@ -19,7 +19,7 @@ namespace engine::graphics {
  */
 class ToneMapEffect {
 public:
-    /** @brief 共有インスタンスを取得する */
+    /** @brief 初回の呼び出しで共有インスタンスを生成し以降は同じポインタを返す */
     static ToneMapEffect* GetInstance() {
         static ToneMapEffect sInstance;
         return &sInstance;

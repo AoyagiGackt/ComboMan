@@ -23,6 +23,7 @@ public:
     static void SetContext(const std::string& context);
 
 private:
+    /** @brief 処理されなかった例外を受け取りログとクラッシュ情報を書き出す */
     static LONG WINAPI Filter(EXCEPTION_POINTERS* exceptionInfo);
 };
 

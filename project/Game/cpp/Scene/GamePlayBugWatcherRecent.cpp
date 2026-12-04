@@ -1,6 +1,6 @@
 /**
  * @file GamePlayBugWatcherRecent.cpp
- * @brief 自動テストプレイの見張りのうち、新しく足した仕組みの残りもの（演出の姿勢・きりもみ・空中の攻撃の着地待ち・選ぶ画面・効果音・フォントの素材）を調べる所
+ * @brief 自動テストプレイの監視のうち、新しく足した仕組みの残りもの（演出の姿勢・きりもみ・空中の攻撃の着地待ち・選ぶ画面・効果音・フォントの素材）を調べる所
  * @note 見つけても止めずに記録だけする、一瞬だけの様子は数えず、続いた時だけ知らせる
  */
 #include "GamePlayBugWatcher.h"
@@ -59,7 +59,7 @@ void GamePlayBugWatcher::CheckRecentFeatures(const BugWatchContext& context, flo
     }
     // とどめの演出の最中に選ぶ画面が出ると、演出の姿勢のまま止まって見える（主軸はとどめの前に選ぶ）
     if (context.executionActive && WeaponManager::GetInstance()->HasPendingBossChoice()) {
-        SmokeTestRunner::ReportIssue("武器", "とどめ中の主軸選び", "とどめの演出の最中に、合体の主軸を選ぶ待ちになっている");
+        SmokeTestRunner::ReportIssue("武器", "とどめ中の主軸選び", "とどめの演出の最中に合体の主軸を選ぶ待ちになっている");
     }
 }
 
@@ -69,31 +69,29 @@ void GamePlayBugWatcher::CheckPlayerPoseLeftovers(const BugWatchContext& context
     // とどめの演出が終わったのに、演出で取らせた攻撃の姿勢が残っている（宙で攻撃の格好のまま固まって見える）
     const bool leftoverPose = !context.executionActive && player->IsPreviewPoseActive();
     if (Sustained("pose_preview_left", leftoverPose, elapsed, kLeftoverPoseSeconds)) {
-        SmokeTestRunner::ReportIssue("見た目", "演出の姿勢が残っている", "とどめの演出の外で、演出用の攻撃の姿勢が残っている");
+        SmokeTestRunner::ReportIssue("見た目", "演出の姿勢が残っている", "とどめの演出の外で演出用の攻撃の姿勢が残っている");
     }
     // きりもみの段が終わったのに体が回ったまま（斜めや逆さのまま歩いて見える）
     if (Sustained("drill_roll_left", player->HasStaleDrillRoll(), elapsed, kStaleDrillSeconds)) {
-        SmokeTestRunner::ReportIssue("見た目", "きりもみが残っている", "きりもみの段でないのに、体を回す行列が残っている");
+        SmokeTestRunner::ReportIssue("見た目", "きりもみが残っている", "きりもみの段でないのに体を回す行列が残っている");
     }
     // 空中の攻撃の着地待ちが、地面にいるのに終わらない（攻撃が出せなくなる）
     const bool waiting = player->IsComboWaitingForLanding();
     if (Sustained("air_landing_ground", waiting && player->IsOnGround(), elapsed, kLandingWaitOnGroundSeconds)) {
-        SmokeTestRunner::ReportIssue("攻撃", "着地待ちが終わらない", "地面に立っているのに、空中の攻撃が着地を待ったまま");
+        SmokeTestRunner::ReportIssue("攻撃", "着地待ちが終わらない", "地面に立っているのに空中の攻撃が着地を待ったまま");
     }
     if (Sustained("air_landing_long", waiting, elapsed, kLandingWaitLongSeconds)) {
         SmokeTestRunner::ReportIssue("攻撃", "着地待ちが長すぎる",
-            "空中の攻撃が " + std::to_string(static_cast<int>(kLandingWaitLongSeconds)) + " 秒以上着地を待っている（落ち続けているか、着地を見落としている）");
+            "空中の攻撃が " + std::to_string(static_cast<int>(kLandingWaitLongSeconds)) + " 秒以上着地を待っている（落ち続けているか着地を見落としている）");
     }
 }
 
 /** @brief sounds.json の効果音・enemy_bodies.json の体の素材とアニメの名前・fonts.json のフォントがそろっているか、最初に1回だけ調べる */
 void GamePlayBugWatcher::CheckAssetFilesOnce() {
-    // 見張りはステージごとに作り直されるので、調べたかはアプリ全体で1つ覚える
-    static bool sChecked = false;
-    if (sChecked) {
+    if (sAssetFilesChecked) {
         return;
     }
-    sChecked = true;
+    sAssetFilesChecked = true;
     if (!std::filesystem::exists(kResourceFolder)) {
         return;
     }
@@ -121,7 +119,7 @@ void GamePlayBugWatcher::CheckFontFiles() {
         }
         // 起動時に登録済みなので、ここでは覚えている名前を返すだけ
         if (engine::graphics::privateFont::Register(path).empty()) {
-            SmokeTestRunner::ReportIssue("文字", "フォントを登録できない " + std::string(key), path + " の名前を読めないか、Windows が受け付けない（Windows のフォントで描かれる）");
+            SmokeTestRunner::ReportIssue("文字", "フォントを登録できない " + std::string(key), path + " の名前を読めないか Windows が受け付けない（Windows のフォントで描かれる）");
         }
     }
 }

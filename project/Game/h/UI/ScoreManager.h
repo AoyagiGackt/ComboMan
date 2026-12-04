@@ -6,7 +6,11 @@
 #pragma once
 #include <vector>
 namespace engine::game {
-/** @brief スコアランキングの読み込みと保存を管理する */
+/**
+ * @brief スコアランキングの読み込みと保存を管理する
+ * @note ランキングは作業フォルダの scores.txt に保存しクリア画面が SubmitAndSave で1件足す
+ *       自動テストの間は SetWritesEnabled(false) にしてテストのスコアでランキングを書き換えない
+ */
 class ScoreManager {
 public:
     /** @brief ファイルへの書き込みを止める（自動テストのスコアをランキングに残さないため） */

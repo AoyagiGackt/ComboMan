@@ -105,22 +105,18 @@ bool WriteConfig(const std::filesystem::path& path, const Json& data, const Json
     if (!GetTempFileNameW(path.parent_path().c_str(), L"cfg", 0, temporary)) {
         return false;
     }
-    bool saved = false;
-    try {
-        std::ofstream file(std::filesystem::path(temporary), std::ios::binary | std::ios::trunc);
-        file << data.dump(kIndent) << '\n';
-        file.close();
-        // 書き出し中にも別の保存が入ったら、次の保存操作であらためて比較する
-        bool current = true;
-        if (expected) {
-            std::ifstream latest(path, std::ios::binary);
-            current = latest && Json::parse(latest, nullptr, false) == *expected;
-        }
-        const DWORD flags = expected ? MOVEFILE_WRITE_THROUGH | MOVEFILE_REPLACE_EXISTING : MOVEFILE_WRITE_THROUGH;
-        saved = file && current && MoveFileExW(temporary, path.c_str(), flags);
-    } catch (const std::exception&) {
-        saved = false;
+    std::ofstream file(std::filesystem::path(temporary), std::ios::binary | std::ios::trunc);
+    // 文字列に壊れた UTF-8 が混じっていても例外にせず置き換え文字にして書き出す
+    file << data.dump(kIndent, ' ', false, Json::error_handler_t::replace) << '\n';
+    file.close();
+    // 書き出し中にも別の保存が入ったら次の保存操作であらためて比較する
+    bool current = true;
+    if (expected) {
+        std::ifstream latest(path, std::ios::binary);
+        current = latest && Json::parse(latest, nullptr, false) == *expected;
     }
+    const DWORD flags = expected ? MOVEFILE_WRITE_THROUGH | MOVEFILE_REPLACE_EXISTING : MOVEFILE_WRITE_THROUGH;
+    const bool saved = file && current && MoveFileExW(temporary, path.c_str(), flags);
     if (!saved) {
         DeleteFileW(temporary);
     }
@@ -357,14 +353,14 @@ void JsonConfigEditor::SaveEntry(FileEntry& entry, bool resolved, bool preferFil
     const Json disk = Json::parse(file, nullptr, false);
     file.close();
     if (disk.is_discarded()) {
-        status_ = "ファイルの内容を読み取れないため、保存を中止しました: " + entry.path;
+        status_ = "ファイルの内容を読み取れないため保存を中止しました: " + entry.path;
         return;
     }
     std::vector<std::string> conflicts;
     const auto merged = MergeValue(&entry.saved, &entry.data, &disk, {}, preferFile, conflicts);
     if (!conflicts.empty() && (!resolved || disk != entry.conflictDisk)) {
         entry.conflictDisk = disk;
-        entry.conflictMessage = "ほかで変更された項目があります。";
+        entry.conflictMessage = "ほかで変更された項目があります";
         for (const auto& pathName : conflicts) {
             std::string caption;
             size_t start = 0;
@@ -382,7 +378,7 @@ void JsonConfigEditor::SaveEntry(FileEntry& entry, bool resolved, bool preferFil
         return;
     }
     if (!WriteConfig(path, *merged, &disk)) {
-        status_ = "保存できませんでした。外部の変更と書き込み先を確認して、もう一度保存してください: " + entry.path;
+        status_ = "保存できませんでした、外部の変更と書き込み先を確認してもう一度保存してください: " + entry.path;
         return;
     }
     FinishSave(entry, *merged, disk != entry.saved);
@@ -483,7 +479,7 @@ void JsonConfigEditor::DrawFileList() {
 
 /** @brief 元のファイルがなくなった編集を別名保存するか、確認して破棄する */
 void JsonConfigEditor::DrawMissingFile(FileEntry& entry) {
-    editorUI::TextDisabledWrapped("元のファイルが見つかりません。変更を残すには、新しいファイル名を入力してください。");
+    editorUI::TextDisabledWrapped("元のファイルが見つかりません、変更を残すには新しいファイル名を入力してください");
     ImGui::SetNextItemWidth(-FLT_MIN);
     ImGui::InputTextWithHint("##newFileName", "新しいファイル名", entry.newName, sizeof(entry.newName));
     const std::string name = entry.newName;
@@ -498,7 +494,7 @@ void JsonConfigEditor::DrawMissingFile(FileEntry& entry) {
             || stem == "conin$" || stem == "conout$" || numberedDevice;
         if (name.empty() || name.front() == '.' || name.back() == ' ' || name.back() == '.'
             || name.find_first_of("/\\\\:\"<>|?*") != std::string::npos || device) {
-            status_ = "フォルダを含まない、有効なファイル名を入力してください。";
+            status_ = "フォルダを含まない、有効なファイル名を入力してください";
         } else {
             const std::string fileName = ToLower(name).ends_with(".json") ? name : name + ".json";
             const auto destination = Utf8Path(configDirectory_) / Utf8Path(fileName);
@@ -555,7 +551,7 @@ void JsonConfigEditor::DrawFileToolbar(FileEntry& entry) {
         }
         ImGui::EndPopup();
     }
-    const auto choice = editorUI::ConfirmModal(kConflictPopup, "競合した項目に使う値を選んでください。", "自分の値で上書き", "やめる");
+    const auto choice = editorUI::ConfirmModal(kConflictPopup, "競合した項目に使う値を選んでください", "自分の値で上書き", "やめる");
     if (useFile || choice == editorUI::ConfirmResult::kOk) {
         SaveEntry(entry, true, useFile);
     }
@@ -611,7 +607,7 @@ void JsonConfigEditor::DrawFileContents(FileEntry& entry) {
     const std::string changedOnlyLabel = "変えた項目だけ出す（" + std::to_string(CountChanges(entry.data, &entry.saved)) + " 件）###changedOnly";
     ImGui::Checkbox(changedOnlyLabel.c_str(), &showChangedOnly_);
     ImGui::SameLine();
-    ImGui::TextDisabled("数値は左右にドラッグ（Shiftで速く、Altで細かく）。ダブルクリックで直接入力");
+    ImGui::TextDisabled("数値は左右にドラッグ（Shiftで速く Altで細かく）、ダブルクリックで直接入力");
 
     if (!entry.data.is_object()) {
         ImGui::TextDisabled("中身を読めませんでした（%s）", entry.path.c_str());

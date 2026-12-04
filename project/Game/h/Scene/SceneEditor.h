@@ -15,6 +15,7 @@
 #include "Camera.h"
 #include "Cylinder.h"
 #include "EditorHistory.h"
+#include "FieldMemory.h"
 #include "Ring.h"
 #include "SkinnedObject3d.h"
 #include "Skydome.h"
@@ -37,7 +38,11 @@ using engine::graphics::Skydome;
 using engine::graphics::Sprite;
 using engine::graphics::SpriteCommon;
 
-/** @brief シーン内オブジェクトのライブ調整、選択状態、設定保存を管理する */
+/**
+ * @brief シーン内オブジェクトのライブ調整、選択状態、設定保存を管理する
+ * @note 本編シーンが1つ持つ、USE_IMGUI の時だけ配置一覧と詳細パネルを出す
+ *       カメラの値は Resources/editor_camera.json、画面の部品の配置は Resources/Config/editor_ui.json に保存する
+ */
 class SceneEditor {
 public:
     // 現在何が選択されているか
@@ -195,41 +200,49 @@ private:
     /** @brief 未選択時の案内を表示するState */
     class NoneState : public IEditorState {
     public:
+        /** @brief 何も選んでいないときのインスペクタに案内文を表示する */
         void RenderInspector(const EditContext&, SceneEditor&) override;
     };
     /** @brief カメラ設定を編集するState */
     class CameraState : public IEditorState {
     public:
+        /** @brief Camera を選んでいるときの Inspector 表示 */
         void RenderInspector(const EditContext& ctx, SceneEditor& editor) override;
     };
     /** @brief リング設定を編集するState */
     class RingState : public IEditorState {
     public:
+        /** @brief Ring を選んでいるときの Inspector 表示 */
         void RenderInspector(const EditContext& ctx, SceneEditor& editor) override;
     };
     /** @brief 円柱設定を編集するState */
     class CylinderState : public IEditorState {
     public:
+        /** @brief Cylinder を選んでいるときの Inspector 表示 */
         void RenderInspector(const EditContext& ctx, SceneEditor& editor) override;
     };
     /** @brief 天球設定を編集するState */
     class SkydomeState : public IEditorState {
     public:
+        /** @brief Skydome を選んでいるときの Inspector 表示 */
         void RenderInspector(const EditContext& ctx, SceneEditor& editor) override;
     };
     /** @brief キャラクター表示設定を編集するState */
     class HumanState : public IEditorState {
     public:
+        /** @brief Human を選んでいるときの Inspector 表示 */
         void RenderInspector(const EditContext& ctx, SceneEditor& editor) override;
     };
     /** @brief パーティクル設定を編集するState */
     class ParticlesState : public IEditorState {
     public:
+        /** @brief White Particles を選んでいるときの Inspector 表示 */
         void RenderInspector(const EditContext& ctx, SceneEditor& editor) override;
     };
     /** @brief UI要素の配置と表示を編集するState */
     class UIElementState : public IEditorState {
     public:
+        /** @brief UI Element を選んでいるときの Inspector 表示 */
         void RenderInspector(const EditContext& ctx, SceneEditor& editor) override;
     };
 
@@ -307,6 +320,9 @@ private:
     bool uiSnapEnabled_ = false; // 画面上のドラッグを格子に合わせるか（Ctrlで一時的に反転）
     static constexpr int kDefaultUISnapStep = 8; // スナップの間隔の初期値（ピクセル）
     int uiSnapStep_ = kDefaultUISnapStep; // スナップの間隔（ピクセル）
+#ifdef USE_IMGUI
+    engine::editor::FieldMemory fields_; // 各項目の開いた時の値（パネルを開き直すと Forget で覚え直す）
+#endif
 };
 
 } // namespace engine::game

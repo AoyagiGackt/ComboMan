@@ -21,6 +21,7 @@ namespace engine::graphics {
  */
 class JsonConfigEditor {
 public:
+    /** @brief 初回の呼び出しで共有インスタンスを生成し以降は同じポインタを返す */
     static JsonConfigEditor* GetInstance();
 
     /**
@@ -85,6 +86,7 @@ private:
     void ScanConfigFiles();
     /** @brief 素材フォルダを調べてファイルの場所の候補を作り直す */
     void ScanAssets();
+    /** @brief ファイルを読み込んで編集を始める */
     void LoadEntry(FileEntry& entry);
     /** @brief 外部変更を取り込み競合時は値の選択を待つ */
     void SaveEntry(FileEntry& entry, bool resolved = false, bool preferFile = false);
@@ -99,7 +101,9 @@ private:
     /** @brief 保存・履歴・読み直しのボタンと、そのショートカットを処理する */
     void DrawFileToolbar(FileEntry& entry);
 
+    /** @brief 左側のファイル一覧を描く */
     void DrawFileList();
+    /** @brief 右側に選んだファイルの中身を描く */
     void DrawFileContents(FileEntry& entry);
     /**
      * @brief JSONの1つの値を編集部品として描く
@@ -115,6 +119,7 @@ private:
     bool DrawNumber(nlohmann::json& value, const std::string& path, const std::string& key);
     /** @brief 文字列を編集する（名前の表に choices があればその候補、ファイルの場所なら素材の候補のプルダウン） */
     bool DrawString(nlohmann::json& value, const std::string& path, const std::string& key);
+    /** @brief 配列を編集する（3つの数値=ベクトル、色=カラーピッカー、それ以外は要素の一覧と追加・削除） */
     bool DrawArray(nlohmann::json& value, const std::string& path, const std::string& key, const std::string& label, int depth,
         const nlohmann::json* saved);
 

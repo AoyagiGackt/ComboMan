@@ -11,7 +11,7 @@
 namespace engine::editor {
 
 /**
- * @brief 任意のスナップショット型に対応する編集履歴クラス
+ * @brief 編集前の状態を保持しドラッグ中の複数の変更を1回の取り消し操作にまとめる
  * @tparam Snapshot 復元に必要な編集状態を保持する型
  */
 template <class Snapshot>
@@ -33,7 +33,7 @@ public:
         pendingChanged_ = false;
     }
 
-    /** @brief 単発操作の変更前状態をUndo履歴へ追加する */
+    /** @brief 新しい編集の直前の状態を保存し分岐前のやり直し履歴を破棄する */
     void Record(Snapshot snapshot) {
         PushBounded(undo_, std::move(snapshot));
         redo_.clear();
@@ -55,7 +55,7 @@ public:
         }
     }
 
-    /** @brief 連続操作を一回分のUndo履歴として確定する */
+    /** @brief 変更が記録された場合だけ開始時の状態を履歴に積み、一連の操作を閉じる */
     void Commit() {
         if (pending_ && pendingChanged_) {
             Record(std::move(*pending_));
@@ -64,12 +64,12 @@ public:
         pendingChanged_ = false;
     }
 
-    /** @brief Undoできる履歴があるか返す */
+    /** @brief 確定済みの変更前状態が1件以上あるかを返す */
     bool CanUndo() const {
         return !undo_.empty();
     }
 
-    /** @brief Redoできる履歴があるか返す */
+    /** @brief 取り消しで退避した状態を再適用できるかを返す */
     bool CanRedo() const {
         return !redo_.empty();
     }

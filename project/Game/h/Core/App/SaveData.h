@@ -52,6 +52,7 @@ struct SaveRecords {
  */
 class SaveDataManager {
 public:
+    /** @brief 共有インスタンスを取得する */
     static SaveDataManager* GetInstance();
 
     /** @brief save/save.json から読み込む（ファイルがなければデフォルト値のまま） */
@@ -63,7 +64,7 @@ public:
         writesEnabled_ = enabled;
     }
 
-    /** @brief コンティニューデータが存在するか */
+    /** @brief 続きから遊べるセーブがあるか、SaveContinue で true になり ClearContinue で消える */
     bool HasContinue() const {
         return continue_.valid;
     }

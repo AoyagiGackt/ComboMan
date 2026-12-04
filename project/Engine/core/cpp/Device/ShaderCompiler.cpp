@@ -1,9 +1,8 @@
 /**
- * @file DirectXCommonShader.cpp
+ * @file ShaderCompiler.cpp
  * @brief シェーダーのコンパイル（pak のバイトコードの再利用・ファイルからの読み直し・元のファイルの記録）の実装
- * @note クラスは DirectXCommon のまま、シェーダーの処理だけをこのファイルに分けている
  */
-#include "DirectXCommon.h"
+#include "ShaderCompiler.h"
 #include "LoadTrace.h"
 #include "AssetPack.h"
 #include "EngineAssert.h"
@@ -21,8 +20,18 @@ std::wstring MakeShaderCacheKey(const std::wstring& filePath, const wchar_t* pro
 }
 } // namespace
 
+/** @brief DXC のコンパイラと読み込みの部品を作る */
+void ShaderCompiler::Initialize() {
+    HRESULT hr = DxcCreateInstance(CLSID_DxcUtils, IID_PPV_ARGS(&dxcUtils_));
+    ENGINE_ASSERT(SUCCEEDED(hr));
+    hr = DxcCreateInstance(CLSID_DxcCompiler, IID_PPV_ARGS(&dxcCompiler_));
+    ENGINE_ASSERT(SUCCEEDED(hr));
+    hr = dxcUtils_->CreateDefaultIncludeHandler(&includeHandler_);
+    ENGINE_ASSERT(SUCCEEDED(hr));
+}
+
 /** @brief シェーダーをコンパイルする（同じファイルとプロファイルの結果はキャッシュから返す） */
-Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::CompileShader(const std::wstring& filePath, const wchar_t* profile) {
+Microsoft::WRL::ComPtr<IDxcBlob> ShaderCompiler::CompileShader(const std::wstring& filePath, const wchar_t* profile) {
     // 同じファイル・同じプロファイルを一度コンパイルしていれば、その結果を使い回す
     const std::wstring cacheKey = MakeShaderCacheKey(filePath, profile);
     {
@@ -62,7 +71,7 @@ Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::CompileShader(const std::wstring
 }
 
 /** @brief pak とキャッシュを通さずにファイルからコンパイルし直し、成功したらキャッシュを置き換える */
-Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::CompileShaderFromSource(const std::wstring& filePath, const wchar_t* profile) {
+Microsoft::WRL::ComPtr<IDxcBlob> ShaderCompiler::CompileShaderFromSource(const std::wstring& filePath, const wchar_t* profile) {
     Microsoft::WRL::ComPtr<IDxcBlob> shaderBlob = CompileShaderSource(filePath, profile);
     if (!shaderBlob) {
         return nullptr;
@@ -72,7 +81,7 @@ Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::CompileShaderFromSource(const st
 }
 
 /** @brief バイトコードの先頭のアドレスから、元のファイルとプロファイルを引く */
-bool DirectXCommon::FindShaderSource(const void* bytecode, std::wstring& outPath, std::wstring& outProfile) const {
+bool ShaderCompiler::FindShaderSource(const void* bytecode, std::wstring& outPath, std::wstring& outProfile) const {
     std::scoped_lock lock(shaderCacheMutex_);
     const auto found = shaderSources_.find(bytecode);
     if (found == shaderSources_.end()) {
@@ -84,7 +93,7 @@ bool DirectXCommon::FindShaderSource(const void* bytecode, std::wstring& outPath
 }
 
 /** @brief コンパイルの結果をキャッシュへ入れ、バイトコードから元のファイルを引けるようにする */
-void DirectXCommon::RememberShader(const std::wstring& cacheKey, const std::wstring& filePath, const wchar_t* profile,
+void ShaderCompiler::RememberShader(const std::wstring& cacheKey, const std::wstring& filePath, const wchar_t* profile,
     const Microsoft::WRL::ComPtr<IDxcBlob>& shaderBlob) {
     std::scoped_lock lock(shaderCacheMutex_);
     // 置き換える前の結果は解放されてアドレスが使い回されるかもしれないので、逆引きの表からも外す
@@ -97,8 +106,8 @@ void DirectXCommon::RememberShader(const std::wstring& cacheKey, const std::wstr
 }
 
 /** @brief ファイルを読んでコンパイルする（読めない・エラーや警告が出た時はログに出して nullptr を返す） */
-Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::CompileShaderSource(const std::wstring& filePath, const wchar_t* profile) {
-    loadTrace::Scope trace("シェーダー", filePath);
+Microsoft::WRL::ComPtr<IDxcBlob> ShaderCompiler::CompileShaderSource(const std::wstring& filePath, const wchar_t* profile) {
+    LoadTrace::Scope trace("シェーダー", filePath);
     // hlslファイルを読む
     Logger::Log(StringUtility::ConvertString(std::format(L"Begin CompileShader, path:{}, profile:{}", filePath, profile)));
 

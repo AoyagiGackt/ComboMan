@@ -31,7 +31,7 @@
 namespace engine {
 
 /**
- * @brief 再生する音声データを保持する構造体
+ * @brief 再生ボイスに渡す波形形式とバッファをまとめ音声サンプルを値として所有する
  */
 struct SoundData {
     WAVEFORMATEX wfex; ///< 波形フォーマット
@@ -43,14 +43,14 @@ struct SoundData {
 enum class AudioBus { kBgm, kSe, kVoice, kCount };
 
 /**
- * @brief オーディオ再生を管理するクラス
+ * @brief 音声データを共有し BGM の切り替えと並行して再生する効果音や声の寿命を管理する
  *
  * BGM チャンネル（1本・ループ）と SE チャンネル（複数同時再生）を独立管理します
  */
 class Audio {
 public:
     /**
-     * @brief オーディオエンジンの初期化
+     * @brief 再生に使うマスターボイスと用途別の出力バスを準備する
      */
     void Initialize();
 
@@ -111,20 +111,20 @@ public:
     void StopBGM();
 
     /**
-     * @brief BGM の音量を設定する
+     * @brief 進行中のフェードを終了し指定音量を 0〜1 に収めて再生中の曲に反映する
      * @param volume 0.0f（無音）〜 1.0f（最大）
      */
     void SetBGMVolume(float volume);
 
-    /** @brief 全SEへ適用するカテゴリ音量を設定する */
+    /** @brief 以後の効果音再生に掛ける音量倍率を 0〜1 に収めて保持する */
     void SetSEVolume(float volume);
 
-    /** @brief 現在のBGMカテゴリ音量を返す */
+    /** @brief フェードの途中経過を含む BGM の現在音量を返す */
     float GetBGMVolume() const {
         return bgmCurrentVolume_;
     }
 
-    /** @brief 現在のSEカテゴリ音量を返す */
+    /** @brief 個々の効果音の再生音量に掛けるカテゴリ倍率を返す */
     float GetSEVolume() const {
         return seVolume_;
     }
@@ -149,13 +149,13 @@ public:
      */
     void StopAllSE();
 
-    /** @brief 出力先全体の音量を設定する */
+    /** @brief 指定バスの音量を 0〜1 に収めそのバスに接続した音声にまとめて適用する */
     void SetBusVolume(AudioBus bus, float volume);
-    /** @brief 出力先全体の音量を取得する */
+    /** @brief 指定バスの保存済み音量を返す、対象外の番号は 0 */
     float GetBusVolume(AudioBus bus) const;
-    /** @brief マスター音量を設定する */
+    /** @brief 最終出力に掛ける音量を 0〜1 に収める */
     void SetMasterVolume(float volume);
-    /** @brief マスター音量を取得する */
+    /** @brief 全バスに共通する最終出力の音量設定を返す */
     float GetMasterVolume() const {
         return masterVolume_;
     }
@@ -163,7 +163,7 @@ public:
     void PlayVoice(const SoundData& soundData, float volume = 1.0f);
     /** @brief 再生中の声をすべて止める */
     void StopAllVoice();
-    /** @brief 聞き手の位置と向きを設定する */
+    /** @brief 定位と距離減衰の基準として聞き手の位置と右方向を保存する */
     void SetListener(const Vector3& position, const Vector3& forward, const Vector3& up);
     /** @brief 指定した位置の効果音を再生する */
     void PlaySE3D(const SoundData& soundData, const Vector3& position, float volume = 1.0f);
@@ -202,7 +202,7 @@ public:
     }
 
 private:
-    /** @brief 読み込み済みの音を取得する */
+    /** @brief 音声システムが保持するファイル別の音声データを参照で返す */
     const SoundData& GetCachedSound(const std::string& filename);
     // シーンを離れた後も再生中のSEが参照できるよう、音声システム側で保持する
     std::unordered_map<std::string, SoundData> soundCache_;

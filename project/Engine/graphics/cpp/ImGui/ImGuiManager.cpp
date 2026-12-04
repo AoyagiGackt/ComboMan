@@ -106,7 +106,6 @@ void ImGuiManager::Begin() {
 void ImGuiManager::End() {
 #ifdef USE_IMGUI
 
-    // 内部コマンド生成
     ImGui::Render();
 
 #endif
@@ -125,13 +124,11 @@ void ImGuiManager::EndFrameWithoutRender() {
 void ImGuiManager::Draw(DirectXCommon* dxCommon) {
 #ifdef USE_IMGUI
 
-    // コマンドリストをdxCommonから取得する
     ID3D12GraphicsCommandList* commandList = dxCommon->GetCommandList();
 
     ID3D12DescriptorHeap* ppHeaps[] = { SrvManager::GetInstance()->GetSrvDescriptorHeap() };
     commandList->SetDescriptorHeaps(_countof(ppHeaps), ppHeaps);
 
-    // 描画コマンドを発行
     ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), commandList);
 
 #endif

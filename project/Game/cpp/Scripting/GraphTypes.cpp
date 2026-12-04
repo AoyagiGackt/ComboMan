@@ -7,6 +7,7 @@
 #include "JsonHelper.h"
 #include "Logger.h"
 #include <array>
+#include <charconv>
 #include <functional>
 
 namespace engine::game {
@@ -18,11 +19,15 @@ float engine::game::AsFloat(const GraphValue& v) {
     if (std::holds_alternative<bool>(v)) {
         return std::get<bool>(v) ? 1.0f : 0.0f;
     }
-    try {
-        return std::stof(std::get<std::string>(v));
-    } catch (...) {
+    // グラフの入力欄は人が書く文字列なので数値として読めない時は 0 として扱う
+    const std::string& text = std::get<std::string>(v);
+    const size_t first = text.find_first_not_of(" \t");
+    if (first == std::string::npos) {
         return 0.0f;
     }
+    float value = 0.0f;
+    const std::from_chars_result result = std::from_chars(text.data() + first, text.data() + text.size(), value);
+    return result.ec == std::errc() ? value : 0.0f;
 }
 
 /** @brief グラフの値を真偽値へ変換する */

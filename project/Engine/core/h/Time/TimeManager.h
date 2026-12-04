@@ -46,15 +46,15 @@ public:
     /** @brief 時間の通り道の数 */
     static constexpr int kMaxChannels = 8;
 
-    /** @brief 共有時間管理を返す @return 時間管理のポインタ */
+    /** @brief 全体と各チャネルの停止要求を共有するインスタンスを借用する */
     static TimeManager* GetInstance();
 
-    /** @brief ヒットストップの残りフレームを更新する */
+    /** @brief 全体の時間を1ステップ進め全体が停止している間は個別チャネルの残り時間を維持する */
     void Update();
 
     /** @brief 時間倍率と停止状態を反映したフレーム間隔を返す @return ゲーム更新用の秒数 */
     float GetDeltaTime() const;
-    /** @brief 現在の時間倍率を返す @return 時間倍率 */
+    /** @brief 停止判定とは独立に保持するゲーム時間の倍率を返す、等速は 1 */
     float GetTimeScale() const {
         return timeScale_;
     }

@@ -46,12 +46,14 @@ public:
 
     // inputBuffer   SkinnedModel::GetVertexResource() を渡す (GENERIC_READ 状態)
     // vertexCount   SkinnedModel::GetVertexCount()
+    /** @brief スキニング計算用のコンピュートシェーダーの資源を用意する */
     void Initialize(engine::DirectXCommon* dxCommon,
         ID3D12Resource* inputBuffer,
         UINT vertexCount);
 
     // スキニング計算を Dispatch する、Draw() より前に呼ぶこと
     // paletteCBAddress は、フレーム領域へ転送済みのパレットを指す
+    /** @brief スキニング計算をコマンドリストに積む */
     void Dispatch(ID3D12GraphicsCommandList* cmd,
         D3D12_GPU_VIRTUAL_ADDRESS paletteCBAddress);
 

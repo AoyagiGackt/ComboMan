@@ -29,7 +29,7 @@ Camera::Camera() {
     projectionMatrix_ = MakeIdentity4x4();
 }
 
-/** @brief ビュー行列とプロジェクション行列を再計算する */
+/** @brief カメラのワールド行列の逆行列をビュー行列とし同じ時点の投影条件でキャッシュを更新する */
 void Camera::RecalcMatrices() const {
     Matrix4x4 cameraWorldMatrix = MakeAffineMatrix({ 1.0f, 1.0f, 1.0f }, transform_.rotate, transform_.translate);
     viewMatrix_ = Inverse(cameraWorldMatrix);

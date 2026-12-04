@@ -1,8 +1,8 @@
 /**
  * @file SmokeTestMonitors.h
- * @brief 自動テストプレイの間、ゲームの中身とは別の見えにくい不具合（D3D12 の警告・重い更新・メモリの増え方・プールの溢れ）を見張る部品を定義するファイル
+ * @brief 自動テストプレイの間、ゲームの中身とは別の見えにくい不具合（D3D12 の警告・重い更新・メモリの増え方・プールの溢れ）を監視する部品を定義するファイル
  * @note 見つけた物は SmokeTestRunner::ReportIssue で知らせ、まとめは報告の最後に書く
- *       おかしな所が初めて見つかった時は、その時の画面を PNG で保存する
+ *       不具合が初めて見つかった時は、その時の画面を PNG で保存する
  */
 #pragma once
 #include <chrono>
@@ -18,10 +18,10 @@ class DirectXCommon;
 
 namespace engine {
 
-/** @brief 自動テストプレイの見張り（ゲームの中身に関係しない物） */
+/** @brief 自動テストプレイの監視（ゲームの中身に関係しない物） */
 class SmokeTestMonitors {
 public:
-    /** @brief 見張りの決め事（手順の表で変えられる） */
+    /** @brief 監視の決め事（手順の表で変えられる） */
     struct Settings {
         float updateSpikeMs = 100.0f; ///< 1回の更新がこれ以上かかったら重い更新として知らせる（Debug ビルドは遅いので大きめ）
         float slowUpdateMs = 16.7f; ///< これ以上かかった更新を、まとめで処理落ちとして数える
@@ -30,13 +30,13 @@ public:
     };
 
     /**
-     * @brief 見張りを始める（デバッグレイヤーの受け口を登録し、エラーで止めないようにする）
+     * @brief 監視を始める（デバッグレイヤーの受け口を登録し、エラーで止めないようにする）
      * @param dxCommon 描画の基盤（画面の保存と GPU のメモリの量に使う、nullptr ならその2つはしない）
      * @param settings 決め事
      * @param runTag 保存する画面のフォルダ名に使う、この回の印（時刻など）
      */
     void Start(DirectXCommon* dxCommon, const Settings& settings, const std::string& runTag);
-    /** @brief 見張りをやめる（デバッグレイヤーの受け口を外し、エラーで止める設定に戻す） */
+    /** @brief 監視をやめる（デバッグレイヤーの受け口を外し、エラーで止める設定に戻す） */
     void Stop();
 
     /** @brief 1回の更新を始める（ゲームを1回進める前に呼ぶ） */
@@ -57,8 +57,8 @@ public:
     /** @brief プールが溢れた回数を見て、初めて溢れたプールを知らせる（毎フレーム呼んでよい、重い処理は間を空ける） */
     void CheckPools(uint64_t frame);
     /**
-     * @brief おかしな所が初めて見つかった時に、その時の画面を保存するよう頼む
-     * @param index 何件目のおかしな所か（ファイル名に使う）
+     * @brief 不具合が初めて見つかった時に、その時の画面を保存するよう頼む
+     * @param index 何件目の不具合か（ファイル名に使う）
      * @return 保存する場所（上限を超えた・保存できない時は空）
      */
     std::string RequestScreenshot(size_t index);

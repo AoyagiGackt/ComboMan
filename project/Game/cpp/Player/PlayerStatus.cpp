@@ -14,6 +14,7 @@ void Player::EndRampage() {
 }
 
 /** @brief プレイヤーが動ける左右の範囲を設定する */
+/** @brief 横に動ける範囲をワールドの X で決める */
 void Player::SetHorizontalBounds(float minX, float maxX) {
     minX_ = minX;
     maxX_ = maxX;
@@ -25,7 +26,7 @@ Collider Player::GetCollider() const {
     engine::AABB body = { { pos_.x - kBodyHalfExtent, pos_.y - kBodyHalfExtent, -kBodyHalfExtent },
         { pos_.x + kBodyHalfExtent, pos_.y + kBodyHalfExtent, kBodyHalfExtent } };
     // 奥行きにも動く型では、今の奥行きの前後だけを体にする
-    combatDepth::Apply(body, pos_.z);
+    CombatDepth::Apply(body, pos_.z);
     c.SetAsAABB(body);
     return c;
 }

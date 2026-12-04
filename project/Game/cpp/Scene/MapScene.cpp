@@ -36,17 +36,6 @@ namespace {
 constexpr const char* kPortalMotionConfig = "Resources/Config/map_portal_motion.json";
 constexpr float kMinimumMotionSeconds = 0.001f;
 constexpr float kMinimumPlayerScale = 0.01f;
-/** @brief 入口の出入り演出の調整値 */
-struct PortalMotionTuning {
-    float alignSeconds = 0.2f;
-    float enterSeconds = 0.6f;
-    float exitSeconds = 0.7f;
-    float depth = 1.0f;
-    float smallScale = 0.55f;
-    float faintAlpha = 0.0f;
-    float glowStrength = 0.8f;
-    Vector4 glowColor = { 1.0f, 0.95f, 0.7f, 1.0f };
-};
 constexpr JsonField<PortalMotionTuning> kPortalMotionFields[] = {
     { "motion", "alignSeconds", &PortalMotionTuning::alignSeconds },
     { "motion", "enterSeconds", &PortalMotionTuning::enterSeconds },
@@ -72,8 +61,6 @@ PortalMotionTuning LoadPortalMotionTuning() {
     tuning.faintAlpha = std::clamp(tuning.faintAlpha, 0.0f, 1.0f);
     return tuning;
 }
-/** @brief 読み込み済みの入口の調整値（マップを開くたびに読み直す） */
-PortalMotionTuning sPortalTune;
 /** @brief 秒数から安全な進行度を求める */
 float PortalProgress(float elapsed, float seconds) {
     return std::clamp(elapsed / (std::max)(seconds, kMinimumMotionSeconds), 0.0f, 1.0f);
@@ -106,9 +93,6 @@ static constexpr Vector4 kTutorialPortalColor = { 0.3f, 0.85f, 0.6f, 1.0f }; // 
 static constexpr float kTutorialPortalSelectedBrighten = 0.2f; // 選んでいる時に明るくする量
 static constexpr float kTutorialPortalScale = 0.8f; // ステージの入口に対する大きさ
 
-// チュートリアルに入る前の持ち物（戻ってきたら戻し、練習で手に入れた武器を本編へ持ち込ませない）
-static WeaponManager::Snapshot sTutorialWeaponSnapshot;
-static bool sTutorialSnapshotSaved = false; // 上の写しを取ったか（取っていなければ戻す時に持ち物を触らない）
 
 
 // 以下は既定の配置（F2のエディタで動かした値は Resources/Config/UI/map.json に保存される）
@@ -141,7 +125,7 @@ void MapScene::Initialize(DirectXCommon* dxCommon, Input* input, Audio* audio) {
         WeaponManager::GetInstance()->ResetForNewRun();
     }
 
-    sPortalTune = LoadPortalMotionTuning();
+    portalTune_ = LoadPortalMotionTuning();
     portalMotion_ = PortalMotion::kNone;
     playerVisible_ = true;
     stageWorldX_ = GameRules::GetInstance()->Get().stagePortalXs;
@@ -371,8 +355,8 @@ void MapScene::StartPortalMotion(int index, bool entering) {
     portalMotionStart_ = player_->GetPosition();
     playerVisible_ = true;
     if (!entering) {
-        player_->SetPosition({ PortalX(index), kPlayerGroundY, sPortalTune.depth });
-        player_->SetPortalAppearance(sPortalTune.smallScale, sPortalTune.faintAlpha);
+        player_->SetPosition({ PortalX(index), kPlayerGroundY, portalTune_.depth });
+        player_->SetPortalAppearance(portalTune_.smallScale, portalTune_.faintAlpha);
     }
 }
 
@@ -384,20 +368,20 @@ Vector3 MapScene::UpdatePortalMotion() {
     playerVisible_ = true;
     portalMotionTimer_ += gameConstants::kFrameDeltaTime;
     const bool entering = portalMotion_ == PortalMotion::kEntering;
-    const float alignSeconds = (std::max)(sPortalTune.alignSeconds, kMinimumMotionSeconds);
+    const float alignSeconds = (std::max)(portalTune_.alignSeconds, kMinimumMotionSeconds);
     const bool aligning = entering && portalMotionTimer_ < alignSeconds;
     const float t = PortalProgress(portalMotionTimer_ - (entering ? alignSeconds : 0.0f),
-        entering ? sPortalTune.enterSeconds : sPortalTune.exitSeconds);
+        entering ? portalTune_.enterSeconds : portalTune_.exitSeconds);
     const float visibility = entering ? 1.0f - t : t;
-    Vector3 pos = { PortalX(motionPortalIndex_), kPlayerGroundY, sPortalTune.depth * (1.0f - visibility) };
+    Vector3 pos = { PortalX(motionPortalIndex_), kPlayerGroundY, portalTune_.depth * (1.0f - visibility) };
     if (aligning) {
         const float align = PortalProgress(portalMotionTimer_, alignSeconds);
         pos.x = portalMotionStart_.x + (pos.x - portalMotionStart_.x) * align;
         pos.z = portalMotionStart_.z;
     }
     player_->SetPosition(pos);
-    player_->SetPortalAppearance(sPortalTune.smallScale + (1.0f - sPortalTune.smallScale) * visibility,
-        sPortalTune.faintAlpha + (1.0f - sPortalTune.faintAlpha) * visibility);
+    player_->SetPortalAppearance(portalTune_.smallScale + (1.0f - portalTune_.smallScale) * visibility,
+        portalTune_.faintAlpha + (1.0f - portalTune_.faintAlpha) * visibility);
     const float yaw = player_->GetLastDirX() >= 0.0f ? gameConstants::kHalfPi : -gameConstants::kHalfPi;
     const float targetYaw = aligning ? (pos.x >= portalMotionStart_.x ? gameConstants::kHalfPi : -gameConstants::kHalfPi)
         : entering ? 0.0f : gameConstants::kPi;
@@ -451,12 +435,12 @@ void MapScene::UpdatePortals(int curFloor) {
         color = liberation_.PortalColor(i, color, kPortalLockedColor);
         if (!liberation_.IsPlaying() && portalMotion_ != PortalMotion::kNone && i == motionPortalIndex_) {
             const bool entering = portalMotion_ != PortalMotion::kExiting;
-            const float elapsed = portalMotionTimer_ - (entering ? sPortalTune.alignSeconds : 0.0f);
-            const float t = PortalProgress(elapsed, entering ? sPortalTune.enterSeconds : sPortalTune.exitSeconds);
-            const float glow = std::sin(t * gameConstants::kPi) * std::clamp(sPortalTune.glowStrength, 0.0f, 1.0f);
-            color.x += (sPortalTune.glowColor.x - color.x) * glow;
-            color.y += (sPortalTune.glowColor.y - color.y) * glow;
-            color.z += (sPortalTune.glowColor.z - color.z) * glow;
+            const float elapsed = portalMotionTimer_ - (entering ? portalTune_.alignSeconds : 0.0f);
+            const float t = PortalProgress(elapsed, entering ? portalTune_.enterSeconds : portalTune_.exitSeconds);
+            const float glow = std::sin(t * gameConstants::kPi) * std::clamp(portalTune_.glowStrength, 0.0f, 1.0f);
+            color.x += (portalTune_.glowColor.x - color.x) * glow;
+            color.y += (portalTune_.glowColor.y - color.y) * glow;
+            color.z += (portalTune_.glowColor.z - color.z) * glow;
         }
         portalObjects_[i]->SetColor(color);
         portalObjects_[i]->Update();
@@ -491,10 +475,7 @@ void MapScene::ReturnFromTutorialIfNeeded() {
     }
     // 練習で奪った武器や合体は持ち込ませず、減った体力も戻す
     rd->SetTutorialActive(false);
-    if (sTutorialSnapshotSaved) {
-        WeaponManager::GetInstance()->RestoreSnapshot(sTutorialWeaponSnapshot);
-        sTutorialSnapshotSaved = false;
-    }
+    WeaponManager::GetInstance()->RestoreStashedSnapshot();
     rd->Heal(rd->GetMaxHp());
     CrashBreadcrumbs::Add("game", "チュートリアルから戻った");
     if (HasTutorialPortal() && !liberation_.IsPlaying()) {
@@ -505,8 +486,7 @@ void MapScene::ReturnFromTutorialIfNeeded() {
 /** @brief チュートリアルへ入る準備をする（入る前の持ち物を覚え、チュートリアルの印を立てる） */
 void MapScene::BeginTutorial() {
     auto* rd = RunData::GetInstance();
-    sTutorialWeaponSnapshot = WeaponManager::GetInstance()->SaveSnapshot();
-    sTutorialSnapshotSaved = true;
+    WeaponManager::GetInstance()->StashSnapshot();
     rd->SetTutorialActive(true);
     // ボスの強さは最初のステージと同じにする
     rd->SetCurrentNode(kFirstFloorType);
@@ -532,12 +512,12 @@ void MapScene::UpdateTutorialPortal() {
     // 出入りの間はステージの入口と同じように光らせる
     if (portalMotion_ != PortalMotion::kNone && motionPortalIndex_ == kTutorialPortalIndex) {
         const bool entering = portalMotion_ != PortalMotion::kExiting;
-        const float elapsed = portalMotionTimer_ - (entering ? sPortalTune.alignSeconds : 0.0f);
-        const float t = PortalProgress(elapsed, entering ? sPortalTune.enterSeconds : sPortalTune.exitSeconds);
-        const float glow = std::sin(t * gameConstants::kPi) * std::clamp(sPortalTune.glowStrength, 0.0f, 1.0f);
-        color.x += (sPortalTune.glowColor.x - color.x) * glow;
-        color.y += (sPortalTune.glowColor.y - color.y) * glow;
-        color.z += (sPortalTune.glowColor.z - color.z) * glow;
+        const float elapsed = portalMotionTimer_ - (entering ? portalTune_.alignSeconds : 0.0f);
+        const float t = PortalProgress(elapsed, entering ? portalTune_.enterSeconds : portalTune_.exitSeconds);
+        const float glow = std::sin(t * gameConstants::kPi) * std::clamp(portalTune_.glowStrength, 0.0f, 1.0f);
+        color.x += (portalTune_.glowColor.x - color.x) * glow;
+        color.y += (portalTune_.glowColor.y - color.y) * glow;
+        color.z += (portalTune_.glowColor.z - color.z) * glow;
     }
     // 下端をステージの入口とそろえて少し小さく置く
     const Vector3 scale = { kPortalScale.x * kTutorialPortalScale, kPortalScale.y * kTutorialPortalScale, kPortalScale.z };

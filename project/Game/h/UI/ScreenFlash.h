@@ -19,7 +19,11 @@ using engine::graphics::SpriteCommon;
 // 画面全体を色でフラッシュさせるエフェクト
 // Game::Initialize() で Initialize()、Update()/Draw() を毎フレーム呼ぶ
 // 使い方  ScreenFlash::GetInstance()->Request({ 1,1,1,1 }, 0.12f);
-/** @brief 画面全体を単色フェードでフラッシュさせるシングルトンエフェクト */
+/**
+ * @brief 画面全体を単色フェードでフラッシュさせるシングルトンエフェクト
+ * @note どのシーンからでも Request だけで光らせられるよう、MyGame が初期化・毎フレームの更新・UI の後の描画をまとめて行う
+ *       同時に頼まれた時は後の頼みで色と長さを上書きする
+ */
 class ScreenFlash {
 public:
     /** @brief シングルトンインスタンスを返す（初回呼び出しで生成される） */
@@ -47,7 +51,7 @@ public:
     /** @brief フラッシュ中（timer_>0）ならスプライトを描画する */
     void Draw();
 
-    /** @brief フラッシュの最中かを返す */
+    /** @brief 光らせている残り時間があるか */
     bool IsActive() const {
         return timer_ > 0.0f;
     }

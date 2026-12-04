@@ -85,6 +85,7 @@ struct GraphDesc {
     std::map<std::string, GraphNode> nodes;
     std::map<std::string, GraphComment> comments;
 
+    /** @brief ID からノードを探す（無ければ nullptr） */
     const GraphNode* FindNode(const std::string& id) const;
 };
 

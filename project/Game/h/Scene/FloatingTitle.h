@@ -21,7 +21,9 @@ class FloatingTitle {
 public:
     void Initialize(engine::DirectXCommon* graphics, engine::Input* input,
         engine::graphics::ModelCommon* models, engine::graphics::ShadowManager* shadows);
+    /** @brief タイトルロゴのカメラと浮遊の動きを進める（allowInteraction の時は操作も受ける） */
     void Update(bool allowInteraction);
+    /** @brief タイトルロゴを描画する */
     void Draw();
 private:
     engine::DirectXCommon* dxCommon_ = nullptr;

@@ -39,7 +39,7 @@ public:
         uint32_t reloaded = 0; ///< ホットリロードで作り直した数（起動してからの合計）
     };
 
-    /** @brief 共有インスタンスを取得する */
+    /** @brief 初回の呼び出しで共有インスタンスを生成し以降は同じポインタを返す */
     static PipelineCache* GetInstance() {
         static PipelineCache sInstance;
         return &sInstance;

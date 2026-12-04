@@ -1,7 +1,7 @@
 {
   "comments": {
     "c0": {
-      "text": "3つ目のエネルギーコア(pickup_core_3)を回収した瞬間に起動するグラフ。フラグ pickup_pickup_core_3 の立ち上がりでlevel01.jsonのflagGraphsから呼ばれる",
+      "text": "3つ目のエネルギーコア(pickup_core_3)を回収した瞬間に起動するグラフ、フラグ pickup_pickup_core_3 の立ち上がりでlevel01.jsonのflagGraphsから呼ばれる",
       "x": -20.0, "y": -140.0, "w": 560.0, "h": 110.0,
       "colorR": 0.3, "colorG": 0.8, "colorB": 0.9
     }

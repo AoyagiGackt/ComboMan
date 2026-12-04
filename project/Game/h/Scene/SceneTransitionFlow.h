@@ -9,11 +9,17 @@ class SceneTransitionFlow {
 public:
     enum class Action { kNone, kShowLoading, kCommitSwitch };
     SceneTransitionFlow();
+    /** @brief 切り替え中でなければフェードアウトを始める */
     void Begin();
+    /** @brief 今の状態を1フレーム進め呼び出し側が行う処理を返す */
     Action Update(bool fadeFinished, bool loadingPresented);
+    /** @brief シーンの切り替えが済んだらフェードインへ移る */
     void FinishSwitch();
+    /** @brief 遷移を止めて待機へ戻す */
     void Reset();
+    /** @brief シーンを切り替え中かを返す */
     bool IsChanging() const;
+    /** @brief 読み込み中かを返す */
     bool IsLoading() const;
 private:
     class State;

@@ -65,7 +65,7 @@ public:
     virtual SmokeTestReplay::Checkpoint Capture(uint64_t frame) const = 0;
     /** @brief 前回の記録と比べるステージの一覧を返す */
     virtual std::vector<BugHuntChanges::Stage> GetStages() const { return {}; }
-    /** @brief 見張りに渡すステージの名前を返す */
+    /** @brief 監視に渡すステージの名前を返す */
     virtual std::string GetStageLabel() const { return {}; }
     /** @brief 不具合の記録に添える様子を返す */
     virtual std::string GetContextSuffix(const SmokeTestStep&) const { return {}; }

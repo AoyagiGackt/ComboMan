@@ -82,7 +82,7 @@ void SkinCS::Initialize(DirectXCommon* dxCommon,
 
     // コンピュートPSO
 
-    Microsoft::WRL::ComPtr<IDxcBlob> csBlob = dxCommon->CompileShader(
+    Microsoft::WRL::ComPtr<IDxcBlob> csBlob = dxCommon->GetShaderCompiler().CompileShader(
         L"Resources/shaders/skinned/SkinningCS.hlsl", L"cs_6_0");
     ENGINE_ASSERT(csBlob);
 

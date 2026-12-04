@@ -30,7 +30,7 @@ public:
      */
     bool Update(const Vector3& playerPos);
 
-    /** @brief 読み取り専用のトリガー設定を返す @return トリガー設定の参照 */
+    /** @brief 範囲と通知するフラグの設定 */
     const TriggerDesc& GetDesc() const {
         return desc_;
     }

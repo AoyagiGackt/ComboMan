@@ -134,6 +134,9 @@ void GamePlayScene::UpdateFinisherSlash(float dt) {
 
         // 1本ごとに画面内の敵すべてへ実際にヒットさせ、空中に拘束し続ける
         for (EnemyEntity* target : CollectOnScreenEnemies()) {
+            if (target == enemy_) {
+                RecordBossMeleeHit(wm->GetCurrent().type);
+            }
             target->TakeDamage(CombatTune().finisherLineDamage);
             target->Launch(CombatTune().finisherBeatLaunchSpeed);
         }
@@ -163,6 +166,9 @@ void GamePlayScene::UpdateFinisherSlash(float dt) {
     // 解放の一撃も画面内の敵すべてに当てる
     const std::vector<EnemyEntity*> targets = CollectOnScreenEnemies();
     const bool mainEnemyHit = std::find(targets.begin(), targets.end(), enemy_) != targets.end();
+    if (mainEnemyHit) {
+        RecordBossMeleeHit(WeaponManager::GetInstance()->GetCurrent().type);
+    }
     for (EnemyEntity* target : targets) {
         target->TakeDamage(CombatTune().finisherSlashDamage);
         target->Launch(CombatTune().launchSpeed);

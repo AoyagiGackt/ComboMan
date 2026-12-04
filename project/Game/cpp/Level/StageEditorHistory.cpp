@@ -3,6 +3,7 @@
  * @brief 編集履歴・検証・自動保存の管理
  */
 #include "StageEditor.h"
+#include "StageEditorGameModePanel.h"
 #include "Camera.h"
 #include "DiagnosticsDraw.h"
 #include "DirectXCommon.h"
@@ -286,7 +287,7 @@ std::vector<std::string> StageEditor::ValidateLevel() const {
         }
     }
     // ゲームの型に合っているか
-    for (std::string& issue : CollectGameModeIssues()) {
+    for (std::string& issue : StageEditorGameModePanel::CollectGameModeIssues(*this)) {
         issues.push_back(std::move(issue));
     }
     return issues;

@@ -8,7 +8,7 @@
 
 namespace engine {
 
-/** @brief クォータニオン（四元数）回転をあらわす */
+/** @brief 回転の合成と補間に使う四元数、単位回転ではベクトル部が 0 で w が 1 */
 struct Quaternion {
     float x;
     float y;
@@ -42,7 +42,7 @@ inline Quaternion MakeRotateXYZQuaternion(const Vector3& eulerRadians) {
 }
 
 /**
- * @brief クォータニオンの球面線形補間 (Slerp)
+ * @brief 単位クォータニオン間を短い回転経路に沿って補間し向きが近い場合は線形補間する
  * @param q1 開始クォータニオン
  * @param target 終了クォータニオン
  * @param t  補間係数 (0.0f ~ 1.0f)

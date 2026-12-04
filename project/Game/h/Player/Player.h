@@ -151,9 +151,9 @@ public:
     float ClampThrowX(const Vector3& from, float toX, float radius) const;
     /** @brief 捨てて投げた武器がこのフレームに壁で止まったら、その位置を返して知らせを消す */
     bool ConsumeWeaponThrowWallHit(Vector3& outPosition);
-    /** @brief 壊すために投げた武器が飛行中か */
+    /** @brief 壊すために投げた武器が残り時間の中で飛んでいるか、壁に当たるか時間切れで false になる */
     bool HasWeaponInFlight() const { return weaponThrow_.secondsLeft > 0.0f; }
-    /** @brief 捨てて投げた武器の今の位置 */
+    /** @brief 投げた武器の今のワールド座標、HasWeaponInFlight が false の間は最後に止まった位置のまま */
     const Vector3& GetWeaponThrowPosition() const { return weaponThrow_.position; }
     /** @brief 演出へ移る時に飛行中の武器を消す */
     void ClearWeaponThrow() { weaponThrow_ = {}; }
@@ -196,7 +196,7 @@ public:
         skillMods_ = mods;
     }
 
-    /** @brief 現在のワールド座標を返す */
+    /** @brief 体の中心のワールド座標、立っている時は足元から体の半分の高さだけ上 */
     Vector3 GetPosition() const override {
         return pos_;
     }
@@ -204,10 +204,11 @@ public:
     void SetPosition(const Vector3& pos) override {
         pos_ = pos;
     }
-    /** @brief このフレームの移動前からの変位を返す */
+    /** @brief ResetFrameFlags で覚えたこのフレームの移動前の位置からのずれ横と縦だけで奥行きは常に 0 */
     Vector3 GetFrameDisplacement() const {
         return { pos_.x - prevFrameX_, pos_.y - prevFrameY_, 0.0f };
     }
+    /** @brief 横に動ける範囲をワールドの X で決める、移動・回避・ワープ・押し出しの行き先はこの範囲に丸める */
     void SetHorizontalBounds(float minX, float maxX);
     /// @brief 水面のY座標を設定する（WaterPool::GetSurfaceY() の値を渡す）
     /// @note 呼ばない場合は水中判定が無効のまま（水なしステージ用のデフォルト）
@@ -259,7 +260,7 @@ public:
     void BeginJustDodgeWindow(float seconds) {
         dodge_.justDodgeWindowTimer = (std::max)(dodge_.justDodgeWindowTimer, seconds);
     }
-    /** @brief ジャスト回避直後の強化窓の中か */
+    /** @brief BeginJustDodgeWindow で開いた強化の時間が残っているか、毎フレームの更新で 0 まで減る */
     bool IsJustDodgeWindowActive() const {
         return dodge_.justDodgeWindowTimer > 0.0f;
     }
@@ -279,7 +280,7 @@ public:
     /** @brief 現在の武器と覚醒状態からノックバック倍率を返す（非覚醒時は1.0） */
     float GetAwakenedKnockbackMult() const;
 
-    /** @brief 地面に立っているかを返す */
+    /** @brief 足場か床に着いているか、着地の判定は縦の速さが 0 以下で足場の上面に届いた時だけ true になる */
     bool IsOnGround() const {
         return onGround_;
     }
@@ -287,27 +288,27 @@ public:
     bool IsPreviewPoseActive() const {
         return previewWeaponActive_ || gunPreviewActive_ || previewAnim_ != nullptr;
     }
-    /** @brief 空中の攻撃が着地を待っているか */
+    /** @brief 空中で出したコンボの段が着地するまで次の段へ進まず待っているか */
     bool IsComboWaitingForLanding() const {
         return meleeCombo_.WaitingForLanding();
     }
     /** @brief きりもみの段でないのに、体を回す行列が残っているか */
     bool HasStaleDrillRoll() const;
-    /** @brief 見た目の種類を設定する */
+    /** @brief 見た目の種類を -1 自動、0 通常、1 覚醒のどれかに固定する、範囲外の値は端に丸める */
     void SetVisualPreset(int preset) {
         visualPreset_ = std::clamp(preset, -1, 1);
     }
-    /** @brief 見た目の種類を返す */
+    /** @brief 見た目の種類、-1 は覚醒しているかで毎フレーム自動に選ぶ */
     int GetVisualPreset() const {
         return visualPreset_;
     }
     /** @brief 差し替え用の静的モデル（とテクスチャ）を設定する、texturePathを省略すると白テクスチャになる */
     void SetStaticVisualModel(const std::string& modelPath, const std::string& texturePath = "");
-    /** @brief 固定の見た目に使うモデルのパスを返す */
+    /** @brief 差し替えの見た目のモデルのパス、差し替えていない時は空 */
     const std::string& GetStaticVisualModelPath() const {
         return staticOverride_.GetModelPath();
     }
-    /** @brief 固定の見た目に使うテクスチャのパスを返す */
+    /** @brief 差し替えの見た目のテクスチャのパス、差し替えていない時は空 */
     const std::string& GetStaticVisualTexturePath() const {
         return staticOverride_.GetTexturePath();
     }
@@ -332,7 +333,7 @@ public:
     float GetAwakenGauge() const {
         return awaken_.gauge;
     }
-    /** @brief 覚醒状態かどうかを返す */
+    /** @brief 覚醒中か、時間か覚醒ゲージのどちらかが尽きると自動で解ける */
     bool IsAwakened() const {
         return awaken_.isAwakened;
     }
@@ -395,7 +396,7 @@ public:
     const MeleeAttackDef* GetActiveMeleeAttack() const {
         return meleeCombo_.GetActive();
     }
-    /** @brief 近接コンボのモーション中か */
+    /** @brief 近接コンボの段を出している最中か、コンボが終わるか打ち切られると false */
     bool IsMeleeAttacking() const {
         return meleeCombo_.IsAttacking();
     }
@@ -484,7 +485,7 @@ public:
     bool JustSpinShot() const {
         return HasFrameEvent(FrameEvent::kSpinShot);
     }
-    /** @brief 逆さまになっているかを返す */
+    /** @brief 空中の回転角が逆さと見なす範囲に入っているか、回転が 0 に戻ると false */
     bool IsUpsideDown() const {
         return isUpsideDown_;
     }
@@ -524,11 +525,10 @@ public:
     bool JustWeaponSkillHit() const;
 
     // 覚醒乱舞（Sword + 覚醒 + L）
-    /** @brief 乱舞の最中かを返す */
+    /** @brief 乱舞の状態に入っているか、この間は通常の移動の入力を受け付けない */
     bool IsRampaging() const {
         return rampage_->IsActive();
     }
-    /** @brief このフレームに敵を打ち上げたかを返す */
     /** @brief このフレームに覚醒乱舞を始めた（相手へ突進し始めた）か */
     bool JustStartedRampage() const {
         return HasFrameEvent(FrameEvent::kRampageStarted);
@@ -537,6 +537,7 @@ public:
     bool IsRampageDashing() const {
         return rampage_->IsActive() && !rampage_->IsJuggling();
     }
+    /** @brief このフレームに乱舞の突進が届いて敵を打ち上げたか、次のフレームの初めに消える */
     bool JustLaunched() const {
         return HasFrameEvent(FrameEvent::kLaunched);
     }
@@ -548,7 +549,7 @@ public:
     bool JustRampageFinish() const {
         return HasFrameEvent(FrameEvent::kRampageFinish);
     }
-    /** @brief 乱舞の空中連撃の回数を返す */
+    /** @brief 今の乱舞で空中で斬った回数、上限は調整値の上限と習得した技の上乗せの合計 */
     int GetJuggleCount() const {
         return rampageData_.juggleSlashCount;
     }
@@ -558,7 +559,7 @@ public:
     bool JustFinisherSlash() const {
         return HasFrameEvent(FrameEvent::kFinisherSlash);
     }
-    /** @brief フィニッシャーを静止して溜めている最中か */
+    /** @brief フィニッシャーの溜めの最中か、溜めの間は移動と覚醒を受け付けず溜め終わると一閃のモーションへ移る */
     bool IsFinisherCharging() const {
         return finisher_.charging;
     }
@@ -633,7 +634,7 @@ private:
     void SetFrameEvent(FrameEvent e, bool on = true) {
         frameEvents_.set(static_cast<size_t>(e), on);
     }
-    /** @brief このフレームにその出来事が起きたかを返す */
+    /** @brief このフレームにその出来事が起きたか、ResetFrameFlags でフレームの初めに全部消える */
     bool HasFrameEvent(FrameEvent e) const {
         return frameEvents_.test(static_cast<size_t>(e));
     }
@@ -746,6 +747,7 @@ private:
     class GroundedPhysicsState;
     /** @brief 水中環境の浮力と移動処理を適用する物理状態 */
     class UnderwaterPhysicsState;
+    /** @brief 水中かどうかに合った物理状態を返す */
     static const IPhysicsState& GetPhysicsState(bool inWater);
 
     // Rampage State パターン
@@ -777,7 +779,9 @@ private:
     class JuggleRampageState;
     // 各段階の共有インスタンス（段階はステートレスで、状態クラスの定義はPlayerRampageStates.cppに閉じる）
     static const IRampageState& InactiveRampage();
+    /** @brief 打ち上げ中の共有インスタンスを返す */
     static const IRampageState& LaunchRampage();
+    /** @brief 空中連撃中の共有インスタンスを返す */
     static const IRampageState& JuggleRampage();
     const IRampageState* rampage_ = &InactiveRampage(); ///< 覚醒乱舞の進行フェーズ
 
@@ -866,7 +870,9 @@ private:
     /** @brief 武器種ごとのBehaviorの実体一式（定義は PlayerWeaponBehaviors.cpp） */
     struct WeaponBehaviorSet;
     std::unique_ptr<WeaponBehaviorSet> weaponBehaviors_;
+    /** @brief 武器の種類に対応する振る舞いを返す */
     IWeaponBehavior& BehaviorFor(WeaponType type);
+    /** @brief 武器の種類に対応する振る舞いを返す（読み取り専用） */
     const IWeaponBehavior& BehaviorFor(WeaponType type) const;
     /** @brief 全武器のBehaviorの踏み込み系の動きを打ち切る（回避・ワープ用） */
     void InterruptWeaponSkills();
@@ -896,7 +902,7 @@ private:
     float ClampToStageX(float x) const {
         return std::clamp(x, minX_, maxX_);
     }
-    /** @brief 習得済みの技による強化の値を返す */
+    /** @brief 習得した技による強化の倍率と上乗せの値、移動・跳躍の速さ・コンボの段数・乱舞の回数に掛かる */
     const SkillMods& GetSkillMods() const {
         return skillMods_;
     }
@@ -941,9 +947,13 @@ private:
     class AttackAnimState;
     // 各状態の共有インスタンス（状態の定義はPlayerVisuals.cppに閉じる）
     static const IAnimState& IdleAnim();
+    /** @brief 走りアニメーションの共有インスタンスを返す */
     static const IAnimState& RunAnim();
+    /** @brief ジャンプアニメーションの共有インスタンスを返す */
     static const IAnimState& JumpAnim();
+    /** @brief 泳ぎアニメーションの共有インスタンスを返す */
     static const IAnimState& SwimAnim();
+    /** @brief 攻撃アニメーションの共有インスタンスを返す */
     static const IAnimState& AttackAnim();
     const IAnimState* animState_ = &IdleAnim(); ///< 再生中のアニメーション状態
     bool animHold_ = false; ///< 武器持ちバリエーション（IdleHold/RunHold）を再生中か

@@ -43,13 +43,13 @@ public:
      */
     void Initialize(SpriteCommon* spriteCommon, const std::string& panelTexture);
 
-    // ASCII 文字列描画（bold=falseでRegularウェイトを使う）
+    /** @brief ASCII 文字列描画（bold=falseでRegularウェイトを使う） */
     void DrawString(const std::string& text, float x, float y,
         float scale = 1.0f,
         const Vector4& color = { 1.0f, 1.0f, 1.0f, 1.0f },
         bool bold = true);
 
-    // 日本語（ひらがな・カタカナ・漢字）+ ASCII 混在文字列描画（bold=falseでRegularウェイトを使う）
+    /** @brief 日本語（ひらがな・カタカナ・漢字）+ ASCII 混在文字列描画（bold=falseでRegularウェイトを使う） */
     void DrawStringW(const std::wstring& text, float x, float y,
         float scale = 1.0f,
         const Vector4& color = { 1.0f, 1.0f, 1.0f, 1.0f },

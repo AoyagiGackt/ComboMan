@@ -1,6 +1,6 @@
 /**
  * @file SmokeTestMonitors.cpp
- * @brief 自動テストプレイの間、ゲームの中身とは別の見えにくい不具合を見張る部品を実装するファイル
+ * @brief 自動テストプレイの間、ゲームの中身とは別の見えにくい不具合を監視する部品を実装するファイル
  */
 #include "SmokeTestMonitors.h"
 #include "DirectXCommon.h"
@@ -34,7 +34,7 @@ std::string FormatNumber(double value) {
 /** @brief 重い更新の所要時間とその間に完了した読み込みを文章にする */
 std::string DescribeUpdateSpike(double milliseconds) {
     std::string detail = "ゲームを1回進めるのに " + FormatNumber(milliseconds) + " ミリ秒かかった";
-    auto entries = loadTrace::Entries();
+    auto entries = LoadTrace::Entries();
     if (entries.empty()) {
         return detail + "、この間に読み込みはなかった（読み込み以外の処理が重い）、読み込みの延べ合計 0.0 ミリ秒";
     }
@@ -60,7 +60,7 @@ std::string DescribeUpdateSpike(double milliseconds) {
 }
 } // namespace
 
-/** @brief 見張りを始める */
+/** @brief 監視を始める */
 void SmokeTestMonitors::Start(DirectXCommon* dxCommon, const Settings& settings, const std::string& runTag) {
     dxCommon_ = dxCommon;
     settings_ = settings;
@@ -70,23 +70,23 @@ void SmokeTestMonitors::Start(DirectXCommon* dxCommon, const Settings& settings,
         return;
     }
     // デバッグレイヤーのエラーで止まると無人で回せないので、止めずに記録して先へ進む
-    dxCommon_->SetBreakOnDebugErrors(false);
-    dxCommon_->SetDebugMessageHandler([](bool isError, int id, const std::string& description) {
+    dxCommon_->GetDiagnostics().SetBreakOnErrors(false);
+    dxCommon_->GetDiagnostics().SetDebugMessageHandler([](bool isError, int id, const std::string& description) {
         SmokeTestRunner::ReportIssue(isError ? "D3D12 のエラー" : "D3D12 の警告", "id " + std::to_string(id), description);
     });
 }
 
-/** @brief 見張りをやめる */
+/** @brief 監視をやめる */
 void SmokeTestMonitors::Stop() {
     if (!running_) {
         return;
     }
-    loadTrace::SetEnabled(false);
+    LoadTrace::SetEnabled(false);
     updating_ = false;
     running_ = false;
     if (dxCommon_ != nullptr) {
-        dxCommon_->SetDebugMessageHandler({ });
-        dxCommon_->SetBreakOnDebugErrors(true);
+        dxCommon_->GetDiagnostics().SetDebugMessageHandler({ });
+        dxCommon_->GetDiagnostics().SetBreakOnErrors(true);
     }
 }
 
@@ -95,8 +95,8 @@ void SmokeTestMonitors::BeginUpdate() {
     if (!running_) {
         return;
     }
-    loadTrace::Clear();
-    loadTrace::SetEnabled(true);
+    LoadTrace::Clear();
+    LoadTrace::SetEnabled(true);
     updateStart_ = std::chrono::steady_clock::now();
     updating_ = true;
 }
@@ -107,7 +107,7 @@ void SmokeTestMonitors::EndUpdate(bool settled, const std::string& scene) {
         return;
     }
     const auto end = std::chrono::steady_clock::now();
-    loadTrace::SetEnabled(false);
+    LoadTrace::SetEnabled(false);
     updating_ = false;
     // 読み込み中や切り替え直後は重くて当然なので数えない
     if (!settled) {
@@ -134,7 +134,7 @@ void SmokeTestMonitors::SkipCurrentUpdate() {
     if (!updating_) {
         return;
     }
-    loadTrace::SetEnabled(false);
+    LoadTrace::SetEnabled(false);
     updating_ = false;
 }
 
@@ -167,12 +167,12 @@ void SmokeTestMonitors::OnStageEntered(const std::string& label) {
     if (!cpuGrowthReported_ && last.cpuMb - first.cpuMb >= settings_.memoryGrowthMb) {
         cpuGrowthReported_ = true;
         SmokeTestRunner::ReportIssue("メモリが増え続ける", "CPU",
-            first.label + " で " + FormatNumber(first.cpuMb) + " MB だったのが、" + last.label + " で " + FormatNumber(last.cpuMb) + " MB");
+            first.label + " で " + FormatNumber(first.cpuMb) + " MB だったのが" + last.label + " で " + FormatNumber(last.cpuMb) + " MB");
     }
     if (!gpuGrowthReported_ && last.gpuMb - first.gpuMb >= settings_.memoryGrowthMb) {
         gpuGrowthReported_ = true;
         SmokeTestRunner::ReportIssue("メモリが増え続ける", "GPU",
-            first.label + " で " + FormatNumber(first.gpuMb) + " MB だったのが、" + last.label + " で " + FormatNumber(last.gpuMb) + " MB");
+            first.label + " で " + FormatNumber(first.gpuMb) + " MB だったのが" + last.label + " で " + FormatNumber(last.gpuMb) + " MB");
     }
 }
 
@@ -187,11 +187,11 @@ void SmokeTestMonitors::CheckPools(uint64_t frame) {
         }
         reportedPools_[poolName] = count;
         SmokeTestRunner::ReportIssue("プールが溢れた", poolName,
-            "用意した数が足りず、頼みを " + std::to_string(count) + " 回捨てた（演出や弾が出ていないかもしれない。合計はまとめに出る）");
+            "用意した数が足りず頼みを " + std::to_string(count) + " 回捨てた（演出や弾が出ていないかもしれない、合計はまとめに出る）");
     });
 }
 
-/** @brief おかしな所が初めて見つかった時に、その時の画面を保存するよう頼む */
+/** @brief 不具合が初めて見つかった時に、その時の画面を保存するよう頼む */
 std::string SmokeTestMonitors::RequestScreenshot(size_t index) {
     if (!running_ || dxCommon_ == nullptr || screenshotCount_ >= settings_.maxScreenshots) {
         return std::string();
@@ -201,13 +201,13 @@ std::string SmokeTestMonitors::RequestScreenshot(size_t index) {
     std::snprintf(name, sizeof(name), "/issue_%03zu.png", index);
     const std::string path = screenshotFolder_ + name;
     // 描き終えた次の絵を写すので、見つけた瞬間から少しだけ後の画面になる
-    dxCommon_->RequestScreenshot(StringUtility::ConvertString(path));
+    dxCommon_->GetScreenCapture().RequestScreenshot(StringUtility::ConvertString(path));
     return path;
 }
 
 /** @brief 報告の最後に重さ・メモリ・プールのまとめを書く */
 void SmokeTestMonitors::WriteSummary(std::ostream& out) const {
-    out << "--- 更新の重さ（画面ごと。読み込み中は除く） ---\n";
+    out << "--- 更新の重さ（画面ごと、読み込み中は除く） ---\n";
     for (const auto& [scene, stats] : updateStats_) {
         const double average = stats.count > 0 ? stats.totalMs / static_cast<double>(stats.count) : 0.0;
         out << scene << ": " << stats.count << " 回、平均 " << FormatNumber(average) << " ミリ秒、最大 " << FormatNumber(stats.maxMs)

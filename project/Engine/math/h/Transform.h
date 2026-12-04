@@ -7,7 +7,7 @@
 
 namespace engine {
 
-/** @brief オブジェクトのトランスフォーム情報をまとめた構造体 */
+/** @brief アフィン行列を組み立てるための拡縮率、ラジアン単位の回転角、平行移動量を保持する */
 struct Transform {
     Vector3 scale; ///< 拡大縮小
     Vector3 rotate; ///< 回転（ラジアン）

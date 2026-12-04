@@ -140,6 +140,7 @@ private:
         ImVec2 handleMin; ///< 大きさを変える掴みの左上
     };
 
+    /** @brief グラフのキャンバス（視点操作・ノード・配線・プレビュー線）を描画する */
     void DrawCanvas();
     // DrawCanvas() 分割ヘルパー（呼び出し順に宣言）
     /** @brief ホイールズーム（カーソル位置が中心）・中ドラッグとスペース+左ドラッグのパン・端での自動スクロールを処理する */
@@ -189,7 +190,9 @@ private:
     /** @brief 選択中のノードを対象にする右クリックメニューを描く */
     void DrawNodeContextMenu();
 
+    /** @brief ノードどうしの接続線を描く */
     void DrawLinks(ImDrawList* dl, CanvasFrameState& state);
+    /** @brief ノードを追加するメニューを出す */
     void DrawAddNodeMenu();
     /** @brief お手本を選ぶ一覧を表示する */
     void DrawTemplateMenu();
@@ -224,6 +227,7 @@ private:
     std::string MakeUniqueNodeId();
     /** @brief グラフ内で使われていないコメントIDを作る */
     std::string MakeUniqueCommentId();
+    /** @brief 開始ノードからの深さごとに列を作ってノードを並べ直す */
     void ArrangeNodes();
 
     /** @brief ノードを1つだけ選択する */
@@ -251,6 +255,7 @@ private:
     CommentScreenRect GetCommentScreenRect(const GraphComment& comment) const;
     /** @brief コメント（注釈用の色付き矩形）の描画とテキスト編集（移動とリサイズは UpdateCommentDrag） */
     void DrawComments(ImDrawList* dl);
+    /** @brief 指定したコメントをグラフから削除する */
     void DeleteComment(const std::string& id);
 
     /** @brief データ配線（paramLinks）の線をまとめて描く（ピン位置はDrawCanvasが同フレームで記録済み） */
@@ -274,7 +279,9 @@ private:
      * @return changed をそのまま返す
      */
     bool CaptureItemUndo(bool changed);
+    /** @brief 1つ前に記録したグラフの状態へ戻す */
     void Undo();
+    /** @brief Undo で戻した状態をやり直す */
     void Redo();
 
     EditorHistory<GraphDesc> history_;

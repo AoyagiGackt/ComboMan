@@ -130,6 +130,7 @@ class AssetPack {
 public:
     enum class Mode { kOff, kUse, kCook };
 
+    /** @brief 初回の呼び出しで共有インスタンスを生成し以降は同じポインタを返す */
     static AssetPack* GetInstance();
 
     /** @brief 設定ファイルを読み、useならpakの目次を開く（最初の素材読み込みより前に呼ぶ） */

@@ -81,8 +81,9 @@ public:
      */
     void Initialize(SkinCommon* skinCommon);
 
+    /** @brief モデルを参照し共通描画設定も登録済みなら計算シェーダーのスキニングを準備する */
     void SetModel(SkinnedModel* model); // SkinCS の初期化も行う
-    // アニメーションを切り替える再生時刻は先頭に巻き戻る
+    /** @brief 再生クリップを受け取り再生時刻を先頭に戻す */
     void SetAnimation(Animation anim) {
         animation_ = std::move(anim);
         animTime_ = 0.0f;
@@ -106,24 +107,25 @@ public:
         envCubemapFilePath_ = path;
     }
 
-    /** @brief 位置を設定する */
+    /** @brief 次の Update でワールド行列を組み立てる際の平行移動量を指定する */
     void SetPosition(const Vector3& pos) {
         transform_.translate = pos;
     }
-    /** @brief 回転を設定する */
+    /** @brief 次の Update で使う各軸の回転角をラジアンで指定する */
     void SetRotation(const Vector3& rot) {
         transform_.rotate = rot;
     }
-    /** @brief 拡大率を設定する */
+    /** @brief 次の Update で使う各軸の倍率を指定する、等倍は 1 */
     void SetScale(const Vector3& scale) {
         transform_.scale = scale;
     }
-    /** @brief アニメーションの再生速度を設定する */
+    /** @brief 更新ごとの再生時間の進みに掛ける倍率を指定する */
     void SetAnimSpeed(float s) {
         animSpeed_ = s;
     }
     // スクラブ再生用  アニメーション時刻を直接指定する
     // （SetAnimation() は呼ぶ度に0へ戻すため、クリップ更新直後にこれで再生位置を復元する）
+    /** @brief クリップを切り替えた後のスクラブ位置を再生時刻で指定する */
     void SetAnimTime(float t) {
         animTime_ = t;
     }
@@ -137,36 +139,36 @@ public:
         pipelineHelper::SetMaterialValue(&material_, &ObjectMaterialLayout::enableLighting, enable ? 1 : 0);
     }
 
-    // リムライト（縁取り発光enableLighting 有効時のみシェーダーで反映される）
+    /** @brief 照明が有効なときに輪郭に加える光の色を指定する */
     void SetRimColor(const Vector3& color) {
         pipelineHelper::SetMaterialValue(&material_, &ObjectMaterialLayout::rimColor, color);
     }
-    /** @brief リムライトの鋭さを設定する */
+    /** @brief 輪郭の明るさの集中度を描画用のマテリアルに記録する */
     void SetRimPower(float power) {
         pipelineHelper::SetMaterialValue(&material_, &ObjectMaterialLayout::rimPower, power);
     }
-    /** @brief リムライトの強さを設定する */
+    /** @brief 輪郭に加える光の強度を描画用のマテリアルに記録する */
     void SetRimIntensity(float intensity) {
         pipelineHelper::SetMaterialValue(&material_, &ObjectMaterialLayout::rimIntensity, intensity);
     }
-    /** @brief リムライトを使うかを設定する */
+    /** @brief このオブジェクトの描画でリムライトを適用するかを指定する */
     void SetEnableRim(bool enable) {
         pipelineHelper::SetMaterialValue(&material_, &ObjectMaterialLayout::enableRim, enable ? 1 : 0);
     }
 
-    /** @brief 位置を返す */
+    /** @brief 追加のワールド変換を掛ける前の平行移動量を返す */
     Vector3 GetPosition() const {
         return transform_.translate;
     }
-    /** @brief 回転を返す */
+    /** @brief 各軸の回転角をラジアンで返す */
     Vector3 GetRotation() const {
         return transform_.rotate;
     }
-    /** @brief 拡大率を返す */
+    /** @brief 各軸の倍率を返す、等倍は 1 */
     Vector3 GetScale() const {
         return transform_.scale;
     }
-    /** @brief アニメーションの再生速度を返す */
+    /** @brief 更新ごとの再生時間の倍率を返す、等速は 1 */
     float GetAnimSpeed() const {
         return animSpeed_;
     }
@@ -176,7 +178,7 @@ public:
     const Skeleton& GetSkeleton() const {
         return skeleton_;
     }
-    /** @brief ワールド行列を返す */
+    /** @brief 直近の Update で計算した配置を参照する */
     const Matrix4x4& GetWorldMatrix() const {
         return worldMatrix_;
     }

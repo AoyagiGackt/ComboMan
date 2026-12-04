@@ -239,18 +239,14 @@ void AssetReferenceScanner::CompleteCook(AssetPack& pack, DirectXCommon* device,
             if (!OnDisk(StringUtility::ConvertString(path))) {
                 continue;
             }
-            try {
-                if (reference.kind == Kind::kTexture) {
-                    TextureManager::GetInstance()->LoadTexture(path);
-                } else if (reference.kind == Kind::kModel) {
-                    if (!initialized) {
-                        modelCommon->Initialize(device);
-                        initialized = true;
-                    }
-                    ModelManager::GetInstance()->GetOrLoad(modelCommon, path, kModelTexture);
+            if (reference.kind == Kind::kTexture) {
+                TextureManager::GetInstance()->LoadTexture(path);
+            } else if (reference.kind == Kind::kModel) {
+                if (!initialized) {
+                    modelCommon->Initialize(device);
+                    initialized = true;
                 }
-            } catch (const std::exception& failure) {
-                Logger::LogWarning("素材の追加に失敗しました: " + path + " / " + failure.what());
+                ModelManager::GetInstance()->GetOrLoad(modelCommon, path, kModelTexture);
             }
         }
         TextureManager::GetInstance()->FlushUploads();

@@ -28,7 +28,7 @@ struct DecodedTexture {
 };
 
 /**
- * @brief テクスチャを管理するシングルトンクラス
+ * @brief 画像のパスと GPU 上のテクスチャを対応付け描画側がパスから共通の SRV を参照できるようにする
  * @note DirectXTexライブラリを使用して画像を読み込み、SrvManagerと連携して
  * 適切なディスクリプタを割り当てます一度読み込んだパスの画像は内部でキャッシュされます
  */
@@ -73,7 +73,7 @@ public:
         const uint8_t* rgbaData,
         uint32_t width, uint32_t height);
 
-    // 指定キーのテクスチャが登録済みかどうかを返す
+    /** @brief 生成画像の名前を含む登録キーを調べ同じテクスチャの二重登録を避ける */
     bool HasTexture(const std::string& name) const {
         return textureDatas_.contains(name);
     }

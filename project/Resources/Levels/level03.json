@@ -930,7 +930,7 @@
         1
       ],
       "activationFlag": "s3_zone_boss",
-      "text": "短剣のボス  素早い踏み込みを {Dodge} で避け、持ち替え追撃で崩せ"
+      "text": "短剣のボス  素早い踏み込みを {Dodge} で避け持ち替え追撃で崩せ"
     },
     {
       "name": "s3_boss",

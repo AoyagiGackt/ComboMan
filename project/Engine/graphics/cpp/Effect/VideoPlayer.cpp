@@ -63,7 +63,6 @@ void VideoPlayer::Initialize(DirectXCommon* dxCommon, SpriteCommon* spriteCommon
     // ファイルパスを string から wstring に変換する（Windows API が wstring を要求するため）
     std::wstring wFilePath = StringUtility::ConvertString(filePath);
 
-    // 動画ファイルを開く
     hr = MFCreateSourceReaderFromURL(wFilePath.c_str(), attributes.Get(), &pSourceReader_);
     if (FAILED(hr)) {
         Logger::LogError("Failed to load video: " + filePath);
@@ -123,7 +122,6 @@ void VideoPlayer::Initialize(DirectXCommon* dxCommon, SpriteCommon* spriteCommon
     SrvManager::GetInstance()->CreateSrvForTexture2D(
         srvIndex_, textureResource_.Get(), resDesc.Format, 1);
 
-    // 描画用スプライトを作成する
     sprite_ = std::make_unique<Sprite>();
     sprite_->Initialize(spriteCommon_, "Resources/uvChecker.png"); // テクスチャは後で差し替える
 

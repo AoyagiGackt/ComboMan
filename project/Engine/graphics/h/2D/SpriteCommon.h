@@ -10,7 +10,7 @@
 namespace engine::graphics {
 
 /**
- * @brief 2Dスプライト描画の共通設定を保持するクラス
+ * @brief スプライト間でルートシグネチャと PSO を共有し個々のスプライトを描く前にコマンドリストへ設定する
  * @note 全てのスプライトで共有されるルートシグネチャ、パイプラインステート、
  * および正投影（プロジェクション）行列などの設定を管理
  */
@@ -28,22 +28,22 @@ public:
      */
     void CommonDrawSettings();
 
-    /** @brief DirectX基盤のポインタを取得する */
+    /** @brief 初期化時に渡された DirectX 基盤を参照する */
     engine::DirectXCommon* GetDxCommon() const {
         return dxCommon_;
     }
 
-    /** @brief DirectX12デバイスを取得する */
+    /** @brief 初期化後にスプライト資源を生成するためのデバイスを参照する */
     ID3D12Device* GetDevice() const {
         return dxCommon_->GetDevice();
     }
 
-    /** @brief 現在のグラフィックスコマンドリストを取得する */
+    /** @brief 初期化後にスプライトの描画命令を記録するコマンドリストを参照する */
     ID3D12GraphicsCommandList* GetCommandList() const {
         return dxCommon_->GetCommandList();
     }
 
-    /** @brief 2D用のルートシグネチャを取得する */
+    /** @brief スプライトのルート引数を定義した共有シグネチャを所有権を移さずに返す */
     ID3D12RootSignature* GetRootSignature() const {
         return rootSignature_.Get();
     }
@@ -57,7 +57,7 @@ public:
         return bindless_;
     }
 
-    /** @brief 2D用のパイプラインステートオブジェクトを取得する */
+    /** @brief スプライト描画用の共有 PSO を所有権を移さずに返す */
     ID3D12PipelineState* GetPipelineState() const {
         return graphicsPipelineState_.Get();
     }

@@ -1,10 +1,10 @@
 /**
  * @file SmokeTestRunnerMonkey.cpp
- * @brief 自動テストプレイのでたらめ操作（monkey の手順）を実装するファイル
+ * @brief 自動テストプレイのランダム探索（monkey の手順）を実装するファイル
  * @note 手順の表の monkeyMoves に書いた技（キーの組を順に押す並び）から、重みつきでいくつも選んでつなげて押す
  *       ふつうに遊ぶ時には起きにくい組み合わせ（技の途中の持ち替え・回避の連打・ポーズの開け閉め など）を試すため
  *       乱数は自動テストの種から作るので、同じ種なら同じ順に押す
- *       SmokeTestRunner のでたらめ操作だけを SmokeTestRunner.cpp から分けて置いている（クラスは SmokeTestRunner のまま）
+ *       SmokeTestRunner のランダム探索だけを SmokeTestRunner.cpp から分けて置いている（クラスは SmokeTestRunner のまま）
  */
 #include "SmokeTestRunner.h"
 #include "EngineConstants.h"
@@ -17,7 +17,7 @@
 namespace engine {
 
 namespace {
-constexpr const char* kMonkeyCoverageCategory = "monkey_move"; // 網羅のまとめに出すでたらめ操作の技の種類の名前
+constexpr const char* kMonkeyCoverageCategory = "monkey_move"; // 網羅のまとめに出すランダム探索の技の種類の名前
 constexpr int kDefaultDownFrames = 2; // 技の1組を押しておくフレーム数の既定値
 constexpr int kDefaultGapFrames = 3; // 技の組と組の間に離しておくフレーム数の既定値
 constexpr float kDirectionMinSeconds = 0.5f; // 左右の向きを変えるまでの短い方の秒数
@@ -141,7 +141,7 @@ bool SmokeTestRunner::UpdateMonkey(const SmokeTestStep& step) {
     return done;
 }
 
-/** @brief でたらめ操作の途中の状態を消す（次の monkey が最初から始まるように） */
+/** @brief ランダム探索の途中の状態を消す（次の monkey が最初から始まるように） */
 void SmokeTestRunner::ResetMonkeyState() {
     monkeyMoveIndex_ = -1;
     monkeySequenceIndex_ = 0;

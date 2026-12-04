@@ -1,12 +1,13 @@
 /**
  * @file SmokeTestScreenAudit.cpp
- * @brief 自動テストプレイの画面の見た目の見張り（白飛び・文字の見づらさ）
+ * @brief 自動テストプレイの画面の見た目の監視（白飛び・文字の見づらさ）
  */
 #include "SmokeTestScreenAudit.h"
 #include "SmokeTestRunner.h"
 #include "StringUtility.h"
 #include "TextDrawLog.h"
 #include "WinApp.h"
+#include "EngineConstants.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -59,6 +60,7 @@ constexpr size_t kNumberTextSize = 32; // 数を文字にする時の置き場�
 constexpr int kHaloCopiesMin = 4; // ずらした暗い写しがこれ以上あれば、文字の縁取りとみなす
 constexpr float kHaloMaxLuminance = 0.1f; // 縁取りとみなす写しの色の明るさの上限
 constexpr float kShadowPairDistance = 6.0f; // 同じ文字がこの距離以内に後から描かれていたら、先に描いた方は影とみなす（内部解像度の画面の座標）
+constexpr float kScreenPanelAlpha = 1.0f; // はみ出しを調べる時に、画面全体を板の1枚として扱う時の不透明度
 
 /** @brief 画面の色の値（0〜255）を光の量（0〜1）へ直す表 */
 const std::array<float, kMaxChannel + 1>& LinearTable() {
@@ -105,7 +107,7 @@ struct PixelRect {
 };
 
 /** @brief 内部解像度の画面の範囲を、写し取った画像の画素の範囲へ写す（画像の外は切る） */
-PixelRect ToPixels(const DirectXCommon::FrameSample& sample, float x, float y, float width, float height) {
+PixelRect ToPixels(const ScreenCapture::FrameSample& sample, float x, float y, float width, float height) {
     const D3D12_VIEWPORT& vp = sample.gameViewport;
     const float sx = vp.Width / static_cast<float>(WinApp::kClientWidth);
     const float sy = vp.Height / static_cast<float>(WinApp::kClientHeight);
@@ -118,11 +120,10 @@ PixelRect ToPixels(const DirectXCommon::FrameSample& sample, float x, float y, f
 }
 
 /** @brief 画素 (x, y) の先頭 */
-const uint8_t* PixelAt(const DirectXCommon::FrameSample& sample, int x, int y) {
+const uint8_t* PixelAt(const ScreenCapture::FrameSample& sample, int x, int y) {
     return sample.pixels + static_cast<size_t>(y) * sample.rowPitch + static_cast<size_t>(x) * kBytesPerPixel;
 }
 
-/** @brief entries[index] のすぐ近くに同じ文字が後から描かれているか（影を先に描いてから本物を重ねる描き方の影の方） */
 /**
  * @brief この文字の前に、同じ文字を少しずつずらして暗い色で重ねた縁取りがあれば、その濃さを返す（無ければ 0）
  * @note ずらした写しが kHaloCopiesMin 個以上あれば縁取りとみなす（影1つだけの文字は縁取りとみなさない）
@@ -143,6 +144,7 @@ float HaloOpacityBefore(const std::vector<graphics::textDrawLog::Entry>& entries
     return copies >= kHaloCopiesMin ? opacity : 0.0f;
 }
 
+/** @brief entries[index] のすぐ近くに同じ文字が後から描かれているか（影を先に描いてから本物を重ねる描き方の影の方） */
 bool IsHiddenUnderLaterText(const std::vector<graphics::textDrawLog::Entry>& entries, size_t index) {
     const graphics::textDrawLog::Entry& entry = entries[index];
     for (size_t later = index + 1; later < entries.size(); ++later) {
@@ -155,7 +157,7 @@ bool IsHiddenUnderLaterText(const std::vector<graphics::textDrawLog::Entry>& ent
 }
 } // namespace
 
-/** @brief 見張りを始める */
+/** @brief 監視を始める */
 void SmokeTestScreenAudit::Start(DirectXCommon* dxCommon, const Settings& settings, uint64_t intervalFrames) {
     dxCommon_ = dxCommon;
     settings_ = settings;
@@ -166,13 +168,14 @@ void SmokeTestScreenAudit::Start(DirectXCommon* dxCommon, const Settings& settin
     graphics::textDrawLog::SetEnabled(running_);
 }
 
-/** @brief 見張りをやめる */
+/** @brief 監視をやめる */
 void SmokeTestScreenAudit::Stop() {
     if (dxCommon_ != nullptr && waiting_) {
-        dxCommon_->RequestFrameSample(nullptr);
+        dxCommon_->GetScreenCapture().RequestFrameSample(nullptr);
     }
     waiting_ = false;
     running_ = false;
+    CancelLayout();
     graphics::textDrawLog::SetEnabled(false);
 }
 
@@ -195,24 +198,126 @@ void SmokeTestScreenAudit::Tick(bool settled, const std::string& scene) {
     waiting_ = true;
     // この後に描く文字だけを調べるよう、覚えている文字を消してから頼む
     graphics::textDrawLog::Clear();
-    dxCommon_->RequestFrameSample([this, scene](const DirectXCommon::FrameSample& sample) {
+    dxCommon_->GetScreenCapture().RequestFrameSample([this, scene](const ScreenCapture::FrameSample& sample) {
         waiting_ = false;
         Analyze(sample, scene);
     });
 }
 
+/** @brief 指定した画面を描き終えて文字のはみ出しを調べるよう頼み、調べ終わっていたら true を返す */
+bool SmokeTestScreenAudit::AuditLayout(const std::string& page) {
+    if (pendingPage_ == page && pageChecked_) {
+        CancelLayout();
+        return true;
+    }
+    pendingPage_ = page;
+    graphics::textDrawLog::SetEnabled(true);
+    return false;
+}
+
+/** @brief 描き終えた後に呼ぶ（頼まれた画面を描いていたら、文字のはみ出しを調べる） */
+void SmokeTestScreenAudit::OnDrawn() {
+    if (pendingPage_.empty() || pageChecked_ || graphics::textDrawLog::Entries().empty()) {
+        return;
+    }
+    CheckLayout(pendingPage_, true);
+    checkedPages_.insert(pendingPage_);
+    pageChecked_ = true;
+}
+
+/** @brief 調べる頼みを取り消し、文字の記録を監視の状態に戻す */
+void SmokeTestScreenAudit::CancelLayout() {
+    if (!pendingPage_.empty()) {
+        pendingPage_.clear();
+        pageChecked_ = false;
+        graphics::textDrawLog::SetEnabled(running_);
+    }
+}
+
+/** @brief 描いた文字が画面の外や、一番大きく重なった板の外へはみ出していたら、方向と量を知らせる */
+void SmokeTestScreenAudit::CheckLayout(const std::string& scene, bool checkPanels) {
+    using graphics::textDrawLog::Panel;
+    constexpr float kZero = 0.0f;
+    constexpr Panel kScreen { kZero, kZero, engineConstants::kScreenWidth, engineConstants::kScreenHeight, kScreenPanelAlpha };
+    const auto& entries = graphics::textDrawLog::Entries();
+    for (size_t index = 0; index < entries.size(); ++index) {
+        const auto& entry = entries[index];
+        if (entry.width <= kZero || entry.height <= kZero || entry.color.w < settings_.textMinAlpha || IsHiddenUnderLaterText(entries, index)) {
+            continue;
+        }
+        const float right = entry.x + entry.width;
+        const float bottom = entry.y + entry.height;
+        const auto fits = [&](const Panel& panel) {
+            const float pad = settings_.overflowTolerance;
+            return entry.x >= panel.x - pad && entry.y >= panel.y - pad
+                && right <= panel.x + panel.width + pad && bottom <= panel.y + panel.height + pad;
+        };
+        const auto report = [&](const char* kind, const Panel& panel) {
+            const std::wstring normalized = WithoutNumbers(entry.text);
+            const std::string key = kind + StringUtility::ConvertString(normalized);
+            if (!overflowSubjects_.insert(key).second) {
+                return;
+            }
+            std::string detail = scene + " 文字 " + StringUtility::ConvertString(entry.text)
+                + " 矩形 (x, y, 幅, 高さ) = (" + FormatOne(entry.x) + ", " + FormatOne(entry.y)
+                + ", " + FormatOne(entry.width) + ", " + FormatOne(entry.height) + ") はみ出し";
+            const auto append = [&](const char* direction, float amount) {
+                if (amount > kZero) {
+                    detail += " " + std::string(direction) + " " + FormatOne(amount) + "px";
+                }
+            };
+            append("左", panel.x - entry.x);
+            append("上", panel.y - entry.y);
+            append("右", right - panel.x - panel.width);
+            append("下", bottom - panel.y - panel.height);
+            std::string subject = kind + StringUtility::ConvertString(normalized.substr(0, kMaxSubjectChars));
+            SmokeTestRunner::ReportIssue("見た目", subject, detail);
+        };
+        // 丸ごと画面の外にある文字（スクロールして外へ出たマップの名前など）は見えないので、端に掛かっている文字だけ知らせる
+        const bool onScreen = right > kScreen.x && entry.x < kScreen.x + kScreen.width && bottom > kScreen.y && entry.y < kScreen.y + kScreen.height;
+        if (onScreen && !fits(kScreen)) {
+            report("文字が画面からはみ出し ", kScreen);
+        }
+        if (!checkPanels) {
+            continue;
+        }
+        const Panel* best = nullptr;
+        float bestArea = kZero;
+        for (const Panel& panel : graphics::textDrawLog::Panels()) {
+            if (panel.alpha < settings_.panelMinAlpha || (std::min)(panel.width, panel.height) < settings_.panelMinSide) {
+                continue;
+            }
+            if (fits(panel)) {
+                best = nullptr;
+                break;
+            }
+            const float width = (std::min)(right, panel.x + panel.width) - (std::max)(entry.x, panel.x);
+            const float height = (std::min)(bottom, panel.y + panel.height) - (std::max)(entry.y, panel.y);
+            const float area = (std::max)(kZero, width) * (std::max)(kZero, height);
+            if (area > bestArea) {
+                best = &panel;
+                bestArea = area;
+            }
+        }
+        if (best && bestArea >= settings_.panelOverlapRatio * entry.width * entry.height) {
+            report("文字が板からはみ出し ", *best);
+        }
+    }
+}
+
 /** @brief 写し取った画面を調べる */
-void SmokeTestScreenAudit::Analyze(const DirectXCommon::FrameSample& sample, const std::string& scene) {
+void SmokeTestScreenAudit::Analyze(const ScreenCapture::FrameSample& sample, const std::string& scene) {
     if (!running_ || sample.pixels == nullptr || sample.width == 0 || sample.height == 0) {
         return;
     }
     ++sampleCount_;
+    CheckLayout(scene, false);
     CheckBlownOut(sample, scene);
     CheckTexts(sample, scene);
 }
 
 /** @brief ゲームの絵のうち、ほぼ真っ白の画素が多すぎないか調べる */
-void SmokeTestScreenAudit::CheckBlownOut(const DirectXCommon::FrameSample& sample, const std::string& scene) {
+void SmokeTestScreenAudit::CheckBlownOut(const ScreenCapture::FrameSample& sample, const std::string& scene) {
     const PixelRect rect = ToPixels(sample, 0.0f, 0.0f, static_cast<float>(WinApp::kClientWidth), static_cast<float>(WinApp::kClientHeight));
     uint64_t counted = 0;
     uint64_t blown = 0;
@@ -238,7 +343,7 @@ void SmokeTestScreenAudit::CheckBlownOut(const DirectXCommon::FrameSample& sampl
 }
 
 /** @brief この画面で描いた文字ごとに、文字の色と後ろの明るさの差が小さすぎないか調べる */
-void SmokeTestScreenAudit::CheckTexts(const DirectXCommon::FrameSample& sample, const std::string& scene) {
+void SmokeTestScreenAudit::CheckTexts(const ScreenCapture::FrameSample& sample, const std::string& scene) {
     std::set<std::string> lowThisSample;
     const std::vector<graphics::textDrawLog::Entry>& entries = graphics::textDrawLog::Entries();
     for (size_t index = 0; index < entries.size(); ++index) {
@@ -328,6 +433,10 @@ void SmokeTestScreenAudit::CheckTexts(const DirectXCommon::FrameSample& sample, 
 
 /** @brief 報告の最後に、調べた回数と一番悪かった値を書く */
 void SmokeTestScreenAudit::WriteSummary(std::ostream& out) const {
+    if (!checkedPages_.empty() || !overflowSubjects_.empty()) {
+        out << "--- 文字のはみ出し（menuTour で調べた画面 " << checkedPages_.size() << "） ---\n";
+        out << "はみ出していた文字: " << overflowSubjects_.size() << " 件\n";
+    }
     if (sampleCount_ == 0) {
         return;
     }

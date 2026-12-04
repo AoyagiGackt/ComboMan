@@ -140,7 +140,7 @@ Fade::Status Fade::GetStatus() const {
     return state_->Id();
 }
 
-/** @brief 初期化 */
+/** @brief 画面を覆う帯と縁のスプライトを準備する */
 void Fade::Initialize(SpriteCommon* spriteCommon) {
     spriteCommon_ = spriteCommon;
     ChangeState(Idle());
@@ -154,7 +154,7 @@ void Fade::Initialize(SpriteCommon* spriteCommon) {
     UpdateSprites();
 }
 
-/** @brief フェード開始 */
+/** @brief 指定した秒数で帯を開閉する状態に切り替える */
 void Fade::Start(Status status, float duration) {
     static const IState* const kStates[] = { &Idle(), &FadingIn(), &FadingOut() };
     const size_t index = static_cast<size_t>(status);
@@ -213,7 +213,7 @@ void Fade::UpdateSprites() {
     }
 }
 
-/** @brief 描画処理 */
+/** @brief 現在の被覆状態を帯と縁のスプライトで画面に重ねる */
 void Fade::Draw() {
     if (!spriteCommon_ || (IsFinished() && !covered_)) {
         return;

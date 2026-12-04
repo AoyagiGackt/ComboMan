@@ -25,7 +25,7 @@ constexpr ImVec4 kUnsavedColor = { 1.0f, 0.8f, 0.3f, 1.0f };
 /** @brief 筋の画像を探すフォルダ */
 constexpr const char* kTrailTextureDirectory = "Resources/Effects/trails";
 /** @brief 筋の画像の欄の説明 */
-constexpr const char* kTrailTextureHelp = "刃の軌跡の帯に掛ける筋の画像です。Resources/Effects/trails に画像を足すと候補に出ます（候補はパネルを最初に開いた時に読みます）";
+constexpr const char* kTrailTextureHelp = "刃の軌跡の帯に掛ける筋の画像です、Resources/Effects/trails に画像を足すと候補に出ます（候補はパネルを最初に開いた時に読みます）";
 
 /** @brief 筋の画像のフォルダにある画像の一覧（最初に呼んだ時だけ探す） */
 const std::vector<std::string>& TrailTextureCandidates() {
@@ -52,7 +52,7 @@ void ComboFeelDirector::UpdateDebugPanel(Input* input) {
 #ifdef USE_IMGUI
     // F6 か、F8 のエディタ一覧のボタンでパネルの表示を切り替える
     const bool hubToggle = editor::EditorHub::GetInstance()->Offer("comboFeel", "コンボの手応え", "F6",
-        "刃の軌跡、締めの一撃の重さ、斬撃線、覚醒中の派手さを、遊びながら調整します", showPanel_);
+        "刃の軌跡、締めの一撃の重さ、斬撃線、覚醒中の派手さを遊びながら調整します", showPanel_);
     if ((input != nullptr && input->TriggerKey(DIK_F6)) || hubToggle) {
         showPanel_ = !showPanel_;
     }
@@ -124,15 +124,15 @@ void ComboFeelDirector::UpdateDebugPanel(Input* input) {
             ImGui::Checkbox("軌跡を描く", &s.trailEnabled);
             session.Item(s, &Settings::trailEnabled, "武器を振った跡に光の帯を残します");
             ImGui::SliderInt("補間分割数 (1=補間なし)", &s.trailSubdivisions, 1, kMaxSubdivisions);
-            session.Item(s, &Settings::trailSubdivisions, "帯の曲がりをなめらかにする細かさです。上げるほどきれいですが重くなります");
+            session.Item(s, &Settings::trailSubdivisions, "帯の曲がりをなめらかにする細かさです、上げるほどきれいですが重くなります");
             ImGui::DragFloat("寿命(秒)", &s.trailLifetime, kTimeDragStep, kMinVisibleLifetime, 1.0f);
-            session.Item(s, &Settings::trailLifetime, "帯が消えるまでの秒数です。長いほど尾を引きます");
+            session.Item(s, &Settings::trailLifetime, "帯が消えるまでの秒数です、長いほど尾を引きます");
             ImGui::SliderFloat("刃先の不透明度", &s.trailTipAlpha, 0.0f, 1.0f);
-            session.Item(s, &Settings::trailTipAlpha, "刃先側の帯の濃さです。0で見えません");
+            session.Item(s, &Settings::trailTipAlpha, "刃先側の帯の濃さです、0で見えません");
             ImGui::SliderFloat("根元の不透明度", &s.trailBaseAlpha, 0.0f, 1.0f);
-            session.Item(s, &Settings::trailBaseAlpha, "持ち手側の帯の濃さです。0にすると刃先へ向かって濃くなります");
+            session.Item(s, &Settings::trailBaseAlpha, "持ち手側の帯の濃さです、0にすると刃先へ向かって濃くなります");
             ImGui::SliderFloat("属性色の混ぜ具合", &s.trailTint, 0.0f, 1.0f);
-            session.Item(s, &Settings::trailTint, "帯の色を武器の属性の色へ寄せる割合です。0で白");
+            session.Item(s, &Settings::trailTint, "帯の色を武器の属性の色へ寄せる割合です、0で白");
             // 補間分割数を上げたときの負荷を見られるよう、現在の頂点数と更新時間を出す
             ImGui::Text("サンプル %d / 頂点 %u / 更新 %.1f us",
                 trail_.GetSampleCount(), trail_.GetVertexCount(), lastTrailMicros_);
@@ -152,15 +152,15 @@ void ComboFeelDirector::UpdateDebugPanel(Input* input) {
         // 締めの段で出すブラー・ズーム・スロー
         if (ImGui::CollapsingHeader("2. 締めの重さ", ImGuiTreeNodeFlags_DefaultOpen)) {
             ImGui::Checkbox("締め演出を使う", &s.impactEnabled);
-            session.Item(s, &Settings::impactEnabled, "コンボの最後の一撃で、画面のぶれ・寄り・スローを出します");
+            session.Item(s, &Settings::impactEnabled, "コンボの最後の一撃で画面のぶれ・寄り・スローを出します");
             ImGui::Checkbox("ラジアルブラー", &s.radialBlurEnabled);
-            session.Item(s, &Settings::radialBlurEnabled, "当たった所を中心に、画面を放射状にぶらします");
+            session.Item(s, &Settings::radialBlurEnabled, "当たった所を中心に画面を放射状にぶらします");
             ImGui::SliderFloat("ブラー強度", &s.blurPeak, 0.0f, kMaxBlurStrength);
-            session.Item(s, &Settings::blurPeak, "ぶれの強さです。上げすぎると画面が見づらくなります");
+            session.Item(s, &Settings::blurPeak, "ぶれの強さです、上げすぎると画面が見づらくなります");
             ImGui::DragFloat("ブラー時間(秒)", &s.blurSeconds, kTimeDragStep, 0.0f, 1.0f);
             session.Item(s, &Settings::blurSeconds, "ぶれが消えるまでの秒数です");
             ImGui::SliderInt("ブラーサンプル数", &s.blurSamples, kMinBlurSamples, kMaxBlurSamples);
-            session.Item(s, &Settings::blurSamples, "ぶれのなめらかさです。上げるほどきれいですが重くなります");
+            session.Item(s, &Settings::blurSamples, "ぶれのなめらかさです、上げるほどきれいですが重くなります");
             // カメラを一瞬寄せる量と時間
             ImGui::Checkbox("ズームパンチ", &s.zoomEnabled);
             session.Item(s, &Settings::zoomEnabled, "当たった瞬間にカメラを一瞬寄せます");
@@ -170,9 +170,9 @@ void ComboFeelDirector::UpdateDebugPanel(Input* input) {
             session.Item(s, &Settings::zoomSeconds, "寄ってから元に戻るまでの秒数です");
             // ヒットストップが明けた直後に時間をゆっくり進める量と長さ
             ImGui::Checkbox("ヒットストップ明けのスロー", &s.slowEnabled);
-            session.Item(s, &Settings::slowEnabled, "止まった直後に、少しの間だけゆっくり動かします");
+            session.Item(s, &Settings::slowEnabled, "止まった直後に少しの間だけゆっくり動かします");
             ImGui::SliderFloat("スロー倍率", &s.slowScale, kMinSlowScale, 1.0f);
-            session.Item(s, &Settings::slowScale, "スロー中の速さです。小さいほどゆっくりです（1で普通の速さ）");
+            session.Item(s, &Settings::slowScale, "スロー中の速さです、小さいほどゆっくりです（1で普通の速さ）");
             ImGui::DragFloat("スロー時間(秒)", &s.slowSeconds, kTimeDragStep, 0.0f, 1.0f);
             session.Item(s, &Settings::slowSeconds, "スローを続ける秒数です");
         }
@@ -180,7 +180,7 @@ void ComboFeelDirector::UpdateDebugPanel(Input* input) {
         // 命中点に出す斬撃線の大きさと表示時間
         if (ImGui::CollapsingHeader("3. 振りの向きの斬撃線", ImGuiTreeNodeFlags_DefaultOpen)) {
             ImGui::Checkbox("斬撃線を出す", &s.slashEnabled);
-            session.Item(s, &Settings::slashEnabled, "当たった所に、振った向きの線を出します");
+            session.Item(s, &Settings::slashEnabled, "当たった所に振った向きの線を出します");
             ImGui::DragFloat("長さ(半分)", &s.slashLength, kFineDragStep, 0.0f, kMaxSlashHalfLength);
             session.Item(s, &Settings::slashLength, "線の中心から端までの長さです");
             ImGui::DragFloat("太さ", &s.slashThickness, kThicknessDragStep, 0.0f, kMaxSlashThickness);
@@ -194,14 +194,14 @@ void ComboFeelDirector::UpdateDebugPanel(Input* input) {
             session.Item(s, &Settings::slashSeconds, "線が消えるまでの秒数です");
             // 斬撃線の向きは、この時間内に刃先が動いた方向から決める
             ImGui::DragFloat("向きを測る時間(秒)", &s.slashDirectionWindow, kTimeDragStep, 0.0f, kMaxDirectionWindow);
-            session.Item(s, &Settings::slashDirectionWindow, "当たる直前のこの秒数の刃先の動きから、線の向きを決めます");
+            session.Item(s, &Settings::slashDirectionWindow, "当たる直前のこの秒数の刃先の動きから線の向きを決めます");
         }
 
         // 覚醒中だけ強める色・帯・斬撃線の本数
         if (ImGui::CollapsingHeader("4. 覚醒", ImGuiTreeNodeFlags_DefaultOpen)) {
             constexpr int kMaxAwakenSlashCount = 7;
             ImGui::Checkbox("覚醒中に派手にする", &s.awakenEnabled);
-            session.Item(s, &Settings::awakenEnabled, "覚醒している間だけ、色・帯・線を強めます");
+            session.Item(s, &Settings::awakenEnabled, "覚醒している間だけ色・帯・線を強めます");
             ImGui::Checkbox("覚醒していなくても見る（確認用）", &previewAwaken_);
             // 色と軌跡・光の帯の強め方
             ImGui::ColorEdit4("覚醒色", &s.awakenColor.x);
@@ -211,7 +211,7 @@ void ComboFeelDirector::UpdateDebugPanel(Input* input) {
             ImGui::DragFloat("軌跡の寿命の倍率", &s.awakenTrailLifetimeScale, kFineDragStep, 1.0f, kMaxTrailScale);
             session.Item(s, &Settings::awakenTrailLifetimeScale, "覚醒中は帯を何倍長く残すかです");
             ImGui::DragFloat("光の帯の伸び", &s.awakenGlowExtend, kGlowDragStep, 0.0f, kMaxGlowExtend);
-            session.Item(s, &Settings::awakenGlowExtend, "刃の外側に重ねる光の帯を、刃先からどれだけ伸ばすかです");
+            session.Item(s, &Settings::awakenGlowExtend, "刃の外側に重ねる光の帯を刃先からどれだけ伸ばすかです");
             ImGui::SliderFloat("光の帯の不透明度", &s.awakenGlowAlpha, 0.0f, 1.0f);
             session.Item(s, &Settings::awakenGlowAlpha, "外側の光の帯の濃さです");
             // 斬撃線を扇状に増やす本数と開き締め演出の強め方
@@ -250,7 +250,7 @@ void ComboFeelDirector::UpdateDebugPanel(Input* input) {
             ImGui::DragFloat("斬撃線の残る長さの倍率", &feel.slashSecondsScale, kFineDragStep, 0.0f, kMaxFeelScale);
             session.Item(s, "この武器だけ線を何倍長く残すかです", feelField(&WeaponFeel::slashSecondsScale));
             ImGui::SliderInt("平行に重ねる線", &feel.slashExtraLines, 0, Settings::kMaxSlashExtraLines);
-            session.Item(s, "太い線の横に並べる細い線の本数です。重い武器らしさが出ます", feelField(&WeaponFeel::slashExtraLines));
+            session.Item(s, "太い線の横に並べる細い線の本数です、重い武器らしさが出ます", feelField(&WeaponFeel::slashExtraLines));
             ImGui::DragFloat("線どうしの間", &feel.slashLineSpread, kGlowDragStep, 0.0f, kMaxLineSpread);
             session.Item(s, "平行に重ねる線どうしの間隔です", feelField(&WeaponFeel::slashLineSpread));
             ImGui::DragFloat("締めの強さの倍率", &feel.impactScale, kFineDragStep, 0.0f, kMaxFeelScale);
@@ -278,13 +278,13 @@ void ComboFeelDirector::UpdateDebugPanel(Input* input) {
             }
             graphics::editorUI::HelpMarker(kTrailTextureHelp);
             ImGui::DragFloat("軌跡の明るさ", &feel.trailIntensity, kFineDragStep, 0.0f, kMaxTrailIntensity);
-            session.Item(s, "帯の明るさです。1より上げると光ってにじみます", feelField(&WeaponFeel::trailIntensity));
+            session.Item(s, "帯の明るさです、1より上げると光ってにじみます", feelField(&WeaponFeel::trailIntensity));
             ImGui::DragFloat("筋の繰り返し", &feel.trailTextureRepeat, kFineDragStep, 0.0f, kMaxTextureRepeat);
-            session.Item(s, "帯の筋の画像を、帯の長さに何回並べるかです", feelField(&WeaponFeel::trailTextureRepeat));
+            session.Item(s, "帯の筋の画像を帯の長さに何回並べるかです", feelField(&WeaponFeel::trailTextureRepeat));
             ImGui::DragFloat("筋の流れ", &feel.trailTextureScroll, kFineDragStep, -kMaxTextureScroll, kMaxTextureScroll);
-            session.Item(s, "帯の筋を流す速さです。マイナスで逆向きに流れます", feelField(&WeaponFeel::trailTextureScroll));
+            session.Item(s, "帯の筋を流す速さです、マイナスで逆向きに流れます", feelField(&WeaponFeel::trailTextureScroll));
             ImGui::SliderInt("締めで敵だけ止める(フレーム)", &feel.finisherEnemyStopFrames, 0, kMaxEnemyStopFrames);
-            session.Item(s, "最後の一撃の後、自分は動けるまま敵だけを止める長さです", feelField(&WeaponFeel::finisherEnemyStopFrames));
+            session.Item(s, "最後の一撃の後自分は動けるまま敵だけを止める長さです", feelField(&WeaponFeel::finisherEnemyStopFrames));
         }
 
         session.EndFields();

@@ -13,7 +13,7 @@ constexpr int kSphereSubdivisions = 16;
 constexpr float kPi = 3.14159265358979323846f;
 constexpr float kTwoPi = kPi * 2.0f;
 
-/** @brief 球のメッシュ（頂点とインデックス）を作る */
+/** @brief 球面の緯度経度の各区画を三角形 2 枚分の頂点に展開する */
 MeshData GenerateSphereMesh(int subdivision = kSphereSubdivisions, float radius = 1.0f) {
     MeshData mesh;
     mesh.transform = { { 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } };
@@ -49,7 +49,7 @@ MeshData GenerateSphereMesh(int subdivision = kSphereSubdivisions, float radius 
     return mesh;
 }
 
-/** @brief 立方体のメッシュ（頂点とインデックス）を作る */
+/** @brief 面ごとに法線と UV を持てるよう、立方体の頂点を面単位で展開する */
 MeshData GenerateCubeMesh(float size = 1.0f) {
     MeshData mesh;
     mesh.transform = { { 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } };
@@ -91,7 +91,7 @@ MeshData GenerateCubeMesh(float size = 1.0f) {
     return mesh;
 }
 
-/** @brief 平面のメッシュ（頂点とインデックス）を作る */
+/** @brief 原点を中心とする XZ 平面の矩形を上向き法線の三角形 2 枚に展開する */
 MeshData GeneratePlaneMesh(float width = 1.0f, float height = 1.0f) {
     MeshData mesh;
     mesh.transform = { { 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } };
@@ -126,11 +126,11 @@ MeshManager::MeshManager()
     InitMeshes();
 }
 
-/** @brief 描画に使用するメッシュの種類を変更する */
+/** @brief 頂点列を再生成せずに選択中の図形を切り替える */
 void MeshManager::SetCurrentMeshType(MeshType type) {
     currentMeshType_ = type;
 }
-/** @brief 現在選択されているメッシュの種類を取得する */
+/** @brief 選択中の図形を返す、初期選択は球 */
 MeshType MeshManager::GetCurrentMeshType() const {
     return currentMeshType_;
 }
@@ -138,12 +138,12 @@ MeshType MeshManager::GetCurrentMeshType() const {
 Transform MeshManager::GetMeshTransform(MeshType type) const {
     return meshes_[static_cast<size_t>(type)].transform;
 }
-/** @brief GPU資源を保持したまま変換値を更新する */
+/** @brief 選択状態に関係なく、指定した図形の変換だけを書き換える */
 void MeshManager::SetMeshTransform(MeshType type, const Transform& transform) {
     meshes_[static_cast<size_t>(type)].transform = transform;
 }
 
-/** @brief 初期化時に各基本図形（球体、立方体、平面）の頂点データを計算してリストに登録する */
+/** @brief 種類をそのまま添字に使えるよう、球・立方体・平面の順で格納する */
 void MeshManager::InitMeshes() {
     meshes_.clear();
     meshes_.push_back(GenerateSphereMesh());
@@ -151,13 +151,13 @@ void MeshManager::InitMeshes() {
     meshes_.push_back(GeneratePlaneMesh());
 }
 
-/** @brief MeshManagerの唯一のインスタンスを取得する */
+/** @brief 組み込み図形の変換と選択状態を共有する静的インスタンスを返す */
 MeshManager* MeshManager::GetInstance() {
     static MeshManager sInstance;
     return &sInstance;
 }
 
-/** @brief マネージャーの終了処理を行う（リストのクリアなど） */
+/** @brief 全図形の頂点列と変換を破棄する、以降は図形の変換にアクセスできない */
 void MeshManager::Finalize() {
     meshes_.clear();
 }

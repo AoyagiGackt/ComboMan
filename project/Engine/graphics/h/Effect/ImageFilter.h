@@ -74,36 +74,36 @@ public:
     }
 
     // Box / Gaussian パラメータ
-    /** @brief Box フィルターのカーネル半径を設定する */
+    /** @brief ボックスぼかしの片側のサンプル数を指定しぼかしモードなら重みを再計算する */
     void SetRadius(int r);
-    /** @brief Box フィルターのカーネル半径を返す */
+    /** @brief カーネル構築時に上限と下限を適用する前の指定半径を返す */
     int GetRadius() const {
         return boxRadius_;
     }
-    /** @brief Gaussian フィルターの標準偏差σを設定する */
+    /** @brief ガウス分布の広がりを指定しぼかしモードなら重みを再計算する */
     void SetSigma(float s);
     /** @brief Gaussian フィルターの標準偏差σを返す */
     float GetSigma() const {
         return gaussianSigma_;
     }
 
-    // アウトライン共通パラメータ
+    /** @brief 輝度または深度の差を輪郭と見なすしきい値を初期化済みの定数に書き込む */
     void SetOutlineThreshold(float t) {
         if (outlineCb_) {
             outlineCb_->threshold = t;
         }
     }
-    /** @brief 輪郭を検出するしきい値を返す */
+    /** @brief 輪郭を検出するしきい値を返す、定数バッファの確保前は既定値を使う */
     float GetOutlineThreshold() const {
         return outlineCb_ ? outlineCb_->threshold : kDefaultOutlineThreshold;
     }
-    /** @brief 輪郭の強さを設定する */
+    /** @brief 輪郭の強さを定数バッファに反映する、バッファ確保後に呼ぶ */
     void SetOutlineStrength(float s) {
         if (outlineCb_) {
             outlineCb_->edgeStrength = s;
         }
     }
-    /** @brief 輪郭の強さを返す */
+    /** @brief 輪郭の強さを返す、定数バッファの確保前は既定値を使う */
     float GetOutlineStrength() const {
         return outlineCb_ ? outlineCb_->edgeStrength : kDefaultOutlineStrength;
     }
@@ -130,18 +130,18 @@ public:
         out[3] = outlineCb_->outlineA;
     }
 
-    // 深度アウトライン専用
+    /** @brief 深度の差を輪郭に反映する倍率を初期化後に指定する */
     void SetDepthScale(float s) {
         if (outlineCb_) {
             outlineCb_->depthScale = s;
         }
     }
-    /** @brief 深度の倍率を返す */
+    /** @brief 深度の倍率を返す、定数バッファの確保前は既定値を使う */
     float GetDepthScale() const {
         return outlineCb_ ? outlineCb_->depthScale : kDefaultDepthScale;
     }
 
-    // ラジアルブラーパラメータ
+    /** @brief 放射ブラーの収束点を画面の UV 座標で指定する */
     void SetRadialCenter(float x, float y) {
         if (!radialBlurCb_) {
             return;
@@ -149,52 +149,52 @@ public:
         radialBlurCb_->centerX = x;
         radialBlurCb_->centerY = y;
     }
-    /** @brief 放射ブラーの中心の X を返す */
+    /** @brief 放射ブラーの中心の X を返す、定数バッファの確保前は 0.5 を使う */
     float GetRadialCenterX() const {
         return radialBlurCb_ ? radialBlurCb_->centerX : 0.5f;
     }
-    /** @brief 放射ブラーの中心の Y を返す */
+    /** @brief 放射ブラーの中心の Y を返す、定数バッファの確保前は 0.5 を使う */
     float GetRadialCenterY() const {
         return radialBlurCb_ ? radialBlurCb_->centerY : 0.5f;
     }
-    /** @brief 放射ブラーの強さを設定する */
+    /** @brief 放射ブラーの強さを定数バッファに反映する、バッファ確保後に呼ぶ */
     void SetRadialStrength(float s) {
         if (radialBlurCb_) {
             radialBlurCb_->strength = s;
         }
     }
-    /** @brief 放射ブラーの強さを返す */
+    /** @brief 放射ブラーの強さを返す、定数バッファの確保前は既定値を使う */
     float GetRadialStrength() const {
         return radialBlurCb_ ? radialBlurCb_->strength : kDefaultRadialStrength;
     }
-    /** @brief 放射ブラーのサンプル数を設定する */
+    /** @brief 放射ブラーのサンプル数を定数バッファに反映する、バッファ確保後に呼ぶ */
     void SetRadialSampleCount(int n) {
         if (radialBlurCb_) {
             radialBlurCb_->sampleCount = n;
         }
     }
-    /** @brief 放射ブラーのサンプル数を返す */
+    /** @brief 放射ブラーのサンプル数を返す、定数バッファの確保前は既定値を使う */
     int GetRadialSampleCount() const {
         return radialBlurCb_ ? radialBlurCb_->sampleCount : kDefaultRadialSampleCount;
     }
 
-    // ディゾルブパラメータ
+    /** @brief マスクから溶解範囲を決めるしきい値を初期化後に指定する */
     void SetDissolveThreshold(float t) {
         if (dissolveCb_) {
             dissolveCb_->threshold = t;
         }
     }
-    /** @brief ディゾルブのしきい値を返す */
+    /** @brief ディゾルブのしきい値を返す、定数バッファの確保前は 0.0 を使う */
     float GetDissolveThreshold() const {
         return dissolveCb_ ? dissolveCb_->threshold : 0.0f;
     }
-    /** @brief ディゾルブの縁の幅を設定する */
+    /** @brief ディゾルブの縁の幅を定数バッファに反映する、バッファ確保後に呼ぶ */
     void SetDissolveEdgeWidth(float w) {
         if (dissolveCb_) {
             dissolveCb_->edgeWidth = w;
         }
     }
-    /** @brief ディゾルブの縁の幅を返す */
+    /** @brief ディゾルブの縁の幅を返す、定数バッファの確保前は既定値を使う */
     float GetDissolveEdgeWidth() const {
         return dissolveCb_ ? dissolveCb_->edgeWidth : kDefaultDissolveEdgeWidth;
     }
@@ -222,16 +222,16 @@ public:
         out[2] = dissolveCb_->edgeB;
         out[3] = dissolveCb_->edgeA;
     }
-    /** @brief ディゾルブに使うマスクの番号を設定する */
+    /** @brief 0 は先頭のマスク、それ以外の値は 2 枚目のマスクを選ぶ */
     void SetDissolveMaskIndex(int i) {
         dissolveMaskIndex_ = (i == 0) ? 0 : 1;
     }
-    /** @brief ディゾルブに使うマスクの番号を返す */
+    /** @brief 選択中のマスクを 0 または 1 で返す */
     int GetDissolveMaskIndex() const {
         return dissolveMaskIndex_;
     }
 
-    // プロシージャルノイズパラメータ
+    /** @brief ノイズの模様を横・縦に拡縮する倍率を初期化後に指定する */
     void SetNoiseScale(float x, float y) {
         if (!noiseGenCb_) {
             return;
@@ -239,69 +239,69 @@ public:
         noiseGenCb_->scaleX = x;
         noiseGenCb_->scaleY = y;
     }
-    /** @brief ノイズの横の拡大率を返す */
+    /** @brief ノイズの横の拡大率を返す、定数バッファの確保前は既定値を使う */
     float GetNoiseScaleX() const {
         return noiseGenCb_ ? noiseGenCb_->scaleX : kDefaultNoiseScale;
     }
-    /** @brief ノイズの縦の拡大率を返す */
+    /** @brief ノイズの縦の拡大率を返す、定数バッファの確保前は既定値を使う */
     float GetNoiseScaleY() const {
         return noiseGenCb_ ? noiseGenCb_->scaleY : kDefaultNoiseScale;
     }
-    // seed は CPU 側の manualSeed を見せる（アニメーション時も表示値は変わらない）
+    /** @brief 時間変化の基準になる手動シードを保持する */
     void SetNoiseSeed(float s) {
         noiseManualSeed_ = s;
     }
-    /** @brief ノイズのシード値を返す */
+    /** @brief アニメーションの進行に依存しない手動設定のシード値を返す */
     float GetNoiseSeed() const {
         return noiseManualSeed_;
     }
-    /** @brief ノイズのオクターブ数を設定する */
+    /** @brief ノイズのオクターブ数を定数バッファに反映する、バッファ確保後に呼ぶ */
     void SetNoiseOctaves(int n) {
         if (noiseGenCb_) {
             noiseGenCb_->octaves = n;
         }
     }
-    /** @brief ノイズのオクターブ数を返す */
+    /** @brief ノイズのオクターブ数を返す、定数バッファの確保前は既定値を使う */
     int GetNoiseOctaves() const {
         return noiseGenCb_ ? noiseGenCb_->octaves : kDefaultNoiseOctaves;
     }
-    /** @brief ノイズのオクターブごとの振幅の減り方を設定する */
+    /** @brief ノイズのオクターブごとの振幅の減り方を定数バッファに反映する、バッファ確保後に呼ぶ */
     void SetNoisePersistence(float p) {
         if (noiseGenCb_) {
             noiseGenCb_->persistence = p;
         }
     }
-    /** @brief ノイズのオクターブごとの振幅の減り方を返す */
+    /** @brief ノイズのオクターブごとの振幅の減り方を返す、定数バッファの確保前は 0.5 を使う */
     float GetNoisePersistence() const {
         return noiseGenCb_ ? noiseGenCb_->persistence : 0.5f;
     }
-    /** @brief ノイズのオクターブごとの周波数の増え方を設定する */
+    /** @brief ノイズのオクターブごとの周波数の増え方を定数バッファに反映する、バッファ確保後に呼ぶ */
     void SetNoiseLacunarity(float l) {
         if (noiseGenCb_) {
             noiseGenCb_->lacunarity = l;
         }
     }
-    /** @brief ノイズのオクターブごとの周波数の増え方を返す */
+    /** @brief ノイズのオクターブごとの周波数の増え方を返す、定数バッファの確保前は 2.0 を使う */
     float GetNoiseLacunarity() const {
         return noiseGenCb_ ? noiseGenCb_->lacunarity : 2.0f;
     }
-    /** @brief ノイズの色の付け方を設定する */
+    /** @brief ノイズの色の付け方を定数バッファに反映する、バッファ確保後に呼ぶ */
     void SetNoiseColorMode(int m) {
         if (noiseGenCb_) {
             noiseGenCb_->colorMode = m;
         }
     }
-    /** @brief ノイズの色の付け方を返す */
+    /** @brief ノイズの色の付け方を返す、定数バッファの確保前は 0 を使う */
     int GetNoiseColorMode() const {
         return noiseGenCb_ ? noiseGenCb_->colorMode : 0;
     }
-    /** @brief ノイズの不透明度を設定する */
+    /** @brief ノイズの不透明度を定数バッファに反映する、バッファ確保後に呼ぶ */
     void SetNoiseOpacity(float o) {
         if (noiseGenCb_) {
             noiseGenCb_->opacity = o;
         }
     }
-    /** @brief ノイズの不透明度を返す */
+    /** @brief ノイズの不透明度を返す、定数バッファの確保前は 1.0 を使う */
     float GetNoiseOpacity() const {
         return noiseGenCb_ ? noiseGenCb_->opacity : 1.0f;
     }
@@ -353,11 +353,14 @@ private:
     ImageFilter(const ImageFilter&) = delete;
     ImageFilter& operator=(const ImageFilter&) = delete;
 
+    /** @brief ブラーを使うモードのとき半径とシグマからカーネルの重みを作り直す */
     void RebuildKernel();
 
-    // Initialize の分割ヘルパー
+    /** @brief 調整値を読み込み、ブラーやノイズなど各フィルタの定数バッファを作る */
     void InitConstantBuffers(engine::DirectXCommon* dxCommon, uint32_t width, uint32_t height);
+    /** @brief 各フィルタで使うルートシグネチャを作る */
     void InitRootSignatures(engine::DirectXCommon* dxCommon);
+    /** @brief 各フィルタのシェーダーをコンパイルしパイプラインステートを作る */
     void InitPipelineStates(engine::DirectXCommon* dxCommon);
 
     // Filter Mode Strategy パターン

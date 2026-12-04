@@ -304,7 +304,7 @@ void ReportGlyphPoolFull(int limit) {
     }
     sReported = true;
     Logger::LogWarning("[FontRenderer] 1フレームの文字数上限(" + std::to_string(limit)
-        + ")に達したため、以降の文字を描画できませんでした。BitmapFontRenderer.hのkMaxChars/kMaxRegularCharsを上げてください");
+        + ")に達したため以降の文字を描画できませんでした、BitmapFontRenderer.hのkMaxChars/kMaxRegularCharsを上げてください");
 }
 
 /** @brief 日本語のアトラスに焼く文字の表を返す（初回に作る） */
@@ -672,6 +672,9 @@ void FontRenderer::Draw() {
     // 自動テストが文字の見づらさを調べている時だけ、描く文字の位置と色を覚える
     if (textDrawLog::IsEnabled()) {
         RecordDrawnText();
+        for (const auto& panel : panelCmds_) {
+            textDrawLog::RecordPanel({ panel.x, panel.y, panel.width, panel.height, panel.color.w });
+        }
     }
     // ── 下敷きの板（文字より先に描いて後ろへ回す） ───────────────────────
     for (const auto& panel : panelCmds_) {

@@ -220,10 +220,10 @@ void NodeRegistry::RegisterProgressNodes() {
     Register("SlowMotion", ExecSlowMotion);
     RegisterSpec("SlowMotion", { { { "scale", VT::kFloat, kDefaultSlowScale }, { "seconds", VT::kFloat, kDefaultSlowSeconds } }, false, VT::kAny, "seconds秒のあいだゲームをscale倍の速さにする（0.3なら3割の速さ）", "演出・音声" });
     Register("FocusCamera", ExecFocusCamera);
-    RegisterSpec("FocusCamera", { { { "x", VT::kFloat }, { "y", VT::kFloat }, { "seconds", VT::kFloat, kDefaultFocusSeconds } }, false, VT::kAny, "seconds秒のあいだカメラを座標(x,y)へ向け、その後プレイヤーの追従へ戻す（開いた扉や出てきた敵を見せる時に）", "演出・音声" });
+    RegisterSpec("FocusCamera", { { { "x", VT::kFloat }, { "y", VT::kFloat }, { "seconds", VT::kFloat, kDefaultFocusSeconds } }, false, VT::kAny, "seconds秒のあいだカメラを座標(x,y)へ向けその後プレイヤーの追従へ戻す（開いた扉や出てきた敵を見せる時に）", "演出・音声" });
     // ── 進行の流れ（繰り返し・条件を待つ・分岐）──
     Register("Repeat", ExecRepeat);
-    RegisterSpec("Repeat", { { { "count", VT::kFloat, kDefaultRepeatCount }, { "interval", VT::kFloat, kOne } }, true, VT::kFloat, "interval秒ごとに真の出口へ進み、count回終えたら偽の出口へ進む（真の先の最後をこのノードへ戻す。countが0ならずっと。出力は何回目か）", "よく使う", true });
+    RegisterSpec("Repeat", { { { "count", VT::kFloat, kDefaultRepeatCount }, { "interval", VT::kFloat, kOne } }, true, VT::kFloat, "interval秒ごとに真の出口へ進み count回終えたら偽の出口へ進む（真の先の最後をこのノードへ戻す、countが0ならずっと、出力は何回目か）", "よく使う", true });
     Register("Branch", ExecBranch);
     RegisterSpec("Branch", { { { "condition", VT::kBool, false } }, false, VT::kAny, "conditionが真なら真の出口、偽なら偽の出口へ進む（CompareやAndの出力をつないで使う）", "よく使う", true });
     Register("WaitForFlag", ExecWaitForFlag);
@@ -238,11 +238,11 @@ void NodeRegistry::RegisterProgressNodes() {
     Register("ChargeAwaken", ExecChargeAwaken);
     RegisterSpec("ChargeAwaken", { { { "amount", VT::kFloat, kDefaultAwakenAmount } }, false, VT::kAny, "プレイヤーの覚醒ゲージをamount増やす（1で満タン）", "プレイヤー" });
     Register("LockPlayerControl", ExecLockPlayerControl);
-    RegisterSpec("LockPlayerControl", { { { "locked", VT::kBool, true } }, false, VT::kAny, "lockedがONならプレイヤーの操作を止め、OFFで戻す（演出の間に動かれないように。ポーズは使える）", "プレイヤー" });
+    RegisterSpec("LockPlayerControl", { { { "locked", VT::kBool, true } }, false, VT::kAny, "lockedがONならプレイヤーの操作を止め OFFで戻す（演出の間に動かれないように、ポーズは使える）", "プレイヤー" });
     Register("IfPlayerInArea", ExecIfPlayerInArea);
     RegisterSpec("IfPlayerInArea", { { { "x", VT::kFloat }, { "y", VT::kFloat }, { "width", VT::kFloat, kDefaultAreaSize }, { "height", VT::kFloat, kDefaultAreaSize } }, true, VT::kBool, "プレイヤーが中心(x,y)・幅width・高さheightの範囲にいれば真、いなければ偽の出口へ進む", "プレイヤー", true });
     Register("IfPlayerHp", ExecIfPlayerHp);
-    RegisterSpec("IfPlayerHp", { { { "op", VT::kString, Text("<=") }, { "value", VT::kFloat, kOne } }, true, VT::kFloat, "プレイヤーの今のHPをop（== != < <= > >=）でvalueと比べ、真なら真、偽なら偽の出口へ進む", "プレイヤー", true });
+    RegisterSpec("IfPlayerHp", { { { "op", VT::kString, Text("<=") }, { "value", VT::kFloat, kOne } }, true, VT::kFloat, "プレイヤーの今のHPをop（== != < <= > >=）でvalueと比べ真なら真、偽なら偽の出口へ進む", "プレイヤー", true });
     Register("GetPlayerHp", ExecGetPlayerHp);
     RegisterSpec("GetPlayerHp", { { }, true, VT::kFloat, "プレイヤーの今のHPを出力する", "プレイヤー" });
 }

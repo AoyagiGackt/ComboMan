@@ -27,8 +27,11 @@ using engine::graphics::SpriteCommon;
  */
 class GameOverScene : public BaseScene {
 public:
+    /** @brief 半透明の背景と選択肢メニューを生成して初期化する */
     void Initialize(DirectXCommon* dxCommon, Input* input, Audio* audio) override;
+    /** @brief 終了処理（所有する資源は unique_ptr が解放するので何もしない） */
     void Finalize() override;
+    /** @brief メニューを操作し決定された項目（リスタート/タイトルへ）へ遷移する */
     void Update() override;
     /** @brief 半透明オーバーレイと選択肢（リスタート/タイトルに戻る）を描画する */
     void Draw() override;

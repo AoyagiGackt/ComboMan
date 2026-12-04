@@ -181,7 +181,7 @@ bool GameSmokeTest::UpdateCoverGaps(const SmokeTestStep& step) {
         sBossDuelRequested = false;
         runner_.ResetMonkeyState();
         if (gapTargets_.empty()) {
-            runner_.AddLog("    狙う物は無い（まだ試していない物が無いか、武器を渡して起こせる物ではない）");
+            runner_.AddLog("    狙う物は無い（まだ試していない物が無いか武器を渡して起こせる物ではない）");
             return true;
         }
     }
@@ -211,7 +211,7 @@ bool GameSmokeTest::UpdateCoverGaps(const SmokeTestStep& step) {
     }
     ++gapFrame_;
     if (gapFrame_ >= kSelectFrames + step.frames) {
-        // 次の物へ移る前に、押したままのキーとでたらめ操作の途中の状態を消す
+        // 次の物へ移る前に、押したままのキーとランダム探索の途中の状態を消す
         runner_.ReleaseKeys();
         runner_.ResetMonkeyState();
         ++gapIndex_;

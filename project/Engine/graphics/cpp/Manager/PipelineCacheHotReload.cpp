@@ -112,7 +112,7 @@ void PipelineCache::RebuildChanged(const std::vector<std::wstring>& changedFiles
                 uses = true;
                 const std::wstring key = MakeStageKey(stage.path, stage.profile);
                 if (!compiled.contains(key)) {
-                    compiled.emplace(key, dxCommon_->CompileShaderFromSource(stage.path, stage.profile.c_str()));
+                    compiled.emplace(key, dxCommon_->GetShaderCompiler().CompileShaderFromSource(stage.path, stage.profile.c_str()));
                 }
             }
             if (uses) {
@@ -166,7 +166,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> PipelineCache::Rebuild(const Tracked
         const auto found = compiled.find(MakeStageKey(stage.path, stage.profile));
         Microsoft::WRL::ComPtr<IDxcBlob> blob = found != compiled.end()
             ? found->second
-            : dxCommon_->CompileShader(stage.path, stage.profile.c_str());
+            : dxCommon_->GetShaderCompiler().CompileShader(stage.path, stage.profile.c_str());
         if (!blob) {
             return nullptr;
         }
@@ -183,7 +183,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> PipelineCache::Rebuild(const Tracked
         desc.pRootSignature = tracked.rootSignature.Get();
         desc.CS = toBytecode(blobs[0]);
         desc.CachedPSO = {};
-        loadTrace::Scope trace("パイプライン", "コンピュート再作成");
+        LoadTrace::Scope trace("パイプライン", "コンピュート再作成");
         device->CreateComputePipelineState(&desc, IID_PPV_ARGS(&pipeline));
         return pipeline;
     }
@@ -201,7 +201,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> PipelineCache::Rebuild(const Tracked
     desc.HS = toBytecode(blobs[3]);
     desc.GS = toBytecode(blobs[4]);
     desc.CachedPSO = {};
-    loadTrace::Scope trace("パイプライン", "グラフィックス再作成");
+    LoadTrace::Scope trace("パイプライン", "グラフィックス再作成");
     device->CreateGraphicsPipelineState(&desc, IID_PPV_ARGS(&pipeline));
     return pipeline;
 }

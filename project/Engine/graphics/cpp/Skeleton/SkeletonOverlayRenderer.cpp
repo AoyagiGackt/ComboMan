@@ -47,7 +47,6 @@ void SkeletonOverlayRenderer::Initialize(DirectXCommon* dxCommon) {
 
     // シェーダー
 
-    // 入力レイアウト
     D3D12_INPUT_ELEMENT_DESC inputLayout[] = {
         { "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 0,
             D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }

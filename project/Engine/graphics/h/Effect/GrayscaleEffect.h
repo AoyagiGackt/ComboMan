@@ -9,7 +9,7 @@ namespace engine::graphics {
 /** @brief 画面の彩度を落とすポストエフェクトを適用する */
 class GrayscaleEffect : public PostEffectFullscreenPass {
 public:
-    /** @brief 共有インスタンスを取得する */
+    /** @brief 初回の呼び出しで共有インスタンスを生成し以降は同じポインタを返す */
     static GrayscaleEffect* GetInstance() {
         static GrayscaleEffect sInstance;
         return &sInstance;

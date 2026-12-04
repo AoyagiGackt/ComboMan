@@ -264,7 +264,10 @@ void SmokeTestRunner::WriteExperiment(const std::string& verdict) const {
         if (Append(experimentLog::Directory(fs::current_path()), row, detail)) {
             return;
         }
-    } catch (const std::exception& error) {
+    } catch (const nlohmann::json::exception& error) {
+        Logger::LogWarning(std::string("[SmokeTest] 比較記録の追記に失敗しました: ") + error.what());
+        return;
+    } catch (const fs::filesystem_error& error) {
         Logger::LogWarning(std::string("[SmokeTest] 比較記録の追記に失敗しました: ") + error.what());
         return;
     }

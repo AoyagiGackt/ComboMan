@@ -146,10 +146,10 @@ bool WallOnSide(const Vector3& pos, const WallBodyShape& shape, float side, cons
         return OverlapsWall(probe, walls[index]);
     });
 }
-/** @brief ステージの外へ出た敵を、自動テストプレイの見張りに知らせる（どこから出たかを後で追えるように） */
+/** @brief ステージの外へ出た敵を、自動テストプレイの監視に知らせる（どこから出たかを後で追えるように） */
 void ReportEscapedEnemy(const Vector3& position) {
     constexpr size_t kTextCapacity = 256; // 日本語の説明と位置が入る長さ
-    constexpr const char* kFormat = "(%.1f, %.1f) で地形全体の端より外へ出ていたので、持ち場へ戻した";
+    constexpr const char* kFormat = "(%.1f, %.1f) で地形全体の端より外へ出ていたので持ち場へ戻した";
     char text[kTextCapacity];
     std::snprintf(text, sizeof(text), kFormat, position.x, position.y);
     SmokeTestRunner::ReportIssue("敵の位置", "ステージの外へ出た", text);

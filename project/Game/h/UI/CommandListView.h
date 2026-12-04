@@ -31,6 +31,7 @@ namespace engine::game {
 class FontRenderer;
 class Player;
 struct MeleeAttackDef;
+struct MenuTourState;
 enum class WeaponType;
 
 /** @brief コマンド表の1行（技1つぶん） */
@@ -56,7 +57,20 @@ struct CommandPreviewRenderer {
     engine::graphics::ShadowManager* shadowManager = nullptr; ///< 影
     engine::graphics::SrvManager* srvManager = nullptr; ///< 影のテクスチャの束縛に使う
     D3D12_CPU_DESCRIPTOR_HANDLE rtv { }; ///< 文字を描いた描画先（ポストエフェクトの描画先かバックバッファ）
+
+    /** @brief 描画に要る道具がそろっているか */
+    bool IsReady() const {
+        return dxCommon != nullptr && modelCommon != nullptr && objectCommon != nullptr && shadowManager != nullptr && srvManager != nullptr;
+    }
 };
+
+/**
+ * @brief 文字と同じ描画先のうち見本の欄だけを描画範囲にし、その範囲の深度だけを消す
+ * @note 欄のパネルの上にモデルを重ねるため、文字を描いた後に呼ぶ、描き終えたら SetupSceneRenderTarget で全画面へ戻す
+ * @param position 欄の左上（UI の座標）
+ * @param size 欄の大きさ（UI の座標）
+ */
+void BeginPreviewArea(const CommandPreviewRenderer& renderer, const engine::Vector2& position, const engine::Vector2& size);
 
 /**
  * @brief コマンド表（Resources/Config/command_list.json）
@@ -101,6 +115,12 @@ public:
      * @return 戻る操作がされたらtrue
      */
     bool Update(engine::Input* input);
+
+    /**
+     * @brief 自動テストが見て回る時の今の様子（行は技、タブは武器）
+     * @param page 報告に出す画面の名前
+     */
+    MenuTourState GetTourState(const std::string& page) const;
 
     /** @brief 文字とパネルを積む（毎フレーム、FontRenderer::Reset() の後に呼ぶ） */
     void Draw(const engine::Input* input);

@@ -27,7 +27,7 @@ struct NodeInfo {
 
 // RunData::NodeType の並び順と一致させる
 inline constexpr NodeInfo kNodeInfos[] = {
-    { kNodeCombatColor, L"戦 闘", L"ステージを進み、ボスの武器を奪ってクリア　スタイルが高いほど評価UP", true },
+    { kNodeCombatColor, L"戦 闘", L"ステージを進みボスの武器を奪ってクリア　スタイルが高いほど評価UP", true },
     { kNodeEliteColor, L"強敵", L"手強い敵が待ち構えるステージ", true },
     { kNodeShopColor, L"ショップ", L"スキルを1つ選んで取得できる　スキルは永続効果", false },
     { kNodeRestColor, L"休 憩", L"HP を10回復する　のんびり休もう", false },

@@ -179,7 +179,9 @@ EnemyEntity::VisualProbe EnemyEntity::ProbeVisuals() const {
     probe.weaponScale = weaponObject_->GetTransform().scale;
     // 描いていない武器（武器を持たないモンスター・隠した武器）は、地形に刺さっていても見えないので調べない
     const bool weaponDrawn = (!monsterObject_ || monsterHasWeapon_) && !weaponHidden_;
-    probe.weaponResting = weaponDrawn && !weaponPulled_ && ((weaponDropped_ && droppedWeaponLanded_) || (defeated_ && !IsKneeling()));
+    // 撃破後は浮かべ終わってから調べる（演出で止めている間は倒れた時の手元に残り、上の足場に掛かって見えることがある）
+    const bool offerRisen = defeated_ && !IsKneeling() && offerTimer_ >= kOfferRiseSeconds;
+    probe.weaponResting = weaponDrawn && !weaponPulled_ && ((!defeated_ && weaponDropped_ && droppedWeaponLanded_) || offerRisen);
     // 撃破後は落とした所から浮かべて立てるので、寝ているのは生きている敵が落とした武器だけ
     probe.weaponLying = weaponDropped_ && droppedWeaponLanded_ && !defeated_;
     // AttachWeaponToHandBone が手の骨へ付けるのと同じ条件の時だけ、手と武器の離れ具合を比べる

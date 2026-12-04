@@ -22,7 +22,7 @@ class Object3dCommon;
 class ShadowManager;
 
 /**
- * @brief 3D空間に配置されるオブジェクトを表すクラス
+ * @brief モデルを参照し配置ごとの変換行列とマテリアルを描画時に GPU 用の領域へ転送する
  * @note 1つの Model（形状データ）を複数の Object3d で共有し、
  * それぞれ異なる座標（Transform）やマテリアルを持たせて描画することができます
  */
@@ -136,7 +136,7 @@ public:
      */
     void DrawShadow();
 
-    // アウトライン2パス描画（OutlineEffect::BeginOutlinePass() の後に呼ぶ）
+    /** @brief アウトライン2パス描画（OutlineEffect::BeginOutlinePass() の後に呼ぶ） */
     void DrawOutline(OutlineEffect* effect);
 
     // SSAOノーマルキャプチャパス用描画（SSAOEffect::BeginNormalCapture() の後に呼ぶ）
@@ -145,7 +145,7 @@ public:
      */
     void DrawForNormalCapture();
 
-    /** @brief 描画するモデルを返す */
+    /** @brief この配置が参照するモデルを返す、未設定なら nullptr */
     Model* GetModel() const {
         return model_;
     }
@@ -173,7 +173,7 @@ public:
     }
 
     /**
-     * @brief オブジェクトの位置（座標）を設定する
+     * @brief ローカル行列を直接指定していないときに使う平行移動量を指定する
      * @param position 新しいX, Y, Z座標
      */
     void SetPosition(const Vector3& position) {
@@ -207,7 +207,7 @@ public:
     }
 
     /**
-     * @brief オブジェクトの回転角を設定する
+     * @brief ローカル行列を直接指定していないときに使う各軸の回転角をラジアンで指定する
      * @param rotation X, Y, Z軸の回転角度（ラジアン）
      */
     void SetRotation(const Vector3& rotation) {
@@ -215,7 +215,7 @@ public:
     }
 
     /**
-     * @brief オブジェクトのスケール（拡大縮小）を設定する
+     * @brief ローカル行列を直接指定していないときに使う各軸の倍率を指定する
      * @param scale X, Y, Z軸のスケール倍率
      */
     void SetScale(const Vector3& scale) {
@@ -293,15 +293,15 @@ public:
     void SetRimColor(const Vector3& color) {
         pipelineHelper::SetMaterialValue(&material_, &ObjectMaterialLayout::rimColor, color);
     }
-    /** @brief リムライトの鋭さを設定する */
+    /** @brief 輪郭の明るさの集中度を描画用のマテリアルに記録する */
     void SetRimPower(float power) {
         pipelineHelper::SetMaterialValue(&material_, &ObjectMaterialLayout::rimPower, power);
     }
-    /** @brief リムライトの強さを設定する */
+    /** @brief 輪郭に加える光の強度を描画用のマテリアルに記録する */
     void SetRimIntensity(float intensity) {
         pipelineHelper::SetMaterialValue(&material_, &ObjectMaterialLayout::rimIntensity, intensity);
     }
-    /** @brief リムライトを使うかを設定する */
+    /** @brief このオブジェクトの描画でリムライトを適用するかを指定する */
     void SetEnableRim(bool enable) {
         pipelineHelper::SetMaterialValue(&material_, &ObjectMaterialLayout::enableRim, enable ? 1 : 0);
     }
@@ -320,7 +320,7 @@ public:
         pipelineHelper::SetMaterialValue(&material_, &ObjectMaterialLayout::useNormalMap, enable ? 1 : 0);
     }
 
-    // PBR パラメータ（shadingType を 5 にすると Cook-Torrance BRDF が有効）
+    /** @brief 物理ベースの陰影計算で使う金属度をマテリアルに記録する */
     void SetMetallic(float v) {
         pipelineHelper::SetMaterialValue(&material_, &ObjectMaterialLayout::metallic, v);
     }

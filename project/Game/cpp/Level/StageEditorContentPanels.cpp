@@ -1,10 +1,9 @@
 /**
  * @file StageEditorContentPanels.cpp
- * @brief ステージエディタの各種ImGuiパネル（ヒエラルキー・ツールバー・インスペクタ・
- * アセットパレット・フラグ・制作ワークフロー・ノーコードイベント・Wave・解析・差分・ヘルプ）を実装するファイル
- * @note StageEditor のパネルの描画だけを StageEditor.cpp から分けて置いている（クラスは StageEditor のまま）
+ * @brief 階層と詳細パネルの入口、ゲームビュー、ツールバー、部品の棚を描画する
  */
 #include "StageEditor.h"
+#include "StageEditorGameModePanel.h"
 #include "ObjectKind.h"
 #include "TextBufferCapacity.h"
 #ifdef USE_IMGUI
@@ -283,7 +282,7 @@ void StageEditor::RenderEditorToolbar() {
     }
     ImGui::PopStyleColor();
     if (ImGui::IsItemHovered()) {
-        editorUI::TooltipWrapped("Ctrl+Enter で選んだ物の位置から遊びます。何も選んでいない時は画面の中央から始めます。");
+        editorUI::TooltipWrapped("Ctrl+Enter で選んだ物の位置から遊びます、何も選んでいない時は画面の中央から始めます");
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
@@ -427,7 +426,7 @@ void StageEditor::RenderEditorToolbar() {
                                    : "Debugの開始位置を保存できませんでした";
             statusTimer_ = StageEditor::kStatusLongSeconds;
         }
-        ImGui::TextDisabled("自動保存され、次回のDebug起動に反映します");
+        ImGui::TextDisabled("自動保存され次回のDebug起動に反映します");
         ImGui::Separator();
 #endif
         // 表示の切り替え（補助パネルはツールバーの2段目のボタンで開く）
@@ -560,8 +559,7 @@ void StageEditor::RenderAssetPalette() {
     }
 
     // 生成はパレット表示中に1フレーム1件だけ進める
-    static ModelThumbnailBaker sThumbnailBaker;
-    sThumbnailBaker.Update();
+    thumbnailBaker_.Update();
     const float spacing = ImGui::GetStyle().ItemSpacing.x;
     const float frame = ImGui::GetStyle().FramePadding.x;
     const float tileWidth = kAssetTileSize + frame + frame;
@@ -578,7 +576,7 @@ void StageEditor::RenderAssetPalette() {
         }
         ++visibleCount;
         ImGui::PushID(model);
-        const uint64_t thumbnail = sThumbnailBaker.RequestThumbnail(model, texture);
+        const uint64_t thumbnail = thumbnailBaker_.RequestThumbnail(model, texture);
         const bool clicked = thumbnail != 0
             ? ImGui::ImageButton("##thumbnail", (ImTextureID)thumbnail, ImVec2(kAssetTileSize, kAssetTileSize))
             : ImGui::Button(label, ImVec2(tileWidth, kAssetTileSize + ImGui::GetStyle().FramePadding.y * 2.0f));
@@ -609,9 +607,9 @@ void StageEditor::RenderAssetPalette() {
         }
     };
     // 選んでいるゲームの型でよく使う部品を先に並べる
-    RenderRecommendedParts();
+    StageEditorGameModePanel::RenderRecommendedParts(*this);
     // 保存してある部屋のひな形
-    RenderRoomShelf();
+    StageEditorGameModePanel::RenderRoomShelf(*this);
     if (ImGui::CollapsingHeader("配置プリセット")) {
         RenderPlacementPresets(false);
     }
@@ -627,7 +625,7 @@ void StageEditor::RenderAssetPalette() {
     }
     ImGui::EndDisabled();
     if (visibleCount == 0) {
-        ImGui::TextWrapped("一致する素材がありません。検索語を短くしてみてください。");
+        ImGui::TextWrapped("一致する素材がありません、検索語を短くしてみてください");
     }
 
     ImGui::End();
@@ -635,22 +633,8 @@ void StageEditor::RenderAssetPalette() {
 
 #else
 
-/** @brief プレハブ、検証、自動保存、編集とテストの切り替えをまとめて表示する */
-void StageEditor::RenderWorkflowPanel() { }
 /** @brief 右クリックメニューを描く（RenderEditorPanelsから毎フレーム呼ぶ） */
 void StageEditor::RenderViewportContextMenu() { }
-/** @brief 配置・接続・到達性の問題を解析して一覧表示する */
-void StageEditor::RenderStageAnalysisPanel() { }
-/** @brief 最後に保存した状態との差分を一覧表示する */
-void StageEditor::RenderDiffPanel() { }
-/** @brief 制作手順と確認項目をエディタ内に表示する */
-void StageEditor::RenderEditorHelpPanel() { }
-/** @brief トリガーと配置対象を選ぶだけでイベント接続を構築する */
-void StageEditor::RenderNoCodeEventPanel() { }
-/** @brief レベルに紐付ける常駐グラフとフラグ起動グラフの一覧を編集する */
-void StageEditor::RenderGraphPanel() { }
-/** @brief 敵Wave用のSpawnPoint群を表形式の設定から生成する */
-void StageEditor::RenderWavePanel() { }
 /** @brief 階層パネルの実際の編集内容を描画する（StageEditorHierarchyPanel::Renderへ委譲） */
 void StageEditor::RenderHierarchy() { }
 /** @brief 中央シーンビューの上部に編集モードと補助パネルの操作を表示する */

@@ -46,10 +46,12 @@ public:
     static constexpr float kHitBoxHalfDepth = 0.5f;
 
     KnightEnemy();
+    /** @brief モデルを読み込み出現位置に置いて初期化する */
     void Initialize(ModelCommon* modelCommon, const Vector3& spawnPos, bool stageBoss = false);
 
     /** @brief AI（Idle/Telegraph/Dash/Recover）または吸収演出を1フレーム進める */
     void Update(ParticleManager* pm, const Vector3& playerPos);
+    /** @brief 騎士のモデルと武器を描画する */
     void Draw();
 
     /**
@@ -85,11 +87,11 @@ public:
 
     /** @brief 通常行動中（攻撃で倒せる状態）か */
     bool IsAlive() const;
-    /** @brief 現在のHPを返す */
+    /** @brief 今の体力、0 で撃破になり武器を奪われる待ちへ移る */
     int GetHp() const override {
         return hp_;
     }
-    /** @brief 最大HPを返す */
+    /** @brief 最大の体力、knight の調整値から初期化の時に決まる */
     int GetMaxHp() const override {
         return maxHp_;
     }
@@ -102,7 +104,7 @@ public:
      */
     bool TryBeginAbsorb();
 
-    /** @brief 位置を返す */
+    /** @brief ワールド座標、当たり判定の箱はここから上に kHitBoxAbove 下に kHitBoxBelow 広がる */
     Vector3 GetPosition() const override {
         return pos_;
     }
@@ -111,7 +113,7 @@ public:
         pos_ = position;
         needsFloorSearch_ = true; // 動かされた先の床を次の当たり判定で探し直す
     }
-    /** @brief 当たり判定の箱を返す */
+    /** @brief 当たり判定の箱、奥行きは位置に関係なく原点を中心に固定の幅を取る */
     AABB GetAABB() const {
         return { { pos_.x - kHitBoxHalfWidth, pos_.y - kHitBoxBelow, -kHitBoxHalfDepth },
             { pos_.x + kHitBoxHalfWidth, pos_.y + kHitBoxAbove, kHitBoxHalfDepth } };
@@ -164,7 +166,9 @@ private:
     /** @brief 状態を切り替えて経過時間をリセットする */
     void ChangeState(const IState& next);
 
+    /** @brief 武器がプレイヤーへ吸い込まれる演出を進める */
     void UpdateAbsorb(ParticleManager* pm, const Vector3& playerPos);
+    /** @brief 立ち姿勢（倒れた時は倒れた姿勢）でモデルの行列を更新する */
     void ApplyStandingTransforms(bool defeatedPose);
 
     int maxHp_ = 0; ///< Initialize()でEnemyTuning::Knight().maxHpから設定する

@@ -4,12 +4,12 @@
     "Sword": {
       "launcher": true,
       "action": "none",
-      "guide": "下＋攻撃で打ち上げて、空中で斬り刻む"
+      "guide": "下＋攻撃で打ち上げて空中で斬り刻む"
     },
     "Dagger": {
       "launcher": true,
       "action": "warpBehind",
-      "guide": "締めで敵の背後へ回り込み、打ち上げて空中へ",
+      "guide": "締めで敵の背後へ回り込み打ち上げて空中へ",
       "damageMult": 1.2,
       "radius": 5,
       "halfHeight": 1.5,
@@ -24,7 +24,7 @@
     "Spear": {
       "launcher": false,
       "action": "thrust",
-      "guide": "締めで前へ長く突き、横へ突き飛ばす",
+      "guide": "締めで前へ長く突き横へ突き飛ばす",
       "damageMult": 1.6,
       "length": 5.5,
       "halfHeight": 0.9,
@@ -40,7 +40,7 @@
     "Hammer": {
       "launcher": false,
       "action": "shockwave",
-      "guide": "締めで地面を叩き、周りを衝撃波で崩す",
+      "guide": "締めで地面を叩き周りを衝撃波で崩す",
       "damageMult": 1.3,
       "radius": 4.5,
       "halfHeight": 1.2,
@@ -56,7 +56,7 @@
     "Greatsword": {
       "launcher": false,
       "action": "slamDown",
-      "guide": "締めで振り下ろし、浮いた敵は地面へ叩きつける",
+      "guide": "締めで振り下ろし浮いた敵は地面へ叩きつける",
       "damageMult": 2,
       "length": 3.5,
       "halfHeight": 2.5,
@@ -71,7 +71,7 @@
     "Scythe": {
       "launcher": false,
       "action": "pullSpin",
-      "guide": "締めで回りながら、周りの敵を手元へ引き寄せる",
+      "guide": "締めで回りながら周りの敵を手元へ引き寄せる",
       "damageMult": 1,
       "radius": 5,
       "halfHeight": 1.5,
@@ -86,7 +86,7 @@
     "Axe": {
       "launcher": false,
       "action": "throw",
-      "guide": "締めで斧を投げ、貫通して戻ってくる",
+      "guide": "締めで斧を投げ貫通して戻ってくる",
       "damageMult": 0.9,
       "knockX": 0.8,
       "knockY": 0,

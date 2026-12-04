@@ -3,6 +3,9 @@
  * @brief ステージ配置の実体管理と実行時編集ワークフローを実装するファイル
  */
 #include "StageEditor.h"
+#include "StageEditorEventPanel.h"
+#include "StageEditorLevelPanel.h"
+#include "StageEditorWorkflowPanel.h"
 #include "EngineContext.h"
 #include "StageEditorPlaytest.h"
 #include "Camera.h"
@@ -456,7 +459,7 @@ void StageEditor::UpdateEditorVisibility(Input* input) {
     const bool wasVisible = visible_;
     // F2 か F8 のエディタ一覧のボタンで開閉する
     const bool hubToggle = engine::editor::EditorHub::GetInstance()->Offer("stage", "ステージエディタ", "F2",
-        "敵やギミック、足場を置いてステージを作り、置いた場所からすぐ遊んで確かめます", visible_);
+        "敵やギミック、足場を置いてステージを作り置いた場所からすぐ遊んで確かめます", visible_);
     if ((input && input->TriggerKey(DIK_F2)) || hubToggle) {
         visible_ = !visible_;
     }
@@ -611,29 +614,29 @@ void StageEditor::RenderEditorPanels() {
         return;
     }
     if (showFlagsPanel_) {
-        RenderFlagsPanel();
+        StageEditorWorkflowPanel::RenderFlagsPanel(*this);
     }
     if (showWorkflowPanel_) {
-        RenderWorkflowPanel();
+        StageEditorWorkflowPanel::Render(*this);
     }
     if (showNoCodeEventPanel_) {
-        RenderNoCodeEventPanel();
+        StageEditorEventPanel::Render(*this);
     }
     if (showGraphPanel_) {
-        RenderGraphPanel();
+        StageEditorLevelPanel::RenderGraphPanel(*this);
     }
     if (showLevelPanel_) {
-        RenderLevelPanel();
+        StageEditorLevelPanel::Render(*this);
     }
     if (showWavePanel_) {
-        RenderWavePanel();
+        StageEditorWorkflowPanel::RenderWavePanel(*this);
     }
     enemyTypeEditor_.Draw(&showEnemyTypeEditor_, [this](const EnemyTypeDef& type) {
         PlaceEnemyOfType(type);
     });
-    RenderStageAnalysisPanel();
-    RenderDiffPanel();
-    RenderEditorHelpPanel();
+    StageEditorWorkflowPanel::RenderStageAnalysisPanel(*this);
+    StageEditorWorkflowPanel::RenderDiffPanel(*this);
+    StageEditorWorkflowPanel::RenderEditorHelpPanel(*this);
     EndAuxPanelArea();
 }
 

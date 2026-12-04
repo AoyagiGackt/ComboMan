@@ -354,19 +354,25 @@
     <ClCompile Include="Engine\core\cpp\Device\DirectXCommon.cpp">
       <Filter>ソースファイル\Engine\core\cpp\Device</Filter>
     </ClCompile>
-    <ClCompile Include="Engine\core\cpp\Device\DirectXCommonCapture.cpp">
-      <Filter>ソースファイル\Engine\core\cpp\Device</Filter>
-    </ClCompile>
     <ClCompile Include="Engine\core\cpp\Device\FrameUploadAllocator.cpp">
       <Filter>ソースファイル\Engine\core\cpp\Device</Filter>
     </ClCompile>
     <ClCompile Include="Engine\core\cpp\Device\DirectXCommonInit.cpp">
       <Filter>ソースファイル\Engine\core\cpp\Device</Filter>
     </ClCompile>
-    <ClCompile Include="Engine\core\cpp\Device\DirectXCommonShader.cpp">
+    <ClCompile Include="Engine\core\cpp\Device\DirectXCommonPresent.cpp">
       <Filter>ソースファイル\Engine\core\cpp\Device</Filter>
     </ClCompile>
-    <ClCompile Include="Engine\core\cpp\Device\DirectXCommonPresent.cpp">
+    <ClCompile Include="Engine\core\cpp\Device\FrameLimiter.cpp">
+      <Filter>ソースファイル\Engine\core\cpp\Device</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\core\cpp\Device\GpuDiagnostics.cpp">
+      <Filter>ソースファイル\Engine\core\cpp\Device</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\core\cpp\Device\ScreenCapture.cpp">
+      <Filter>ソースファイル\Engine\core\cpp\Device</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\core\cpp\Device\ShaderCompiler.cpp">
       <Filter>ソースファイル\Engine\core\cpp\Device</Filter>
     </ClCompile>
     <ClCompile Include="Engine\graphics\cpp\Diagnostics\CrashHandler.cpp">
@@ -507,6 +513,9 @@
       <Filter>ソースファイル\Engine\graphics\cpp\Light</Filter>
     </ClCompile>
     <ClCompile Include="Engine\graphics\cpp\3D\Model.cpp">
+      <Filter>ソースファイル\Engine\graphics\cpp\3D</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\graphics\cpp\3D\PrimitivePreview.cpp">
       <Filter>ソースファイル\Engine\graphics\cpp\3D</Filter>
     </ClCompile>
     <ClCompile Include="Engine\graphics\cpp\3D\ModelThumbnailBaker.cpp">
@@ -736,6 +745,18 @@
     <ClInclude Include="Engine\core\h\Device\DirectXCommon.h">
       <Filter>ヘッダーファイル\Engine\core\h\Device</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\core\h\Device\FrameLimiter.h">
+      <Filter>ヘッダーファイル\Engine\core\h\Device</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\core\h\Device\GpuDiagnostics.h">
+      <Filter>ヘッダーファイル\Engine\core\h\Device</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\core\h\Device\ScreenCapture.h">
+      <Filter>ヘッダーファイル\Engine\core\h\Device</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\core\h\Device\ShaderCompiler.h">
+      <Filter>ヘッダーファイル\Engine\core\h\Device</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\core\h\Device\FrameUploadAllocator.h">
       <Filter>ヘッダーファイル\Engine\core\h\Device</Filter>
     </ClInclude>
@@ -859,6 +880,9 @@
       <Filter>ヘッダーファイル\Engine\graphics\h\Light</Filter>
     </ClInclude>
     <ClInclude Include="Engine\graphics\h\3D\Model.h">
+      <Filter>ヘッダーファイル\Engine\graphics\h\3D</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\graphics\h\3D\PrimitivePreview.h">
       <Filter>ヘッダーファイル\Engine\graphics\h\3D</Filter>
     </ClInclude>
     <ClInclude Include="Engine\graphics\h\3D\ModelThumbnailBaker.h">

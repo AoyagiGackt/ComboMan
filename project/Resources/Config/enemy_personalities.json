@@ -3,7 +3,7 @@
   "personalities": [
     {
       "name": "ふつう",
-      "description": "標準の体力、攻撃力、速さです。",
+      "description": "標準の体力、攻撃力、速さです",
       "enemyHpScale": 1,
       "enemyDamageScale": 1,
       "enemySpeedScale": 1,
@@ -11,7 +11,7 @@
     },
     {
       "name": "強い",
-      "description": "体力と攻撃力が 1.5 倍になります。",
+      "description": "体力と攻撃力が 1.5 倍になります",
       "enemyHpScale": 1.5,
       "enemyDamageScale": 1.5,
       "enemySpeedScale": 1,
@@ -19,7 +19,7 @@
     },
     {
       "name": "すばやい",
-      "description": "接近速度が 1.6 倍、体力が 0.8 倍になります。",
+      "description": "接近速度が 1.6 倍、体力が 0.8 倍になります",
       "enemyHpScale": 0.8,
       "enemyDamageScale": 1,
       "enemySpeedScale": 1.6,
@@ -27,7 +27,7 @@
     },
     {
       "name": "かたい",
-      "description": "体力が 2 倍、接近速度が 0.7 倍になります。",
+      "description": "体力が 2 倍、接近速度が 0.7 倍になります",
       "enemyHpScale": 2,
       "enemyDamageScale": 1,
       "enemySpeedScale": 0.7,
@@ -35,7 +35,7 @@
     },
     {
       "name": "こわがり",
-      "description": "攻撃力が 0.7 倍、接近速度が 0.6 倍になります。",
+      "description": "攻撃力が 0.7 倍、接近速度が 0.6 倍になります",
       "enemyHpScale": 1,
       "enemyDamageScale": 0.7,
       "enemySpeedScale": 0.6,
@@ -43,7 +43,7 @@
     },
     {
       "name": "しつこい",
-      "description": "体力と接近速度が 1.2 倍になります。",
+      "description": "体力と接近速度が 1.2 倍になります",
       "enemyHpScale": 1.2,
       "enemyDamageScale": 1,
       "enemySpeedScale": 1.2,

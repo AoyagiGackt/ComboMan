@@ -13,7 +13,7 @@ namespace engine::graphics {
  */
 class VignetteEffect {
 public:
-    /** @brief 共有インスタンスを取得する */
+    /** @brief 初回の呼び出しで共有インスタンスを生成し以降は同じポインタを返す */
     static VignetteEffect* GetInstance() {
         static VignetteEffect sInstance;
         return &sInstance;

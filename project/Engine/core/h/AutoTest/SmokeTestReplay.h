@@ -15,7 +15,7 @@
 namespace engine {
 class SmokeTestGame;
 
-/** @brief 再生ファイルに残す見つけたおかしな所1件 */
+/** @brief 再生ファイルに残す見つけた不具合1件 */
 struct ReplayIssue {
     std::string kind; ///< 種類
     std::string subject; ///< 相手
@@ -29,7 +29,7 @@ struct ReplayData {
     uint32_t seed = 0; ///< 乱数の元の種
     bool bugHunt = false; ///< --bug-hunt で回したか
     nlohmann::json selection; ///< 回したステージと近くで試した配置物（BugHuntChanges::ExportSelection）
-    std::vector<ReplayIssue> issues; ///< 見つけたおかしな所
+    std::vector<ReplayIssue> issues; ///< 見つけた不具合
     std::string failReason; ///< 途中で止まった時の理由（最後まで回ったら空）
     uint64_t failFrame = 0; ///< 止まったフレーム
     uint64_t totalFrames = 0; ///< 回したフレーム数
@@ -69,7 +69,7 @@ public:
     const ReplayData& Data() const {
         return loaded_;
     }
-    /** @brief 見せたいフレーム（最初に見つけたおかしな所か、止まったフレーム、どちらも無ければ 0） */
+    /** @brief 見せたいフレーム（最初に見つけた不具合か、止まったフレーム、どちらも無ければ 0） */
     uint64_t TargetFrame() const;
     /**
      * @brief 決まった間隔のフレームなら、今の状態の指紋を記録した物と比べる（再生の時に毎フレーム呼ぶ）

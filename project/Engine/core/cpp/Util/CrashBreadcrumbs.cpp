@@ -4,16 +4,9 @@
  */
 #include "CrashBreadcrumbs.h"
 #include <algorithm>
-#include <array>
-#include <atomic>
 
 namespace engine {
 namespace {
-// 記録の箱、プログラムの開始時に確保済みなので、落ちた時に読んでもヒープを触らない
-std::array<CrashBreadcrumbs::Entry, CrashBreadcrumbs::kCapacity> sEntries {};
-std::atomic<uint64_t> sCount { 0 }; // これまでに記録した件数（次に書く通し番号）
-std::atomic<uint64_t> sFrame { 0 }; // 今のフレーム番号
-
 /** @brief 終端付きで入る分だけ文字をコピーする */
 template <size_t N>
 void CopyTruncated(char (&destination)[N], std::string_view source) {
@@ -23,34 +16,41 @@ void CopyTruncated(char (&destination)[N], std::string_view source) {
 }
 } // namespace
 
+/** @brief 記録の置き場を返す */
+CrashBreadcrumbs& CrashBreadcrumbs::Instance() {
+    static CrashBreadcrumbs sInstance;
+    return sInstance;
+}
+
 /** @brief 出来事を1件記録する */
 void CrashBreadcrumbs::Add(std::string_view category, std::string_view text) {
+    CrashBreadcrumbs& self = Instance();
     // 通し番号を先に取り、その番号の箱へ書く（古い記録は輪のように上書きされる）
-    const uint64_t index = sCount.fetch_add(1, std::memory_order_relaxed);
-    Entry& entry = sEntries[index % kCapacity];
-    entry.frame = sFrame.load(std::memory_order_relaxed);
+    const uint64_t index = self.count_.fetch_add(1, std::memory_order_relaxed);
+    Entry& entry = self.entries_[index % kCapacity];
+    entry.frame = self.frame_.load(std::memory_order_relaxed);
     CopyTruncated(entry.category, category);
     CopyTruncated(entry.text, text);
 }
 
 /** @brief フレームを1つ進める */
 void CrashBreadcrumbs::NextFrame() {
-    sFrame.fetch_add(1, std::memory_order_relaxed);
+    Instance().frame_.fetch_add(1, std::memory_order_relaxed);
 }
 
 /** @brief 今のフレーム番号を返す */
 uint64_t CrashBreadcrumbs::Frame() {
-    return sFrame.load(std::memory_order_relaxed);
+    return Instance().frame_.load(std::memory_order_relaxed);
 }
 
 /** @brief これまでに記録した件数を返す */
 uint64_t CrashBreadcrumbs::Count() {
-    return sCount.load(std::memory_order_relaxed);
+    return Instance().count_.load(std::memory_order_relaxed);
 }
 
 /** @brief 通し番号 index の記録を返す */
 const CrashBreadcrumbs::Entry& CrashBreadcrumbs::At(uint64_t index) {
-    return sEntries[index % kCapacity];
+    return Instance().entries_[index % kCapacity];
 }
 
 } // namespace engine

@@ -164,10 +164,9 @@ void Object3d::Update() {
         material_.cameraWorldPos = camera->GetTranslate();
     }
 
-    // WVP行列の合成
     Matrix4x4 worldViewProjectionMatrix = Multiply(worldMatrix, Multiply(viewMatrix, projectionMatrix));
 
-    // 定数バッファへ転送
+    // 描画時にフレーム専用領域へ転送する行列を CPU 側で揃える
     transformationMatrix_.wvp = worldViewProjectionMatrix;
     transformationMatrix_.world = worldMatrix;
     transformationMatrix_.worldInverseTranspose = Transpose(Inverse(worldMatrix));

@@ -121,7 +121,7 @@ void GraphEditor::DrawLevelLink() {
     graphics::editorUI::TextDisabledWrapped("%s", graphPath_.c_str());
     StageEditor* stage = StageEditor::GetActive();
     if (stage == nullptr) {
-        graphics::editorUI::TextDisabledWrapped("ステージを開いていないので、つなぐ先のレベルがありません。本編かトレーニングで開くと、ここからレベルにつなげます。");
+        graphics::editorUI::TextDisabledWrapped("ステージを開いていないのでつなぐ先のレベルがありません、本編かトレーニングで開くとここからレベルにつなげます");
         return;
     }
     const std::string use = stage->DescribeGraphUse(graphPath_);
@@ -139,7 +139,7 @@ void GraphEditor::DrawLevelLink() {
         ImGui::PopStyleColor();
     } else {
         ImGui::PushStyleColor(ImGuiCol_Text, engine::editor::uiStyle::kWarningColor);
-        ImGui::TextWrapped("このグラフは、まだレベル %s で使われていません。保存しただけでは動きません。", levelName.c_str());
+        ImGui::TextWrapped("このグラフはまだレベル %s で使われていません、保存しただけでは動きません", levelName.c_str());
         ImGui::PopStyleColor();
     }
 
@@ -161,9 +161,9 @@ void GraphEditor::DrawLevelLink() {
         }
     }
     if (ImGui::IsItemHovered()) {
-        graphics::editorUI::TooltipWrapped("グラフを保存し、このレベルにつないでから、エディタを閉じて動かします。ステージエディタを開いている時は、プレイヤーの出る位置からテストを始めます");
+        graphics::editorUI::TooltipWrapped("グラフを保存しこのレベルにつないでからエディタを閉じて動かします、ステージエディタを開いている時はプレイヤーの出る位置からテストを始めます");
     }
-    if (!linked && row.Button("保存して、このレベルで使う")) {
+    if (!linked && row.Button("保存してこのレベルで使う")) {
         Save();
         if (!dirty_) {
             stage->UseAsResidentGraph(graphPath_);
@@ -173,11 +173,11 @@ void GraphEditor::DrawLevelLink() {
         Save();
         if (!dirty_) {
             stage->RestartLevelGraphs();
-            statusMessage_ = "保存した中身で、レベルのグラフを動かし直しました";
+            statusMessage_ = "保存した中身でレベルのグラフを動かし直しました";
             statusTimer_ = kStatusNormalSeconds;
         }
     }
-    graphics::editorUI::TextDisabledWrapped("レベルへのつなぎ方は、レベルの保存（ステージエディタの Ctrl+S）で残ります。");
+    graphics::editorUI::TextDisabledWrapped("レベルへのつなぎ方はレベルの保存（ステージエディタの Ctrl+S）で残ります");
 }
 
 /** @brief グラフの流れを、開始ノードから実行の順に普通の文で出す（押すとそのノードへ移る、実行中の所は色を変える） */
@@ -186,7 +186,7 @@ void GraphEditor::DrawFlowSummary() {
         return;
     }
     if (graph_.startNodeId.empty() || graph_.FindNode(graph_.startNodeId) == nullptr) {
-        graphics::editorUI::TextDisabledWrapped("開始ノードが決まっていません。最初に動かすノードを選んで、開始ノードに設定してください。");
+        graphics::editorUI::TextDisabledWrapped("開始ノードが決まっていません、最初に動かすノードを選んで開始ノードに設定してください");
         return;
     }
     // テストの実行中で、このグラフを見ているなら、今いるノードを色で示す
@@ -226,7 +226,7 @@ void GraphEditor::DrawFlowSummary() {
             // 長い文も折り返して出し、押すとそのノードを選んで画面の真ん中へ移す
             ImGui::TextWrapped("%s", line.c_str());
             if (ImGui::IsItemHovered()) {
-                graphics::editorUI::TooltipWrapped("押すと、このノードを選んで画面の真ん中へ移します");
+                graphics::editorUI::TooltipWrapped("押すとこのノードを選んで画面の真ん中へ移します");
             }
             if (ImGui::IsItemClicked()) {
                 SelectOnlyNode(id);
@@ -260,11 +260,11 @@ void GraphEditor::DrawFlowSummary() {
     };
     describe(describe, graph_.startNodeId, 0);
     if (lines >= kMaxSummaryLines) {
-        graphics::editorUI::TextDisabledWrapped("長いので、ここまでにしています");
+        graphics::editorUI::TextDisabledWrapped("長いのでここまでにしています");
     }
     // 開始から届かないノードは流れに出ないので、点検の一覧を見るよう案内する
     if (numbers.size() < graph_.nodes.size()) {
-        graphics::editorUI::TextDisabledWrapped("開始ノードから届かないノードが %d 個あります（実行されません）。上のつなぎ忘れを点検で見られます。",
+        graphics::editorUI::TextDisabledWrapped("開始ノードから届かないノードが %d 個あります（実行されません）、上のつなぎ忘れを点検で見られます",
             static_cast<int>(graph_.nodes.size() - numbers.size()));
     }
 }

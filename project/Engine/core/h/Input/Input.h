@@ -19,7 +19,7 @@
 #pragma comment(lib, "xinput.lib")
 namespace engine {
 /**
- * @brief キーボード入力を一括管理するクラス
+ * @brief キーボード、マウス、パッドの状態をフレームごとに保持し機器の入力をゲームの操作に対応付ける
  * @note DirectInput 8 を使用して、全256キーの状態を取得・管理します
  * 押しっぱなし判定（PushKey）と、押した瞬間判定（TriggerKey）を提供します
  */
@@ -108,7 +108,7 @@ public: // メンバ関数
         return primaryGamepadEnabled_ && (state_.Gamepad.wButtons & button) && !(previousState_.Gamepad.wButtons & button);
     }
 
-    /** @brief 左スティックの値を 0.0 ~ 1.0 の範囲で取得 */
+    /** @brief 主操作用パッドの左スティックを符号付きの軸値で返す、パッド操作が無効なら両軸とも 0 */
     struct Stick {
         float x, y;
     };
@@ -117,11 +117,11 @@ public: // メンバ関数
     bool PadPushed(int pad, WORD button) const;
     /** @brief 指定したパッドのボタンが押された瞬間かを返す */
     bool PadTriggered(int pad, WORD button) const;
-    /** @brief 指定したパッドの左スティックを返す */
+    /** @brief パッド番号 0 または 1 の左スティックを軸ごとに正規化しデッドゾーン内は 0 とする */
     Stick PadLeftStick(int pad) const;
-    /** @brief 指定したパッドの接続状態を返す */
+    /** @brief 番号 0 または 1 に対応するパッドの直近の接続状態を返す、対象外の番号は false */
     bool IsPadConnected(int pad) const;
-    /** @brief 主操作でパッドを使うかを設定する */
+    /** @brief 1台目のパッドを主操作の入力として読み取るかを切り替える */
     void SetPrimaryGamepadEnabled(bool enabled) {
         primaryGamepadEnabled_ = enabled;
     }
@@ -130,6 +130,9 @@ public: // メンバ関数
         primaryKeyboardEnabled_ = enabled;
     }
 
+    /**
+     * @brief 主操作用パッドの符号付き軸値を返す、パッド操作が無効なら両軸とも 0
+     */
     Stick GetLeftStick() const;
 
     /** @brief 指定アクションが押されているかを返す */
@@ -213,8 +216,11 @@ public: // メンバ関数
 
     // メニュー操作（キーボード・十字キー・左スティックのどれでも反応する）
     bool TriggerMenuUp() const;
+    /** @brief メニューの下入力がこのフレームで押されたかを返す */
     bool TriggerMenuDown() const;
+    /** @brief メニューの左入力がこのフレームで押されたかを返す */
     bool TriggerMenuLeft() const;
+    /** @brief メニューの右入力がこのフレームで押されたかを返す */
     bool TriggerMenuRight() const;
     /** @brief 決定（Space/Enter/Aボタン） */
     bool TriggerMenuConfirm() const;
@@ -248,7 +254,7 @@ public: // メンバ関数
     bool PushMouseButton(int32_t buttonNumber) const {
         return buttonNumber >= 0 && buttonNumber < kMouseButtonMax && (mouseState_.rgbButtons[buttonNumber] & 0x80) != 0;
     }
-    /** @brief クライアント領域を基準にしたマウス座標を取得する */
+    /** @brief カーソル位置をクライアント座標のピクセル値で返す、ウィンドウ未設定時は画面座標を返す */
     POINT GetMouseClientPosition() const {
         POINT point = {};
         GetCursorPos(&point);
@@ -258,12 +264,21 @@ public: // メンバ関数
         return point;
     }
 
-    /** @brief マウスのホイールスクロール量を取得する */
+    /** @brief 直近の入力更新で読み取ったホイールの相対移動量を返す */
     int32_t GetWheel() const {
         return mouseState_.lZ;
     }
 
 private:
+    /**
+     * @brief パッド1台の今の状態を読む（つながっていなければ押していない状態にし、アナログのトリガーをボタンのビットへ載せる）
+     * @param index XInput のパッドの番号
+     * @param state 読んだ状態を書く先
+     * @return つながっていれば true
+     * @note トリガーをボタンと同じビットで持つと、Push と Trigger の判定をボタンと同じ関数で済ませられる
+     */
+    static bool ReadPad(DWORD index, XINPUT_STATE& state);
+
     /** @brief ゲーム内アクションに対応するキーボードとパッドの割り当て */
     struct ActionBinding {
         std::wstring name; ///< 設定ファイルと案内の波括弧で使う操作名

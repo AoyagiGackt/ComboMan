@@ -556,34 +556,10 @@ void Input::UpdateGamepad() {
     secondPadPreviousState_ = secondPadState_;
     gamepadConnectedPrevious_ = gamepadConnected_;
 
-    // ２台目の切断時は入力を残さない
-    secondPadConnected_ = XInputGetState(1, &secondPadState_) == ERROR_SUCCESS;
-    if (!secondPadConnected_) {
-        ZeroMemory(&secondPadState_, sizeof(XINPUT_STATE));
-    }
-    if (secondPadState_.Gamepad.bLeftTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD) {
-        secondPadState_.Gamepad.wButtons |= kGamepadLeftTrigger;
-    }
-    if (secondPadState_.Gamepad.bRightTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD) {
-        secondPadState_.Gamepad.wButtons |= kGamepadRightTrigger;
-    }
-
-    // 0番目のコントローラーを取得
-    DWORD result = XInputGetState(0, &state_);
-    gamepadConnected_ = result == ERROR_SUCCESS;
-
-    if (!gamepadConnected_) {
-        // コントローラーが接続されていない場合はデータをゼロにする
-        ZeroMemory(&state_, sizeof(XINPUT_STATE));
-    }
-
-    // アナログのトリガーを空きビットへ載せ、ボタンと同じPush/Trigger判定で扱えるようにする
-    if (state_.Gamepad.bLeftTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD) {
-        state_.Gamepad.wButtons |= kGamepadLeftTrigger;
-    }
-    if (state_.Gamepad.bRightTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD) {
-        state_.Gamepad.wButtons |= kGamepadRightTrigger;
-    }
+    constexpr DWORD kPrimaryPad = 0; // 1人目が使うパッドの番号
+    constexpr DWORD kSecondPad = 1; // 2人目が使うパッドの番号
+    gamepadConnected_ = ReadPad(kPrimaryPad, state_);
+    secondPadConnected_ = ReadPad(kSecondPad, secondPadState_);
     // 本物の入力を切っている時は、つないだままのパッドも押していない扱いにする
     if (!physicalInputEnabled_) {
         ZeroMemory(&state_, sizeof(XINPUT_STATE));
@@ -597,8 +573,24 @@ void Input::UpdateGamepad() {
     }
 }
 
+/** @brief パッド1台の今の状態を読む */
+bool Input::ReadPad(DWORD index, XINPUT_STATE& state) {
+    const bool connected = XInputGetState(index, &state) == ERROR_SUCCESS;
+    // 抜けたパッドは前の値が残っていることがあるので、押していない状態にそろえる
+    if (!connected) {
+        ZeroMemory(&state, sizeof(XINPUT_STATE));
+    }
+    if (state.Gamepad.bLeftTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD) {
+        state.Gamepad.wButtons |= kGamepadLeftTrigger;
+    }
+    if (state.Gamepad.bRightTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD) {
+        state.Gamepad.wButtons |= kGamepadRightTrigger;
+    }
+    return connected;
+}
+
 /**
- * @brief スティックの正規化（遊びを考慮して 0.0 ~ 1.0 に変換）
+ * @brief 主操作用パッドの符号付き軸値を返す、パッド操作が無効なら両軸とも 0
  */
 Input::Stick Input::GetLeftStick() const {
     return primaryGamepadEnabled_ ? PadLeftStick(0) : Stick { 0.0f, 0.0f };
@@ -618,12 +610,12 @@ bool Input::PadTriggered(int pad, WORD button) const {
     return pad == 1 && PadPushed(pad, button) && !(secondPadPreviousState_.Gamepad.wButtons & button);
 }
 
-/** @brief 指定したパッドの接続状態を返す */
+/** @brief 番号 0 または 1 に対応するパッドの直近の接続状態を返す、対象外の番号は false */
 bool Input::IsPadConnected(int pad) const {
     return pad == 0 ? gamepadConnected_ : pad == 1 && secondPadConnected_;
 }
 
-/** @brief 指定したパッドの左スティックを返す */
+/** @brief パッド番号 0 または 1 の左スティックを軸ごとに正規化しデッドゾーン内は 0 とする */
 Input::Stick Input::PadLeftStick(int pad) const {
     if (pad != 0 && pad != 1) {
         return { 0.0f, 0.0f };
@@ -632,7 +624,6 @@ Input::Stick Input::PadLeftStick(int pad) const {
     float x = (float)state.Gamepad.sThumbLX / kStickMax;
     float y = (float)state.Gamepad.sThumbLY / kStickMax;
 
-    // デッドゾーンの処理
     if (std::abs(x) < deadzone_) {
         x = 0.0f;
     }

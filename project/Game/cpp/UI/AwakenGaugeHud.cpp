@@ -86,14 +86,28 @@ void AwakenGaugeHud::Update(const HudFrame& frame) {
     } else if (awakenReady_) {
         fillColor = readyColor;
     }
-    // 縁と空の部分は体力バーと同じ体裁
-    uiDraw::LayoutGauge(*background_, *foreground_, position_, size, gauge_, fillColor);
+    // 縁と空の部分は体力バーと同じ体裁、横幅は上の見出しの行の下敷きにそろえる（下敷きの方が狭い時はレイアウトの幅のまま）
+    const float pad = theme.padding * kLabelBackingPaddingRatio;
+    const Vector2 gaugePosition = { position_.x - pad, position_.y };
+    const Vector2 gaugeSize = { (std::max)(size.x, LabelBackingWidth()), size.y };
+    uiDraw::LayoutGauge(*background_, *foreground_, gaugePosition, gaugeSize, gauge_, fillColor);
 
-    marker_->SetPosition({ position_.x + size.x * threshold_ - kMarkerWidth * kHalf, position_.y - kMarkerOverhang });
+    marker_->SetPosition({ gaugePosition.x + gaugeSize.x * threshold_ - kMarkerWidth * kHalf, position_.y - kMarkerOverhang });
     marker_->SetSize({ kMarkerWidth, size.y + kMarkerOverhang * kBothSides });
     marker_->SetColor(layout.Color("awaken_gauge.marker_color", theme.text));
     marker_->Update();
 }
+/** @brief 見出しの行の文字の幅に左右の余白を足す、覚醒中に行が短くなっても下敷きとゲージの幅が変わらないよう長い方を使う */
+float AwakenGaugeHud::LabelBackingWidth() const {
+    const UiTheme& theme = Theme();
+    const float scale = theme.scaleBody;
+    const float titleWidth = FontRenderer::MeasureStringW(kTitleText, scale).x;
+    const float awakenedLine = titleWidth + kPromptGap + FontRenderer::MeasureStringW(kAwakenedText, scale).x;
+    const float promptLine = titleWidth + kPromptGap + FontRenderer::MeasureStringW(awakenPrompt_, scale).x + kPromptGap
+        + FontRenderer::MeasureStringW(finisherPrompt_, scale).x;
+    return (std::max)(awakenedLine, promptLine) + theme.padding * kLabelBackingPaddingRatio * kBothSides;
+}
+
 /** @brief 見出しと、覚醒中の表示または R/F の案内（使える時だけ明るく）を描画予約する */
 void AwakenGaugeHud::QueueText(FontRenderer& font) const {
     // 見出しは控えめ、使える操作はふつうの文字（フィニッシャーは金）、使えない操作は控えめな色にする
@@ -107,10 +121,7 @@ void AwakenGaugeHud::QueueText(FontRenderer& font) const {
     const float pad = theme.padding * kLabelBackingPaddingRatio;
     const float labelY = position_.y - titleSize.y - pad - kLabelGapAboveGauge;
     // 見出しの行は板に乗っていないので、行全体の後ろに1枚の下敷きを敷いて明るい床の上でも読めるようにする
-    const float lineWidth = awakened_
-        ? titleSize.x + kPromptGap + FontRenderer::MeasureStringW(kAwakenedText, scale).x
-        : titleSize.x + kPromptGap + FontRenderer::MeasureStringW(awakenPrompt_, scale).x + kPromptGap + FontRenderer::MeasureStringW(finisherPrompt_, scale).x;
-    font.DrawPanel(position_.x - pad, labelY - pad, lineWidth + pad * kBothSides, titleSize.y + pad * kBothSides, theme.panel);
+    font.DrawPanel(position_.x - pad, labelY - pad, LabelBackingWidth(), titleSize.y + pad * kBothSides, theme.panel);
     drawShadowed(kTitleText, position_.x, labelY, theme.textDim);
     float x = position_.x + titleSize.x + kPromptGap;
     if (awakened_) {

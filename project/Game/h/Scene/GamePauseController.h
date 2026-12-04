@@ -26,6 +26,7 @@ public:
     /** @brief ポーズを解除してプレイ中に戻す */
     void Resume();
 
+    /** @brief ポーズ中かを返す */
     bool IsPaused() const;
 
 private:

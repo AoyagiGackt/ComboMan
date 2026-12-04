@@ -169,6 +169,7 @@
     <ClCompile Include="Game\cpp\Core\App\GameAudio.cpp" />
     <ClCompile Include="Game\cpp\Core\App\GameSmokeTest.cpp" />
     <ClCompile Include="Game\cpp\Core\App\GameSmokeTestCoverage.cpp" />
+    <ClCompile Include="Game\cpp\Core\App\GameSmokeTestMenuTour.cpp" />
     <ClCompile Include="Game\cpp\Core\App\GameSmokeTestReplay.cpp" />
     <ClCompile Include="Game\cpp\Core\App\GameSmokeTestVisit.cpp" />
     <ClCompile Include="Game\cpp\Core\App\MyGame.cpp" />
@@ -795,6 +796,7 @@
     <ClInclude Include="Game\h\Core\GamePch.h" />
     <ClInclude Include="Game\h\Scene\AbstractSceneFactory.h" />
     <ClInclude Include="Game\h\Scene\BaseScene.h" />
+    <ClInclude Include="Game\h\Scene\MenuTourState.h" />
     <ClInclude Include="Game\h\Scene\ClearScene.h" />
     <ClInclude Include="Game\h\Scene\GameOverScene.h" />
     <ClInclude Include="Game\h\Collision\Collision.h" />
@@ -930,6 +932,11 @@
     <ClInclude Include="Game\h\Level\StageEditorSelectionService.h" />
     <ClInclude Include="Game\h\Level\StageEditorUiStyle.h" />
     <ClInclude Include="Game\h\Level\StageEditorPanels.h" />
+    <ClInclude Include="Game\h\Level\StageEditorEventPanel.h" />
+    <ClInclude Include="Game\h\Level\StageEditorGameModePanel.h" />
+    <ClInclude Include="Game\h\Level\StageEditorLevelPanel.h" />
+    <ClInclude Include="Game\h\Level\StageEditorWorkflowPanel.h" />
+    <None Include="Game\h\Level\StageEditorPanelChanges.md" />
     <ClInclude Include="Game\h\Level\StageEditorPlaytest.h" />
     <ClInclude Include="Game\h\Level\StageEditorObjectPresets.h" />
     <ClInclude Include="Game\h\Level\StageEditorContentFactory.h" />

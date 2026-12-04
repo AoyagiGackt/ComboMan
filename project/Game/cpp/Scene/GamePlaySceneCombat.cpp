@@ -159,7 +159,7 @@ AABB GamePlayScene::SkillRangeAround(const Vector3& center, float radius) {
         { center.x - radius, center.y - CombatTune().skillRangeHalfHeight, -kStageHalfDepth },
         { center.x + radius, center.y + CombatTune().skillRangeHalfHeight, kStageHalfDepth }
     };
-    combatDepth::Apply(range, center.z);
+    CombatDepth::Apply(range, center.z);
     return range;
 }
 
@@ -170,7 +170,7 @@ AABB GamePlayScene::EnemyHitBoxAt(const Vector3& position) {
     AABB box = { { position.x - halfExtent, position.y - halfExtent, -kStageHalfDepth },
         { position.x + halfExtent, position.y + halfExtent, kStageHalfDepth } };
     // 奥行きにも動く型では、敵の奥行きの前後だけを当たりにする
-    combatDepth::Apply(box, position.z);
+    CombatDepth::Apply(box, position.z);
     return box;
 }
 
@@ -429,13 +429,16 @@ void GamePlayScene::ApplyRampageStyleHit() {
     const Vector3& ppos = player_->GetPosition();
     AABB rushRange = { { ppos.x - CombatTune().rampageRushRadiusX, ppos.y - CombatTune().rampageRushRadiusY, -kStageHalfDepth },
         { ppos.x + CombatTune().rampageRushRadiusX, ppos.y + CombatTune().rampageRushRadiusY, kStageHalfDepth } };
-    combatDepth::Apply(rushRange, ppos.z);
+    CombatDepth::Apply(rushRange, ppos.z);
     if (!Collision::CheckCollision(rushRange, EnemyHitBoxAt(target->GetPosition()))) {
         return;
     }
     // 乱舞スラッシュ 回数が増えるほど多くゲージが溜まる
     styleMeter_ = std::clamp(
         styleMeter_ + CombatTune().rampageBaseStyleGain + player_->GetJuggleCount() * CombatTune().rampageJuggleStyleGain, 0.0f, 1.0f);
+    if (target == enemy_) {
+        RecordBossMeleeHit(WeaponManager::GetInstance()->GetCurrent().type);
+    }
     target->TakeDamage(CombatTune().rampageDamage);
     // 道中の敵は斬られている間は攻撃させない（ボスはひるんでいる間だけ）
     if (target != enemy_ || BossReactsToHits()) {

@@ -1,7 +1,7 @@
 {
   "comments": {
     "c0": {
-      "text": "ボス撃破（event_condition boss_defeated → フラグ condition_boss_defeated）で走る。戦闘中の案内を消し、決着の演出を入れる",
+      "text": "ボス撃破（event_condition boss_defeated → フラグ condition_boss_defeated）で走る、戦闘中の案内を消し決着の演出を入れる",
       "x": -20.0, "y": -120.0, "w": 560.0, "h": 90.0,
       "colorR": 1.0, "colorG": 0.6, "colorB": 0.3
     }

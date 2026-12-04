@@ -11,6 +11,7 @@ constexpr size_t kMaxEntries = 512; // 1画面で覚える文字列の上限（�
 /** @brief 記録の置き場 */
 struct Store {
     bool enabled = false; ///< 記録しているか
+    std::vector<Panel> panels; ///< 覚えた板
     std::vector<Entry> entries; ///< 覚えた文字列
 };
 
@@ -25,7 +26,7 @@ Store& Get() {
 void SetEnabled(bool enabled) {
     Get().enabled = enabled;
     if (!enabled) {
-        Get().entries.clear();
+        Clear();
     }
 }
 
@@ -34,9 +35,22 @@ bool IsEnabled() {
     return Get().enabled;
 }
 
-/** @brief 覚えている文字を消す */
+/** @brief 覚えている文字と板を消す */
 void Clear() {
     Get().entries.clear();
+    Get().panels.clear();
+}
+
+/** @brief 描いた板を1枚覚える */
+void RecordPanel(const Panel& panel) {
+    if (Get().enabled) {
+        Get().panels.push_back(panel);
+    }
+}
+
+/** @brief Clear してから覚えた板の一覧 */
+const std::vector<Panel>& Panels() {
+    return Get().panels;
 }
 
 /** @brief 描いた文字列を1つ覚える */

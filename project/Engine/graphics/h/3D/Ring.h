@@ -10,36 +10,37 @@ namespace engine::graphics {
 /** @brief 内径と外径から輪状メッシュを構築する */
 class Ring : public RevolvedMeshBase {
 public:
+    /** @brief リングのメッシュとパイプラインを用意する */
     void Initialize(engine::DirectXCommon* dxCommon,
         const std::string& textureFilePath = "Resources/Effects/gradationLine.png",
         int divisions = kDefaultDivisions);
 
-    /** @brief 色を設定する */
+    /** @brief 描画時に転送するマテリアルの RGBA を指定する */
     void SetColor(const Vector4& color) {
         materialData_->color = color;
     }
     /** @brief 内側の半径を設定する（頂点を作り直す） */
-    void SetInnerRadius(float r) {
-        innerRadius_ = r;
-        // 半径変更を反映して頂点データを再生成する
+    void SetInnerRadius(float innerRadius) {
+        innerRadius_ = innerRadius;
         RebuildVertices();
     }
     /** @brief 外側の半径を設定する（頂点を作り直す） */
-    void SetOuterRadius(float R) {
-        outerRadius_ = R;
-        // 半径変更を反映して頂点データを再生成する
+    void SetOuterRadius(float outerRadius) {
+        outerRadius_ = outerRadius;
         RebuildVertices();
     }
 
 protected:
-    /** @brief ワールド・ビュー・プロジェクション行列を設定する */
+    /** @brief 頂点のクリップ空間変換に使う合成行列を描画用の定数に記録する */
     void SetWVP(const Matrix4x4& wvp) override {
         materialData_->wvp = wvp;
     }
 
 private:
     static constexpr int kDefaultDivisions = 32;
+    /** @brief リング用のパイプラインを生成する */
     void CreatePipeline();
+    /** @brief 今の形の設定から頂点を作り直す */
     void RebuildVertices();
 
     /**

@@ -174,15 +174,25 @@ protected:
     static void NameWithActivationFlag(ObjectDesc& desc, const char* prefix, int serial);
 
     // StageEditorの内部へ触る窓口（ObjectKindだけがStageEditorのfriend）
+    /** @brief 指定した配置物の設定を返す、index は StageEditor の配置物の並びの番号 */
     static const ObjectDesc& DescAt(const StageEditor& editor, int index);
+    /** @brief 指定した配置物の動きの経過時間を返す */
     static float RuntimeTimer(const StageEditor& editor, int index);
+    /** @brief 指定した配置物の動きの経過時間を書き換えられる形で返す */
     static float& MutableRuntimeTimer(StageEditor& editor, int index);
+    /** @brief ステージエディタのカメラを返す */
     static engine::graphics::Camera* EditorCamera(StageEditor& editor);
+    /** @brief 設定の位置・回転・拡縮を実行中の実体へ反映し直す */
     static void RefreshTransforms(StageEditor& editor, int index);
+    /** @brief 配置物のワールド座標を返す（親があれば親の位置を足す） */
     static Vector3 WorldPosition(const StageEditor& editor, const ObjectDesc& desc);
+    /** @brief 指定した配置物が実行中に有効になっているかを返す */
     static bool IsRuntimeActive(const StageEditor& editor, int index);
+    /** @brief エディタで編集用の視点を使っているかを返す */
     static bool IsEditingView(const StageEditor& editor);
+    /** @brief 指定した配置物の敵の実体がもう作られているかを返す */
     static bool HasEnemyInstance(const StageEditor& editor, int index);
+    /** @brief 配置物の構造が変わった後に実体を作り直す */
     static void RegenerateInstances(StageEditor& editor, int index);
     /** @brief 敵の実体を片付ける（keep～がtrueの方は残す） */
     static void ClearEnemyInstances(StageEditor& editor, int index, bool keepKnight, bool keepBasic);
@@ -200,16 +210,24 @@ protected:
 #ifdef USE_IMGUI
     // 複数の種類で共有するインスペクタ項目（並び順はどの種類でも同じになるよう、呼ぶ側で順に並べる）
     static void DrawActivationFlagField(ObjectDesc& desc, const UndoCapture& capture);
+    /** @brief 敵グループ名の入力欄をインスペクターに出す */
     static void DrawEnemyGroupField(ObjectDesc& desc, const UndoCapture& capture);
+    /** @brief 巡回ルート名の入力欄をインスペクターに出す */
     static void DrawPatrolRouteField(ObjectDesc& desc, const UndoCapture& capture);
+    /** @brief 配置した敵に共通の、グループ・巡回ルート・巡回速度の欄をインスペクターに出す */
     static void DrawEnemyMovementFields(ObjectDesc& desc, const UndoCapture& capture);
+    /** @brief 敵の見た目（モデル・武器）の設定欄をインスペクターに出す */
     static void DrawEnemyLooksFields(StageEditor& editor, ObjectDesc& desc, bool& structuralDirty);
     /** @brief 敵の種類・動き方・強さの倍率の欄を出す（エディタの「敵を作る」で作った種類を当てられる） */
     static void DrawEnemyTypeFields(StageEditor& editor, ObjectDesc& desc, bool& structuralDirty, const UndoCapture& capture);
 
+    /** @brief 変更前のステージの状態を Undo 用に記録する */
     static void RecordUndo(StageEditor& editor);
+    /** @brief 実行中の拾える物がもう拾われたかを返す */
     static bool PickupCollected(const StageEditor& editor, int index);
+    /** @brief 実行中の壊せる物の残りHPを返す */
     static int BreakableHp(const StageEditor& editor, int index);
+    /** @brief 実行中の壊せる物が壊れたかを返す */
     static bool BreakableDestroyed(const StageEditor& editor, int index);
 #endif
 

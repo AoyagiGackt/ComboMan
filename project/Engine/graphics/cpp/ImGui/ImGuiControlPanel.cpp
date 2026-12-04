@@ -234,7 +234,7 @@ void ImGuiControlPanel::ShowPostProcessSettings() {
         }, [](BloomEffect* e, float v) {
             e->SetThreshold(v);
         }, 0.0f, 1.0f, "%.2f",
-            "この輝度以上のピクセルが光って見えます。\n低いほど広い範囲が光る。" },
+            "この輝度以上のピクセルが光って見えます\n低いほど広い範囲が光る" },
         {
             "強度##bloom", [](BloomEffect* e) {
                 return e->GetIntensity();
@@ -367,7 +367,7 @@ void ImGuiControlPanel::ShowOutlineSection(ImageFilter* imgFilter) {
         }, [](ImageFilter* f, float v) {
             f->SetOutlineThreshold(v);
         }, 0.0f, 0.5f, "%.3f",
-            "エッジとみなす勾配の最小値。\n小さいほど細かいエッジも検出される。" },
+            "エッジとみなす勾配の最小値\n小さいほど細かいエッジも検出される" },
         {
             "エッジ強度", [](ImageFilter* f) {
                 return f->GetOutlineStrength();
@@ -391,7 +391,7 @@ void ImGuiControlPanel::ShowOutlineSection(ImageFilter* imgFilter) {
             }, [](ImageFilter* f, float v) {
                 f->SetDepthScale(v);
             }, 1.0f, 500.0f, "%.1f",
-                "深度差を増幅する倍率。" },
+                "深度差を増幅する倍率" },
         };
         DrawSliders(imgFilter, kDepth);
     }
@@ -584,7 +584,7 @@ void ImGuiControlPanel::ShowDirectionalLightSection() {
     if (ImGui::Checkbox("手動オーバーライド（時刻自動更新を停止）", &manualOverride)) {
         sObj3dCommon->SetManualLightOverride(manualOverride);
     }
-    HelpMarker("チェックすると UpdateLight() がスキップされ\n以下のスライダーで固定設定できます。");
+    HelpMarker("チェックすると UpdateLight() がスキップされ\n以下のスライダーで固定設定できます");
     if (manualOverride) {
         // 方向
         Vector3 dir = sObj3dCommon->GetLightDirectionRaw();
@@ -624,7 +624,7 @@ void ImGuiControlPanel::ShowDirectionalLightSection() {
         };
         DrawSliders(sObj3dCommon, kAmbient);
     } else {
-        ImGui::TextDisabled("手動オーバーライドが OFF のため\n時刻ベースで自動更新されています。");
+        ImGui::TextDisabled("手動オーバーライドが OFF のため\n時刻ベースで自動更新されています");
     }
     ImGui::TreePop();
 }

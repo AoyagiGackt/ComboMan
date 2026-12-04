@@ -8,12 +8,12 @@
 
 namespace engine {
 /**
- * @brief 横方向の格子に矩形の番号を登録して検索する
+ * @brief X 軸方向のセルで衝突候補を絞り込み、呼び出し側が元の矩形を参照できるよう添字を保持する
  * @note 横スクロールなので X だけで区切る、調べたい範囲に掛かるセルの矩形だけを候補として返し、総当たりを避ける
  */
 class UniformGridX {
 public:
-    /** @brief 矩形の一覧から格子を構築する */
+    /** @brief 入力配列の添字を矩形の識別子として格子を再構築する、セル幅が正でない場合は既定幅を使う */
     void Build(const std::vector<AABB>& boxes, float cellWidth = kDefaultCellWidth);
     /** @brief 範囲に掛かるセルの矩形番号を重複なく返す */
     void Query(float minX, float maxX, std::vector<uint32_t>& out) const;

@@ -43,7 +43,7 @@ struct TransformationMatrixSprite {
 };
 
 /**
- * @brief 2Dスプライトのインスタンスを管理・描画するクラス
+ * @brief 画像を切り出す範囲と画面上の配置を 1 枚ごとに保持し共通のスプライトパイプラインで描画する
  */
 class Sprite {
 public:
@@ -67,17 +67,17 @@ public:
 
     // セッター・ゲッター
 
-    /** @brief 画面上の描画座標（X, Y）を取得 */
+    /** @brief 画面上の基準点の位置をピクセル単位で参照する */
     const Vector2& GetPosition() const {
         return position_;
     }
 
-    /** @brief 画面上の描画座標（X, Y）を設定 */
+    /** @brief 基準点の画面座標をピクセル単位で指定する */
     void SetPosition(const Vector2& position) {
         position_ = position;
     }
 
-    /** @brief スプライトの回転角（Z軸回転）を取得 */
+    /** @brief 画面内の Z 軸回転をラジアンで返す */
     float GetRotation() const {
         return rotation_;
     }
@@ -139,12 +139,12 @@ public:
         textureLeftTop_ = textureLeftTop;
     }
 
-    /** @brief テクスチャの切り出しサイズを取得 */
+    /** @brief 元画像から切り出す幅と高さをピクセル単位で参照する */
     const Vector2& GetTextureSize() const {
         return textureSize_;
     }
 
-    /** @brief テクスチャの切り出しサイズ（幅, 高さ）を設定 */
+    /** @brief 元画像から切り出す幅と高さをピクセル単位で指定する */
     void SetTextureSize(const Vector2& textureSize) {
         textureSize_ = textureSize;
     }

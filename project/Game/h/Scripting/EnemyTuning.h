@@ -107,6 +107,8 @@ struct EnemySeparationTuning {
 
 /**
  * @brief enemy_params.jsonを読み込んで保持するシングルトン
+ * @note 起動時に Resources/Config/enemy_params.json を一度読み、敵の生成や更新はここから強さと見た目の値を引く
+ *       調整値エディタで保存した時と敵を作る画面で種類を足した時に Reload で読み直す
  */
 class EnemyTuning {
 public:

@@ -44,7 +44,7 @@ struct EnemyElementStatus {
     float tickTimer = 0.0f; ///< 次の継続ダメージまでの秒数
     float emitTimer = 0.0f; ///< 次に状態の粒を出すまでの秒数
 
-    /** @brief 状態が続いているか */
+    /** @brief 属性の状態が残っているか、残り秒数が尽きるか属性名が空なら状態なし */
     bool IsActive() const {
         return remaining > 0.0f && !element.empty();
     }
@@ -208,7 +208,7 @@ public:
     void ApplySpawnLook(bool hasWeapon, bool stageBoss);
     /** @brief 経過時間に応じてボスの縁の光を更新する */
     void UpdateRimPulse(float dt);
-    /** @brief 描画用の体格倍率を返す */
+    /** @brief 体格の倍率、武器の種類とステージのボスかで enemy_looks.json の値から決まり体と武器の大きさと手元の位置に掛かる */
     float GetVisualScale() const { return look_.scale; }
 
     /** @brief モデルを描画する */
@@ -220,7 +220,7 @@ public:
         SetBodyColor(baseColor_);
         SetWeaponColor(color);
     }
-    /** @brief 武器モデルの通常色を設定する */
+    /** @brief 武器の元の色を決める、被弾の光や属性の色はこの色を元に毎フレーム混ぜる */
     void SetWeaponColor(const Vector4& color) {
         weaponBaseColor_ = color;
         if (weaponObject_) {
@@ -257,11 +257,11 @@ public:
      * @param interruptAttack 予備動作・攻撃中の動作を潰して待機へ戻すか（銃の連射などは潰さない）
      */
     void ApplyHitstun(float seconds, bool interruptAttack);
-    /** @brief 被弾硬直中か */
+    /** @brief 被弾の硬直の秒数が残っているか、硬直は重なると長い方を残す */
     bool IsInHitstun() const {
         return hitstunTimer_ > 0.0f;
     }
-    /** @brief 打ち上げられて宙にいるか */
+    /** @brief 打ち上げられてから床に着くまでの間か、着地したフレームで false になる */
     bool IsLaunched() const {
         return isLaunched_;
     }
@@ -274,14 +274,14 @@ public:
     void ApplyHomeRun(float dirX);
     /** @brief 持っている武器をその場に落とす（以後は本体から離れて地面に転がる） */
     void DropWeapon();
-    /** @brief 武器を落としているか */
+    /** @brief 武器を落としたか、SetMaxHp で敵を出し直すと持っている状態へ戻る */
     bool HasDroppedWeapon() const {
         return weaponDropped_;
     }
     /** @brief 武器を奪いに行く位置（落とした武器があればそこ、倒れていれば寝た体の真ん中、それ以外は足元） */
     Vector3 GetWeaponPickupPosition() const;
 
-    /** @brief 自動テストの見張りが見た目のずれを調べるための様子 */
+    /** @brief 自動テストの監視が見た目のずれを調べるための様子 */
     struct VisualProbe {
         Vector3 expectedBody {}; ///< 当たりの位置から決めた体の置き場所
         Vector3 actualBody {}; ///< 体のモデルが実際に置かれた位置
@@ -291,7 +291,7 @@ public:
         Vector3 handPosition {}; ///< 手の骨の位置
         Vector3 weaponPosition {}; ///< 武器のモデルの位置
         Vector3 weaponScale {}; ///< 武器のモデルの大きさ
-        bool weaponResting = false; ///< 武器が止まって見えているか（落として床に落ち着いた・撃破後に浮かべた）
+        bool weaponResting = false; ///< 武器が止まって見えているか（生きている敵が落として床に落ち着いた・撃破後に浮かべ終わった）
         bool weaponLying = false; ///< 武器を床に横に寝かせているか（先が上を向いていない）
     };
     /** @brief 見た目のずれを調べるための様子を返す */
@@ -347,7 +347,7 @@ public:
      * @param scale 遅い間に進める割合（0〜1）
      */
     void ApplyTimeSlow(float seconds, float scale);
-    /** @brief 時間が遅くなっている途中か */
+    /** @brief ApplyTimeSlow による遅れの秒数が残っているか */
     bool IsTimeSlowed() const {
         return timeSlowTimer_ > 0.0f;
     }
@@ -393,7 +393,7 @@ public:
         damageScale_ = damageScale;
         speedScale_ = speedScale;
     }
-    /** @brief HPの倍率を返す */
+    /** @brief エディタで作った敵の種類から入る体力の倍率、1 で基本の体力のまま */
     float GetHpScale() const {
         return hpScale_;
     }
@@ -507,7 +507,7 @@ public:
     /** @brief 台本で動かしている時に、攻撃の見た目を頭から出す（味方のボスの攻撃に使う） */
     void PlayScriptedAttackAnimation();
 
-    /** @brief 撃破済みかどうかを返す */
+    /** @brief 体力が 0 になったか、撃破後も落下と吸収の演出のため Update は続く */
     bool IsDefeated() const {
         return defeated_;
     }
@@ -515,11 +515,11 @@ public:
     bool BlocksOtherEnemies() const override {
         return !defeated_;
     }
-    /** @brief 現在の HP を返す */
+    /** @brief 今の体力、0 未満にはならない */
     int GetHp() const override {
         return hp_;
     }
-    /** @brief 最大 HP を返す */
+    /** @brief 最大の体力、SetMaxHp で決め同時に今の体力もこの値に戻る */
     int GetMaxHp() const override {
         return maxHp_;
     }
@@ -531,7 +531,7 @@ public:
     void SetVisible(bool visible) {
         visible_ = visible;
     }
-    /** @brief 本体モデルが表示中かどうか */
+    /** @brief 本体のモデルを描くか、切断の演出の間は SetVisible(false) で隠す */
     bool IsVisible() const {
         return visible_;
     }
@@ -571,7 +571,7 @@ public:
     /** @brief 表示中の体の姿と色で切断演出を始める */
     void StartSlice(engine::graphics::MeshSliceEffect& effect, uint32_t seed, bool explosive = false) const;
 
-    /** @brief 切断演出などが参照するモデルを返す */
+    /** @brief 人型の本体のモデル、エディタで選んだ物の大きさを測る時に頂点を読む */
     Model* GetModel() const {
         return model_;
     }
@@ -580,7 +580,7 @@ public:
     bool JustLanded() const {
         return justLanded_;
     }
-    /** @brief 現在のワールド座標を返す */
+    /** @brief ワールド座標、撃破後も落下と吸収の演出の間は動き続ける */
     Vector3 GetPosition() const override {
         return pos_;
     }

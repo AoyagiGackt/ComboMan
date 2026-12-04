@@ -22,7 +22,7 @@ namespace engine::graphics {
  */
 class SSAOEffect {
 public:
-    /** @brief 共有インスタンスを取得する */
+    /** @brief 初回の呼び出しで共有インスタンスを生成し以降は同じポインタを返す */
     static SSAOEffect* GetInstance() {
         static SSAOEffect sInst;
         return &sInst;
@@ -34,6 +34,7 @@ public:
      * @param srvManager SRVディスクリプタヒープ管理
      */
     void Initialize(engine::DirectXCommon* dxCommon, SrvManager* srvManager);
+    /** @brief SSAOの描画資源を解放する */
     void Finalize();
 
     /** @brief ノーマルキャプチャパスを開始するメイン描画の前に呼ぶ */
@@ -55,13 +56,13 @@ public:
     void SetEnabled(bool e) {
         enabled_ = e;
     }
-    /** @brief 遮蔽を調べる半径を設定する */
+    /** @brief 遮蔽を調べる半径を定数バッファに反映する、バッファ確保後に呼ぶ */
     void SetRadius(float r) {
         if (ssaoCbData_) {
             ssaoCbData_->radius = r;
         }
     }
-    /** @brief 遮蔽の強さを設定する */
+    /** @brief 遮蔽の強さを定数バッファに反映する、バッファ確保後に呼ぶ */
     void SetStrength(float s) {
         if (ssaoCbData_) {
             ssaoCbData_->strength = s;
@@ -80,6 +81,7 @@ private:
     SSAOEffect(const SSAOEffect&) = delete;
     SSAOEffect& operator=(const SSAOEffect&) = delete;
 
+    /** @brief SSAOの途中結果を書くレンダーテクスチャを生成する */
     void CreateRT(ID3D12Device* device, SrvManager* srvManager,
         UINT w, UINT h, DXGI_FORMAT fmt,
         Microsoft::WRL::ComPtr<ID3D12Resource>& res,
@@ -88,6 +90,7 @@ private:
         uint32_t& srvIndex,
         const float (&clearColor)[4]);
 
+    /** @brief リソースの状態を切り替えるバリアを積む */
     void Barrier(ID3D12GraphicsCommandList* cmd, ID3D12Resource* res,
         D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after) const;
 

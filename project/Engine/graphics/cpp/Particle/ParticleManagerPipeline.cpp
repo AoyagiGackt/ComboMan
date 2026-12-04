@@ -218,8 +218,8 @@ void ParticleManager::CreatePipelineState() {
     psoDesc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
 
     // 同じシェーダーを2種類のブレンドPSOの生成が済むまで保持する
-    const auto vs = dxCommon_->CompileShader(L"Resources/shaders/Particle/Particle.VS.hlsl", L"vs_6_0");
-    const auto ps = dxCommon_->CompileShader(L"Resources/shaders/Particle/Particle.PS.hlsl", L"ps_6_0");
+    const auto vs = dxCommon_->GetShaderCompiler().CompileShader(L"Resources/shaders/Particle/Particle.VS.hlsl", L"vs_6_0");
+    const auto ps = dxCommon_->GetShaderCompiler().CompileShader(L"Resources/shaders/Particle/Particle.PS.hlsl", L"ps_6_0");
     psoDesc.VS = { vs->GetBufferPointer(), vs->GetBufferSize() };
     psoDesc.PS = { ps->GetBufferPointer(), ps->GetBufferSize() };
     graphicsPipelineState_ = pipelineHelper::CreateGraphicsPipeline(device, psoDesc);

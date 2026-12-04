@@ -26,6 +26,7 @@ using engine::graphics::SpriteCommon;
  */
 class WaterPool {
 public:
+    /** @brief 水面の描画資源と環境粒子を用意する */
     void Initialize(SpriteCommon* spriteCommon);
     /** @brief プレイヤーの移動から波を励起して点列を積分する */
     void Update(const Vector3& playerPosition, bool movementEnabled);
@@ -35,6 +36,7 @@ public:
     static bool ContainsX(float worldX);
     /** @brief 水域の外では水中判定が成立しない高さを返す */
     static float PlayerWaterLevel(float worldX);
+    /** @brief 点列とカメラを渡して背景に水を合成する */
     void Draw(Camera* camera);
 
     /**

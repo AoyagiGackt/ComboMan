@@ -10,13 +10,22 @@
 #include <array>
 
 namespace engine::game {
-/** @brief 武器枠・実物アイコン・選択演出をまとめて管理する */
+/**
+ * @brief 武器枠・実物アイコン・選択演出をまとめて管理する
+ * @note シーンの HudLayer が持つ部品の1つ、所持枠と選択中の武器は初期化時に HudServices で借りた WeaponManager から毎フレーム読む
+ *       武器を手に入れた時は HudEvent::kWeaponAcquired を受けて枠を光らせる
+ */
 class WeaponSlotHud final : public IHudWidget {
 public:
+    /** @brief 武器スロットのスプライトとアイコンを用意する */
     void Initialize(const HudServices& services) override;
+    /** @brief 武器スロットの表示を今の装備に合わせて更新する */
     void Update(const HudFrame& frame) override;
+    /** @brief 武器スロットの文字を描画予約する */
     void QueueText(FontRenderer& font) const override;
+    /** @brief 武器スロットを描画する */
     void Draw() override;
+    /** @brief 武器を手に入れた知らせを受けたら枠を光らせる */
     void Notify(HudEvent event) override;
 private:
     static constexpr int kSlotCount = WeaponManager::kSlotCount;
@@ -45,6 +54,7 @@ private:
         float scale = 0.2f;
         float baseYaw = 0.0f;
     };
+    /** @brief 武器スロットの枠のスプライトを用意する */
     void InitializeFrames();
     /** @brief UILayoutから枠の位置・間隔を読み、枠とアイコンを並べ直す（エディタで動かした結果を毎フレーム反映する） */
     void ApplyLayout();

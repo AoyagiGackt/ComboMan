@@ -347,12 +347,12 @@ public:
         return false;
     }
 
-    /** @brief 現在の復帰地点を返す */
+    /** @brief やられた時に戻る位置、チェックポイントを1つも通っていなければ Initialize で渡した位置 */
     const Vector3& GetRespawnPosition() const {
         return respawnPosition_;
     }
 
-    /** @brief 最後に有効化したチェックポイント番号を返す */
+    /** @brief 最後に通ったチェックポイントの番号、1つも通っていなければ -1 */
     int GetActiveIndex() const {
         return activeIndex_;
     }

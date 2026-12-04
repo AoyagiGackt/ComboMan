@@ -17,6 +17,10 @@
 using namespace engine::graphics;
 
 namespace engine::game {
+namespace {
+/** @brief 操作パネルの見本の図形を置く、プレイヤーから見た位置（少し上の奥、体と重ならない所） */
+constexpr Vector3 kPrimitivePreviewOffset = { 0.0f, 2.0f, 3.0f };
+} // namespace
 
 /** @brief 訓練シーンの現在状態を描画する */
 void BattleTestSceneRenderer::Draw(BattleTestScene& scene) {
@@ -54,6 +58,9 @@ void BattleTestSceneRenderer::Draw(BattleTestScene& scene) {
     scene.bulletPool_.Draw();
     scene.player_->Draw();
     scene.dummySlice_.Draw();
+    // カメラが動き終わった後の行列で書くため更新も描く直前に行う
+    scene.primitivePreview_.Update(scene.player_->GetPosition() + kPrimitivePreviewOffset);
+    scene.primitivePreview_.Draw();
     // パーティクル・刃の光・軌跡・配置物
     scene.pm_->Update(scene.camera_.get());
     scene.pm_->Draw(scene.camera_.get());

@@ -178,7 +178,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> PipelineCache::LoadOrCreate(const st
         hit = SUCCEEDED(load(name.c_str(), desc, pipeline));
     }
     if (!hit) {
-        loadTrace::Scope trace("パイプライン", name);
+        LoadTrace::Scope trace("パイプライン", name);
         pipeline = create(desc);
         if (pipeline && library_) {
             std::scoped_lock lock(libraryMutex_);
@@ -276,7 +276,7 @@ void WINAPI PipelineCache::OnPipelineDestroyed(void* pipeline) {
 PipelineCache::ShaderStageSource PipelineCache::FindStageSource(const D3D12_SHADER_BYTECODE& bytecode) const {
     ShaderStageSource source;
     if (dxCommon_ != nullptr && bytecode.pShaderBytecode != nullptr) {
-        dxCommon_->FindShaderSource(bytecode.pShaderBytecode, source.path, source.profile);
+        dxCommon_->GetShaderCompiler().FindShaderSource(bytecode.pShaderBytecode, source.path, source.profile);
     }
     return source;
 }

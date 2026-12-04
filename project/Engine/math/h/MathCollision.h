@@ -8,7 +8,7 @@
 namespace engine {
 
 /**
- * @brief 球体とAABB（箱）の当たり判定
+ * @brief 球の中心に最も近い箱上または箱内の点を使い、接する場合も衝突と判定する
  * @param spherePos 球体の中心座標
  * @param radius 球体の半径
  * @param aabbMin AABBの最小座標
@@ -55,7 +55,7 @@ inline bool IsCollisionAABB(const Vector3& min1, const Vector3& max1, const Vect
 }
 
 /**
- * @brief レイ（半直線）と球体の当たり判定
+ * @brief 単位方向ベクトルを前提に半直線と球の交差を判定し始点が球内なら命中とする
  * @param rayOrigin レイの発射地点
  * @param rayDirection レイの飛んでいく方向（必ずNormalizeしてないとバグ）
  * @param spherePos 球の中心座標
@@ -77,7 +77,6 @@ inline bool IsCollisionRaySphere(const Vector3& rayOrigin, const Vector3& rayDir
         return false;
     }
 
-    // 判別式
     float discr = b * b - c;
 
     // 判別式が負ならレイは球をかすりもしない

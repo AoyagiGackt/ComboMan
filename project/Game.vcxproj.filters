@@ -248,6 +248,9 @@
     <ClCompile Include="Game\cpp\Core\App\GameSmokeTestCoverage.cpp">
       <Filter>ソースファイル\Game\cpp\Core\App</Filter>
     </ClCompile>
+    <ClCompile Include="Game\cpp\Core\App\GameSmokeTestMenuTour.cpp">
+      <Filter>ソースファイル\Game\cpp\Core\App</Filter>
+    </ClCompile>
     <ClCompile Include="Game\cpp\Core\App\GameSmokeTestReplay.cpp">
       <Filter>ソースファイル\Game\cpp\Core\App</Filter>
     </ClCompile>
@@ -742,6 +745,9 @@
     <ClInclude Include="Game\h\Scene\BaseScene.h">
       <Filter>ヘッダーファイル\Game\h\Scene\共通</Filter>
     </ClInclude>
+    <ClInclude Include="Game\h\Scene\MenuTourState.h">
+      <Filter>ヘッダーファイル\Game\h\Scene\共通</Filter>
+    </ClInclude>
     <ClInclude Include="Game\h\Scene\ClearScene.h">
       <Filter>ヘッダーファイル\Game\h\Scene\画面</Filter>
     </ClInclude>
@@ -1099,6 +1105,21 @@
     <ClInclude Include="Game\h\Level\StageEditorPanels.h">
       <Filter>ヘッダーファイル\Game\h\Level\StageEditor\パネル</Filter>
     </ClInclude>
+    <ClInclude Include="Game\h\Level\StageEditorEventPanel.h">
+      <Filter>ヘッダーファイル\Game\h\Level\StageEditor\パネル</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\h\Level\StageEditorGameModePanel.h">
+      <Filter>ヘッダーファイル\Game\h\Level\StageEditor\パネル</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\h\Level\StageEditorLevelPanel.h">
+      <Filter>ヘッダーファイル\Game\h\Level\StageEditor\パネル</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\h\Level\StageEditorWorkflowPanel.h">
+      <Filter>ヘッダーファイル\Game\h\Level\StageEditor\パネル</Filter>
+    </ClInclude>
+    <None Include="Game\h\Level\StageEditorPanelChanges.md">
+      <Filter>ヘッダーファイル\Game\h\Level\StageEditor\パネル</Filter>
+    </None>
     <ClInclude Include="Game\h\Level\StageEditorPlaytest.h">
       <Filter>ヘッダーファイル\Game\h\Level\StageEditor</Filter>
     </ClInclude>

@@ -104,7 +104,7 @@ void GraphEditor::InsertTemplate(const GraphDesc& sample) {
     if (needsStart) {
         graph_.startNodeId = selectedNodeId_;
     }
-    statusMessage_ = needsStart ? "お手本を追加しました" : "お手本を追加しました。使いたい場所から実行の線をつないでください";
+    statusMessage_ = needsStart ? "お手本を追加しました" : "お手本を追加しました、使いたい場所から実行の線をつないでください";
     statusTimer_ = kStatusNormalSeconds;
 }
 

@@ -250,6 +250,10 @@
     std::vector<DiscoveredAsset> discoveredAssets_;
     bool assetsScanned_ = false; // 素材一覧を作ったか（以後は一覧を更新ボタンでだけ作り直す）
     char paletteSearch_[textBufferCapacity::kName] = {}; // 素材名の検索語
+    engine::graphics::ModelThumbnailBaker thumbnailBaker_; // 素材パレットの縮小画像を1フレームに1件ずつ作る
+    std::vector<stageEditor::LevelTemplateEntry> levelTemplates_; // お手本のステージの一覧（一覧を開いた時にフォルダを読み直す）
+    std::vector<stageEditor::RoomShelfEntry> roomShelf_; // 部屋のひな形の一覧（保存した時と更新を押した時に読み直す）
+    bool roomShelfLoaded_ = false; // 部屋のひな形の一覧を一度でも読んだか（初めて棚を開いた時に読む）
 
     // ── ビューのドラッグ操作（掴んだ後はマウスがビューの外へ出ても続け、どこで離しても確定する）──
     /** @brief ドラッグ開始時の対象1件ぶんの値（移動量・回転量・拡縮量はここからの累積で求める） */

@@ -48,7 +48,7 @@ TimeManager* TimeManager::GetInstance() {
     return &sInstance;
 }
 
-/** @brief ヒットストップの残りフレームを更新する */
+/** @brief 全体の時間を1ステップ進め全体が停止している間は個別チャネルの残り時間を維持する */
 void TimeManager::Update() {
     global_.Step(kBaseDeltaTime);
     // 通り道は全体のヒットストップが明けてから進める（全体の止めに重ねて、その物だけもう少し止める使い方をするため）
@@ -68,7 +68,7 @@ float TimeManager::GetDeltaTime() const {
     return kBaseDeltaTime * timeScale_;
 }
 
-/** @brief ゲーム更新へ適用する時間倍率を設定する */
+/** @brief 負の倍率は 0 に上限を超える倍率は kMaxTimeScale に収める */
 void TimeManager::SetTimeScale(float scale) {
     timeScale_ = std::clamp(scale, 0.0f, kMaxTimeScale);
 }

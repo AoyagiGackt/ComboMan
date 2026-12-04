@@ -100,6 +100,7 @@ void BattleTestScene::InitializeCoreSystems() {
     skydome_->InitializeDefault(modelCommon_.get());
     sceneShared::ApplyStageSky(skydome_.get(), GetEditorLevelPath());
     sceneShared::ConnectStageSkyToEditor(GetStageEditor(), skydome_.get());
+    primitivePreview_.Initialize(modelCommon_.get());
 }
 
 /** @brief Initialize()の下請け 境界ブロック・ワープポータル・ダミー用モデル・パーティクル群を初期化する */
@@ -208,7 +209,7 @@ void BattleTestScene::InitializeEffects() {
 /** @brief 指定座標にヒットエフェクト（パーティクル）を生成する */
 void BattleTestScene::SpawnHitEffect(const Vector3& pos) {
     pm_->EmitRing("bt_hit_ring", pos, SceneVisualTuning::Battle().hitRingSpeed, SceneVisualTuning::Battle().hitRingColor, SceneVisualTuning::Battle().hitRingCount, SceneVisualTuning::Battle().hitRingLifetime, SceneVisualTuning::Battle().hitRingSize);
-    static std::mt19937 sRng { engine::randomSeed::Next() };
+    static std::mt19937 sRng { engine::RandomSeed::Next() };
     std::uniform_real_distribution<float> vx(-SceneVisualTuning::Battle().hitSparkSpreadX, SceneVisualTuning::Battle().hitSparkSpreadX);
     std::uniform_real_distribution<float> vy(SceneVisualTuning::Battle().hitSparkRiseMin, SceneVisualTuning::Battle().hitSparkRiseMax);
     for (int i = 0; i < SceneVisualTuning::Battle().hitSparkCount; ++i) {
@@ -220,7 +221,7 @@ void BattleTestScene::SpawnHitEffect(const Vector3& pos) {
 
 /** @brief 指定座標に水しぶきエフェクト（パーティクル）を生成する StageEditorのトリガー(spawnsWaterSplash)から呼ばれる */
 void BattleTestScene::SpawnWaterSplashEffect(const Vector3& pos) {
-    static std::mt19937 sRng { engine::randomSeed::Next() };
+    static std::mt19937 sRng { engine::RandomSeed::Next() };
     WaterPool::EmitSplashParticles(pm_, "bt_water_splash", pos, sRng);
 }
 

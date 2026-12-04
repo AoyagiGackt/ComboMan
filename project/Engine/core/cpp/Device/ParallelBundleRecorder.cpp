@@ -7,10 +7,8 @@
 #include "WorkerPool.h"
 
 namespace engine {
-namespace {
-/** @brief 今のスレッドが記録中のバンドル（記録している間だけ入っている） */
-thread_local ID3D12GraphicsCommandList* tRecordingBundle = nullptr;
-} // namespace
+
+thread_local ID3D12GraphicsCommandList* ParallelBundleRecorder::sRecordingBundle = nullptr;
 
 /** @brief バンドルを作るデバイスとフレームの数を設定する */
 void ParallelBundleRecorder::Initialize(ID3D12Device* device, UINT frameCount) {
@@ -63,9 +61,9 @@ void ParallelBundleRecorder::RecordAndExecute(ID3D12GraphicsCommandList* directL
     }
     WorkerPool::GetInstance()->ParallelFor(count, [&](int index) {
         ID3D12GraphicsCommandList* bundle = slots_[first + index].bundle.Get();
-        tRecordingBundle = bundle;
+        sRecordingBundle = bundle;
         record(index);
-        tRecordingBundle = nullptr;
+        sRecordingBundle = nullptr;
         const HRESULT hr = bundle->Close();
         ENGINE_ASSERT(SUCCEEDED(hr));
     });
@@ -78,7 +76,7 @@ void ParallelBundleRecorder::RecordAndExecute(ID3D12GraphicsCommandList* directL
 
 /** @brief 今のスレッドが記録中のバンドルを返す */
 ID3D12GraphicsCommandList* ParallelBundleRecorder::ThreadCommandList() {
-    return tRecordingBundle;
+    return sRecordingBundle;
 }
 
 /** @brief 同時に記録できるスレッドの数 */

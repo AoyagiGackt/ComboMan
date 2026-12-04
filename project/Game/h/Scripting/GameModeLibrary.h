@@ -66,6 +66,7 @@ public:
     static constexpr const char* kDefaultId = "side_action"; ///< gameMode を書いていないレベルの型
     static constexpr const char* kGameOverRequestFlag = "game_over_request"; ///< ノードがゲームオーバーを頼む時に立てるフラグ
 
+    /** @brief 唯一のインスタンスを返す */
     static GameModeLibrary* GetInstance();
 
     /** @brief id の型を返す（無ければ既定の型、既定の型のファイルも無ければ組み込みの横スクロール） */

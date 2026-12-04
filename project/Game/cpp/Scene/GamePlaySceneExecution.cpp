@@ -121,6 +121,10 @@ bool GamePlayScene::TryStartBossExecution() {
     GetStageEditor().SetGameplayHeld(true);
     // 落ちている武器が演出のカメラに映り込まないよう、終わるまで隠す
     SetWeaponEnemyWeaponsHidden(true);
+    // 倒した武器のまま斬る型ではボスの武器を抜かないので、膝をついたボスの横に突き立った武器も最初から隠す
+    if (byOwnWeapon) {
+        enemy_->SetWeaponHidden(true);
+    }
     return true;
 }
 

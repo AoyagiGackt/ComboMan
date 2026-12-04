@@ -33,7 +33,7 @@
 using namespace engine::graphics;
 
 namespace engine {
-/** @brief アプリケーションの実行 */
+/** @brief 初期化後に更新と終了判定を行い、継続するフレームだけ描画する */
 void Framework::Run() {
     const auto& commandLine = experimentLog::Arguments().remaining;
     const bool forceCook = commandLine.find(L"--cook-assets") != std::wstring::npos;
@@ -123,7 +123,7 @@ void Framework::Initialize() {
     EngineContext::Set(services);
 }
 
-/** @brief システムの更新処理 */
+/** @brief ゲームの更新に使う入力と振動の状態を進める */
 void Framework::Update() {
     GamepadRumble::GetInstance()->Update(GamepadRumble::RealDeltaSeconds());
     // 直前の出来事の記録が何フレーム目のことか分かるよう、最初にフレームを進める
@@ -149,7 +149,6 @@ void Framework::Update() {
 /** @brief システムの終了処理 */
 void Framework::Finalize() {
     GamepadRumble::GetInstance()->Stop();
-    // ImGuiの終了
     if (imguiManager_) {
         imguiManager_->Finalize();
     }
@@ -176,12 +175,10 @@ void Framework::Finalize() {
     SrvManager::GetInstance()->Finalize();
     ModelManager::GetInstance()->Finalize();
 
-    // Audioの終了
     if (audio_) {
         audio_->Finalize();
     }
 
-    // クラス自体の削除
     imguiManager_.reset();
     audio_.reset();
     input_.reset();

@@ -1,6 +1,6 @@
 /**
  * @file GamePlaySceneTypes.h
- * @brief GamePlayScene が中で使う状態の構造体（道中の敵の登録・敵の弾・ボスの衝撃波・自動テストの見張りなど）を定義するファイル
+ * @brief GamePlayScene が中で使う状態の構造体（道中の敵の登録・敵の弾・ボスの衝撃波・自動テストの監視など）を定義するファイル
  * @note GamePlayScene の宣言を短く保つため、シーンの外へ出してある、シーンの中では同じ名前の別名で使う
  */
 #pragma once
@@ -136,7 +136,7 @@ struct GhostEntry {
     float age;
 };
 
-/** @brief 自動テストプレイの見張りが、フレームをまたいで覚えておく様子 */
+/** @brief 自動テストプレイの監視が、フレームをまたいで覚えておく様子 */
 struct BugWatchState {
     int framesUntilCheck = 0; ///< 次に調べるまでのフレーム数（毎フレームは重いので間を空ける）
     bool wasExpectingProgress = false; ///< 前に調べた時、先へ進む操作をしていたか
@@ -154,7 +154,7 @@ struct BugWatchState {
         bool fastMoveExpected = false; ///< 速く動いて当然の状態だったか（ボス・吹き飛び中・台本で動いている）
     };
     std::map<uint64_t, EnemyLastSeen> enemyLastPositions; ///< 敵の番号 → 前に調べた時の様子
-    std::vector<std::pair<std::string, float>> suspectSeconds; ///< おかしな様子が続いている秒数（一瞬だけのものは数えない）
+    std::vector<std::pair<std::string, float>> suspectSeconds; ///< 異常な状態が続いている秒数（一瞬だけのものは数えない）
 };
 
 /** @brief 敵グループの全滅を待つ条件1つの、前のフレームまでの様子（部屋の最後の1体を見つける） */

@@ -354,7 +354,7 @@ void ObjectKind::NameWithActivationFlag(ObjectDesc& desc, const char* prefix, in
 /** @brief 有効化フラグの入力欄をインスペクターに出す */
 void ObjectKind::DrawActivationFlagField(ObjectDesc& desc, const UndoCapture& capture) {
     InputString("有効化フラグ", desc.activationFlag, capture);
-    editorUI::HelpMarker("空なら常時有効です。イベントトリガーが同名のフラグを立てると有効になります");
+    editorUI::HelpMarker("空なら常時有効です、イベントトリガーが同名のフラグを立てると有効になります");
 }
 
 /** @brief 敵グループ名の入力欄をインスペクターに出す */
@@ -403,7 +403,7 @@ void ObjectKind::DrawEnemyLooksFields(StageEditor& editor, ObjectDesc& desc, boo
         desc.enemyModel = std::move(selectedLook);
         structuralDirty = true;
     }
-    editorUI::HelpMarker("モンスターは武器を持たない敵です（奪取可能な武器はなしにしておく）。倒すと消えて覚醒ゲージが溜まります");
+    editorUI::HelpMarker("モンスターは武器を持たない敵です（奪取可能な武器はなしにしておく）、倒すと消えて覚醒ゲージが溜まります");
 }
 
 /** @brief 敵の種類・動き方・強さの倍率の欄を出す（エディタの「敵を作る」で作った種類を当てられる） */
@@ -425,7 +425,7 @@ void ObjectKind::DrawEnemyTypeFields(StageEditor& editor, ObjectDesc& desc, bool
         }
         structuralDirty = true;
     }
-    editorUI::HelpMarker("ツールバーの「敵を作る」で作った種類です。選ぶと動き方・見た目・武器・強さがまとめて入ります（あとから個別に変えてもかまいません）");
+    editorUI::HelpMarker("ツールバーの「敵を作る」で作った種類です、選ぶと動き方・見た目・武器・強さがまとめて入ります（あとから個別に変えてもかまいません）");
 
     // 動き方は敵の性格名（EnemyEntity が名前から選ぶ）
     static const std::vector<std::string> kBehaviorLabels = { "歩く", "飛ぶ", "回復役" };

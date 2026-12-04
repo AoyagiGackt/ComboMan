@@ -27,6 +27,7 @@ public:
         bool open = false; ///< 今開いているか
     };
 
+    /** @brief 唯一のインスタンスを返す */
     static EditorHub* GetInstance();
 
     /**

@@ -1,6 +1,6 @@
 /**
  * @file GamePlayBugWatcher.h
- * @brief 自動テストプレイの間だけ、遊んでいる様子からおかしな所を探して SmokeTestRunner へ知らせる見張りを定義するファイル
+ * @brief 自動テストプレイの間だけ、遊んでいる様子から不具合を探して SmokeTestRunner へ知らせる監視を定義するファイル
  */
 #pragma once
 #include "Collision.h"
@@ -21,7 +21,7 @@ class Player;
 class StageEditor;
 
 /**
- * @brief 見張りが1回調べるのに使う、シーンの今の様子（すべて借りもの）
+ * @brief 監視が1回調べるのに使う、シーンの今の様子（すべて借りもの）
  */
 struct BugWatchContext {
     const Player* player = nullptr; ///< プレイヤー
@@ -35,7 +35,7 @@ struct BugWatchContext {
 };
 
 /**
- * @brief 自動テストプレイの見張り
+ * @brief 自動テストプレイの監視
  * @note 見つけても止めずに記録だけする、一瞬だけの様子（吹き飛んで壁をかすめた等）は数えず、続いた時だけ知らせる
  *       自動テストプレイでない時は何もしない
  */
@@ -62,18 +62,18 @@ private:
     std::string FormatPlayerTrail() const;
     /** @brief プレイヤーの位置・体力・先へ進めるかを調べる */
     void CheckPlayer(const BugWatchContext& context, const AABB& stageBounds, bool hasBounds, const std::vector<AABB>& terrain, float elapsed);
-    /** @brief 武器の持ち方におかしな所が無いか調べる（選ぶ画面が出たまま・合体の番号が範囲の外など） */
+    /** @brief 武器の持ち方に不具合が無いか調べる（選ぶ画面が出たまま・合体の番号が範囲の外など） */
     void CheckWeapons(float elapsed);
-    /** @brief 味方のボスにおかしな所が無いか調べる（離れすぎたまま・落ちたまま・体力が範囲の外） */
+    /** @brief 味方のボスに不具合が無いか調べる（離れすぎたまま・落ちたまま・体力が範囲の外） */
     void CheckAlly(const BugWatchContext& context, float elapsed);
     /** @brief 生きている敵が届かない所にいないか・生き返っていないかを調べる */
     void CheckEnemies(const BugWatchContext& context, const AABB& stageBounds, bool hasBounds, const std::vector<AABB>& terrain, float elapsed);
     /** @brief 敵グループの全滅を待つ条件（扉など）が、倒し切ったのに成立しない所を探す */
     void CheckEnemyGroupConditions(const BugWatchContext& context, const AABB& stageBounds, bool hasBounds, const std::vector<AABB>& terrain, float elapsed);
 
-    /** @brief 見た目のおかしな所を探す（武器が手から浮く・地形にめり込む・見た目と当たりのずれ・画面の外） */
+    /** @brief 見た目の不具合を探す（武器が手から浮く・地形にめり込む・見た目と当たりのずれ・画面の外） */
     void CheckVisuals(const BugWatchContext& context, const std::vector<AABB>& terrain, float elapsed);
-    /** @brief 敵1体の見た目（体・手に持った武器・落とした武器）におかしな所が無いか調べる */
+    /** @brief 敵1体の見た目（体・手に持った武器・落とした武器）に不具合が無いか調べる */
     void CheckEnemyVisual(const EnemyEntity& enemy, const std::string& name, const std::vector<AABB>& terrain, float elapsed);
     /** @brief プレイヤーが投げた武器が地形の中に入っていないか調べる */
     void CheckThrownWeapons(const BugWatchContext& context, const std::vector<AABB>& terrain, float elapsed);
@@ -86,13 +86,15 @@ private:
     void CheckPlayerPoseLeftovers(const BugWatchContext& context, float elapsed);
     /** @brief sounds.json の効果音・enemy_bodies.json の体の素材とアニメの名前・fonts.json のフォントがそろっているか、最初に1回だけ調べる */
     void CheckAssetFilesOnce();
+    /** @brief 素材の点検を済ませたか、監視はステージごとに作り直されるのでアプリ全体で1つ持つ */
+    static inline bool sAssetFilesChecked = false;
     /** @brief sounds.json に書いた効果音の素材がそろっているか調べる */
     void CheckSoundFiles();
     /** @brief enemy_bodies.json に書いたモデル・画像・形のファイルと、アニメの名前がそろっているか調べる */
     void CheckEnemyBodyFiles();
     /** @brief fonts.json に書いたフォントのファイルがあり、アプリに登録できるか調べる */
     void CheckFontFiles();
-    /** @brief おかしな様子が threshold 秒続いたか（相手ごとに key で数える） */
+    /** @brief 異常な状態が threshold 秒続いたか（相手ごとに key で数える） */
     bool Sustained(const std::string& key, bool active, float elapsed, float threshold);
 
     gamePlayScene::BugWatchState state_; ///< フレームをまたいで覚えておく様子

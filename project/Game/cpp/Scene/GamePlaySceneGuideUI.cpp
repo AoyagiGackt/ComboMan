@@ -60,7 +60,6 @@ constexpr float kPercent = 100.0f;
 
 // 右上の短い操作の一覧（よく使う操作だけ、全部はポーズの操作説明で見せる）、位置は一覧の右端と上端（ランクとヒット数の下）
 constexpr Vector2 kShortControlsAnchor = { 1256.0f, 252.0f }; // ヒット数が一番大きくなった時の 最高 N 連続 の行（y=235 付近）より下
-constexpr float kShortControlsScale = 0.95f; // 行が多いので、いちばん小さい段階よりさらに少し小さくする
 constexpr float kShortControlsLineGap = 4.0f; // 行と行の間
 constexpr float kShortControlsShowSeconds = -1.0f; // ステージに入ってからこの秒数だけ出す（負の値ならずっと出す、全部の操作はポーズの操作説明で見られる）
 constexpr float kShortControlsFadeSeconds = 1.0f; // 出す時間が過ぎてから消え切るまでの秒数
@@ -226,7 +225,7 @@ float GamePlayScene::UpdateHudOcclusionFade(float& alpha, const Vector2& topLeft
 /** @brief 右上のランクの下に、よく使う操作だけの短い一覧を出す（ボタン名は最後に使った機器の表記） */
 void GamePlayScene::DrawShortControls() {
     UILayout& layout = UILayout::Get(kLayoutName);
-    const float scale = layout.Float("short_controls.scale", kShortControlsScale);
+    const float scale = layout.Float("short_controls.scale", Theme().scaleSmall);
     const Vector2 anchor = layout.Pos("short_controls.pos", kShortControlsAnchor);
     const UiTheme& theme = Theme();
     const Vector4 keyColor = layout.Color("short_controls.key_color", theme.accent);

@@ -37,7 +37,7 @@ std::string SmokeTestRunner::ReportPath(const char* prefix, const char* extensio
     return path;
 }
 
-/** @brief 見張りをやめて終わったことにする */
+/** @brief 監視をやめて終わったことにする */
 void SmokeTestRunner::Finish() {
     if (stopEvent_) {
         CloseHandle(stopEvent_);
@@ -107,7 +107,7 @@ bool SmokeTestRunner::UpdateReplay() {
 
 /** @brief 報告に何を試したか（網羅）のまとめを書く */
 void SmokeTestRunner::WriteCoverage(std::ostream& out) {
-    out << "--- 試した物（網羅。試した数 / 全部の数） ---\n";
+    out << "--- 試した物（網羅、試した数 / 全部の数） ---\n";
     bool any = false;
     testCoverage::ForEach([&](const std::string& category, const std::set<std::string>& declared, const std::set<std::string>& covered) {
         any = true;
@@ -143,7 +143,7 @@ void SmokeTestRunner::WriteCoverage(std::ostream& out) {
     }
 }
 
-/** @brief おかしな所があったか止まった時に、再生ファイルを書く */
+/** @brief 不具合があったか止まった時に、再生ファイルを書く */
 std::string SmokeTestRunner::WriteReplay(bool passed, const std::string& reason) const {
     // 再生している時と、何も見つからずに最後まで回った時は書かない
     if (replay_.IsPlaying() || (passed && sIssues.empty())) {
@@ -207,7 +207,7 @@ void SmokeTestRunner::WriteReport(Outcome outcome, const std::string& reason) co
     }
     if (!replayPath.empty()) {
         report << "再生ファイル: " << replayPath << "（BugHunt を --replay " << replayPath
-               << " で起動すると、見つけた所の少し手前からふつうの速さで同じ動きを見られる）\n";
+               << " で起動すると見つけた所の少し手前からふつうの速さで同じ動きを見られる）\n";
     }
     // 再生の時は、記録した時に見つけた物がもう一度見つかったかを並べる
     if (replay_.IsPlaying()) {

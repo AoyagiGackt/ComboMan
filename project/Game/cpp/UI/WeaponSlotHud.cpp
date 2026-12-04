@@ -17,6 +17,7 @@
 #include "WeaponManager.h"
 #include <algorithm>
 #include <cmath>
+#include <vector>
 using namespace engine::graphics;
 namespace engine::game {
 namespace {
@@ -70,6 +71,9 @@ constexpr float kSlotNumberScale = 0.9f;
 constexpr float kWeaponNameOffsetY = 60.0f; // 枠の上端から枠の下に出す武器の名前までの高さ
 constexpr float kWeaponNameScale = 0.85f;
 constexpr float kWeaponNamePadding = 3.0f; // 板の文字のまわりの余白
+constexpr float kWeaponNameSideGap = 4.0f; // 隣の枠の名前の板との間に空ける幅
+constexpr float kWeaponNameLineGap = 1.0f; // 名前を2行に分けた時の行と行の間
+constexpr float kWeaponNameBottomMargin = 2.0f; // 名前の板の下端と画面の下端の間
 constexpr float kCenterFactor = 0.5f; // 枠の中央にそろえる
 constexpr float kGunLabelScale = 0.85f;
 
@@ -412,14 +416,37 @@ void WeaponSlotHud::QueueText(FontRenderer& font) const {
     const auto& list = weapons_->GetList();
     // 枠の下に文字を中央そろえで出す
     const Vector4 namePanelColor = layout.Color("weapon_slots.name_panel_color", theme.panel);
-    const auto drawBelow = [&](const std::wstring& text, const Vector2& framePosition, const Vector4& color) {
-        const Vector2 textSize = FontRenderer::MeasureStringW(text, nameScale);
-        const float x = framePosition.x + (size - textSize.x) * kCenterFactor;
-        const float y = framePosition.y + nameOffsetY;
+    // 名前の板は隣の枠の名前の板と重ならない幅に収める（収まらない行は文字を小さくする）
+    const float pitch = layout.Float("weapon_slots.pitch", kSlotPitch);
+    const float maxNameWidth = pitch - kWeaponNameSideGap - kWeaponNamePadding * 2.0f;
+    const auto fitScale = [&](const std::wstring& text) {
+        const float width = FontRenderer::MeasureStringW(text, nameScale).x;
+        return width > maxNameWidth ? nameScale * maxNameWidth / width : nameScale;
+    };
+    const auto drawLinesBelow = [&](const std::vector<std::wstring>& lines, const Vector2& framePosition, const Vector4& color) {
+        float blockWidth = 0.0f;
+        float blockHeight = 0.0f;
+        for (const std::wstring& line : lines) {
+            const Vector2 lineSize = FontRenderer::MeasureStringW(line, fitScale(line));
+            blockWidth = (std::max)(blockWidth, lineSize.x);
+            blockHeight += lineSize.y + (blockHeight > 0.0f ? kWeaponNameLineGap : 0.0f);
+        }
+        // 2行にして画面の下からはみ出す時は、はみ出す分だけ上へ寄せる
+        const float lowestTop = gameConstants::kScreenHeight - kWeaponNameBottomMargin - kWeaponNamePadding - blockHeight;
+        float y = (std::min)(framePosition.y + nameOffsetY, lowestTop);
+        const float centerX = framePosition.x + size * kCenterFactor;
         // 後ろに暗い板を敷いて、明るい床の上でも読めるようにする
-        font.DrawPanel(x - kWeaponNamePadding, y - kWeaponNamePadding, textSize.x + kWeaponNamePadding * 2.0f,
-            textSize.y + kWeaponNamePadding * 2.0f, namePanelColor);
-        uiDraw::ShadowText(font, text, x, y, nameScale, color);
+        font.DrawPanel(centerX - blockWidth * kCenterFactor - kWeaponNamePadding, y - kWeaponNamePadding,
+            blockWidth + kWeaponNamePadding * 2.0f, blockHeight + kWeaponNamePadding * 2.0f, namePanelColor);
+        for (const std::wstring& line : lines) {
+            const float lineScale = fitScale(line);
+            const Vector2 lineSize = FontRenderer::MeasureStringW(line, lineScale);
+            uiDraw::ShadowText(font, line, centerX - lineSize.x * kCenterFactor, y, lineScale, color);
+            y += lineSize.y + kWeaponNameLineGap;
+        }
+    };
+    const auto drawBelow = [&](const std::wstring& text, const Vector2& framePosition, const Vector4& color) {
+        drawLinesBelow({ text }, framePosition, color);
     };
     for (int i = 0; i <= kSlotCount; ++i) {
         if (i == WeaponManager::kBossSlot && !weapons_->HasBossWeapon()) {
@@ -435,11 +462,20 @@ void WeaponSlotHud::QueueText(FontRenderer& font) const {
             const bool active = i == weapons_->GetSelectedSlot();
             // 合体している枠は 剣＋槌 のように相棒の名前も並べる
             const int partner = weapons_->GetFusedWeaponIndex(i);
-            std::wstring label = std::wstring(i == WeaponManager::kBossSlot ? L"★" : L"") + WeaponTypeLabel(list[index].type);
-            if (partner >= 0) {
-                label += std::wstring(L"＋") + WeaponTypeLabel(list[partner].type);
+            const std::wstring baseLabel = std::wstring(i == WeaponManager::kBossSlot ? L"★" : L"") + WeaponTypeLabel(list[index].type);
+            const Vector4 labelColor = active ? activeNameColor : nameColor;
+            if (partner < 0) {
+                drawBelow(baseLabel, slots_[i].position, labelColor);
+            } else {
+                // 1行で隣の枠まで届く長さなら、土台と ＋素材 の2行に分ける
+                const std::wstring partnerLabel = std::wstring(L"＋") + WeaponTypeLabel(list[partner].type);
+                const std::wstring oneLine = baseLabel + partnerLabel;
+                if (FontRenderer::MeasureStringW(oneLine, nameScale).x <= maxNameWidth) {
+                    drawBelow(oneLine, slots_[i].position, labelColor);
+                } else {
+                    drawLinesBelow({ baseLabel, partnerLabel }, slots_[i].position, labelColor);
+                }
             }
-            drawBelow(label, slots_[i].position, active ? activeNameColor : nameColor);
         }
         // 切り替えの入力は、最後に使った機器の表記で枠の左上に出す
         if (input != nullptr) {
