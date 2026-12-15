@@ -291,6 +291,14 @@ void AssetReferenceScanner::CompleteCook(AssetPack& pack, DirectXCommon* device,
     }
 
     // 読み込んだ素材が使う別の素材も入るので、入ったかどうかはここでもう一度調べる
+#ifdef ENGINE_RELEASE
+    // 配布版ではlogフォルダを作らないよう一覧はログ出力だけにする
+    for (const auto& [path, reference] : missing) {
+        if (!Packed(pack, reference.kind, path)) {
+            Logger::LogWarning("パックに未収録: " + Describe(path, reference));
+        }
+    }
+#else
     std::error_code error;
     fs::create_directories(fs::path(kReport).parent_path(), error);
     std::ofstream report(kReport, std::ios::trunc);
@@ -305,5 +313,6 @@ void AssetReferenceScanner::CompleteCook(AssetPack& pack, DirectXCommon* device,
     if (!report) {
         Logger::LogWarning("素材の確認結果を書き出せませんでした: " + std::string(kReport));
     }
+#endif
 }
 } // namespace engine::graphics

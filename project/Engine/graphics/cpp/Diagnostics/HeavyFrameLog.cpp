@@ -27,6 +27,8 @@ HeavyFrameLog::HeavyFrameLog(std::string gpuName)
 
 /** @brief GPUの結果は遅れて届くので重いフレームを覚えておき結果がそろってから書く */
 void HeavyFrameLog::Update() {
+    // 配布版ではlogフォルダを作らないよう記録しない
+#ifndef ENGINE_RELEASE
     const GpuProfiler* gpu = GpuProfiler::GetInstance();
     if (!pendingText_.empty()) {
         if (gpu->GetResultFrameNumber() < pendingFrame_) {
@@ -43,6 +45,7 @@ void HeavyFrameLog::Update() {
     ++recordedCount_;
     pendingText_ = DescribeCpu(frameMs);
     pendingFrame_ = gpu->GetFrameNumber();
+#endif
 }
 
 /** @brief 今のフレームの段階と区間を並べる */
