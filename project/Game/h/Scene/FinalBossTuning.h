@@ -1,6 +1,6 @@
 /**
  * @file FinalBossTuning.h
- * @brief ラスボス戦（FinalBossBattle）の調整値と、Resources/Config/final_boss.json の読み込み
+ * @brief ラスボス戦（FinalBossBattle）の調整値と、Resources/Config/final_boss.jsonの読み込み
  */
 #pragma once
 #include "Vector3.h"
@@ -19,9 +19,9 @@ struct FinalBossTuning {
     std::string bossName = "ラスボス"; ///< 名乗りと体力バーに出す名前
     std::string introLine = "……その刀、返してもらう"; ///< 名乗りの後の台詞
     std::string rageLine = "まだだ……！"; ///< 後半戦に入る時の台詞
-    // 戦闘の前に出す操作説明（{操作名} は今の機器の表記になる、guide は改行で行を分ける）
+    // 戦闘の前に出す操作説明（{操作名}は今の機器の表記になる、guideは改行で行を分ける）
     std::string guideTitle = "闘技場の操作";
-    std::string guide = "{ArenaMove}  移動（左右でボスの周りを回り込む）\n{ArenaJump}  ジャンプ\n{Attack}  攻撃（{ArenaBack}+{Attack} で打ち上げ）\n{Shoot}  射撃\n{Skill}  刀の固有技\n{Dodge}  回避（攻撃に合わせるとジャスト回避）\n{Awaken}  覚醒\n{Finisher}  フィニッシャー\n{Pause}  ポーズ・音量設定";
+    std::string guide = "{ArenaMove}  移動（左右でボスの周りを回り込む）\n{ArenaJump}  ジャンプ\n{Attack}  攻撃（{ArenaBack}+{Attack} で打ち上げ）\n{Skill}  刀の固有技\n{Dodge}  回避（攻撃に合わせるとジャスト回避）\n{Awaken}  覚醒\n{Finisher}  フィニッシャー\n{Pause}  ポーズ・音量設定";
     std::string guideConfirm = "{Attack} / 決定キー で戦闘開始";
     float guideMinSeconds = 0.6f; ///< 操作説明を出してから決定を受け付けるまで（読まずに飛ばさないように）
     float guideFadeSeconds = 0.3f; ///< 操作説明が出入りする長さ
@@ -37,7 +37,7 @@ struct FinalBossTuning {
     Vector3 shadowRimColor = { 0.55f, 0.3f, 1.0f }; ///< 分身の輪郭の光
     Vector3 shadowRimColorRage = { 1.0f, 0.2f, 0.15f }; ///< 後半戦の輪郭の光
     Vector4 shadowFlashColor = { 0.9f, 0.85f, 1.0f, 1.0f }; ///< 殴られた瞬間に寄せる色
-    Vector3 shadowKatanaGripRotate = { 3.14159265f, 0.0f, 0.0f }; ///< 分身の刀の握りに足す回転（ラジアン、既定は X 軸で半回転して上下を返す）
+    Vector3 shadowKatanaGripRotate = { 3.14159265f, 0.0f, 0.0f }; ///< 分身の刀の握りに足す回転（ラジアン、既定はX軸で半回転して上下を返す）
 
     // ── 移動とカメラ ──
     float strafeSpeed = 5.5f; ///< 横へ回り込む速さ（毎秒）
@@ -153,12 +153,12 @@ struct FinalBossTuning {
     float defeatCinematicSeconds = 2.4f; ///< 操作を返すまで
 };
 
-/** @brief ラスボス戦の調整値の置き場（初回に読み、Reload で読み直す） */
+/** @brief ラスボス戦の調整値の置き場（初回に読み、Reloadで読み直す） */
 class FinalBossTuningStore {
 public:
     /** @brief 読み込み済みの調整値を返す */
     static const FinalBossTuning& Get();
-    /** @brief final_boss.json を読み直す（調整値エディタで保存した時） */
+    /** @brief final_boss.jsonを読み直す（調整値エディタで保存した時） */
     static void Reload();
 
 private:

@@ -3,6 +3,7 @@
  * @brief 突進してくる騎士の敵（KnightEnemy）の状態・武器の吸収・描画の実装
  */
 #include "KnightEnemy.h"
+#include "AnimationBlendTuning.h"
 #include "EngineContext.h"
 #include "EnemyTuning.h"
 #include "GameConstants.h"
@@ -44,12 +45,12 @@ constexpr Vector4 kDashSmokeColor = { 0.25f, 0.15f, 0.3f, 0.5f };
 constexpr float kDashSmokeSize = 0.6f;
 constexpr float kDashSmokeLifetime = 0.25f;
 
-// AI タイミング・被弾ノックバック・最大HPはResources/Config/enemy_params.jsonのknight節で調整する
+// AIタイミング・被弾ノックバック・最大HPはResources/Config/enemy_params.jsonのknight節で調整する
 const KnightEnemyTuning& Tuning() {
     return EnemyTuning::GetInstance()->Knight();
 }
 
-// 床の上面から体の位置までの高さ（バトルテストの床の上面 -0.5 に、今までの決まった高さ 0.4 で立っていた差）
+// 床の上面から体の位置までの高さ（バトルテストの床の上面-0.5に、今までの決まった高さ0.4で立っていた差）
 constexpr float kStandHeight = 0.9f;
 // 出てきた時とエディタで動かした直後は、体の位置からこれだけ上の床まで探す（少し床に埋めて置いても上に立たせる）
 constexpr float kSpawnFloorSearchHeight = 1.0f;
@@ -87,15 +88,15 @@ constexpr float kBodyTrailLifetime = 0.16f;
 constexpr float kSwordAbsorbShrink = 0.6f; // 吸収完了時に剣を縮める割合
 constexpr float kBodyAbsorbSpins = 3.0f; // 吸い込まれるまでの回転数
 
-/** @brief 0〜1 の進み具合を、終わりにかけて減速する曲線で変換する */
+/** @brief 0〜1の進み具合を、終わりにかけて減速する曲線で変換する */
 float EaseOutQuad(float t) {
     return 1.0f - (1.0f - t) * (1.0f - t);
 }
-/** @brief 0〜1 の進み具合を、始めがゆっくりで加速する曲線で変換する */
+/** @brief 0〜1の進み具合を、始めがゆっくりで加速する曲線で変換する */
 float EaseInQuad(float t) {
     return t * t;
 }
-// engine::Lerp(Vector3,Vector3,float) と同名だと、KnightEnemyがengine::game所属のため
+// engine::Lerp(Vector3,Vector3,float)と同名だと、KnightEnemyがengine::game所属のため
 // メンバ関数内の非修飾名探索がengine名前空間側で先に見つかって止まってしまい、
 // こちらの無名名前空間版（float版）に届かない、衝突を避けるため別名にする
 float LerpF(float a, float b, float t) {
@@ -175,7 +176,7 @@ bool KnightEnemy::IsAwaitingSteal() const {
     return state_->IsAwaitingSteal();
 }
 
-/** @brief ダメージを与える生存中のみ有効撃破すると凍結状態(Defeated)へ遷移する */
+/** @brief ダメージを与える、生存中のみ有効で、撃破すると凍結状態へ遷移する */
 void KnightEnemy::TakeDamage(int damage, float knockDirX, float knockY) {
     if (!IsAlive()) {
         return;
@@ -194,7 +195,7 @@ void KnightEnemy::TakeDamage(int damage, float knockDirX, float knockY) {
     }
 }
 
-/** @brief 武器の吸収を開始する、IsAwaitingSteal() が true の時だけ受け付ける */
+/** @brief 武器の吸収を開始する、IsAwaitingSteal()がtrueの時だけ受け付ける */
 bool KnightEnemy::TryBeginAbsorb() {
     if (!state_->IsAwaitingSteal()) {
         return false;
@@ -253,7 +254,7 @@ void KnightEnemy::FollowFloor(const std::vector<AABB>& blocks) {
         pos_.y = groundY_; // 置いた所の床へそのまま立たせる
         return;
     }
-    // 吹き飛んでいる間の着地は Update が groundY_ で行う
+    // 吹き飛んでいる間の着地はUpdateがgroundY_で行う
     if (knockVelX_ != 0.0f || knockVelY_ != 0.0f) {
         return;
     }
@@ -287,7 +288,7 @@ void KnightEnemy::Update(ParticleManager* pm, const Vector3& playerPos) {
         state_->Update(*this, pm, playerPos);
     }
 
-    // 被弾ノックバック（AIの位置更新の後に上乗せし、時間で減衰させる）
+    // 被弾ノックバック（AIの位置更新の後に上乗せして時間で減衰させる）
     if (inKnockback) {
         pos_.x += knockVelX_;
         pos_.y += knockVelY_;
@@ -304,7 +305,9 @@ void KnightEnemy::Update(ParticleManager* pm, const Vector3& playerPos) {
 
     const bool wantsAttackAnimation = state_->PlaysAttackAnimation();
     if (IsAlive() && wantsAttackAnimation != playingAttackAnimation_) {
-        object_->SetAnimation(wantsAttackAnimation ? attackAnimation_ : idleAnimation_);
+        const AnimationBlendTuning& blend = AnimationBlendTuning::Get();
+        object_->SetAnimation(wantsAttackAnimation ? attackAnimation_ : idleAnimation_,
+            wantsAttackAnimation ? blend.attackSeconds : blend.locomotionSeconds);
         playingAttackAnimation_ = wantsAttackAnimation;
     }
 
@@ -408,7 +411,7 @@ void KnightEnemy::TelegraphState::Update(KnightEnemy& knight, ParticleManager*, 
     }
 }
 
-/** @brief 突進先へ移動しながら靄の軌跡を出し、終わったら硬直へ移る */
+/** @brief 突進先へ移動しながら靄の軌跡を出して終わったら硬直へ移る */
 void KnightEnemy::DashState::Update(KnightEnemy& knight, ParticleManager* pm, const Vector3&) const {
     float t = std::clamp(knight.stateTimer_ / Tuning().dashDuration, 0.0f, 1.0f);
     float eased = EaseOutQuad(t);
@@ -471,7 +474,7 @@ void KnightEnemy::UpdateAbsorb(ParticleManager* pm, const Vector3& playerPos) {
         LerpF(handPos.z, target.z, eased)
     };
 
-    // 体は剣より少し遅れて発進し、丸まりながら吸い込まれていく(丸呑み演出)
+    // 体は剣より少し遅れて発進して丸まりながら吸い込まれていく(丸呑み演出)
     float bodyEased = EaseInQuad(std::clamp((t - kBodyAbsorbDelay) / (1.0f - kBodyAbsorbDelay), 0.0f, 1.0f));
     Vector3 bodyFlyPos = {
         LerpF(pos_.x, target.x, bodyEased),

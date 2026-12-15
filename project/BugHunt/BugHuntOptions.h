@@ -39,10 +39,10 @@ struct BugHuntOptions {
     int Read(int argc, wchar_t* argv[]);
 };
 
-/** @brief 結果を読めるようにコンソールで Enter を待つ */
+/** @brief 結果を読めるようにコンソールでEnterを待つ */
 void WaitForEnterIfInteractive();
 /** @brief 見つけた所を再生するか聞く */
 bool AskReplay();
-/** @brief 表示用に場所を UTF-8 の文字にする */
+/** @brief 表示用に場所をUTF-8の文字にする */
 std::string ToUtf8(const std::filesystem::path& path);
 } // namespace bugHunt

@@ -13,7 +13,7 @@ namespace {
 constexpr const char* kConfigPath = "Resources/Config/particle_fields.json";
 constexpr const char* kDirectionalType = "directional";
 
-/** @brief particle_fields.json の1項目と調整値の対応 */
+/** @brief particle_fields.jsonの1項目と調整値の対応 */
 constexpr JsonField<ParticleFieldPreset> kPresetFields[] = {
     { nullptr, "type", &ParticleFieldPreset::type },
     { nullptr, "radius", &ParticleFieldPreset::radius },
@@ -25,7 +25,7 @@ constexpr JsonField<ParticleFieldPreset> kPresetFields[] = {
     { nullptr, "back", &ParticleFieldPreset::back },
 };
 
-/** @brief particle_fields.json から名前ごとの場を読む（_ で始まる項目は説明なので読まない） */
+/** @brief particle_fields.jsonから名前ごとの場を読む（_で始まる項目は説明なので読まない） */
 std::map<std::string, ParticleFieldPreset> LoadPresets() {
     std::map<std::string, ParticleFieldPreset> presets;
     const nlohmann::json root = JsonHelper::Load(kConfigPath);
@@ -49,7 +49,7 @@ std::map<std::string, ParticleFieldPreset>& ParticleFieldLibrary::Presets() {
     return sPresets;
 }
 
-/** @brief particle_fields.json を読み直す */
+/** @brief particle_fields.jsonを読み直す */
 void ParticleFieldLibrary::Reload() {
     Presets() = LoadPresets();
 }

@@ -1,7 +1,7 @@
 /**
  * @file GimmickMotion.h
  * @brief 仕掛け（gimmick）の動き方（往復移動・回転・崩落・点滅・自由動作）ごとの振る舞いを表すクラス群
- * @note 動き方の名前（gimmickMotion）を見るのは GimmickMotion::Of() だけにし、違いは派生クラスで表す
+ * @note 動き方の名前（gimmickMotion）を見るのはGimmickMotion::Of()だけにして違いは派生クラスで表す
  */
 #pragma once
 #include "Vector3.h"
@@ -35,7 +35,7 @@ public:
     /** @brief 動き方の名前に対応する動き方を返す（未知の名前は動かない） */
     static const GimmickMotion& Of(const std::string& name);
 
-    /** @brief 経過時間 timer での一時的な姿を求める */
+    /** @brief 経過時間timerでの一時的な姿を求める */
     virtual GimmickPose Evaluate(const ObjectDesc&, float) const {
         return { };
     }
@@ -51,11 +51,15 @@ public:
     virtual bool CarriesChildren() const {
         return false;
     }
+    /** @brief プレイヤーが空中でつかまれる振り子か（ブランコ、つかまっている間は場面がプレイヤーの位置を決める） */
+    virtual bool IsGrabbableSwing() const {
+        return false;
+    }
     /** @brief 移動方向・回転量・往復方式を自由に決める動き方か（インスペクタで詳細項目を出す） */
     virtual bool IsFreeform() const {
         return false;
     }
-    /** @brief 動き方固有の設定ミスを issues へ追加する */
+    /** @brief 動き方固有の設定ミスをissuesへ追加する */
     virtual void Validate(const ObjectDesc&, std::vector<std::string>&) const { }
     /**
      * @brief 動きに伴う演出を出す（崩れる床の砂ぼこりなど）

@@ -4,6 +4,7 @@
  */
 #include "SceneTransitionOverlay.h"
 #include "DirectXCommon.h"
+#include <string>
 namespace engine::game {
 /** @brief フェードと読み込み表示を用意する */
 void SceneTransitionOverlay::Initialize(engine::DirectXCommon* graphics) {
@@ -25,7 +26,7 @@ void SceneTransitionOverlay::Begin(float fadeOut, float fadeIn) {
     flow_.Begin();
     fade_.Start(engine::graphics::Fade::Status::kFadeOut, fadeOut);
 }
-/** @brief フェードを進め、シーンを切り替える時なら true を返す */
+/** @brief フェードを進め、シーンを切り替える時ならtrueを返す */
 bool SceneTransitionOverlay::Update() {
     fade_.Update();
     return flow_.Update(fade_.IsFinished(), presented_) == SceneTransitionFlow::Action::kCommitSwitch;
@@ -52,7 +53,12 @@ void SceneTransitionOverlay::Draw() {
     constexpr Vector2 kLoadingTextPosition = { 550.0f, 350.0f };
     constexpr float kLoadingTextScale = 2.0f;
     constexpr Vector4 kLoadingTextColor = { 0.95f, 0.78f, 0.46f, 1.0f };
-    font_.DrawStringW(L"ロード中...", kLoadingTextPosition.x, kLoadingTextPosition.y, kLoadingTextScale, kLoadingTextColor);
+    constexpr float kPercentScale = 100.0f;
+    std::wstring text = L"ロード中...";
+    if (loadingProgress_ < 1.0f) {
+        text += L" " + std::to_wstring(static_cast<int>(loadingProgress_ * kPercentScale)) + L"%";
+    }
+    font_.DrawStringW(text, kLoadingTextPosition.x, kLoadingTextPosition.y, kLoadingTextScale, kLoadingTextColor);
     font_.Draw();
     presented_ = true;
 }

@@ -17,13 +17,14 @@
 #include "SceneManager.h"
 #include "ScoreManager.h"
 #include <algorithm>
+#include <cmath>
 
 namespace engine::game {
 namespace {
 constexpr const char* kDefaultScriptPath = "Resources/Config/smoke_test.json";
-constexpr const char* kBugHuntScriptPath = "BugHunt/bug_hunt.json"; // バグ探しの手順は BugHunt プロジェクトのフォルダに置く
+constexpr const char* kBugHuntScriptPath = "BugHunt/bug_hunt.json"; // バグ探しの手順はBugHuntプロジェクトのフォルダに置く
 constexpr uint64_t kChoiceAnswerIntervalFrames = 90; // 選ぶ画面が出ている時に決定を押す間隔（約1.5秒、監視の15秒より十分短く）
-constexpr int kKeepAliveHpDivisor = 2; // keepPlayerAlive の時、体力がこの分の1を切ったら全快させる
+constexpr int kKeepAliveHpDivisor = 2; // keepPlayerAliveの時、体力がこの分の1を切ったら全快させる
 constexpr int kDefaultMaxVisitsPerStage = 12; // 1つのステージで近くへ移って試す配置物の数の上限の既定値
 constexpr float kDefaultVisitOffset = 1.5f; // 配置物からどれだけ左に移るかの既定値
 constexpr float kDefaultVisitRaise = 1.0f; // 配置物からどれだけ上に移るかの既定値（落ちて床に立つ）
@@ -34,6 +35,10 @@ constexpr float kWallReach = 12.0f; // 壁を探す距離
 constexpr float kFloorAhead = 1.0f; // 足元から前に調べる距離
 constexpr float kFloorDepth = 2.0f; // 足元から床を探す深さ
 constexpr float kFootTolerance = 0.15f; // 接地中の床の高さの許容差
+constexpr float kHotspotCellSize = 1.0f; // 同じ場所での細かな移動をまとめるマスの幅
+constexpr float kHotspotTouch = 0.05f; // 接触の直前も試せたとみなす面までの距離
+constexpr float kHotspotObjectReach = 1.5f; // 置物のそばを試せたとみなす距離
+constexpr float kNoVerticalTravel = 0.0f; // 上昇中かを区別する境界
 constexpr float kFrameTravel = 0.5f; // 速さの基準とする一更新の移動距離
 constexpr int kPressFrames = 2; // 一回の入力を押す長さ
 constexpr int kReleaseFrames = 2; // 続く入力の前に離す長さ
@@ -76,6 +81,12 @@ bool GameSmokeTest::IsChangingScene() const {
     return SceneManager::GetInstance()->IsChangingScene();
 }
 
+/** @brief 選ぶ画面が後ろを暗くする間は画面の明るさの点検を誤って鳴らさないように知らせる */
+bool GameSmokeTest::IsBackgroundDimmed() const {
+    const WeaponManager* weapons = WeaponManager::GetInstance();
+    return weapons->HasPendingBossChoice() || weapons->HasPendingWeapon() || SceneManager::GetInstance()->IsCurrentSceneWaitingForMenuChoice();
+}
+
 /** @brief 画面を切り替えた回数を返す */
 uint32_t GameSmokeTest::GetSceneSwitchCount() const {
     return SceneManager::GetInstance()->GetSceneSwitchCount();
@@ -102,7 +113,7 @@ void GameSmokeTest::LoadSettings(const nlohmann::json& script) {
 
 /** @brief 自動テスト開始時の準備をする */
 void GameSmokeTest::OnStart() {
-    // NEW GAME やクリアで書き換わるので、テスト中はプレイヤーのセーブとランキングをファイルへ書かない
+    // NEW GAMEやクリアで書き換わるので、テスト中はプレイヤーのセーブとランキングをファイルへ書かない
     SaveDataManager::GetInstance()->SetWritesEnabled(false);
     ScoreManager::GetInstance()->SetWritesEnabled(false);
 }
@@ -111,11 +122,13 @@ void GameSmokeTest::OnStart() {
 void GameSmokeTest::OnStepFinished() {
     // 受け取られないまま手順が終わった頼みは、次のステージへ持ち越さない
     sBossDuelRequested = false;
-    // 途中で終わった menuTour は、次の menuTour で最初からやり直す
+    sClearShowcase = {};
+    // 途中で終わったmenuTourは、次のmenuTourで最初からやり直す
     menuTour_ = {};
+    defeatTrial_ = {};
 }
 
-/** @brief ゲーム固有の手順なら真を返し、完了したかを done に入れる */
+/** @brief ゲーム固有の手順なら真を返して完了したかをdoneに入れる */
 bool GameSmokeTest::UpdateAction(const SmokeTestStep& step, bool& done) {
     if (step.action == "enterNextStage") {
         done = EnterNextStage();
@@ -129,10 +142,14 @@ bool GameSmokeTest::UpdateAction(const SmokeTestStep& step, bool& done) {
         done = GrantBossWeapon(WeaponName(step), step.raw.value("makeMain", false));
     } else if (step.action == "grantWeapon") {
         done = UpdateGrantWeapon(step);
+    } else if (step.action == "clearShowcase") {
+        done = UpdateClearShowcase(step);
     } else if (step.action == "coverGaps") {
         done = UpdateCoverGaps(step);
     } else if (step.action == "menuTour") {
         done = UpdateMenuTour(step);
+    } else if (step.action == "defeatRetry") {
+        done = UpdateDefeatRetry(step);
     } else if (step.action == "resetTrainingWeapons" || step.action == "visitTrainingPickup"
         || step.action == "expectWeapon" || step.action == "expectDuplicateWeapon" || step.action == "checkLastFusion") {
         done = CheckTrainingWeapon(step);
@@ -288,16 +305,84 @@ void GameSmokeTest::BeforeAction() {
     }
 }
 
-/** @brief keepPlayerAlive の時、体力が減りすぎたら全快させて最後まで回れるようにする（ダメージ自体は受ける） */
+/** @brief keepPlayerAliveの時、体力が減りすぎたら全快させて最後まで回れるようにする（ダメージ自体は受ける） */
 void GameSmokeTest::OnFrame() {
+    RecordAgentHotspots();
     RunData* runData = RunData::GetInstance();
-    if (!keepPlayerAlive_ || !runData->IsRunActive()) {
+    // わざとやられている間に全快させるといつまでもゲームオーバーにならない
+    const bool dying = defeatTrial_.started && defeatTrial_.phase == DefeatPhase::kDie;
+    if (!keepPlayerAlive_ || dying || !runData->IsRunActive()) {
         return;
     }
     // 大きな一撃で一気に0にならないよう、半分を切った所で戻す
     if (runData->GetHp() * kKeepAliveHpDivisor <= runData->GetMaxHp()) {
         runData->Heal(runData->GetMaxHp());
     }
+}
+
+/** @brief 新しく試した場所だけを報酬にするため累計を返す */
+size_t GameSmokeTest::GetAgentHotspotCount() const {
+    return agentHotspots_.size();
+}
+
+/** @brief 判断の合間に通った場所も報酬に含める */
+void GameSmokeTest::RecordAgentHotspots() {
+    if (GetCurrentSceneName() != kGameplaySceneName || IsChangingScene()) {
+        return;
+    }
+    const auto* editor = StageEditor::GetActive();
+    const auto* player = PlayerBridge::GetInstance()->Get();
+    if (!editor || !player) {
+        return;
+    }
+
+    const auto pos = player->GetPosition();
+    const auto body = player->GetCollider().aabb;
+    const float ahead = pos.x + kFloorAhead * player->GetLastDirX();
+    const bool grounded = player->IsOnGround();
+    const bool rising = !grounded && player->GetFrameDisplacement().y > kNoVerticalTravel;
+    bool wallAir = false;
+    bool ceiling = false;
+    bool floorAhead = false;
+    for (const auto& box : editor->GetTerrainColliders()) {
+        if (body.max.z < box.min.z || body.min.z > box.max.z) {
+            continue;
+        }
+        if (grounded) {
+            floorAhead = floorAhead || (ahead >= box.min.x && ahead <= box.max.x &&
+                box.max.y <= body.min.y + kFootTolerance && box.max.y >= body.min.y - kFloorDepth);
+            continue;
+        }
+        if (box.max.y > body.min.y + kFootTolerance && box.min.y < body.max.y) {
+            wallAir = wallAir || (box.max.x <= pos.x && body.min.x - box.max.x <= kHotspotTouch)
+                || (box.min.x >= pos.x && box.min.x - body.max.x <= kHotspotTouch);
+        }
+        ceiling = ceiling || (rising && box.min.x < body.max.x && box.max.x > body.min.x &&
+            box.min.y >= body.max.y && box.min.y <= body.max.y + kHotspotTouch);
+    }
+
+    const auto& level = editor->GetLevelPath();
+    const bool ledge = grounded && !floorAhead;
+    if (wallAir || ceiling || ledge) {
+        const int cellX = static_cast<int>(std::floor(pos.x / kHotspotCellSize));
+        const int cellY = static_cast<int>(std::floor(pos.y / kHotspotCellSize));
+        const std::string cell = "@" + level + ":" + std::to_string(cellX) + "," + std::to_string(cellY);
+        if (wallAir) {
+            agentHotspots_.insert("wall_air" + cell);
+        }
+        if (ceiling) {
+            agentHotspots_.insert("ceiling" + cell);
+        }
+        if (ledge) {
+            agentHotspots_.insert("ledge" + cell);
+        }
+    }
+    editor->ForEachActivePlacement([&](const std::string& name, const Vector3& position) {
+        const Vector3 delta = Subtract(position, pos);
+        if (Dot(delta, delta) <= kHotspotObjectReach * kHotspotObjectReach) {
+            agentHotspots_.insert("object@" + level + ":" + name);
+        }
+    });
 }
 
 /** @brief エージェントに渡す状態の名前を観測と同じ順で返す */
@@ -399,7 +484,6 @@ std::vector<SmokeTestAgentAction> GameSmokeTest::GetAgentActions() const {
         { "打ち上げ", { { "S", "L" } }, kPressFrames, kReleaseFrames },
         { "空中攻撃", { { "W" }, { "L" } }, kPressFrames, kReleaseFrames },
         { "回避", { { "I" } }, kPressFrames, kReleaseFrames },
-        { "射撃", { { "K" } }, kPressFrames, kReleaseFrames },
         { "固有技", { { "Space" } }, kPressFrames, kReleaseFrames },
         { "武器を奪う", { { "J" } }, kPressFrames, kReleaseFrames },
         { "持ち替え", { { "2" } }, kPressFrames, kReleaseFrames },

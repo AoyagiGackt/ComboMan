@@ -9,7 +9,7 @@
 
 namespace engine::graphics {
 namespace {
-// コピー画像は初期化時に確保し、一般的な最大ウィンドウ寸法まで再利用する
+// コピー画像は初期化時に確保して一般的な最大ウィンドウ寸法まで再利用する
 constexpr UINT kCaptureWidth = 3840;
 constexpr UINT kCaptureHeight = 2160;
 constexpr UINT kFirst = 0;
@@ -87,7 +87,7 @@ void WaterSurfaceEffect::Draw() {
         cmd->ResourceBarrier(kOne, &barrier);
         frameParameters->captureUv = { kZero, kZero, kUnit, kUnit };
     } else {
-        // 背景を描き終えたバックバッファだけを写し、余分な領域はサンプルしない
+        // 背景を描き終えたバックバッファだけを写して余分な領域はサンプルしない
         auto* source = dxCommon_->GetCurrentBackBufferResource();
         const auto sourceDesc = source->GetDesc();
         const auto copyDesc = captureTexture_->GetDesc();

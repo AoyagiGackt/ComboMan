@@ -14,6 +14,7 @@
 #include "SceneFlow.h"
 #include "SceneManager.h"
 #include "SceneShared.h"
+#include "SlashMark.h"
 #include "StageEditor.h"
 #include "TitleDemoTuning.h"
 #include "UILayout.h"
@@ -34,9 +35,9 @@ using namespace engine::graphics;
 
 namespace engine::game {
 namespace {
-// デモの調整値は Resources/Config/title_demo.json（TitleDemoTuning）、命中演出の形は hit_effects.json の title_ レシピ
+// デモの調整値はResources/Config/title_demo.json（TitleDemoTuning）で持つ
 
-// メニューの既定の配置（F2のエディタで動かした値は Resources/Config/UI/title.json に保存される）
+// メニューの既定の配置（F2のエディタで動かした値はResources/Config/UI/title.jsonに保存される）
 constexpr const char* kLayoutName = "title";
 constexpr Vector2 kMenuPosition = { 440.0f, 470.0f };
 constexpr Vector2 kMenuItemSize = { 400.0f, 48.0f };
@@ -46,10 +47,10 @@ constexpr int kOptionsRowBgm = 0;
 constexpr int kOptionsRowSe = 1;
 constexpr int kOptionsRowCommandList = 2;
 constexpr int kOptionsRowBack = 3;
-constexpr int kMainRowOptions = 3; // メインメニューの OPTIONS の行（決定しても画面が切り替わらない唯一の行）
+constexpr int kMainRowOptions = 3; // メインメニューのOPTIONSの行（決定しても画面が切り替わらない唯一の行）
 constexpr float kVolumeTextOffsetX = 260.0f; // メニュー左端から音量表示までの距離
 constexpr float kVolumeTextTopRatio = 0.3f; // UIMenuのラベルと同じ高さに揃える
-constexpr float kVolumeTextScale = 1.5f; // 色は UiTheme の案内の色（ポーズの設定の値と同じ）
+constexpr float kVolumeTextScale = 1.5f; // 色はUiThemeの案内の色（ポーズの設定の値と同じ）
 
 /** @brief 設定メニューの行を表示順に作る */
 std::vector<UIButton> OptionsMenuItems() {
@@ -168,15 +169,13 @@ MenuTourState TitleScene::GetMenuTourState() const {
     state.cursor = menu.GetSelectedIndex();
     state.count = menu.GetItemCount();
     state.root = main;
-    // 決定してよいのは開いて戻ってこられる行だけ（NEW GAME などは画面が切り替わる）
+    // 決定してよいのは開いて戻ってこられる行だけ（NEW GAMEなどは画面が切り替わる）
     state.openRows.push_back(main ? kMainRowOptions : kOptionsRowCommandList);
     return state;
 }
 
 /** @brief シーンの更新処理 */
 void TitleScene::Update() {
-    // コマンド表の技の見本はデモのプレイヤーが演じる（開いている間はデモを止めて姿勢を見本に任せる）
-    commandList_.SetPreviewActor(player_.get());
     menuPage_->Update(*this);
 
     if (menuPage_ != &CommandListMenu()) {
@@ -188,7 +187,7 @@ void TitleScene::Update() {
 
 /** @brief NEW GAME等の選択と決定（OPTIONSでは画面を切り替えず設定メニューを開く） */
 void TitleScene::UpdateMainMenu() {
-    // メニューの行（Initialize の SetItems と同じ並び）を選んだ時の処理
+    // メニューの行（InitializeのSetItemsと同じ並び）を選んだ時の処理
     using RowAction = void (*)(TitleScene&);
     static constexpr RowAction kMainMenuActions[] = {
         [](TitleScene& scene) { // NEW GAME
@@ -261,7 +260,7 @@ void TitleScene::RefreshVisualTransformsForEditor() {
     skydome_->Update(camera_.get());
     player_->RefreshVisualTransforms();
     for (auto& dummy : demoDummies_) {
-        dummy.object->Update();
+        dummy.enemy->RefreshVisualTransforms();
     }
 }
 
@@ -271,7 +270,8 @@ void TitleScene::Draw() {
     fontRenderer_.Reset();
     DrawDemoShadowPass();
     DrawDemoWorld();
-    GetStageEditor().DrawObjects();
+    spriteCommon_->CommonDrawSettings();
+    SlashMark::GetInstance()->Draw();
     // コマンド表は画面の上の方まで使うので、開いている間は立体のタイトルを出さない（武器のタブに重なって読めなくなる）
     if (menuPage_ != &CommandListMenu()) {
         floatingTitle_.Draw();
@@ -306,27 +306,36 @@ void TitleScene::DrawVolumeValue(int row, float volume) {
 
 /** @brief 背景デモのシャドウパス描画 */
 void TitleScene::DrawDemoShadowPass() {
-    // TrainingScene::Draw()と同じ最小構成（シャドウマップの状態遷移だけ行い、投影物は描かない）
-    shadowManager_->RunShadowPass(dxCommon_->GetCommandList(), modelCommon_.get());
+    shadowManager_->RunShadowPass(dxCommon_->GetCommandList(), modelCommon_.get(), [this] {
+        GetStageEditor().DrawObjectShadows();
+    });
 }
 
 /** @brief 背景デモの本描画（3Dワールド） */
 void TitleScene::DrawDemoWorld() {
     DrawStageSky(dxCommon_, { modelCommon_, objectCommon_, shadowManager_, camera_ }, *skydome_);
+    // 地形と背景を先に描き、敵とプレイヤーと半透明の演出をその上へ重ねる
+    GetStageEditor().DrawObjects();
+    modelCommon_->CommonDrawSettings();
+    objectCommon_->SetDefaultLight(dxCommon_->GetCommandList());
+    shadowManager_->SetShadowMap(dxCommon_->GetCommandList(), engine::Services().srvManager);
     for (auto& dummy : demoDummies_) {
-        if (!dummy.defeated) {
-            dummy.object->Draw();
-        }
+        dummy.enemy->Draw();
     }
     player_->Draw();
     if (particleManager_) {
         particleManager_->Update(camera_.get());
         particleManager_->Draw(camera_.get());
     }
+    demoBladeFlash_.Draw();
+    demoFeel_.DrawTrail();
 }
 
 /** @brief シーンの終了処理 */
 void TitleScene::Finalize() {
+    SlashMark::GetInstance()->Clear();
+    demoFeel_.Finalize();
+    demoBladeFlash_.Clear();
     // デモ用のグループを残すと、本編が同名のグループを生成する際に停止する
     // シーン切り替え元でGPUの完了を待ってから呼ばれるので、安全に解放できる
     if (particleManager_) {
@@ -334,8 +343,8 @@ void TitleScene::Finalize() {
         particleManager_->ClearFields();
         particleManager_ = nullptr;
     }
-    // デモ用に全解放していた武器を元に戻し、自動操作用のオーバーライドも解除する
-    // （NEW GAME では退避先をランの開始状態に差し替え済み、CONTINUE/TRAINING は既に戻し済みで、二重に戻しても無害）
+    // デモ用に全解放していた武器を元に戻して自動操作用のオーバーライドも解除する
+    // （NEW GAMEでは退避先をランの開始状態に差し替え済み、CONTINUE/TRAININGは既に戻し済みで、二重に戻しても無害）
     WeaponManager::GetInstance()->RestoreSnapshot(weaponManagerSnapshot_);
     input_->ClearActionOverrides();
 }

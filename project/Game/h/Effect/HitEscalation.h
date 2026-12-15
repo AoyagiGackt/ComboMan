@@ -8,8 +8,8 @@ namespace engine::game {
 
 /**
  * @brief 連続ヒットの数え役
- * @note 雑魚・ボス・銃・近接を問わず、当てるたびに数を足す
- *       決めた秒数（combat_tuning.json の hitEscalationKeepSeconds）当てないと初撃に戻る
+ * @note 雑魚・ボス・近接を問わず、当てるたびに数を足す
+ *       決めた秒数（combat_tuning.jsonのhitEscalationKeepSeconds）当てないと初撃に戻る
  */
 class HitEscalation {
 public:

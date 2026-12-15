@@ -1,5 +1,5 @@
 {
-  "_comment": "ゲームの型。レベル JSON の gameMode に id を書くと使われる（書いていないレベルはこの型）。camera.type は side（横から）か behind（後ろから）。useStageBounds が true の横からは、今までどおりステージの端でカメラを止める。path.follow が true だとレベルの道に沿って自動で進む。player.depthMovement が true だと、前後のキーで先へ進み左右のキーで奥行き方向へ動く（depthMin〜depthMax の範囲、enemiesFollowDepth で敵も同じ奥行きへ寄る。hitHalfDepth より奥行きが離れていると攻撃が当たらない）。requiredKinds は無いと点検で知らせる配置物、recommendedKinds は部品の棚で先に並べる配置物（kind と表示名 label）。tips はエディタに出す作り方のこつ。controls はこの型の操作の表（keys に {Jump} のような操作名、label に何ができるか。キーを変えても正しい名前で出る。書いた型は本編で初めて遊ぶ時に操作説明として出る）",
+  "_comment": "ゲームの型、レベルJSONのgameModeにidを書くと使われる（書いていないレベルはこの型）、camera.typeはside（横から）かbehind（後ろから）、useStageBoundsがtrueの横からは、今までどおりステージの端でカメラを止める、path.followがtrueだとレベルの道に沿って自動で進む、player.depthMovementがtrueだと、前後のキーで先へ進み左右のキーで奥行き方向へ動く（depthMin〜depthMaxの範囲、enemiesFollowDepthで敵も同じ奥行きへ寄る、hitHalfDepthより奥行きが離れていると攻撃が当たらない）、requiredKindsは無いと点検で知らせる配置物、recommendedKindsは部品の棚で先に並べる配置物（kindと表示名label）、tipsはエディタに出す作り方のこつ、controlsはこの型の操作の表（keysに{Jump}のような操作名、labelに何ができるか、キーを変えても正しい名前で出る、書いた型は本編で初めて遊ぶ時に操作説明として出る）",
   "id": "side_action",
   "name": "横スクロールアクション",
   "description": "左右に進んで敵を倒していく今までの遊び方です、カメラは横から映しステージの端で止まります",

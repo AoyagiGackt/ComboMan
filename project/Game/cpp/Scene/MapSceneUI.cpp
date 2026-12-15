@@ -1,8 +1,8 @@
 /**
  * @file MapSceneUI.cpp
- * @brief MapScene のうち、画面の文字（入口の番号と案内・操作説明・選んだマスの説明）を描く部分
- * @note 分割ファイル、クラスは MapScene のまま、画面表示の定義だけをここに置く
- *       色・板・影は UiTheme にそろえる（入口の名前=ふつうの文字、選んでいる入口=金、決定の案内=水色）
+ * @brief MapSceneのうち、画面の文字（入口の番号と案内・操作説明・選んだマスの説明）を描く部分
+ * @note 分割ファイル、クラスはMapSceneのまま、画面表示の定義だけをここに置く
+ *       色・板・影はUiThemeにそろえる（入口の名前=ふつうの文字、選んでいる入口=金、決定の案内=水色）
  */
 #include "MapScene.h"
 #include "MapNodeInfo.h"
@@ -17,7 +17,7 @@ using namespace engine::graphics;
 namespace engine::game {
 using namespace mapNodeInfo;
 namespace {
-// 既定の配置（F2のエディタで動かした値は Resources/Config/UI/map.json に保存される）
+// 既定の配置（F2のエディタで動かした値はResources/Config/UI/map.jsonに保存される）
 constexpr float kLabelY = 185.0f; // 入口の名前の上端
 constexpr float kLabelScale = 1.55f;
 constexpr float kEnterHintY = 228.0f; // 決定の案内の上端（名前の下）
@@ -49,7 +49,7 @@ void MapScene::DrawPortalLabel(const std::wstring& label, float screenX, float s
     const Vector4 labelNearColor = layout.Color("portal_label.near_color", theme.accent);
     const float labelWidth = FontRenderer::MeasureStringW(label, scale).x;
     const float labelLeft = screenX - labelWidth * kHalf;
-    // 入口と一緒にスクロールする名前は端に近づくほど薄くし、端に掛かる前に消して切れた文字を見せない
+    // 入口と一緒にスクロールする名前は端に近づくほど薄くして端に掛かる前に消して切れた文字を見せない
     const float edgeDistance = (std::min)(labelLeft, gameConstants::kScreenWidth - (labelLeft + labelWidth));
     if (edgeDistance <= 0.0f) {
         return;
@@ -75,7 +75,7 @@ void MapScene::DrawStagePortalLabels(int floor) {
     const Vector3& cameraPos = camera_->GetTranslate();
     for (int i = 0; i < count; ++i) {
         const bool isNear = i == selectedCol_;
-        // 入口のワールド座標を画面のX座標へ直し、その中央に名前を出す
+        // 入口のワールド座標を画面のX座標へ直してその中央に名前を出す
         const float screenX = (portalXs[i] - cameraPos.x)
                 / gameConstants::kCameraHalfW * gameConstants::kScreenCenterX
             + gameConstants::kScreenCenterX;

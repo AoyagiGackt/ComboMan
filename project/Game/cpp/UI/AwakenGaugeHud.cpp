@@ -1,6 +1,6 @@
 /**
  * @file AwakenGaugeHud.cpp
- * @brief 覚醒ゲージの HUD 表示（AwakenGaugeHud）の実装
+ * @brief 覚醒ゲージのHUD表示（AwakenGaugeHud）の実装
  */
 #include "AwakenGaugeHud.h"
 #include "FontRenderer.h"
@@ -12,11 +12,11 @@
 #include <cmath>
 namespace engine::game {
 namespace {
-// ゲージの配置（画面下中央、全シーン共通のHUDレイアウト Resources/Config/UI/hud.json で上書きできる）
+// ゲージの配置（画面下中央、全シーン共通のHUDレイアウトResources/Config/UI/hud.jsonで上書きできる）
 constexpr const char* kLayoutName = "hud";
 constexpr Vector2 kGaugePosition = { 500.0f, 700.0f };
 constexpr Vector2 kGaugeSize = { 280.0f, 14.0f };
-// ゲージの色は UiTheme から取る（溜めている途中=案内の色を暗く、覚醒できる=案内の色、満タン=金、覚醒中=案内の色の明滅）
+// ゲージの色はUiThemeから取る（溜めている途中=案内の色を暗く、覚醒できる=案内の色、満タン=金、覚醒中=案内の色の明滅）
 constexpr float kChargingDim = 0.55f; // 溜めている途中は案内の色をこの明るさにする
 
 // 覚醒中と満タンの時の明滅
@@ -56,12 +56,12 @@ void AwakenGaugeHud::Initialize(const HudServices& services) {
     marker_->Initialize(&services.sprites, "Resources/white.png");
     marker_->SetColor(Theme().text);
 }
-/** @brief 覚醒ゲージの量と表示、R/F の使える・使えないを更新する */
+/** @brief 覚醒ゲージの量と表示、R/Fの使える・使えないを更新する */
 void AwakenGaugeHud::Update(const HudFrame& frame) {
     gauge_ = std::clamp(frame.awakenGauge, 0.0f, kFull);
     awakened_ = frame.awakened;
     threshold_ = std::clamp(PlayerTuning::Get().awakenActivationThreshold, 0.0f, kFull);
-    // 覚醒とフィニッシャーは同時には使えず、どちらも覚醒中は押せない（Player 側の発動条件と同じ）
+    // 覚醒とフィニッシャーは同時には使えず、どちらも覚醒中は押せない（Player側の発動条件と同じ）
     awakenReady_ = !awakened_ && gauge_ >= threshold_;
     finisherReady_ = !awakened_ && gauge_ >= kFull;
     const bool pulsing = awakened_ || finisherReady_;
@@ -108,7 +108,7 @@ float AwakenGaugeHud::LabelBackingWidth() const {
     return (std::max)(awakenedLine, promptLine) + theme.padding * kLabelBackingPaddingRatio * kBothSides;
 }
 
-/** @brief 見出しと、覚醒中の表示または R/F の案内（使える時だけ明るく）を描画予約する */
+/** @brief 見出しと、覚醒中の表示またはR/Fの案内（使える時だけ明るく）を描画予約する */
 void AwakenGaugeHud::QueueText(FontRenderer& font) const {
     // 見出しは控えめ、使える操作はふつうの文字（フィニッシャーは金）、使えない操作は控えめな色にする
     // 使えない操作も薄くはしない（板が半透明なので、薄くすると明るい空の上で読めなくなる）

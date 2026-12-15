@@ -6,11 +6,13 @@
 #include "BossBattleDirector.h"
 #include "FinalBossBattle.h"
 #include "CombatDepth.h"
+#include "EngineContext.h"
 #include "EnemyTuning.h"
 #include "HitEffectLibrary.h"
 #include "ParticleFieldLibrary.h"
 #include "StageEditor.h"
 #include "StringUtility.h"
+#include "TimeManager.h"
 #include <algorithm>
 #include <cmath>
 #include <random>
@@ -48,9 +50,9 @@ bool GamePlayScene::IsBossBlockedAt(const Vector3& position) const {
     const Vector3 current = enemy_ != nullptr ? enemy_->GetPosition() : position;
     bool hasGround = false;
     for (const AABB& solid : GetStageEditor().GetSolidColliders()) {
-        // ボス自身の体の箱は除く
+        // ボス自身の体の箱は除く（足元が床の上面と一致する床を除外しないよう高さは開区間で見る）
         const bool ownBody = current.x >= solid.min.x && current.x <= solid.max.x
-            && current.y >= solid.min.y && current.y <= solid.max.y;
+            && current.y > solid.min.y && current.y < solid.max.y;
         if (ownBody) {
             continue;
         }
@@ -65,7 +67,7 @@ bool GamePlayScene::IsBossBlockedAt(const Vector3& position) const {
     return !hasGround;
 }
 
-/** @brief 足元の高さ footY で fromX〜toX を通る時、頭が天井や足場の下面に当たるまでに上がれる高さ（無ければ大きな値） */
+/** @brief 足元の高さfootYでfromX〜toXを通る時、頭が天井や足場の下面に当たるまでに上がれる高さ（無ければ大きな値） */
 float GamePlayScene::BossHeadroom(float fromX, float toX, float footY) const {
     const float left = (std::min)(fromX, toX) - kBossBodyHalfWidth;
     const float right = (std::max)(fromX, toX) + kBossBodyHalfWidth;
@@ -107,7 +109,6 @@ void GamePlayScene::UpdateStageBoss(float dt) {
     if (!enemy_ || finalBoss_->IsActive()) {
         return;
     }
-    const BossBattleTuning& tuning = BossBattleTuningStore::Get();
     BossFrameInput input;
     input.playerPosition = player_->GetPosition();
     input.isBlocked = [this](const Vector3& position) {
@@ -120,15 +121,30 @@ void GamePlayScene::UpdateStageBoss(float dt) {
     BossFrameOutput output;
     bossDirector_->Update(dt, input, output);
     KeepStageBossOnGround();
-    // 今の技と区切りに合わせた動きをボスの体へ渡す（倒れたら外し、膝をつく姿勢に任せる）
+    // 今の技と区切りに合わせた動きをボスの体へ渡す（倒れたら外して膝をつく姿勢に任せる）
     if (enemy_->IsDefeated()) {
         enemy_->ClearMotion();
     } else {
         enemy_->SetMotionFrame(bossMotion_.Update(bossDirector_->BossKey(), output.motion, dt));
     }
 
-    const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
     const Vector3 bossPosition = enemy_->GetPosition();
+    EmitBossPhaseEffects(output, bossPosition);
+    PushPlayerByBossPressure(dt, bossPosition);
+    if (output.slamRequested) {
+        bossSlamRequested_ = true;
+    }
+    EmitBossWarning(dt, output, bossPosition);
+    ReleaseBossMoves(dt, output, bossPosition);
+    UpdateBossWaves(dt);
+    UpdateBossRush(dt, output, bossPosition);
+    UpdateStageBossHud(dt);
+}
+
+/** @brief ひるみと第2段階に入った瞬間の演出を出す（第2段階ではまわりを押し返す時間も始める） */
+void GamePlayScene::EmitBossPhaseEffects(const BossFrameOutput& output, const Vector3& bossPosition) {
+    const BossBattleTuning& tuning = BossBattleTuningStore::Get();
+    const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
     // ひるんだ: 揺れとボスから広がる輪で、今が攻め時だと見せる
     if (output.staggerStarted) {
         fx.Impact(tuning.staggerImpact);
@@ -143,10 +159,21 @@ void GamePlayScene::UpdateStageBoss(float dt) {
         enemy_->SetColor(tuning.rageColor);
         // 咆哮の風圧でまわりの粒を渦を巻きながら吹き飛ばす
         ParticleFieldLibrary::Emit(pm_, "boss_roar", bossPosition);
+        // 気迫で空気が押し出されるように画面をゆがませ、輪を重ねて広げる
+        spaceWarp_.AddImpulse(tuning.rageWarpImpulse);
+        fx.Ring(tuning.staggerRing, bossPosition);
+        // 気迫を受けた一瞬だけ時間をゆっくりにして、続けてまわりのプレイヤーを押し返す
+        if (tuning.rageSlowSeconds > 0.0f) {
+            engine::Services().time->RequestSlowMotion(tuning.rageSlowSeconds, tuning.rageSlowScale);
+        }
+        bossPressureTimer_ = tuning.ragePushSeconds;
     }
-    if (output.slamRequested) {
-        bossSlamRequested_ = true;
-    }
+}
+
+/** @brief ボスが身構えている間だけ一定の間隔で予告の輪を出す */
+void GamePlayScene::EmitBossWarning(float dt, const BossFrameOutput& output, const Vector3& bossPosition) {
+    const BossBattleTuning& tuning = BossBattleTuningStore::Get();
+    const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
     // 身構えている間は一定の間隔で輪を出して、次に何が来るかを見せる
     bossWarningPulse_ -= dt;
     const bool telegraphing = output.chargeTelegraph || output.dashTelegraph || !output.warningRing.empty();
@@ -156,6 +183,12 @@ void GamePlayScene::UpdateStageBoss(float dt) {
             : (output.chargeTelegraph ? tuning.chargeWarningRing : tuning.dashWarningRing);
         fx.Ring(ring, bossPosition);
     }
+}
+
+/** @brief 進行役が出すと決めた弾・衝撃波・着地・渦を場に出す */
+void GamePlayScene::ReleaseBossMoves(float dt, const BossFrameOutput& output, const Vector3& bossPosition) {
+    const BossBattleTuning& tuning = BossBattleTuningStore::Get();
+    const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
     // 投げる: ボスの手元からプレイヤーへ向けて、その技の中身で弾を出す
     if (output.volley != nullptr) {
         const BossVolleyData& volley = *output.volley;
@@ -194,8 +227,13 @@ void GamePlayScene::UpdateStageBoss(float dt) {
     if (output.vortexBurst) {
         BurstBossVortex(bossPosition);
     }
-    UpdateBossWaves(dt);
-    // 走っている間は足元に火花を残し、体が当たったらダメージ
+}
+
+/** @brief 走っているボスの足元の演出と体当たりを進める（当たったら進行役へ知らせる） */
+void GamePlayScene::UpdateBossRush(float dt, const BossFrameOutput& output, const Vector3& bossPosition) {
+    const BossBattleTuning& tuning = BossBattleTuningStore::Get();
+    const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
+    // 走っている間は足元に火花を残して体が当たったらダメージ
     if (output.rushing) {
         // 走る後ろに足元の火花や土煙を引きずる場を置く
         ParticleFieldLibrary::Emit(pm_, "boss_charge", bossPosition, output.rushDirX);
@@ -208,7 +246,6 @@ void GamePlayScene::UpdateStageBoss(float dt) {
             bossDirector_->OnStrikeLanded();
         }
     }
-    UpdateStageBossHud(dt);
 }
 
 /**
@@ -305,7 +342,7 @@ void GamePlayScene::UpdateBossVortexPull(float dt, const Vector3& bossPosition, 
     const BossBattleTuning& tuning = BossBattleTuningStore::Get();
     const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
     const Vector3 center = { bossPosition.x, bossPosition.y + tuning.vortexHeight, bossPosition.z };
-    // 粒を吸い込む渦の場（GPU パーティクルの更新が、範囲の中の粒を回しながら中心へ寄せる）
+    // 粒を吸い込む渦の場（GPUパーティクルの更新が、範囲の中の粒を回しながら中心へ寄せる）
     ParticleFieldLibrary::Emit(pm_, "boss_vortex", bossPosition);
     // まわりの円の上から土煙を出す（出た粒が場に乗って渦を巻きながら吸い込まれる）
     bossVortexDebrisTimer_ -= dt;
@@ -337,7 +374,7 @@ void GamePlayScene::UpdateBossVortexPull(float dt, const Vector3& bossPosition, 
     player_->AddExternalShiftX((dx > 0.0f ? 1.0f : -1.0f) * (std::min)(step, distance - kVortexMinPullDistance));
 }
 
-/** @brief 渦が弾けた瞬間（中心のまわりにダメージを出し、吸い込んだ粒を一気に吹き飛ばす） */
+/** @brief 渦が弾けた瞬間（中心のまわりにダメージを出して吸い込んだ粒を一気に吹き飛ばす） */
 void GamePlayScene::BurstBossVortex(const Vector3& bossPosition) {
     const BossBattleTuning& tuning = BossBattleTuningStore::Get();
     const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
@@ -356,6 +393,23 @@ void GamePlayScene::BurstBossVortex(const Vector3& bossPosition) {
 /** @brief ボスの叩きつけの範囲（第2段階で広がる） */
 float GamePlayScene::BossSlamRadius() const {
     return EnemyTuning::GetInstance()->BossSlam().radius * bossDirector_->SlamRadiusMult();
+}
+
+/** @brief 第2段階の咆哮の気迫で、範囲にいるプレイヤーをボスから離れる向きへ押し返す（押す間にだんだん弱める） */
+void GamePlayScene::PushPlayerByBossPressure(float dt, const Vector3& bossPosition) {
+    if (bossPressureTimer_ <= 0.0f) {
+        return;
+    }
+    const BossBattleTuning& tuning = BossBattleTuningStore::Get();
+    const float remaining = tuning.ragePushSeconds > 0.0f ? bossPressureTimer_ / tuning.ragePushSeconds : 0.0f;
+    bossPressureTimer_ -= dt;
+    const float dx = player_->GetPosition().x - bossPosition.x;
+    if (std::abs(dx) > tuning.ragePushRadius) {
+        return;
+    }
+    // 真上や重なっている時はプレイヤーの向いている方へ押す
+    const float direction = dx != 0.0f ? (dx > 0.0f ? 1.0f : -1.0f) : (player_->GetLastDirX() >= 0.0f ? 1.0f : -1.0f);
+    player_->AddExternalShiftX(direction * tuning.ragePushSpeed * remaining * dt);
 }
 
 } // namespace engine::game

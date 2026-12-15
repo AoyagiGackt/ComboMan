@@ -151,11 +151,11 @@ inline float EaseOutBounce(float t) {
 inline float EaseInBounce(float t) {
     return 1.0f - EaseOutBounce(1.0f - t);
 }
-/** @brief 経過秒を 0〜1 の進み具合にする（長さ0以下なら終わったものとして1） */
+/** @brief 経過秒を0〜1の進み具合にする（長さ0以下なら終わったものとして1） */
 inline float Progress(float elapsed, float duration) {
     return duration > 0.0f ? std::clamp(elapsed / duration, 0.0f, 1.0f) : 1.0f;
 }
-/** @brief 0〜duration の区間のうち、時刻 previous から current までの1フレームで進んだ割合を返す（区間の後ろは数えない） */
+/** @brief 0〜durationの区間のうち、時刻previousからcurrentまでの1フレームで進んだ割合を返す（区間の後ろは数えない） */
 inline float ProgressDuring(float previous, float current, float duration) {
     return (std::min)(current / duration, 1.0f) - previous / duration;
 }
@@ -164,4 +164,4 @@ template <typename Fn>
 inline float Lerp(float a, float b, float t, const Fn& easingFn) {
     return a + (b - a) * easingFn(t);
 }
-} // namespace engine::Easing
+} // namespace engine::easing

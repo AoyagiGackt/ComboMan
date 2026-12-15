@@ -113,7 +113,7 @@ void GameSmokeTest::SkipFloor(int floor) {
     runner_.AddLog("    ステージ " + std::to_string(floor + 1) + " は前回から変えていないので飛ばす");
 }
 
-/** @brief 最後のステージの後にラスボス戦へ入る（変えていなければ、ここで手順を終える、終わったら true） */
+/** @brief 最後のステージの後にラスボス戦へ入る（変えていなければ、ここで手順を終える、終わったらtrue） */
 bool GameSmokeTest::EnterFinalBoss(const SmokeTestStep& step) {
     SceneManager* scenes = SceneManager::GetInstance();
     // 最後のステージのクリアから画面が切り替わっている途中なら、落ち着くまで待つ
@@ -145,7 +145,7 @@ bool GameSmokeTest::EnterFinalBoss(const SmokeTestStep& step) {
     return true;
 }
 
-/** @brief visitChanged の手順を1フレーム進める（変えた配置物の近くへ1つずつ移り、決めた秒数だけ操作する、終わったら true） */
+/** @brief visitChangedの手順を1フレーム進める（変えた配置物の近くへ1つずつ移り、決めた秒数だけ操作する、終わったらtrue） */
 bool GameSmokeTest::UpdateVisit(const SmokeTestStep& step) {
     if (runner_.GetStepFrame() == 0) {
         BuildVisitTargets();
@@ -153,7 +153,7 @@ bool GameSmokeTest::UpdateVisit(const SmokeTestStep& step) {
     if (visitTargets_.empty()) {
         return true;
     }
-    // 1つの配置物を step.frames だけ試してから、次の配置物へ移る
+    // 1つの配置物をstep.framesだけ試してから、次の配置物へ移る
     const int framesPerTarget = (std::max)(1, step.frames);
     const size_t index = static_cast<size_t>(runner_.GetStepFrame() / framesPerTarget);
     if (index >= visitTargets_.size()) {
@@ -206,7 +206,7 @@ void GameSmokeTest::TeleportTo(const VisitTarget& target) {
     if (player == nullptr) {
         return;
     }
-    // 左の少し上へ移し、落ちて床に立ってから右の配置物へ向かって操作する
+    // 左の少し上へ移して落ちて床に立ってから右の配置物へ向かって操作する
     const Vector3 current = player->GetPosition();
     const Vector3 destination = { target.position.x - visitOffset_, target.position.y + visitRaise_, current.z };
     player->SetPosition(destination);

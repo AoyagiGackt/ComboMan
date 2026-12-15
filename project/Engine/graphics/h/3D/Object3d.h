@@ -22,8 +22,8 @@ class Object3dCommon;
 class ShadowManager;
 
 /**
- * @brief モデルを参照し配置ごとの変換行列とマテリアルを描画時に GPU 用の領域へ転送する
- * @note 1つの Model（形状データ）を複数の Object3d で共有し、
+ * @brief モデルを参照し配置ごとの変換行列とマテリアルを描画時にGPU用の領域へ転送する
+ * @note 1つのModel（形状データ）を複数のObject3dで共有して
  * それぞれ異なる座標（Transform）やマテリアルを持たせて描画することができます
  */
 class Object3d : public GameObject {
@@ -36,36 +36,40 @@ public:
     static void SetCommonCamera(Camera* camera);
 
     /**
-     * @brief 全 Object3d で共通して使うデフォルトカメラを取得する
-     * @note SkinnedObject3d 等、別の描画クラスと共通カメラを共有したい場合に使う
+     * @brief 全Object3dで共通して使うデフォルトカメラを取得する
+     * @note SkinnedObject3d等、別の描画クラスと共通カメラを共有したい場合に使う
      */
     static Camera* GetCommonCamera() {
         return sCommonCamera;
     }
 
-    /** @brief 全 Object3d で共通して使うライトマネージャーを設定する（シーンの Initialize で1回呼ぶ） */
+    /** @brief 全Object3dで共通して使うライトマネージャーを設定する（シーンのInitializeで1回呼ぶ） */
     static void SetCommonObjectCommon(Object3dCommon* objectCommon) {
         sCommonObjectCommon = objectCommon;
     }
-    /** @brief 全 Object3d で共通して使うシャドウマネージャーを設定する（シーンの Initialize で1回呼ぶ） */
+    /** @brief 全Object3dで共通して使うシャドウマネージャーを設定する（シーンのInitializeで1回呼ぶ） */
     static void SetCommonShadowManager(ShadowManager* shadowManager) {
         sCommonShadowManager = shadowManager;
     }
 
     /**
      * @brief ライト・シャドウマップのルート引数を再バインドする
-     * @note OutlineEffect 等でルートシグネチャを切り替えた後、CommonDrawSettings() で通常の
+     * @note OutlineEffect等でルートシグネチャを切り替えた後、CommonDrawSettings()で通常の
      *       ルートシグネチャに戻しただけではライト(slot3)/シャドウマップ(slot4)は未初期化のままになる
      *       （ルートシグネチャの切り替えは全スロットの束縛を破棄するため）
-     *       通常描画に戻す際は CommonDrawSettings() の直後にこれを呼ぶこと
+     *       通常描画に戻す際はCommonDrawSettings()の直後にこれを呼ぶこと
      */
     static void RebindCommonLighting(ID3D12GraphicsCommandList* cmd);
 
     /**
-     * @brief 全 Object3d で共通して使うライト空間行列を設定する（毎フレーム GamePlayScene から呼ぶ）
+     * @brief 通常モデルとスキンモデルの全部で共通して使うライト空間行列を設定する（影を使う場面が毎フレーム呼ぶ）
      * @param lvp ライトのビュー×プロジェクション行列
      */
     static void SetLightViewProjection(const Matrix4x4& lvp);
+    /** @brief 共通のライト空間行列を返す */
+    static const Matrix4x4& GetLightViewProjection() {
+        return sCommonLightVP;
+    }
 
     /** @brief 画面外の物を描かなかった数と描いた数（1フレームぶん） */
     struct CullingStats {
@@ -80,31 +84,32 @@ public:
     static bool IsFrustumCullingEnabled() {
         return sFrustumCullingEnabled;
     }
-    /** @brief 数えた描画の数を取り出して 0 に戻す（フレームの描き始めに1回呼ぶ） */
+    /** @brief 数えた描画の数を取り出して0に戻す（フレームの描き始めに1回呼ぶ） */
     static CullingStats TakeCullingStats();
 
     /**
-     * @brief オブジェクトを初期化し、変換行列とマテリアルを既定値にする
-     * @note GPU へは描画のたびに FrameUploadAllocator 経由で写すので、ここでは定数バッファを作らない
+     * @brief オブジェクトを初期化して変換行列とマテリアルを既定値にする
+     * @note GPUへは描画のたびにFrameUploadAllocator経由で写すので、ここでは定数バッファを作らない
      * @param modelCommon 共通描画設定のポインタ
      */
     void Initialize(ModelCommon* modelCommon);
 
     /**
-     * @brief 毎フレームの更新処理トランスフォームからワールド行列とWVP行列を計算する
+     * @brief トランスフォームからワールド行列と当たり判定の箱を計算する
+     * @note カメラと影の行列は描く直前に計算するので止めている間に呼ばなくても画面に張り付かない
      */
     void Update() override;
 
     /**
      * @brief オブジェクトを描画するコマンドを積む
-     * @note 事前に ModelCommon::CommonDrawSettings() が呼ばれている必要あり
+     * @note 事前にModelCommon::CommonDrawSettings()が呼ばれている必要あり
      */
     void Draw() override;
 
     /**
-     * @brief 並べ替えた順に続けて描く時の描画（Object3dRenderQueue から呼ぶ）
+     * @brief 並べ替えた順に続けて描く時の描画（Object3dRenderQueueから呼ぶ）
      * @param boundModel 直前に頂点とテクスチャを設定したモデル、同じなら設定し直さず、描いた後は自分のモデルになる
-     * @return 描いたら true（モデル無し・画面外で飛ばしたら false）
+     * @return 描いたらtrue（モデル無し・画面外で飛ばしたらfalse）
      * @note ライトとシャドウマップの設定は、呼び出し側が並びの最初に1回だけ行う
      */
     bool DrawBatched(const Model*& boundModel);
@@ -116,8 +121,8 @@ public:
     uint64_t ComputeBatchKey() const;
 
     /**
-     * @brief 同じモデル・同じ見分けの物を、1回の描画の命令でまとめて描く（Object3dRenderQueue から呼ぶ）
-     * @param objects 描く物の並び（どれも同じモデル・同じ ComputeBatchKey であること）
+     * @brief 同じモデル・同じ見分けの物を、1回の描画の命令でまとめて描く（Object3dRenderQueueから呼ぶ）
+     * @param objects 描く物の並び（どれも同じモデル・同じComputeBatchKeyであること）
      * @param count 並びの数
      * @param boundModel 直前に頂点とテクスチャを設定したモデル（描いた後は組のモデルになる）
      * @return 画面外で飛ばした物を除いて描いた数
@@ -125,27 +130,33 @@ public:
      */
     static uint32_t DrawInstancedGroup(Object3d* const* objects, size_t count, const Model*& boundModel);
 
-    /** @brief 半透明として、不透明な物の後に奥から描くべきか（色の不透明度が 1 未満） */
+    /**
+     * @brief 共通カメラの行列を先に計算しておく
+     * @note カメラの行列は読んだ時に初めて計算されるので複数のスレッドで描く前に1つのスレッドで呼んでおく
+     */
+    static void PrepareParallelDraw();
+
+    /** @brief 半透明として、不透明な物の後に奥から描くべきか（色の不透明度が1未満） */
     bool IsTranslucent() const {
         return material_.color.w < 1.0f;
     }
 
     /**
      * @brief シャドウパス用の描画（テクスチャなし・深度のみ）
-     * @note 事前に ModelCommon::BeginShadowPass() が呼ばれている必要あり
+     * @note 事前にModelCommon::BeginShadowPass()が呼ばれている必要あり
      */
     void DrawShadow();
 
-    /** @brief アウトライン2パス描画（OutlineEffect::BeginOutlinePass() の後に呼ぶ） */
+    /** @brief アウトライン2パス描画（OutlineEffect::BeginOutlinePass()の後に呼ぶ） */
     void DrawOutline(OutlineEffect* effect);
 
-    // SSAOノーマルキャプチャパス用描画（SSAOEffect::BeginNormalCapture() の後に呼ぶ）
+    // SSAOノーマルキャプチャパス用描画（SSAOEffect::BeginNormalCapture()の後に呼ぶ）
     /**
      * @brief WVP行列のみをバインドしてジオメトリだけを描画する（マテリアル/テクスチャなし）
      */
     void DrawForNormalCapture();
 
-    /** @brief この配置が参照するモデルを返す、未設定なら nullptr */
+    /** @brief この配置が参照するモデルを返す、未設定ならnullptr */
     Model* GetModel() const {
         return model_;
     }
@@ -182,9 +193,9 @@ public:
 
     /**
      * @brief アニメーション用のローカル行列を直接セットする
-     * @note セットすると Update() 内の通常のアフィン行列計算より優先される
-     *       SetLocalMatrix() 使用中は SetPosition() / SetRotation() / SetScale() の値は無視される
-     *       通常のトランスフォーム制御に戻すには ClearLocalMatrix() を呼ぶこと
+     * @note セットするとUpdate()内の通常のアフィン行列計算より優先される
+     *       SetLocalMatrix()使用中はSetPosition() / SetRotation() / SetScale()の値は無視される
+     *       通常のトランスフォーム制御に戻すにはClearLocalMatrix()を呼ぶこと
      */
     void SetLocalMatrix(const Matrix4x4& mat) {
         localMatrix_ = mat;
@@ -305,13 +316,13 @@ public:
     void SetEnableRim(bool enable) {
         pipelineHelper::SetMaterialValue(&material_, &ObjectMaterialLayout::enableRim, enable ? 1 : 0);
     }
-    /** @brief UV の変換行列を設定する */
+    /** @brief UVの変換行列を設定する */
     void SetUVTransform(const Matrix4x4& m) {
         pipelineHelper::SetMaterialValue(&material_, &ObjectMaterialLayout::uvTransform, m);
     }
 
     /**
-     * @brief 法線マップテクスチャを読み込んで設定し、useNormalMapフラグを有効にする
+     * @brief 法線マップテクスチャを読み込んで設定してuseNormalMapフラグを有効にする
      * @param filePath 法線マップ画像のファイルパス
      */
     void SetNormalMap(const std::string& filePath);
@@ -328,12 +339,12 @@ public:
     void SetRoughness(float v) {
         pipelineHelper::SetMaterialValue(&material_, &ObjectMaterialLayout::roughness, v);
     }
-    /** @brief 陰影の計算を PBR にする */
+    /** @brief 陰影の計算をPBRにする */
     void SetShadingTypePBR() {
         material_.shadingType = kPbrShadingType;
         lockShadingType_ = true;
     }
-    /** @brief 陰影の計算方法を固定し、エディタから変えられないようにする */
+    /** @brief 陰影の計算方法を固定してエディタから変えられないようにする */
     void LockShadingType(bool lock = true) {
         lockShadingType_ = lock;
     }
@@ -350,7 +361,7 @@ private:
     struct TransformationMatrix {
         Matrix4x4 wvp; ///< ワールド・ビュー・プロジェクション行列
         Matrix4x4 world; ///< ワールド行列
-        Matrix4x4 worldInverseTranspose; ///< World の逆転置行列（非均一スケール対応法線変換用）
+        Matrix4x4 worldInverseTranspose; ///< Worldの逆転置行列（非均一スケール対応法線変換用）
         Matrix4x4 lightVP; ///< ライト空間のビュープロジェクション行列（シャドウ用）
     };
 
@@ -362,24 +373,28 @@ private:
 
     /** @brief 画面外の物を描かない判定を使うか */
     static bool sFrustumCullingEnabled;
-    /** @brief このフレームに描いた数と、画面外なので描かなかった数（並列の記録からも数えるので atomic） */
+    /** @brief このフレームに描いた数と、画面外なので描かなかった数（並列の記録からも数えるのでatomic） */
     static std::atomic<uint32_t> sDrawnCount;
     static std::atomic<uint32_t> sCulledCount;
 
+    /** @brief トランスフォームからワールド行列と法線用の行列を計算する */
+    void UpdateWorldMatrix();
+    /** @brief 今のカメラとライトから描画に使う行列を計算する（どの描き方でも画面外の判定より前に呼ぶ） */
+    void RefreshViewMatrices();
     /** @brief 今の変換行列で、モデルを囲む箱が画面に映る範囲の外に完全に出ているか */
     bool IsOutsideView() const;
     /** @brief 今の変換行列で、モデルを囲む箱がシャドウマップに映る範囲の外に完全に出ているか */
     bool IsOutsideShadowView() const;
-    /** @brief 画面外の判定をして数を数え、描くべきなら true を返す（Draw と DrawBatched で共通） */
+    /** @brief 画面外の判定をして数を数え、描くべきならtrueを返す（DrawとDrawBatchedで共通） */
     bool PassesViewCulling();
-    /** @brief マテリアル・座標変換・法線マップを設定する（Draw と DrawBatched で共通） */
+    /** @brief マテリアル・座標変換・法線マップを設定する（DrawとDrawBatchedで共通） */
     void BindObjectConstants(ID3D12GraphicsCommandList* commandList);
     /** @brief 法線マップを設定する（未設定ならモデルのテクスチャで代わりにする） */
     void BindNormalMap(ID3D12GraphicsCommandList* commandList) const;
-    /** @brief 画面外の判定を済ませた後に、定数を設定して1体描く（DrawBatched とまとめ描きの1体だけの時で共通） */
+    /** @brief 画面外の判定を済ませた後に、定数を設定して1体描く（DrawBatchedとまとめ描きの1体だけの時で共通） */
     void DrawPrepared(ID3D12GraphicsCommandList* commandList, const Model*& boundModel);
 
-    /** @brief RebindCommonLighting() で使う共通ライト/シャドウマネージャー */
+    /** @brief RebindCommonLighting()で使う共通ライト/シャドウマネージャー */
     static Object3dCommon* sCommonObjectCommon;
     static ShadowManager* sCommonShadowManager;
 
@@ -395,15 +410,18 @@ private:
     /** @brief オブジェクトのトランスフォーム（初期値はスケール1、原点） */
     Transform transform_ = { { 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } };
 
-    // 描画データ（GPU へは描画のたびに FrameUploadAllocator で写す）
+    // 描画データ（GPUへは描画のたびにFrameUploadAllocatorで写す）
 
-    /** @brief 座標変換行列（Update で計算し、描画のたびに GPU 用の領域へ写す） */
+    /** @brief 座標変換行列（ワールド行列はUpdate、カメラと影の行列は描く直前に計算する） */
     TransformationMatrix transformationMatrix_ {};
 
-    /** @brief マテリアル（Set～ で書き換え、描画のたびに GPU 用の領域へ写す） */
+    /** @brief ワールド行列を一度でも計算したか（Updateの前に描かれた時に備える） */
+    bool worldMatrixReady_ = false;
+
+    /** @brief マテリアル（Set～ で書き換え、描画のたびにGPU用の領域へ写す） */
     ObjectMaterialLayout material_ {};
 
-    /** @brief SetShadingTypePBR() 等でロックするとLightManagerの毎フレーム上書きを防ぐ */
+    /** @brief SetShadingTypePBR()等でロックするとLightManagerの毎フレーム上書きを防ぐ */
     bool lockShadingType_ = false;
 
     /** @brief アニメーション用ローカル行列 */

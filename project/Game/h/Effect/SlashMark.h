@@ -39,12 +39,12 @@ public:
 
     /**
      * @brief 新しい斬撃線を登録する
-     * @param params 表示パラメータ（SlashMarkParams 参照）
+     * @param params 表示パラメータ（SlashMarkParams参照）
      */
     void Spawn(const SlashMarkParams& params);
 
     /**
-     * @brief 毎フレームタイマーを更新し、時間切れの斬撃線を削除する
+     * @brief 毎フレームタイマーを更新して時間切れの斬撃線を削除する
      * @param dt デルタタイム（秒）
      */
     void Update(float dt);
@@ -91,7 +91,7 @@ private:
         bool visible = false; ///< 今のフレームで描くか
     };
 
-    /** @brief 層1枚分のエントリを登録し、すぐ描ける状態にする */
+    /** @brief 層1枚分のエントリを登録してすぐ描ける状態にする */
     void SpawnLayer(Layer layer, const Vector2& start, float angle, float length, float thickness,
         const Vector4& color, float delay, float duration);
 
@@ -101,7 +101,7 @@ private:
     /** @brief 層の種類に合う画像のスプライトをプールから取り出す（無ければ新しく作る） */
     std::unique_ptr<Sprite> AcquireSprite(Layer layer);
 
-    /** @brief 0〜1 の擬似乱数を返す（細い線のずれに使う） */
+    /** @brief 0〜1の擬似乱数を返す（細い線のずれに使う） */
     float NextRandom();
 
     SpriteCommon* spriteCommon_ = nullptr; ///< スプライトを作る時の共通設定

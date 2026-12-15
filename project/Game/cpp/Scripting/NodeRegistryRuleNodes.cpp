@@ -27,7 +27,7 @@ NodeResult WaitUntilNextFrame(GraphRuntime& rt, const GraphNode& node, std::stri
     return NodeResult::kSuspend;
 }
 
-/** @brief WaitPlayerInArea ノード: プレイヤーが中心(x,y)・幅width・高さheightの範囲に入るまで待つ */
+/** @brief WaitPlayerInAreaノード: プレイヤーが中心(x,y)・幅width・高さheightの範囲に入るまで待つ */
 NodeResult ExecWaitPlayerInArea(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     const Vector3 center = ResolvePosition(rt, node);
     const float halfWidth = AsFloat(rt.ResolveParam(node, "width", GraphValue { kDefaultGoalSize })) * kHalfRatio;
@@ -42,7 +42,7 @@ NodeResult ExecWaitPlayerInArea(GraphRuntime& rt, const GraphNode& node, std::st
     return NodeResult::kContinue;
 }
 
-/** @brief WaitForScore ノード: このランの点数が value 以上になるまで待つ */
+/** @brief WaitForScoreノード: このランの点数がvalue以上になるまで待つ */
 NodeResult ExecWaitForScore(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     const float target = AsFloat(rt.ResolveParam(node, "value", GraphValue { kDefaultTargetScore }));
     if (static_cast<float>(RunData::GetInstance()->GetScore()) < target) {
@@ -52,7 +52,7 @@ NodeResult ExecWaitForScore(GraphRuntime& rt, const GraphNode& node, std::string
     return NodeResult::kContinue;
 }
 
-/** @brief RequestGameOver ノード: ゲームオーバーを頼むフラグを立てる（本編がやられ演出を始める） */
+/** @brief RequestGameOverノード: ゲームオーバーを頼むフラグを立てる（本編がやられ演出を始める） */
 NodeResult ExecRequestGameOver(GraphRuntime&, const GraphNode& node, std::string& outNextId) {
     GameFlags::GetInstance()->SetFlag(GameModeLibrary::kGameOverRequestFlag, true);
     outNextId = node.next;

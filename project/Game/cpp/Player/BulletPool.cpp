@@ -50,7 +50,7 @@ void BulletPool::Spawn(const Vector3& pos, const Vector3& vel) {
     engine::poolOverflowCounter::Count("bullet_pool");
 }
 
-/** @brief Update に対応する状態を更新する */
+/** @brief Updateに対応する状態を更新する */
 void BulletPool::Update() {
     for (auto& s : slots_) {
         if (!s.active) {
@@ -80,7 +80,7 @@ void BulletPool::RefreshVisualTransforms() {
     }
 }
 
-/** @brief Draw に対応する内容を描画する */
+/** @brief Drawに対応する内容を描画する */
 void BulletPool::Draw() {
     for (const auto& s : slots_) {
         if (s.active) {

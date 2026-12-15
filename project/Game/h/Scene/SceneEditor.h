@@ -2,14 +2,14 @@
  * @file SceneEditor.h
  * @brief ゲーム実行中にパラメータをリアルタイムで調整できるデバッグエディタ
  *
- * ImGui（開発者向け GUI ライブラリ）を使って、ゲームを動かしながら
+ * ImGui（開発者向けGUIライブラリ）を使って、ゲームを動かしながら
  * カメラ位置・オブジェクトの色・パーティクルの数などを即座に変更できる
- * USE_IMGUI ビルドでのみ動作し、リリースビルドでは何もしない
+ * USE_IMGUIビルドでのみ動作してリリースビルドでは何もしない
  *
- * State パターンを使っている
- * → Hierarchy パネルでオブジェクトをクリックすると選択状態が変わり、
- *   Inspector パネルに表示される内容が切り替わる
- *   Camera を選んだら Camera の設定画面Ring を選んだら Ring の設定画面という仕組み
+ * Stateパターンを使っている
+ * → Hierarchyパネルでオブジェクトをクリックすると選択状態が変わり、
+ *   Inspectorパネルに表示される内容が切り替わる
+ *   Cameraを選んだらCameraの設定画面Ringを選んだらRingの設定画面という仕組み
  */
 #pragma once
 #include "Camera.h"
@@ -40,18 +40,18 @@ using engine::graphics::SpriteCommon;
 
 /**
  * @brief シーン内オブジェクトのライブ調整、選択状態、設定保存を管理する
- * @note 本編シーンが1つ持つ、USE_IMGUI の時だけ配置一覧と詳細パネルを出す
- *       カメラの値は Resources/editor_camera.json、画面の部品の配置は Resources/Config/editor_ui.json に保存する
+ * @note 本編シーンが1つ持つ、USE_IMGUIの時だけ配置一覧と詳細パネルを出す
+ *       カメラの値はResources/editor_camera.json、画面の部品の配置はResources/Config/editor_ui.jsonに保存する
  */
 class SceneEditor {
 public:
     // 現在何が選択されているか
-    // Hierarchy パネルで選んだオブジェクトの種類を表す
-    // ChangeState の State 生成表はこの並び順で引くので、要素を足す時は表にも足す
+    // Hierarchyパネルで選んだオブジェクトの種類を表す
+    // ChangeStateのState生成表はこの並び順で引くので、要素を足す時は表にも足す
     enum class Selection {
         kNone, // 何も選んでいない
         kCamera, // カメラ
-        kUIElement, // UI スプライト
+        kUIElement, // UIスプライト
         kRing, // ドーナツ型メッシュ
         kCylinder, // 円柱メッシュ
         kSkydome, // 天球（背景）
@@ -60,7 +60,7 @@ public:
     };
 
     // エディタが編集できるシーンデータへの参照
-    // GamePlayScene から受け取るゲームの今の状態をまとめた構造体
+    // GamePlaySceneから受け取るゲームの今の状態をまとめた構造体
     // ポインタで渡しているので、エディタで値を変えると即座にゲーム側にも反映される
     /** @brief 編集対象となるGamePlayScene側の実体・パラメータへのポインタをまとめた参照コンテキスト */
     struct EditContext {
@@ -70,7 +70,7 @@ public:
         Cylinder* cylinder = nullptr;
         Skydome* skydome = nullptr; // nullptr = 無効（スカイドームなし）
         SkinnedObject3d* human = nullptr;
-        SpriteCommon* spriteCommon = nullptr; // UI スプライト生成に必要
+        SpriteCommon* spriteCommon = nullptr; // UIスプライト生成に必要
 
         // カメラの目標位置・角度へのポインタ（スムージングの目標値）
         Vector3* cameraTargetPos = nullptr;
@@ -79,15 +79,15 @@ public:
         std::deque<Vector3>* cameraPosHistory = nullptr; // 過去の位置履歴
         std::deque<Vector3>* cameraRotHistory = nullptr; // 過去の角度履歴
 
-        // Ring の各パラメータへのポインタ
+        // Ringの各パラメータへのポインタ
         Vector3* ringPosition = nullptr;
         Vector3* ringRotation = nullptr;
-        Vector4* ringColor = nullptr; // RGBA（各成分 0.0〜1.0）
+        Vector4* ringColor = nullptr; // RGBA（各成分0.0〜1.0）
         float* ringScale = nullptr;
         float* ringInnerRadius = nullptr; // 穴の半径
         float* ringOuterRadius = nullptr; // 外側の半径
 
-        // Cylinder の各パラメータへのポインタ
+        // Cylinderの各パラメータへのポインタ
         Vector3* cylinderPosition = nullptr;
         Vector3* cylinderRotation = nullptr;
         Vector4* cylinderColor = nullptr;
@@ -97,11 +97,11 @@ public:
         float* cylinderHeight = nullptr; // 高さ
         float* cylinderAlphaRef = nullptr; // 透明度の閾値
 
-        // Skydome の各パラメータへのポインタ
+        // Skydomeの各パラメータへのポインタ
         Vector4* skyColor = nullptr;
-        float* skyRotOffsetY = nullptr; // Y 軸回転のオフセット角度
+        float* skyRotOffsetY = nullptr; // Y軸回転のオフセット角度
 
-        // Human の各パラメータへのポインタ
+        // Humanの各パラメータへのポインタ
         Vector3* humanPosition = nullptr;
         Vector3* humanRotation = nullptr;
         Vector3* humanScale = nullptr;
@@ -115,20 +115,20 @@ public:
         int* whiteParticleCount = nullptr; // 粒の個数
 
 
-        // ImGui の "Game Clear" ボタン用リクエストフラグ
-        // true にすると GamePlayScene 側でガラス割れ演出を経由してシーン遷移する
+        // ImGuiの"Game Clear"ボタン用リクエストフラグ
+        // trueにするとGamePlayScene側でガラス割れ演出を経由してシーン遷移する
         bool* requestClear = nullptr;
     };
 
-    // Hierarchy に追加した UI スプライト1つ分のデータ
+    // Hierarchyに追加したUIスプライト1つ分のデータ
     /** @brief エディタのHierarchyへ追加したUIスプライト1つぶんの名前・実体・テクスチャパス */
     struct UIEntry {
-        std::string name; // エディタ上での名前（例  "HP Bar"）
+        std::string name; // エディタ上での名前（例"HP Bar"）
         std::unique_ptr<Sprite> sprite; // 実際のスプライトオブジェクト
         std::string texPath; // テクスチャファイルのパス
     };
 
-    // ImGui パネルのレイアウト定数（画面上の位置・サイズ、単位はピクセル）
+    // ImGuiパネルのレイアウト定数（画面上の位置・サイズ、単位はピクセル）
     static constexpr float kHierarchyX = 0.0f, kHierarchyY = 0.0f; // 左上に配置
     static constexpr float kHierarchyW = 220.0f, kHierarchyH = 400.0f;
     static constexpr float kInspectorX = 1060.0f, kInspectorY = 0.0f; // 右上に配置
@@ -160,7 +160,7 @@ public:
 
 
 private:
-    // UI スプライトの大きさの下限と上限（ピクセル）
+    // UIスプライトの大きさの下限と上限（ピクセル）
     static constexpr float kMinSpritePixels = 1.0f;
     static constexpr float kMaxSpritePixels = 4096.0f;
 
@@ -177,26 +177,26 @@ private:
         bool active = false;
         bool moved = false; ///< しきい値を超えて動いたか（クリックだけでは動かさない）
         int index = -1; ///< 掴んでいるUI要素の番号
-        int handleX = 0; ///< 掴んだ辺（-1=左 0=動かさない 1=右、縦横とも0なら移動）
-        int handleY = 0; ///< 掴んだ辺（-1=上 0=動かさない 1=下）
+        int handleX = 0; ///< 掴んだ辺（-1=左、0=動かさない、1=右、縦横とも0なら移動）
+        int handleY = 0; ///< 掴んだ辺（-1=上、0=動かさない、1=下）
         Vector2 startMouse; ///< 押した時のマウス位置（ゲーム画面の座標）
         Vector2 startPosition;
         Vector2 startSize;
     };
 
-    // State パターンの基底クラス
-    // 今何を選んでいるかによって Inspector パネルの内容を切り替える仕組み
-    // 新しいオブジェクト種別を増やしたいときは、このクラスを継承して RenderInspector を実装する
+    // Stateパターンの基底クラス
+    // 今何を選んでいるかによってInspectorパネルの内容を切り替える仕組み
+    // 新しいオブジェクト種別を増やしたいときは、このクラスを継承してRenderInspectorを実装する
     /** @brief 選択種別に対応する詳細表示を抽象化するState */
     class IEditorState {
     public:
         /** @brief 派生クラスを基底クラスから正しく破棄できるようにする仮想デストラクタ */
         virtual ~IEditorState() = default;
-        // Inspector パネルに表示する ImGui コントロールを描画する
+        // Inspectorパネルに表示するImGuiコントロールを描画する
         virtual void RenderInspector(const EditContext& ctx, SceneEditor& editor) = 0;
     };
 
-    // 各オブジェクト種別に対応する State クラス（IEditorState の具体的な実装）
+    // 各オブジェクト種別に対応するStateクラス（IEditorStateの具体的な実装）
     /** @brief 未選択時の案内を表示するState */
     class NoneState : public IEditorState {
     public:
@@ -206,57 +206,65 @@ private:
     /** @brief カメラ設定を編集するState */
     class CameraState : public IEditorState {
     public:
-        /** @brief Camera を選んでいるときの Inspector 表示 */
+        /** @brief Cameraを選んでいるときのInspector表示 */
         void RenderInspector(const EditContext& ctx, SceneEditor& editor) override;
     };
     /** @brief リング設定を編集するState */
     class RingState : public IEditorState {
     public:
-        /** @brief Ring を選んでいるときの Inspector 表示 */
+        /** @brief Ringを選んでいるときのInspector表示 */
         void RenderInspector(const EditContext& ctx, SceneEditor& editor) override;
     };
     /** @brief 円柱設定を編集するState */
     class CylinderState : public IEditorState {
     public:
-        /** @brief Cylinder を選んでいるときの Inspector 表示 */
+        /** @brief Cylinderを選んでいるときのInspector表示 */
         void RenderInspector(const EditContext& ctx, SceneEditor& editor) override;
     };
     /** @brief 天球設定を編集するState */
     class SkydomeState : public IEditorState {
     public:
-        /** @brief Skydome を選んでいるときの Inspector 表示 */
+        /** @brief Skydomeを選んでいるときのInspector表示 */
         void RenderInspector(const EditContext& ctx, SceneEditor& editor) override;
     };
     /** @brief キャラクター表示設定を編集するState */
     class HumanState : public IEditorState {
     public:
-        /** @brief Human を選んでいるときの Inspector 表示 */
+        /** @brief Humanを選んでいるときのInspector表示 */
         void RenderInspector(const EditContext& ctx, SceneEditor& editor) override;
     };
     /** @brief パーティクル設定を編集するState */
     class ParticlesState : public IEditorState {
     public:
-        /** @brief White Particles を選んでいるときの Inspector 表示 */
+        /** @brief White Particlesを選んでいるときのInspector表示 */
         void RenderInspector(const EditContext& ctx, SceneEditor& editor) override;
     };
     /** @brief UI要素の配置と表示を編集するState */
     class UIElementState : public IEditorState {
     public:
-        /** @brief UI Element を選んでいるときの Inspector 表示 */
+        /** @brief UI Elementを選んでいるときのInspector表示 */
         void RenderInspector(const EditContext& ctx, SceneEditor& editor) override;
+
+    private:
+#ifdef USE_IMGUI
+        /** @brief 元に戻すボタンと画面上のドラッグの設定を出す */
+        static void RenderEditTools(SceneEditor& editor);
+        /** @brief 削除・保存・読み込みのボタンを出す（削除するとidxの要素は無効になる） */
+        static void RenderFileActions(const EditContext& ctx, SceneEditor& editor, int idx);
+#endif
     };
 
-    // 選択状態を変え、対応する State クラスに切り替える
+    // 選択状態を変え、対応するStateクラスに切り替える
     void ChangeState(Selection sel);
 
-    // 各 ImGui パネルの描画メソッド
+    // 各ImGuiパネルの描画メソッド
     void RenderHierarchy(const EditContext& ctx); // 左 オブジェクト一覧
     void RenderInspector(const EditContext& ctx); // 右 選択中オブジェクトのプロパティ
     void RenderSceneControls(const EditContext& ctx); // 左下 スコア・ゲーム時刻・シーン操作
     void RenderCameraControl(const EditContext& ctx); // 上中央 カメラ位置の簡易操作
 
-    // JSON ファイルへの保存・読み込み
-    // "Resources/editor_camera.json" にカメラのパラメータを保存/読込する
+    // JSONファイルへの保存・読み込み
+    // "Resources/editor_camera.json"にカメラのパラメータを保存/読込する
     /**
      * @brief カメラの目標位置・角度・スムージングフレーム数をJSONへ書き出す
      * @param ctx カメラパラメータへのポインタを持つ編集対象
@@ -268,7 +276,7 @@ private:
      */
     void LoadCameraParams(const EditContext& ctx);
 
-    // "Resources/Config/editor_ui.json" に UI スプライトのレイアウトを保存/読込する
+    // "Resources/Config/editor_ui.json"にUIスプライトのレイアウトを保存/読込する
     /** @brief uiElements_の各スプライトの位置・サイズ・回転・色・テクスチャをJSONへ書き出す */
     void SaveUILayout();
     /** @brief 保存の成否と保存先を画面に伝える */
@@ -294,7 +302,7 @@ private:
     /**
      * @brief 直前のImGui項目の操作開始・変更・終了に合わせて履歴を記録する
      * @param changed この項目でこのフレームに値が変わったか
-     * @return changed をそのまま返す
+     * @return changedをそのまま返す
      */
     bool TrackUIEdit(bool changed);
     /** @brief ゲーム画面の上でUI要素を選択・移動・リサイズする枠を処理して描く */
@@ -305,23 +313,23 @@ private:
     // 状態管理
     bool visible_ = false; // F3で表示/非表示（既定は非表示にして画面を占有しない）
     Selection selection_ = Selection::kNone; // 現在選んでいるオブジェクト種別
-    int selectionIndex_ = -1; // UIElement リスト内のインデックス（-1 = 未選択）
-    std::unique_ptr<IEditorState> currentState_; // 現在アクティブな State
+    int selectionIndex_ = -1; // UIElementリスト内のインデックス（-1 = 未選択）
+    std::unique_ptr<IEditorState> currentState_; // 現在アクティブなState
 
-    std::vector<UIEntry> uiElements_; // Hierarchy に追加した UI スプライト一覧
+    std::vector<UIEntry> uiElements_; // Hierarchyに追加したUIスプライト一覧
     std::string saveError_;
     float savedTimer_ = 0.0f; // 保存成功を表示する残り時間
-    static constexpr int kNoEditedUiIndex = -1; // 名前の入力欄がどの UI 要素も指していない時の値
-    int uiNameEditIndex_ = kNoEditedUiIndex; // 名前の入力欄に読み込んである UI 要素の番号
-    char uiNameBuffer_[textBufferCapacity::kIdentifier] = { }; // UI 要素の名前の入力欄
-    EditorHistory<std::vector<UISpriteState>> uiHistory_; // UI 要素の編集履歴（追加・削除・読み込みをしたら消す）
+    static constexpr int kNoEditedUiIndex = -1; // 名前の入力欄がどのUI要素も指していない時の値
+    int uiNameEditIndex_ = kNoEditedUiIndex; // 名前の入力欄に読み込んであるUI要素の番号
+    char uiNameBuffer_[textBufferCapacity::kIdentifier] = { }; // UI要素の名前の入力欄
+    EditorHistory<std::vector<UISpriteState>> uiHistory_; // UI要素の編集履歴（追加・削除・読み込みをしたら消す）
     UIDragState uiDrag_; // 画面上でUI要素を掴んでいる間の状態
-    bool uiDirty_ = false; // UI 要素に未保存の変更があるか
+    bool uiDirty_ = false; // UI要素に未保存の変更があるか
     bool uiSnapEnabled_ = false; // 画面上のドラッグを格子に合わせるか（Ctrlで一時的に反転）
     static constexpr int kDefaultUISnapStep = 8; // スナップの間隔の初期値（ピクセル）
     int uiSnapStep_ = kDefaultUISnapStep; // スナップの間隔（ピクセル）
 #ifdef USE_IMGUI
-    engine::editor::FieldMemory fields_; // 各項目の開いた時の値（パネルを開き直すと Forget で覚え直す）
+    engine::editor::FieldMemory fields_; // 各項目の開いた時の値（パネルを開き直すとForgetで覚え直す）
 #endif
 };
 

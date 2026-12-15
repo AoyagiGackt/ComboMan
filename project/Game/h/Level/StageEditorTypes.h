@@ -39,6 +39,7 @@ struct WatchedEnemyState {
     bool defeated = false; ///< 倒された扱いか
     bool visible = true; ///< 見えているか
     bool active = true; ///< 有効か（無効中の敵は攻撃が当たらないので、生きていると倒し切れない）
+    bool stageBoss = false; ///< ステージのボスか（段差に入り込んでも押し出されるので、埋まっているかは見ない）
 };
 
 /** @brief 敵グループの全滅を待つ条件1つの様子（自動テストプレイの監視用） */
@@ -54,11 +55,11 @@ struct EnemyGroupWatch {
 struct BreakableSettings {
     Vector3 scale; ///< 配置物の拡縮
     Vector4 color; ///< 壊せる物の色
-    float radius; ///< 壊した時の爆風の半径、0 以下なら爆風なし
+    float radius; ///< 壊した時の爆風の半径、0以下なら爆風なし
     int playerDamage; ///< 爆風がプレイヤーに与えるダメージ
     int enemyDamage; ///< 爆風が敵に与えるダメージ
     bool isWall; ///< 当たり判定ありで爆風なしの物（壊せる壁）、壊すと敵を巻き込みながら吹き飛ぶ
-    std::string_view name; ///< 配置物の名前、参照元の ObjectDesc が生きている間だけ使える
+    std::string_view name; ///< 配置物の名前、参照元のObjectDescが生きている間だけ使える
 };
 
 /** @brief 壊せる配置物への操作、HPと破壊フラグの格納先は外部へ公開しない */
@@ -78,13 +79,13 @@ public:
     Vector3 GetPosition() const {
         return position_;
     }
-    /** @brief 射撃の的を識別する不透明なキーを返す */
+    /** @brief 同じ壊せる物を識別するキーを返す */
     const void* TargetIdentity() const {
         return desc_;
     }
     /** @brief 外見の色を更新し描画行列へ反映する */
     void SetColor(const Vector4& color) const;
-    /** @brief 1回の攻撃を受け HPが尽きたか返す */
+    /** @brief 1回の攻撃を受けHPが尽きたか返す */
     bool TakeHit() const {
         return --*hp_ <= 0;
     }
@@ -93,10 +94,10 @@ public:
         *destroyed_ = true;
     }
 private:
-    const ObjectDesc* desc_; ///< 設定の参照、StageEditor の配置物の一覧が持つ
+    const ObjectDesc* desc_; ///< 設定の参照、StageEditorの配置物の一覧が持つ
     Vector3 position_; ///< 親の位置を足したワールド座標
-    int* hp_; ///< 残りの体力の格納先、StageEditor の実行時の状態を指す
-    bool* destroyed_; ///< 壊れたかの格納先、StageEditor の実行時の状態を指す
+    int* hp_; ///< 残りの体力の格納先、StageEditorの実行時の状態を指す
+    bool* destroyed_; ///< 壊れたかの格納先、StageEditorの実行時の状態を指す
     engine::graphics::Object3d* object_; ///< 見た目の実体、色を変える時に使う
 };
 
@@ -104,7 +105,7 @@ private:
 struct ExternalEntityRef {
     std::string name; ///< エディタの一覧に出す名前
     IPositionTarget* positionTarget = nullptr; ///< エディタから位置を読み書きする相手、所有はしない
-    std::function<int()> getVisualPreset; ///< 見た目の種類を読む処理（-1 自動、0 通常、1 覚醒）
+    std::function<int()> getVisualPreset; ///< 見た目の種類を読む処理（-1自動、0通常、1覚醒）
     std::function<void(int)> setVisualPreset; ///< 見た目の種類を決める処理
     std::function<void(const std::string&, const std::string&)> setStaticVisualModel; ///< (モデルパス, テクスチャパス)
     std::function<std::string()> getStaticVisualModel; ///< 差し替えの見た目のモデルのパスを読む処理
@@ -133,8 +134,8 @@ enum class GameModeFix {
 struct GameModeCheck {
     std::string text; ///< 何がおかしいか
     GameModeFix fix = GameModeFix::kNone; ///< 直し方
-    std::string kind; ///< kPlaceKind で置く種類
-    int index = -1; ///< kFixPathSpeed で直す点の番号
+    std::string kind; ///< kPlaceKindで置く種類
+    int index = -1; ///< kFixPathSpeedで直す点の番号
 };
 
 /** @brief レベルの編集状態 */
@@ -146,7 +147,7 @@ struct LevelSnapshot {
     Vector3 enemySpawn; ///< レベルに保存する敵の出現位置のワールド座標
     std::string graphPath; ///< 常駐させるノードグラフのファイル、空ならなし
     std::string sky; ///< 空の種類の名前、空なら既定の空
-    std::string gameMode; ///< ゲームの型の id
+    std::string gameMode; ///< ゲームの型のid
     std::vector<PathPointDesc> path; ///< 道に沿って進む型の道
     std::string comment; ///< レベルの説明書き（_comment）
     std::vector<FlagGraphBinding> flagGraphs; ///< フラグが立った時に動かすグラフの組
@@ -169,7 +170,7 @@ struct LevelTemplateEntry {
 
 /** @brief 部品の棚に並べる部屋のひな形の1つ */
 struct RoomShelfEntry {
-    std::string name; ///< ひな形の名前（ファイル名から .json を除いた物）
+    std::string name; ///< ひな形の名前（ファイル名から .jsonを除いた物）
     int partCount = 0; ///< 中の配置物の数
 };
 
@@ -190,28 +191,28 @@ struct ViewDragState {
     bool scaleDragging = false; ///< 拡縮ツールのドラッグ中か
     bool scaleUniform = false; ///< 拡縮ドラッグが全軸同時か
     bool boxSelecting = false; ///< 何も無い場所からの左ドラッグで範囲選択中か
-    float boxStartX = 0.0f; ///< 範囲選択を始めた画面の X
-    float boxStartY = 0.0f; ///< 範囲選択を始めた画面の Y
+    float boxStartX = 0.0f; ///< 範囲選択を始めた画面のX
+    float boxStartY = 0.0f; ///< 範囲選択を始めた画面のY
     bool viewportDragging = false; ///< 3Dビュー上で選択物をドラッグ移動中か
     UILayout* uiDragLayout = nullptr; ///< ドラッグ中の画面UI位置項目（nullptrならUIを掴んでいない）
     size_t uiDragIndex = 0; ///< 掴んでいる画面の部品の配置の中の番号
-    float uiDragGrabOffsetX = 0.0f; ///< 掴んだ瞬間の(項目の位置 - マウスの画面座標)
+    float uiDragGrabOffsetX = 0.0f; ///< 掴んだ瞬間の(項目の位置- マウスの画面座標)
     float uiDragGrabOffsetY = 0.0f; ///< 掴んだ瞬間の項目の位置とマウスの縦の差
     float dragRawZ = 0.0f; ///< Shift+ドラッグ(奥行き移動)中のスナップ前のZ累積値
     float dragGrabOffsetX = 0.0f; ///< 掴んだ瞬間の配置物とマウスのワールドの横の差
     float dragGrabOffsetY = 0.0f; ///< 掴んだ瞬間の配置物とマウスのワールドの縦の差
     int gizmoAxis = 0; ///< 0は自由移動、1から3はX・Y・Z軸へ移動を制限する
     std::vector<DragStartTransform> dragStarts; ///< ドラッグ開始時の値（先頭が主選択）
-    float dragStartMouseX = 0.0f; ///< ドラッグを始めた時のマウスの画面の X
-    float dragStartMouseY = 0.0f; ///< ドラッグを始めた時のマウスの画面の Y
+    float dragStartMouseX = 0.0f; ///< ドラッグを始めた時のマウスの画面のX
+    float dragStartMouseY = 0.0f; ///< ドラッグを始めた時のマウスの画面のY
     float dragLastMouseX = 0.0f; ///< 最後に分かったマウス位置（ウィンドウ外で座標が取れない時に使う）
-    float dragLastMouseY = 0.0f; ///< 最後に分かったマウスの画面の Y
+    float dragLastMouseY = 0.0f; ///< 最後に分かったマウスの画面のY
     bool dragThresholdPassed = false; ///< 遊びの距離を超えて実際に動かし始めたか
     int clickPendingIndex = -1; ///< 選択中の物を押した時の番号、動かさず離したら選択を確定する
     bool clickPendingAdditive = false; ///< 押した時にCtrlを押していたか（動かさず離したら選択から外す）
     float rotateAccumRadians = 0.0f; ///< 回転ドラッグの開始からの累積角度
     float rotateLastAngle = 0.0f; ///< 前フレームのハンドル中心から見たマウスの角度
-    bool rotateAngleValid = false; ///< rotateLastAngle が有効か
+    bool rotateAngleValid = false; ///< rotateLastAngleが有効か
     bool hoverHandleActive = false; ///< マウスが変形ハンドルの上にあるか
     int hoverAxis = 0; ///< マウス直下のハンドルの軸（0: 中央 / 1: X / 2: Y / 3: Z）
     bool hoverNeedsRefresh = true; ///< マウスが止まっていても次のフレームで配置物を調べ直すか

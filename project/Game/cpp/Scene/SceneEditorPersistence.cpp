@@ -189,7 +189,7 @@ void SceneEditor::UpdateUIDrag() {
     Sprite* sprite = uiElements_[uiDrag_.index].sprite.get();
     const Vector2 mouse = ToGame(GetScreenMapping(), io.MousePos);
     const Vector2 delta = { mouse.x - uiDrag_.startMouse.x, mouse.y - uiDrag_.startMouse.y };
-    // スナップはチェックボックスの状態を Ctrl で一時的に反転する
+    // スナップはチェックボックスの状態をCtrlで一時的に反転する
     const bool snapping = uiSnapEnabled_ != io.KeyCtrl;
     const float step = static_cast<float>(uiSnapStep_);
     const auto snap = [&](float value) {
@@ -238,6 +238,22 @@ void SceneEditor::UpdateUIDrag() {
     uiDirty_ = true;
 #endif
 }
+
+#ifdef USE_IMGUI
+namespace {
+/** @brief 選択中のUI要素の枠と掴みをゲーム画面の手前に描く */
+void DrawUIGizmoFrame(const ScreenMapping& mapping, const Sprite& sprite) {
+    ImDrawList* drawList = ImGui::GetBackgroundDrawList();
+    drawList->AddQuad(ToImGui(mapping, SpritePoint(sprite, -1.0f, -1.0f)), ToImGui(mapping, SpritePoint(sprite, 1.0f, -1.0f)),
+        ToImGui(mapping, SpritePoint(sprite, 1.0f, 1.0f)), ToImGui(mapping, SpritePoint(sprite, -1.0f, 1.0f)), kGizmoColor, kGizmoThickness);
+    for (const GizmoHandle& handle : kGizmoHandles) {
+        const ImVec2 center = ToImGui(mapping, SpritePoint(sprite, static_cast<float>(handle.x), static_cast<float>(handle.y)));
+        drawList->AddRectFilled({ center.x - kGizmoHandleHalfSize, center.y - kGizmoHandleHalfSize },
+            { center.x + kGizmoHandleHalfSize, center.y + kGizmoHandleHalfSize }, kGizmoHandleColor);
+    }
+}
+} // namespace
+#endif
 
 /** @brief ゲーム画面の上でUI要素を選択・移動・リサイズする枠を処理して描く */
 void SceneEditor::UpdateUIGizmo() {
@@ -314,14 +330,7 @@ void SceneEditor::UpdateUIGizmo() {
         return;
     }
     const Sprite& sprite = *uiElements_[selectionIndex_].sprite;
-    ImDrawList* drawList = ImGui::GetBackgroundDrawList();
-    drawList->AddQuad(ToImGui(mapping, SpritePoint(sprite, -1.0f, -1.0f)), ToImGui(mapping, SpritePoint(sprite, 1.0f, -1.0f)),
-        ToImGui(mapping, SpritePoint(sprite, 1.0f, 1.0f)), ToImGui(mapping, SpritePoint(sprite, -1.0f, 1.0f)), kGizmoColor, kGizmoThickness);
-    for (const GizmoHandle& handle : kGizmoHandles) {
-        const ImVec2 center = ToImGui(mapping, SpritePoint(sprite, static_cast<float>(handle.x), static_cast<float>(handle.y)));
-        drawList->AddRectFilled({ center.x - kGizmoHandleHalfSize, center.y - kGizmoHandleHalfSize },
-            { center.x + kGizmoHandleHalfSize, center.y + kGizmoHandleHalfSize }, kGizmoHandleColor);
-    }
+    DrawUIGizmoFrame(mapping, sprite);
 #endif
 }
 
@@ -337,7 +346,7 @@ bool SceneEditor::SaveCameraParams(const EditContext& ctx) {
     return SetSaveResult(JsonHelper::Save(kPath, j), kPath);
 }
 
-// カメラの位置・角度・スムージングフレーム数を JSON ファイルから読み込む
+// カメラの位置・角度・スムージングフレーム数をJSONファイルから読み込む
 void SceneEditor::LoadCameraParams(const EditContext& ctx) {
     auto j = JsonHelper::Load("Resources/editor_camera.json");
     if (j.empty()) {
@@ -361,7 +370,7 @@ void SceneEditor::LoadCameraParams(const EditContext& ctx) {
     ctx.cameraRotHistory->clear();
 }
 
-// UI スプライトのレイアウト（位置・サイズ・色・テクスチャパスなど）を JSON に書き出す
+// UIスプライトのレイアウト（位置・サイズ・色・テクスチャパスなど）をJSONに書き出す
 void SceneEditor::SaveUILayout() {
     nlohmann::json arr = nlohmann::json::array();
     for (const auto& e : uiElements_) {
@@ -381,13 +390,13 @@ void SceneEditor::SaveUILayout() {
     uiDirty_ = !SetSaveResult(JsonHelper::Save(kPath, arr), kPath);
 }
 
-// 起動時に1度だけ呼ばれ、カメラパラメータと UI レイアウトを一括で読み込む
+// 起動時に1度だけ呼ばれ、カメラパラメータとUIレイアウトを一括で読み込む
 void SceneEditor::LoadAll(const EditContext& ctx) {
     LoadCameraParams(ctx);
     LoadUILayout(ctx);
 }
 
-// UI スプライトのレイアウトを JSON ファイルから復元する
+// UIスプライトのレイアウトをJSONファイルから復元する
 void SceneEditor::LoadUILayout(const EditContext& ctx) {
     auto j = JsonHelper::Load("Resources/Config/editor_ui.json");
     if (!j.is_array()) {

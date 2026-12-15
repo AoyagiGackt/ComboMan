@@ -25,7 +25,7 @@ void VignetteEffect::Initialize(DirectXCommon* dxCommon) {
     cbData_->radius = GraphicsTuning::Float("vignette.radius", cbData_->radius, 0.0f, 1.0f);
     cbData_->softness = GraphicsTuning::Positive("vignette.softness", cbData_->softness);
 
-    // ルートシグネチャ  b0 CBV のみ（SRV 不要、数式で暗転するだけ）
+    // ルートシグネチャb0 CBVのみ（SRV不要、数式で暗転するだけ）
     D3D12_ROOT_PARAMETER rootParam = pipelineHelper::MakeCbvParam(0, D3D12_SHADER_VISIBILITY_PIXEL);
 
     rootSignature_ = pipelineHelper::CreateRootSignature(device, &rootParam, 1,

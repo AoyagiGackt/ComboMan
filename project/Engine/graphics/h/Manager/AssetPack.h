@@ -2,16 +2,16 @@
  * @file AssetPack.h
  * @brief 読み込み済みの形へ変換（クック）した素材を1つのpakファイルにまとめ、起動時の変換処理を省くための仕組み
  *
- * 【動作モード】Resources/Config/asset_pack.json の "mode" で切り替える（設定ファイルが無く pak だけある配布時は use）
+ * 【動作モード】Resources/Config/asset_pack.jsonの"mode"で切り替える（設定ファイルが無くpakだけある配布時はuse）
  *   "auto" : 元素材の追加・変更・削除があればcook、それ以外と提出先ではuse
- *   "off"  : 今まで通り Resources の元ファイルを毎回変換して読む（ビフォー計測用）
- *   "cook" : 元ファイルから読みつつ、変換結果を記録し、終了時に exe と同じフォルダへ pak を書き出す
- *   "use"  : pak に入っている素材は変換済みデータをそのまま使う（入っていない素材は元ファイルから読む）
+ *   "off"  : 今まで通りResourcesの元ファイルを毎回変換して読む（ビフォー計測用）
+ *   "cook" : 元ファイルから読みつつ、変換結果を記録して終了時にexeと同じフォルダへpakを書き出す
+ *   "use"  : pakに入っている素材は変換済みデータをそのまま使う（入っていない素材は元ファイルから読む）
  *
- * 【pakの中身】キー（"tex:Resources/..." 等）→ 変換済みバイト列
+ * 【pakの中身】キー（"tex:Resources/..."等）→ 変換済みバイト列
  *   テクスチャ: ミップマップ生成済みのDDS / モデル: 頂点・インデックス配列 / シェーダー: コンパイル済みバイトコード
  *   スキンメッシュ・骨・アニメーション: エンジン内部の構造体をそのまま並べたバイナリ
- *   JSON・音（"raw:Resources/..."）: 変換せず元ファイルのまま（元ファイルが無い時だけ pak から読む）
+ *   JSON・音（"raw:Resources/..."）: 変換せず元ファイルのまま（元ファイルが無い時だけpakから読む）
  */
 #pragma once
 #include <cstdint>
@@ -62,7 +62,7 @@ private:
     std::vector<uint8_t> bytes_;
 };
 
-/** @brief BinaryWriterで書いた順に読み戻す読み取り口（壊れたデータは IsValid() が false になる） */
+/** @brief BinaryWriterで書いた順に読み戻す読み取り口（壊れたデータはIsValid()がfalseになる） */
 class BinaryReader {
 public:
     /** @brief 読み取り対象のバイト列を参照し先頭から読み始める */
@@ -111,7 +111,7 @@ public:
     }
 
 private:
-    /** @brief 残りのバイト数が size 以上あるかを返す（足りなければ読み込み失敗にする） */
+    /** @brief 残りのバイト数がsize以上あるかを返す（足りなければ読み込み失敗にする） */
     bool Has(size_t size) {
         if (!valid_ || cursor_ + size > bytes_.size()) {
             valid_ = false;
@@ -128,6 +128,7 @@ private:
 /** @brief pakファイルの読み込み（use）と書き出し（cook）を管理するシングルトン */
 class AssetPack {
 public:
+    /** @brief pakを使わないか読むか書き出すか */
     enum class Mode { kOff, kUse, kCook };
 
     /** @brief 初回の呼び出しで共有インスタンスを生成し以降は同じポインタを返す */
@@ -138,11 +139,11 @@ public:
     /** @brief cookなら記録した素材をpakへ書き出す（終了時に呼ぶ） */
     void Finalize(DirectXCommon* device = nullptr, graphics::ModelCommon* modelCommon = nullptr);
 
-    /** @brief pak の動作モードを返す */
+    /** @brief pakの動作モードを返す */
     Mode GetMode() const {
         return mode_;
     }
-    /** @brief pak を作っている最中かを返す */
+    /** @brief pakを作っている最中かを返す */
     bool IsCooking() const {
         return mode_ == Mode::kCook;
     }
@@ -153,11 +154,30 @@ public:
      */
     bool Read(const std::string& key, std::vector<uint8_t>& out);
 
+    /**
+     * @brief 素材を先に展開して持っておき次に同じキーのReadが来た時にすぐ渡す
+     * @note 別のスレッドから呼んでよい（時間のかかる展開を画面の切り替え前に済ませるために使う）
+     */
+    void Preload(const std::string& key);
+    /** @brief 先に展開したまま使われなかった素材を捨てる */
+    void DropPreloaded();
+    /** @brief 先に展開しておくと次の画面で役に立つ素材か（一度読まれて使い回されている物は読み直されない） */
+    bool IsWorthPreloading(const std::string& key) const;
+    /** @brief pakから読んだキーの記録を始める */
+    void BeginReadLog();
+    /** @brief 記録をやめて読んだキーの一覧を返す */
+    std::vector<std::string> TakeReadLog();
+
+    /** @brief 画面ごとに読む素材の一覧を置くファイル（cookの時にpakへも入れて配布先で使う） */
+    static constexpr const char* kPreloadListPath = "cache/scene_assets.json";
+
     /** @brief cookモードで、変換済みデータを記録する（同じキーは最初の1回だけ） */
     void Record(const std::string& key, std::vector<uint8_t> data, size_t uncompressedTextureBytes = 0);
 
     /** @brief 設定で指定パスのテクスチャ圧縮が許可されているかを返す */
     bool ShouldCompressTexture(const std::string& path) const;
+    /** @brief pakに入れる画像の1辺の上限を返す（上限なし・対象外の場所なら0） */
+    size_t TextureMaxSize(const std::string& path) const;
 
     /** @brief 使用中または作成中のパックにキーがあるかを調べる */
     bool Contains(const std::string& key) const;
@@ -171,51 +191,56 @@ public:
     bool ReadRawIfMissing(const std::string& path, std::vector<uint8_t>& out);
 
 private:
+    /** @brief ヘッダーと目次と素材の中身を一時ファイルへ書く（最後まで書けなければ一時ファイルを消してfalse） */
+    bool WritePackFile(const std::wstring& tempPath, const std::vector<uint64_t>& rawSizes, uint64_t indexSize) const;
     /** @brief アセットパックが未接続の状態を作る */
     AssetPack() = default;
 
     /** @brief 登録項目の識別情報とその項目が保持するデータ */
     struct Entry {
-        uint64_t offset = 0; ///< pak の中の位置
-        uint64_t size = 0; ///< pak に入れた大きさ（圧縮した物は圧縮後）
-        uint64_t rawSize = 0; ///< 元の大きさ（size と違えば圧縮してある）
+        uint64_t offset = 0; ///< pakの中の位置
+        uint64_t size = 0; ///< pakに入れた大きさ（圧縮した物は圧縮後）
+        uint64_t rawSize = 0; ///< 元の大きさ（sizeと違えば圧縮してある）
     };
 
     /** @brief 起動時のモード判定に使う素材フォルダの状態と設定 */
     struct StartContext {
         bool hasSources = false; ///< 元素材（Resources/shaders）があるか
-        std::string fileName; ///< 設定ファイルの pak 名
+        std::string fileName; ///< 設定ファイルのpak名
     };
-    /** @brief 元素材に変更が無ければ use、あれば cook で起動する */
+    /** @brief 元素材に変更が無ければuse、あればcookで起動する */
     void StartAuto(const StartContext& context);
     /** @brief 元ファイルから読みつつ変換結果を記録する */
     void StartCook(const StartContext& context);
-    /** @brief pak を開いて変換済みデータを使う（開けなければ off） */
+    /** @brief pakを開いて変換済みデータを使う（開けなければoff） */
     void StartUse(const StartContext& context);
     /** @brief 元ファイルを毎回変換して読む */
     void StartOff(const StartContext& context);
 
     /** @brief pakの目次（キー・位置・大きさ）を読み込む、形式が違えばfalse */
     bool OpenPack(const std::wstring& path);
-    /** @brief exeと同じフォルダを基準にした pak のパス */
+    /** @brief exeと同じフォルダを基準にしたpakのパス */
     std::wstring ResolvePackPath(const std::string& fileName) const;
     /** @brief cook終了時に、Resources内のJSONと音声を元ファイルのまま記録する（配布時にResourcesが無くても動くように） */
     void RecordRawFiles();
     /**
      * @brief 素材を圧縮する（縮まない素材は圧縮しない）
      * @param raw 元の素材
-     * @param stored pak に入れる中身（圧縮できれば圧縮後、できなければ元のまま）
-     * @return 圧縮したら true
+     * @param stored pakに入れる中身（圧縮できれば圧縮後、できなければ元のまま）
+     * @return 圧縮したらtrue
      */
     static bool Compress(const std::vector<uint8_t>& raw, std::vector<uint8_t>& stored);
     /**
      * @brief 圧縮した素材を元に戻す
-     * @param stored pak に入れてあった中身
+     * @param stored pakに入れてあった中身
      * @param rawSize 元の大きさ
      * @param out 元に戻した素材
-     * @return 戻せたら true
+     * @return 戻せたらtrue
      */
     static bool Decompress(const std::vector<uint8_t>& stored, uint64_t rawSize, std::vector<uint8_t>& out);
+
+    /** @brief 目次の1件をファイルから読み圧縮してあれば元に戻す */
+    bool LoadEntry(const std::string& key, const Entry& entry, std::vector<uint8_t>& out);
 
     Mode mode_ = Mode::kOff;
     std::wstring packPath_;
@@ -227,10 +252,16 @@ private:
     mutable std::mutex mutex_;
     bool textureCompressionEnabled_ = true;
     std::vector<std::string> textureCompressionExcludePrefixes_;
-    std::vector<std::string> rawExcludePrefixes_; ///< 元ファイルのまま入れる素材のうち、pak に入れない場所（使っていない素材のフォルダなど）
+    size_t textureMaxSize_ = 0; ///< pakに入れる画像の1辺の上限（0は上限なし）
+    std::vector<std::string> textureMaxSizeExcludePrefixes_; ///< 上限で縮めない場所（画面いっぱいに映る空など）
+    std::vector<std::string> rawExcludePrefixes_; ///< 元ファイルのまま入れる素材のうち、pakに入れない場所（使っていない素材のフォルダなど）
     size_t compressedTextureCount_ = 0;
     uint64_t textureBytesBefore_ = 0;
     uint64_t textureBytesAfter_ = 0;
+    std::unordered_map<std::string, std::vector<uint8_t>> preloaded_; ///< 先に展開してまだ使われていない素材
+    std::unordered_map<std::string, uint32_t> readCounts_; ///< キーごとに読まれた回数
+    std::vector<std::string> readLog_; ///< 記録している間に読まれたキー
+    bool isReadLogActive_ = false; ///< 読まれたキーを記録しているか
     size_t hitCount_ = 0;
     size_t missCount_ = 0;
 };

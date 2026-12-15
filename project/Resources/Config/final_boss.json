@@ -1,14 +1,14 @@
 {
-  "_comment": "ラスボス戦（最後のステージをクリアした後に続く）の調整値。stage.level のレベルで戦う。秒・距離はシーンの座標と実時間。",
+  "_comment": "ラスボス戦（最後のステージをクリアした後に続く）の調整値、stage.levelのレベルで戦う、秒・距離はシーンの座標と実時間",
   "stage": {
     "level": "Resources/Levels/final_arena.json",
     "bossName": "ラスボス",
     "introLine": "",
     "rageLine": "まだだ……！",
-    "stealLine": "落とした刀に近づいて J で奪え",
+    "stealLine": "落とした剣に近づいて J で奪え",
     "gatherLine": "集めた武器が共鳴している……",
-    "forgeLine": "すべての武器が一振りの刀に合わさった",
-    "bossMaxHp": 90,
+    "forgeLine": "集めた武器が合わさって剣になった",
+    "bossMaxHp": 150,
     "rageHpRatio": 0.5,
     "startDistance": 8,
     "edgeMargin": 1.2,
@@ -43,7 +43,7 @@
   },
   "guide": {
     "title": "闘技場の操作",
-    "lines": "{ArenaMove}  移動（左右でボスの周りを回り込む）\n{ArenaJump}  ジャンプ\n{Attack}  攻撃（{ArenaBack}+{Attack} で打ち上げ）\n{Shoot}  射撃\n{Skill}  刀の固有技\n{Dodge}  回避（攻撃に合わせるとジャスト回避）\n{Awaken}  覚醒\n{Finisher}  フィニッシャー\n{Pause}  ポーズ・音量設定",
+    "lines": "{ArenaMove}  移動（左右でボスの周りを回り込む）\n{ArenaJump}  ジャンプ\n{Attack}  攻撃（{ArenaBack}+{Attack} で打ち上げ）\n{Skill}  剣の固有技\n{Dodge}  回避（攻撃に合わせるとジャスト回避）\n{Awaken}  覚醒\n{Finisher}  フィニッシャー\n{Pause}  ポーズ・音量設定",
     "confirm": "{Attack} / 決定キー で戦闘開始",
     "minSeconds": 0.6,
     "fadeSeconds": 0.3

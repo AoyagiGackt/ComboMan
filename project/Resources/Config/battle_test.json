@@ -1,5 +1,5 @@
 {
-  "_comment": "バトルテストシーン（ダミー相手の練習場）の調整値。dummy=ダミーの物理 reach=判定の広さ greatswordSpin=投げ回転斬りの渦 rampage=覚醒乱舞 bullet=スピン連射弾 score=攻撃倍率と加点 hitFlash=ダミーが光る秒数 finisher=フィニッシャー",
+  "_comment": "バトルテストシーン（ダミー相手の練習場）の調整値、dummy=ダミーの物理、reach=判定の広さ、greatswordSpin=投げ回転斬りの渦、rampage=覚醒乱舞、bullet=スピン連射弾、score=攻撃倍率と加点、hitFlash=ダミーが光る秒数、finisher=フィニッシャー",
   "dummy": {
     "dummyKnockDragX": 0.84,
     "dummyKnockDragY": 0.88,
@@ -18,7 +18,6 @@
     "slamRangeBelowY": 1,
     "slamRangeAboveY": 1.5,
     "minMeleeReachRatio": 0.35,
-    "gunShotRearReach": 0.8,
     "bulletHalfExtent": 0.12,
     "rampageRushHalfWidth": 2.5,
     "rampageRushHalfHeight": 1.5
@@ -48,11 +47,9 @@
     "awakenedAttackMult": 1.5,
     "meleeStyleScoreScale": 1.5,
     "meleeAwakenGain": 0.08,
-    "gunAwakenGain": 0.04,
     "bulletAwakenGain": 0.02
   },
   "hitFlash": {
-    "gunHitFlash": 0.1,
     "rampageFinisherHitFlash": 0.2,
     "rampageHitFlash": 0.08,
     "bulletHitFlash": 0.08,

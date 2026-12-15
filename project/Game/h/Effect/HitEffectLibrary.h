@@ -1,7 +1,7 @@
 /**
  * @file HitEffectLibrary.h
- * @brief ヒット・破壊・被弾などの演出レシピを Resources/Config/hit_effects.json から名前で引く仕組み
- * @note シーンはどの演出を出すかだけを名前で指定し、数・色・寿命・揺れの強さはJSON側が持つ
+ * @brief ヒット・破壊・被弾などの演出レシピをResources/Config/hit_effects.jsonから名前で引く仕組み
+ * @note シーンはどの演出を出すかだけを名前で指定して数・色・寿命・揺れの強さはJSON側が持つ
  */
 #pragma once
 #include "MakeAffine.h"
@@ -33,7 +33,7 @@ struct ImpactDef {
 
 /**
  * @brief 放射状に広がるリング
- * @note speed は呼び出し側が速度（半径）を渡さない時の値、渡した時はそれに speed を掛ける（倍率として使う）
+ * @note speedは呼び出し側が速度（半径）を渡さない時の値、渡した時はそれにspeedを掛ける（倍率として使う）
  */
 struct RingBurstDef {
     std::string particle = "hit_ring";
@@ -45,7 +45,7 @@ struct RingBurstDef {
     float height = 0.0f; ///< 出す位置を上へずらす量
 };
 
-/** @brief 左右へ飛び散って重力で落ちる火花（横速度は左右交互、絶対値が speedXMin〜speedXMax） */
+/** @brief 左右へ飛び散って重力で落ちる火花（横速度は左右交互、絶対値がspeedXMin〜speedXMax） */
 struct SparkBurstDef {
     std::string particle = "hit_spark";
     float speedXMin = 0.0f;
@@ -54,7 +54,7 @@ struct SparkBurstDef {
     float riseMax = 0.0f;
     int count = 0;
     Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
-    Vector4 altColor = { 1.0f, 1.0f, 1.0f, 1.0f }; ///< alternateColor の時に1粒おきに使う色
+    Vector4 altColor = { 1.0f, 1.0f, 1.0f, 1.0f }; ///< alternateColorの時に1粒おきに使う色
     bool alternateColor = false;
     float lifetime = 0.0f;
     float size = 0.0f;
@@ -93,7 +93,7 @@ struct ParticleDef {
     float riseSpeed = 0.0f; ///< 上向きの初速
     float height = 0.0f;
     bool flicker = false; ///< 明滅させるか
-    bool gravity = false; ///< 重力で落とすか（velocity と組み合わせて火花にする）
+    bool gravity = false; ///< 重力で落とすか（velocityと組み合わせて火花にする）
 };
 
 /** @brief 武器の残像（色は呼び出し側が武器の色を渡す） */
@@ -106,7 +106,7 @@ struct TrailDef {
 
 /** @brief 戦闘演出の配置・発生間隔・警告表示を調整する設定 */
 struct SceneParticleDef {
-    // 止めは手応えの段の名前で持つ（フレーム数は feel_tiers.json）
+    // 止めは手応えの段の名前で持つ（フレーム数はfeel_tiers.json）
     std::string hitStopLaunch = "heavy"; ///< 打ち上げ
     std::string hitStopAwakenExtra = "light"; ///< 覚醒中の多段ヒットの2発目以降（刻みを速く見せるため短く）
     std::string hitStopJuggle = "medium"; ///< ジャグル
@@ -149,7 +149,7 @@ struct SceneParticleDef {
     float surfaceLerp = 0.3f; ///< 敵中心から命中演出を手前へ寄せる割合
     int extraRingCountDivisor = 2; ///< 武器の追加粒子数からリング追加数を求める除数
     float chestHeight = 0.5f; ///< プレイヤー足元から胸までの高さ
-    int idleAuraMinRank = 4; ///< 覚醒していなくても武器に属性をまとわせるスタイルランク（0=D 〜 6=SSS、4=S）
+    int idleAuraMinRank = 4; ///< 覚醒していなくても武器に属性をまとわせるスタイルランク（0=D〜、6=SSS、4=S）
     float idleAuraRankChance = 0.35f; ///< そのランクの時、1フレームにまとわせる確率
     float comboSlashGrowthPerStep = 0.5625f; ///< コンボ段ごとに足す斬線倍率
     int comboFinisherStep = 3; ///< 締め演出を出すコンボ段
@@ -161,17 +161,6 @@ struct SceneParticleDef {
     float burstRiseBase = 1.8f; ///< 武器粒子の上昇速度の基準
     int burstRiseSteps = 4; ///< 上昇速度の繰り返し段数
     float burstRiseStep = 0.65f; ///< 段ごとに足す上昇速度
-    int minBullets = 2; ///< 発砲演出の最小粒子数
-    int fallbackBullets = 4; ///< 射撃定義が無い場合の粒子数
-    float fallbackSpread = 0.15f; ///< 射撃定義が無い場合の拡散係数
-    float fanSpeedBase = 7.0f; ///< 扇状に出す弾煙の基準速度
-    float fanSpeedStep = 1.0f; ///< 粒子ごとに足す扇状速度
-    float halfRange = 0.5f; ///< 扇状分布の中心補正
-    int tracerCount = 6; ///< 弾1発の後ろに引く光の尾の粒の数
-    float tracerSpeedStep = 0.07f; ///< 尾の粒ごとに遅らせる速さの割合（遅い粒ほど後ろに残って尾が伸びる）
-    float tracerSizeStep = 0.12f; ///< 尾の粒ごとに縮める大きさの割合
-    float tracerAlphaStep = 0.14f; ///< 尾の粒ごとに薄める不透明度の割合
-    float muzzleForward = 0.6f; ///< 体の中心から撃つ向きへずらす銃口の位置
     float sequenceSlashAngleStep = 1.1f; ///< 連撃の段ごとの斬線角度
     int bladeCount = 12; ///< 固有技命中時に出す刃の数
     float bladeRadius = 2.6f; ///< 刃の発生半径
@@ -220,8 +209,8 @@ struct FinisherVisualDef {
 };
 
 /**
- * @brief hit_effects.json を読み込んで保持するシングルトン
- * @note 存在しない名前を引いた時は何も出ない既定値を返し、ログに1回だけ警告を出す
+ * @brief hit_effects.jsonを読み込んで保持するシングルトン
+ * @note 存在しない名前を引いた時は何も出ない既定値を返してログに1回だけ警告を出す
  */
 class HitEffectLibrary {
 public:
@@ -295,8 +284,8 @@ private:
  */
 struct EffectStyle {
     float scale = 1.0f; ///< 速度（半径）と大きさに掛ける倍率
-    std::optional<float> speed; ///< リング: 指定するとレシピの speed を倍率として掛けた値を速度にする
-    std::optional<float> radius; ///< 斬線: 指定するとレシピの radius の代わりに使う
+    std::optional<float> speed; ///< リング: 指定するとレシピのspeedを倍率として掛けた値を速度にする
+    std::optional<float> radius; ///< 斬線: 指定するとレシピのradiusの代わりに使う
     std::optional<float> angle; ///< 斬線: 指定すると向きに関係なくこの角度（ラジアン）にする
     std::optional<Vector3> tint; ///< RGBを差し替える（不透明度はレシピのまま）
     std::optional<Vector4> color; ///< 色を差し替える（不透明度にはレシピの色の不透明度を掛ける）
@@ -313,7 +302,7 @@ class HitEffectPlayer {
 public:
     HitEffectPlayer(engine::graphics::ParticleManager* particles, CameraShaker* shaker, std::mt19937* rng);
 
-    /** @brief ヒットストップとカメラ揺れ（style.scale は揺れの強さに掛ける） */
+    /** @brief ヒットストップとカメラ揺れ（style.scaleは揺れの強さに掛ける） */
     void Impact(const std::string& name, const EffectStyle& style = {}) const;
     void Ring(const std::string& name, const Vector3& position, const EffectStyle& style = {}) const;
     void Sparks(const std::string& name, const Vector3& position, const EffectStyle& style = {}) const;
@@ -329,7 +318,7 @@ public:
             Sparks(name, position);
         }
     }
-    /** @brief 斬線を出す（facingX が正なら右向きの角度） */
+    /** @brief 斬線を出す（facingXが正なら右向きの角度） */
     void Slash(const std::string& name, const Vector3& position, float facingX, const EffectStyle& style = {}) const;
     void Flash(const std::string& name, const EffectStyle& style = {}) const;
     void Star(const std::string& name, const Vector3& position, const EffectStyle& style = {}) const;

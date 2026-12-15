@@ -1,6 +1,6 @@
 /**
  * @file EnemyTypeEditor.cpp
- * @brief 「敵を作る」画面の一覧・設定欄・新しい見た目の作成・素材の自動検出を実装するファイル
+ * @brief 敵を作る画面の一覧・設定欄・新しい見た目の作成・素材の自動検出を実装するファイル
  */
 #include "EnemyTypeEditor.h"
 #ifdef USE_IMGUI
@@ -9,6 +9,7 @@
 #include "EnemyTuning.h"
 #include "GameConstants.h"
 #include "JsonHelper.h"
+#include "StringUtility.h"
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -36,10 +37,10 @@ constexpr float kMaxYawDegrees = 180.0f;
 constexpr size_t kTextCapacity = 128;
 constexpr const char* kOverwritePopup = "見た目の上書き確認";
 
-// 動き方（EnemyEntity の性格名）と表示名
+// 動き方の名前と表示名
 constexpr std::array<const char*, 3> kBehaviorValues = { "basic", "flying", "healer" };
 constexpr std::array<const char*, 3> kBehaviorLabels = { "歩く", "飛ぶ", "回復役" };
-// 奪わせる武器（ObjectKindMarkers の「奪取可能な武器」と同じ並び、先頭は持たない）
+// 奪わせる武器（ObjectKindMarkersの奪取可能な武器と同じ並び、先頭は持たない）
 constexpr std::array<const char*, 9> kWeaponValues = { "", "Sword", "Spear", "Hammer", "Dagger", "Ball", "Greatsword", "Scythe", "Axe" };
 constexpr std::array<const char*, 9> kWeaponLabels = { "持たない", "剣", "槍", "ハンマー", "短剣", "ボール", "大剣", "鎌", "斧" };
 
@@ -51,14 +52,10 @@ std::string ToUtf8(const std::filesystem::path& path) {
 
 /** @brief 拡張子を小文字で返す */
 std::string LowerExtension(const std::filesystem::path& path) {
-    std::string extension = ToUtf8(path.extension());
-    std::transform(extension.begin(), extension.end(), extension.begin(), [](unsigned char c) {
-        return static_cast<char>(std::tolower(c));
-    });
-    return extension;
+    return StringUtility::ToLower(ToUtf8(path.extension()));
 }
 
-/** @brief 固定の選択肢から1つ選ぶ（values と labels は同じ並び） */
+/** @brief 固定の選択肢から1つ選ぶ（valuesとlabelsは同じ並び） */
 template <size_t N>
 bool ComboFromArray(const char* label, std::string& value, const std::array<const char*, N>& values, const std::array<const char*, N>& labels) {
     size_t index = 0;
@@ -100,7 +97,7 @@ bool ComboFromFiles(const char* label, std::string& value, const std::vector<std
     return changed;
 }
 
-/** @brief std::string を入力欄で編集する */
+/** @brief std::stringを入力欄で編集する */
 bool InputText(const char* label, std::string& value) {
     std::array<char, kTextCapacity> buffer {};
     value.copy(buffer.data(), buffer.size() - 1);
@@ -118,7 +115,7 @@ void EnemyTypeEditor::Draw(bool* open, const PlaceCallback& place) {
         return;
     }
     thumbnails_.Update();
-    // Resources を全部たどるのは重いので、最初の1回と更新ボタンを押した時だけにする
+    // Resourcesを全部たどるのは重いので、最初の1回と更新ボタンを押した時だけにする
     if (!assetsScanned_) {
         ScanAssets();
         assetsScanned_ = true;
@@ -205,7 +202,7 @@ void EnemyTypeEditor::DrawTypeList() {
     ImGui::TextDisabled("ドラッグで並べ替え");
     for (int i = 0; i < static_cast<int>(types.size()); ++i) {
         const std::string caption = (types[i].label.empty() ? types[i].id : types[i].label) + "##" + types[i].id;
-        // 押した時点で選択を移し、並べ替えの間も選択が付いてくるようにする
+        // 押した時点で選択を移して並べ替えの間も選択が付いてくるようにする
         ImGui::Selectable(caption.c_str(), i == selected_);
         if (ImGui::IsItemActivated()) {
             selected_ = i;
@@ -253,7 +250,7 @@ void EnemyTypeEditor::DrawTypeFields(EnemyTypeDef& type, const PlaceCallback& pl
 
 /** @brief 見た目の選択欄（サムネイル付き）と、新しい見た目を作る欄を描く */
 void EnemyTypeEditor::DrawLookFields(EnemyTypeDef& type) {
-    // 見た目は enemy_params.json の visuals から選ぶ（空は騎士）
+    // 見た目はenemy_params.jsonのvisualsから選ぶ（空は騎士）
     const std::vector<std::string> looks = EnemyTuning::GetInstance()->VisualNames();
     if (ImGui::BeginCombo("見た目", type.look.empty() ? kKnightLook : type.look.c_str())) {
         if (ImGui::Selectable(kKnightLook, type.look.empty())) {
@@ -276,7 +273,7 @@ void EnemyTypeEditor::DrawLookFields(EnemyTypeDef& type) {
     DrawNewLookFields(type);
 }
 
-/** @brief 新しい見た目を作る欄を描く（モデルとテクスチャは Resources から自動で集めた候補から選ぶ） */
+/** @brief 新しい見た目を作る欄を描く（モデルとテクスチャはResourcesから自動で集めた候補から選ぶ） */
 void EnemyTypeEditor::DrawNewLookFields(EnemyTypeDef& type) {
     if (!ImGui::CollapsingHeader("新しい見た目を作る")) {
         return;
@@ -327,7 +324,7 @@ void EnemyTypeEditor::DrawThumbnail(const std::string& model, const std::string&
     }
 }
 
-/** @brief Resources からモデルとテクスチャの候補を集め直す */
+/** @brief Resourcesからモデルとテクスチャの候補を集め直す */
 void EnemyTypeEditor::ScanAssets() {
     models_.clear();
     textures_.clear();
@@ -349,7 +346,7 @@ void EnemyTypeEditor::ScanAssets() {
     std::sort(textures_.begin(), textures_.end());
 }
 
-/** @brief 見た目を enemy_params.json に書き足し、敵の調整値を読み直す */
+/** @brief 見た目をenemy_params.jsonに書き足して敵の調整値を読み直す */
 bool EnemyTypeEditor::SaveNewLook(const NewLook& look, bool overwrite) {
     nlohmann::json root = JsonHelper::Load(kEnemyParamsPath);
     if (!root.is_object()) {
@@ -378,7 +375,7 @@ bool EnemyTypeEditor::SaveNewLook(const NewLook& look, bool overwrite) {
     return true;
 }
 
-/** @brief 一覧の中で使われていない id を作る */
+/** @brief 一覧の中で使われていないidを作る */
 std::string EnemyTypeEditor::MakeUniqueId() const {
     const auto& types = EnemyTypeLibrary::GetInstance()->Types();
     for (int serial = static_cast<int>(types.size()) + 1;; ++serial) {
@@ -392,7 +389,7 @@ std::string EnemyTypeEditor::MakeUniqueId() const {
 } // namespace engine::game
 #else
 namespace engine::game {
-/** @brief ImGui を使わない構成では何もしない */
+/** @brief ImGuiを使わない構成では何もしない */
 void EnemyTypeEditor::Draw(bool* open, const PlaceCallback& place) {
     (void)open;
     (void)place;

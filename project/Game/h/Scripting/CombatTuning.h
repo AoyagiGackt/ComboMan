@@ -12,7 +12,7 @@ struct FallingFloorTiming {
     float respawnStart = 3.5f; ///< 1周の初めから床が戻り始めるまでの秒数
     float cycleEnd = 4.0f; ///< 予告・消失・復帰の1周の秒数
     float crackLeadTime = 0.28f; ///< 床が消える何秒前からひびの砂を出すか
-    float minimumSpeed = 0.01f; ///< 配置物ごとの速さの倍率の下限（0 で止まらないようにする）
+    float minimumSpeed = 0.01f; ///< 配置物ごとの速さの倍率の下限（0で止まらないようにする）
 };
 
 /** @brief combat_tuning.jsonの内容 */
@@ -61,10 +61,6 @@ struct CombatTuningData {
     float skillVarietyBonusRepeat = 0.06f;
     float skillVarietyBonusFresh = 0.18f;
     float skillAwakenGaugeGain = 0.10f;
-    float gunBackRange = 0.8f;
-    float gunBaseStyleGain = 0.04f;
-    float gunComboStepStyleGain = 0.01f;
-    float gunAwakenGaugeGain = 0.04f;
     float rampageRushRadiusX = 2.5f;
     float rampageRushRadiusY = 1.5f;
     float rampageBaseStyleGain = 0.10f;
@@ -85,9 +81,8 @@ struct CombatTuningData {
     float bossFusionDamageMult = 1.9f; ///< ボスの武器どうしを合体した時の近接・固有技のダメージ倍率
     float bossWeaponFatigueMult = 2.5f; ///< ボスの枠の武器で当てた時にたまる効きの落ち（ほかの武器の何倍か）
     float styleRankAwakenGaugeBonus = 0.1f; ///< スタイルランク1段ごとに攻撃・ジャスト回避の覚醒ゲージ量へ足す倍率（D=1.0倍、SSS=1.6倍）
-    // 武器の疲労（同じ武器で当て続けるとダメージが落ち、他の武器や銃で当てている間に回復する）
+    // 武器の疲労（同じ武器で当て続けるとダメージが落ち、他の武器で当てている間に回復する）
     float weaponFatiguePerHit = 0.1f; ///< 近接で当てるたびにその武器へたまる疲労（0〜1）
-    float gunFatiguePerHit = 0.04f; ///< 銃で当てるたびに銃へたまる疲労（連射が速いぶん近接より小さい）
     float weaponFatigueRecoverPerSecond = 0.35f; ///< 最後に当てた武器以外の疲労が1秒あたりに抜ける量
     float weaponFatigueFreeRatio = 0.3f; ///< この疲労まではダメージが落ちない（コンボ1周ぶんは気持ちよく殴れる）
     float weaponFatigueMinDamageMult = 0.3f; ///< 疲労が上限の時のダメージ倍率
@@ -109,7 +104,6 @@ struct CombatTuningData {
     int bossSlamBaseDamage = 5; ///< ボスへの叩きつけの固定ダメージ
     int weaponEnemySlamBaseDamage = 3; ///< 道中の敵への叩きつけの固定ダメージ
     float weaponEnemySkillDamageMult = 2.5f; ///< 道中の敵への固有技の倍率（通常段より大きく削る）
-    int gunBaseDamage = 1;
     int rampageDamage = 1; ///< 乱舞スラッシュ1回のダメージ
     int contactDamage = 1; ///< 体当たりで敵に与えるダメージ
     float contactHitCooldown = 0.5f; ///< 体当たりの連続ヒットを防ぐ間隔
@@ -124,12 +118,11 @@ struct CombatTuningData {
     float knockbackScale = 0.72f; ///< 武器のノックバック倍率に掛ける全体の倍率
     float meleeKnockXScale = 0.5f; ///< 近接で敵を横へ押す強さだけに掛ける倍率（上への浮かせは変えない）
     float defaultKnockY = 0.05f; ///< 段定義がない時の打ち上げ量
-    float skillKnockY = 0.18f; ///< 固有技は浮かせて吹き飛ばし、通常段との格の違いを見せる
+    float skillKnockY = 0.18f; ///< 固有技は浮かせて吹き飛ばして通常段との格の違いを見せる
     float bossHitstunScale = 0.6f; ///< ボスは長く拘束しすぎると一方的になるため硬直を短くする
     float hitstunPadding = 0.2f; ///< 段の長さに足す硬直の余裕（次の段の発生までは確実に拘束する）
     float defaultHitstunSeconds = 0.4f;
     float skillHitstunSeconds = 0.5f;
-    float gunHitstunSeconds = 0.12f; ///< 銃は怯ませるだけで攻撃は潰さない
 
     // ヒットストップとカメラ揺れ（近接の段）
     std::string defaultFeel = "medium"; ///< 段の定義が無い近接ヒットの手応えの段（feel_tiers.json）
@@ -144,10 +137,8 @@ struct CombatTuningData {
     float skillHitStrength = 1.6f; ///< ボスへの固有技
     float slamHitStrength = 2.2f;
     float weaponEnemySkillHitStrength = 1.8f; ///< 道中の敵への固有技
-    float gunHitStrength = 0.7f;
     float rampageHitStrength = 0.8f;
     float skillElementScale = 1.6f;
-    float gunElementScale = 0.6f; ///< 連射で画面が埋まらないよう近接より小さく
     int comboMilestoneInterval = 5; ///< このヒット数ごとに締めと同じ山場の演出を出す
 
     // 回避
@@ -188,8 +179,8 @@ struct CombatTuningData {
 
 /**
  * @brief combat_tuning.jsonを読み込んで保持するシングルトン
- * @note 起動時に Resources/Config/combat_tuning.json を一度読み、各所は CombatTune() から写しではなく参照で値を引く
- *       調整値エディタで保存すると MyGame が登録した再読み込みで Reload が呼ばれ次のフレームから新しい値になる
+ * @note 起動時にResources/Config/combat_tuning.jsonを一度読み、各所はCombatTune()から写しではなく参照で値を引く
+ *       調整値エディタで保存するとMyGameが登録した再読み込みでReloadが呼ばれ次のフレームから新しい値になる
  */
 class CombatTuning {
 public:
@@ -207,7 +198,7 @@ public:
         return fallingFloor_;
     }
 
-    /** @brief combat_tuning.json から読んだ値、Reload すると同じ参照の中身が書き換わる */
+    /** @brief combat_tuning.jsonから読んだ値、Reloadすると同じ参照の中身が書き換わる */
     const CombatTuningData& Get() const {
         return data_;
     }
@@ -217,7 +208,7 @@ private:
     CombatTuning(const CombatTuning&) = delete;
     CombatTuning& operator=(const CombatTuning&) = delete;
 
-    CombatTuningData data_; ///< combat_tuning.json から読んだ戦闘の調整値
+    CombatTuningData data_; ///< combat_tuning.jsonから読んだ戦闘の調整値
     FallingFloorTiming fallingFloor_; ///< 崩れる床の予告・消失・復帰の時間
 };
 

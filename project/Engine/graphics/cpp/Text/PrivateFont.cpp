@@ -1,6 +1,6 @@
 /**
  * @file PrivateFont.cpp
- * @brief フォントファイルをアプリの中だけで使えるように登録し、中に書かれたファミリー名を読む
+ * @brief フォントファイルをアプリの中だけで使えるように登録して中に書かれたファミリー名を読む
  */
 #include "PrivateFont.h"
 #include "AssetPack.h"
@@ -28,13 +28,13 @@ constexpr size_t kNameLanguageField = 4; // 名前1件の中の、言語の欄
 constexpr size_t kNameIdField = 6; // 名前1件の中の、名前の種類の欄
 constexpr size_t kNameLengthField = 8; // 名前1件の中の、文字の長さの欄
 constexpr size_t kNameOffsetField = 10; // 名前1件の中の、文字の位置の欄
-constexpr uint16_t kPlatformWindows = 3; // Windows 向けの名前（UTF-16 の大きい順）
+constexpr uint16_t kPlatformWindows = 3; // Windows向けの名前（UTF-16の大きい順）
 constexpr uint16_t kNameIdFamily = 1; // ファミリー名
-constexpr uint16_t kLanguageEnglishUs = 0x0409; // 英語の名前（あれば優先する、GDI はどの言語の名前でも呼べる）
-constexpr int kByteBits = 8; // 1 バイトのビット数
-constexpr size_t kUtf16Bytes = 2; // UTF-16 の 1 文字のバイト数
+constexpr uint16_t kLanguageEnglishUs = 0x0409; // 英語の名前（あれば優先する、GDIはどの言語の名前でも呼べる）
+constexpr int kByteBits = 8; // 1バイトのビット数
+constexpr size_t kUtf16Bytes = 2; // UTF-16の1文字のバイト数
 
-/** @brief 大きい順に並んだ 2 バイトの値を読む（はみ出す時は 0） */
+/** @brief 大きい順に並んだ2バイトの値を読む（はみ出す時は0） */
 uint16_t ReadU16(const std::vector<uint8_t>& bytes, size_t at) {
     if (at + sizeof(uint16_t) > bytes.size()) {
         return 0;
@@ -42,12 +42,12 @@ uint16_t ReadU16(const std::vector<uint8_t>& bytes, size_t at) {
     return static_cast<uint16_t>((bytes[at] << kByteBits) | bytes[at + 1]);
 }
 
-/** @brief 大きい順に並んだ 4 バイトの値を読む（はみ出す時は 0） */
+/** @brief 大きい順に並んだ4バイトの値を読む（はみ出す時は0） */
 uint32_t ReadU32(const std::vector<uint8_t>& bytes, size_t at) {
     return (static_cast<uint32_t>(ReadU16(bytes, at)) << (kByteBits * sizeof(uint16_t))) | ReadU16(bytes, at + sizeof(uint16_t));
 }
 
-/** @brief フォントの名前の表から、Windows 向けのファミリー名を読む（英語の名前を優先、無ければ最初に見つけた名前） */
+/** @brief フォントの名前の表から、Windows向けのファミリー名を読む（英語の名前を優先、無ければ最初に見つけた名前） */
 std::wstring ReadFamilyName(const std::vector<uint8_t>& bytes) {
     const uint16_t tableCount = ReadU16(bytes, kTableCountOffset);
     size_t nameTable = 0;
@@ -85,7 +85,7 @@ std::wstring ReadFamilyName(const std::vector<uint8_t>& bytes) {
     return found;
 }
 
-/** @brief フォントファイルの中身を読む（配布版は pak にそのまま入れたものから） */
+/** @brief フォントファイルの中身を読む（配布版はpakにそのまま入れたものから） */
 std::vector<uint8_t> ReadFontBytes(const std::string& path) {
     std::vector<uint8_t> bytes;
     if (AssetPack::GetInstance()->ReadRawIfMissing(path, bytes)) {
@@ -99,7 +99,7 @@ std::vector<uint8_t> ReadFontBytes(const std::string& path) {
 }
 } // namespace
 
-/** @brief フォントファイルをこのアプリだけで使えるように登録し、GDI で呼ぶ時のファミリー名を返す */
+/** @brief フォントファイルをこのアプリだけで使えるように登録してGDIで呼ぶ時のファミリー名を返す */
 std::wstring Register(const std::string& path) {
     static std::unordered_map<std::string, std::wstring> sRegistered;
     const auto known = sRegistered.find(path);
@@ -111,7 +111,7 @@ std::wstring Register(const std::string& path) {
     if (bytes.empty()) {
         Logger::LogWarning("フォント " + path + " が読めません、Windows のフォントを使います");
     } else {
-        // 登録した手がかりは閉じずに持ち続ける（アプリを終える時に Windows が片付ける）
+        // 登録した手がかりは閉じずに持ち続ける（アプリを終える時にWindowsが片付ける）
         DWORD installed = 0;
         const HANDLE handle = AddFontMemResourceEx(const_cast<uint8_t*>(bytes.data()), static_cast<DWORD>(bytes.size()), nullptr, &installed);
         family = handle != nullptr && installed > 0 ? ReadFamilyName(bytes) : std::wstring();

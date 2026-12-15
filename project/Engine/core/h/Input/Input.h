@@ -1,6 +1,6 @@
 /**
  * @file Input.h
- * @brief DirectInput 8 を使用したキーボード入力管理を行うファイル
+ * @brief DirectInput 8を使用したキーボード入力管理を行うファイル
  */
 #pragma once
 
@@ -20,7 +20,7 @@
 namespace engine {
 /**
  * @brief キーボード、マウス、パッドの状態をフレームごとに保持し機器の入力をゲームの操作に対応付ける
- * @note DirectInput 8 を使用して、全256キーの状態を取得・管理します
+ * @note DirectInput 8を使用して、全256キーの状態を取得・管理します
  * 押しっぱなし判定（PushKey）と、押した瞬間判定（TriggerKey）を提供します
  */
 class Input {
@@ -33,15 +33,15 @@ public: // メンバ関数
 
     /** @brief 設定と操作案内で使う名前と既定の入力割り当て */
     struct ActionDef {
-        const char* name; ///< 設定ファイル（input_bindings の actions）と案内の波括弧で使う操作名
-        BYTE primaryKey; ///< 既定の主キー（0 は割り当て無し）
-        BYTE secondaryKey; ///< 既定の副キー（0 は割り当て無し）
-        WORD gamepadButton; ///< 既定のパッドのボタン（0 は割り当て無し）
+        const char* name; ///< 設定ファイル（input_bindingsのactions）と案内の波括弧で使う操作名
+        BYTE primaryKey; ///< 既定の主キー（0は割り当て無し）
+        BYTE secondaryKey; ///< 既定の副キー（0は割り当て無し）
+        WORD gamepadButton; ///< 既定のパッドのボタン（0は割り当て無し）
         StickDirection stick; ///< 反応する左スティックの方向
-        float stickThreshold; ///< スティックのしきい値（kUseDeadzone ならデッドゾーン）
+        float stickThreshold; ///< スティックのしきい値（kUseDeadzoneならデッドゾーン）
     };
 
-    /** @brief 操作番号順に割り当てを登録し、設定ファイルの内容を反映する */
+    /** @brief 操作番号順に割り当てを登録して設定ファイルの内容を反映する */
     void SetActionTable(const std::vector<ActionDef>& defs);
 
     /** @brief 案内名の表記を返す関数、未対応の名前には空文字列を返す */
@@ -55,9 +55,9 @@ public: // メンバ関数
     /** @brief XInputが使っていないビットへ割り当てたトリガー（wButtonsと同じ扱いで押下判定できる） */
     static constexpr WORD kGamepadLeftTrigger = 0x0400;
     static constexpr WORD kGamepadRightTrigger = 0x0800;
-    /** @brief DirectInput のキーボードで扱うキーの数 */
+    /** @brief DirectInputのキーボードで扱うキーの数 */
     static constexpr int kKeyCount = 256;
-    /** @brief DirectInput のマウスで扱うボタンの数（DIMOUSESTATE2 の rgbButtons の要素数） */
+    /** @brief DirectInputのマウスで扱うボタンの数（DIMOUSESTATE2のrgbButtonsの要素数） */
     static constexpr int32_t kMouseButtonMax = static_cast<int32_t>(sizeof(DIMOUSESTATE2::rgbButtons));
     // namespace省略
     template <class T>
@@ -66,13 +66,13 @@ public: // メンバ関数
     /**
      * @brief 入力システムの初期化
      * @param winApp ウィンドウ管理クラスのポインタ
-     * @note DirectInput インスタンスの生成、キーボードデバイスの初期化、データ形式の設定などを行います
+     * @note DirectInputインスタンスの生成、キーボードデバイスの初期化、データ形式の設定などを行います
      */
     void Initialize(WinApp* winApp);
 
     /**
      * @brief キー状態の更新
-     * @note 毎フレーム呼び出すことで、現在のキー状態を前回の状態にコピーし、
+     * @note 毎フレーム呼び出すことで、現在のキー状態を前回の状態にコピーして
      * デバイスから最新のキー状態を取得して更新します
      */
     void Update();
@@ -80,19 +80,19 @@ public: // メンバ関数
     /**
      * @brief キーが押されている（押しっぱなし）かチェック
      * @param keyNumber キーの番号（例: DIK_SPACE）
-     * @return bool 押されていれば true
+     * @return bool押されていればtrue
      */
     bool PushKey(BYTE keyNumber);
 
     /**
      * @brief キーが押された瞬間かチェック
      * @param keyNumber キーの番号（例: DIK_RETURN）
-     * @return bool このフレームで押された瞬間なら true
-     * @note 1フレーム前が離されていたかつ現在が押されている場合に true を返します
+     * @return boolこのフレームで押された瞬間ならtrue
+     * @note 1フレーム前が離されていたかつ現在が押されている場合にtrueを返します
      */
     bool TriggerKey(BYTE keyNumber);
 
-    /** @brief ゲームのウィンドウ（無ければ nullptr） */
+    /** @brief ゲームのウィンドウ（無ければnullptr） */
     HWND GetWindowHandle() const;
 
     /** @brief 毎フレームの更新（コントローラー用） */
@@ -108,7 +108,7 @@ public: // メンバ関数
         return primaryGamepadEnabled_ && (state_.Gamepad.wButtons & button) && !(previousState_.Gamepad.wButtons & button);
     }
 
-    /** @brief 主操作用パッドの左スティックを符号付きの軸値で返す、パッド操作が無効なら両軸とも 0 */
+    /** @brief 主操作用パッドの左スティックを符号付きの軸値で返す、パッド操作が無効なら両軸とも0 */
     struct Stick {
         float x, y;
     };
@@ -117,21 +117,21 @@ public: // メンバ関数
     bool PadPushed(int pad, WORD button) const;
     /** @brief 指定したパッドのボタンが押された瞬間かを返す */
     bool PadTriggered(int pad, WORD button) const;
-    /** @brief パッド番号 0 または 1 の左スティックを軸ごとに正規化しデッドゾーン内は 0 とする */
+    /** @brief パッド番号0または1の左スティックを軸ごとに正規化しデッドゾーン内は0とする */
     Stick PadLeftStick(int pad) const;
-    /** @brief 番号 0 または 1 に対応するパッドの直近の接続状態を返す、対象外の番号は false */
+    /** @brief 番号0または1に対応するパッドの直近の接続状態を返す、対象外の番号はfalse */
     bool IsPadConnected(int pad) const;
     /** @brief 1台目のパッドを主操作の入力として読み取るかを切り替える */
     void SetPrimaryGamepadEnabled(bool enabled) {
         primaryGamepadEnabled_ = enabled;
     }
-    /** @brief 主操作でキーボードを使うかを設定する（false の間は操作の読み取りでキーボードを見ない、メニュー操作と直接のキー読み取りは外さない） */
+    /** @brief 主操作でキーボードを使うかを設定する（falseの間は操作の読み取りでキーボードを見ない、メニュー操作と直接のキー読み取りは外さない） */
     void SetPrimaryKeyboardEnabled(bool enabled) {
         primaryKeyboardEnabled_ = enabled;
     }
 
     /**
-     * @brief 主操作用パッドの符号付き軸値を返す、パッド操作が無効なら両軸とも 0
+     * @brief 主操作用パッドの符号付き軸値を返す、パッド操作が無効なら両軸とも0
      */
     Stick GetLeftStick() const;
 
@@ -167,12 +167,12 @@ public: // メンバ関数
         SetActionOverride(static_cast<int>(action), pressed);
     }
 
-    /** @brief 全アクションのオーバーライドを解除し、実機入力の参照に戻す */
+    /** @brief 全アクションのオーバーライドを解除して実機入力の参照に戻す */
     void ClearActionOverrides();
 
     /**
-     * @brief 自動テスト用に、キーを押したことにする（実機の入力に重ねる、次の Update() から効く）
-     * @note 押したままにするなら毎フレーム呼ばなくてよい、離す時は pressed=false か ClearInjectedKeys()
+     * @brief 自動テスト用に、キーを押したことにする（実機の入力に重ねる、次のUpdate()から効く）
+     * @note 押したままにするなら毎フレーム呼ばなくてよい、離す時は、pressed=falseかClearInjectedKeys()
      */
     void InjectKey(BYTE keyNumber, bool pressed);
 
@@ -181,7 +181,7 @@ public: // メンバ関数
 
     /**
      * @brief 本物のキーボード・マウス・パッドの入力を使うかを決める（自動テストで同じ動きを再現する時は切る）
-     * @param enabled false なら本物の入力を押していない扱いにする（Esc だけはアプリを閉じられるよう通す）
+     * @param enabled falseなら本物の入力を押していない扱いにする（Escだけはアプリを閉じられるよう通す）
      */
     void SetPhysicalInputEnabled(bool enabled) {
         physicalInputEnabled_ = enabled;
@@ -191,7 +191,7 @@ public: // メンバ関数
         return physicalInputEnabled_;
     }
 
-    /** @brief キーの名前（"Enter" "F5" "Space" など、input_bindings.json と同じ書き方）から DIK のキー番号を返す（知らない名前なら 0） */
+    /** @brief キーの名前（"Enter" "F5" "Space"など、input_bindings.jsonと同じ書き方）からDIKのキー番号を返す（知らない名前なら0） */
     static BYTE KeyFromName(const std::string& name);
 
     /** @brief ゲームパッドが現在接続されているかを返す */
@@ -227,7 +227,7 @@ public: // メンバ関数
     /** @brief 戻る（Backspace/Bボタン、Escはアプリ終了なので含めない） */
     bool TriggerMenuCancel() const;
 
-    /** @brief 操作の表示名を、最後に使った機器に合わせて返す（例: キーボードなら "J"、パッドなら "LT"） */
+    /** @brief 操作の表示名を、最後に使った機器に合わせて返す（例: キーボードなら"J"、パッドなら"LT"） */
     std::wstring GetActionLabel(int action) const;
 
     /** @brief 列挙値で指定した操作の表示名を返す */
@@ -237,7 +237,7 @@ public: // メンバ関数
     }
 
     /**
-     * @brief 文章中の {操作名} を、最後に使った機器のボタン名へ置き換える
+     * @brief 文章中の{操作名}を、最後に使った機器のボタン名へ置き換える
      * @param text 登録した操作名や案内名を波括弧で囲んだ文章
      * @return 置き換え後の文章（知らない名前はそのまま残す）
      */
@@ -271,25 +271,25 @@ public: // メンバ関数
 
 private:
     /**
-     * @brief パッド1台の今の状態を読む（つながっていなければ押していない状態にし、アナログのトリガーをボタンのビットへ載せる）
-     * @param index XInput のパッドの番号
+     * @brief パッド1台の今の状態を読む（つながっていなければ押していない状態にしてアナログのトリガーをボタンのビットへ載せる）
+     * @param index XInputのパッドの番号
      * @param state 読んだ状態を書く先
-     * @return つながっていれば true
-     * @note トリガーをボタンと同じビットで持つと、Push と Trigger の判定をボタンと同じ関数で済ませられる
+     * @return つながっていればtrue
+     * @note トリガーをボタンと同じビットで持つと、PushとTriggerの判定をボタンと同じ関数で済ませられる
      */
     static bool ReadPad(DWORD index, XINPUT_STATE& state);
 
     /** @brief ゲーム内アクションに対応するキーボードとパッドの割り当て */
     struct ActionBinding {
         std::wstring name; ///< 設定ファイルと案内の波括弧で使う操作名
-        BYTE primaryKey; ///< 主キー（0 は割り当て無し）
-        BYTE secondaryKey; ///< 副キー（0 は割り当て無し）
-        WORD gamepadButton; ///< パッドのボタン（0 は割り当て無し）
+        BYTE primaryKey; ///< 主キー（0は割り当て無し）
+        BYTE secondaryKey; ///< 副キー（0は割り当て無し）
+        WORD gamepadButton; ///< パッドのボタン（0は割り当て無し）
         StickDirection stick; ///< 反応する左スティックの方向
-        float stickThreshold; ///< スティックのしきい値（kUseDeadzone ならデッドゾーン）
+        float stickThreshold; ///< スティックのしきい値（kUseDeadzoneならデッドゾーン）
     };
 
-    /** @brief DirectInput 8 の本体ポインタ */
+    /** @brief DirectInput 8の本体ポインタ */
     ComPtr<IDirectInput8> directInput_;
 
     /** @brief キーボードデバイスのポインタ */
@@ -297,13 +297,13 @@ private:
 
     // キー状態管理用バッファ
 
-    /** @brief 最新のキー状態（kKeyCount 個のキー分） */
+    /** @brief 最新のキー状態（kKeyCount個のキー分） */
     BYTE key_[kKeyCount] = { };
-    /** @brief 自動テストが押したことにしているキー（InjectKey 参照） */
+    /** @brief 自動テストが押したことにしているキー（InjectKey参照） */
     std::array<bool, kKeyCount> injectedKeys_ { };
-    bool physicalInputEnabled_ = true; ///< 本物のキーボード・マウス・パッドの入力を使うか（SetPhysicalInputEnabled 参照）
+    bool physicalInputEnabled_ = true; ///< 本物のキーボード・マウス・パッドの入力を使うか（SetPhysicalInputEnabled参照）
 
-    /** @brief 1フレーム前のキー状態（kKeyCount 個のキー分） */
+    /** @brief 1フレーム前のキー状態（kKeyCount個のキー分） */
     BYTE keyPre_[kKeyCount] = { };
 
     /** @brief ウィンドウ管理のポインタ */

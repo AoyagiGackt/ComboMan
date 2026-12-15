@@ -29,10 +29,10 @@ void Count(const char* poolName) {
     ++counters.counts[poolName != nullptr ? poolName : "unknown"];
 }
 
-/** @brief 数えた回数をプールごとに fn へ渡す */
+/** @brief 数えた回数をプールごとにfnへ渡す */
 void ForEach(const std::function<void(const std::string& poolName, uint64_t count)>& fn) {
     Counters& counters = GetCounters();
-    // 鍵を掛けている間に fn を呼ばないよう、写しを取ってから渡す
+    // 鍵を掛けている間にfnを呼ばないよう、写しを取ってから渡す
     std::map<std::string, uint64_t> snapshot;
     {
         const std::lock_guard<std::mutex> lock(counters.mutex);

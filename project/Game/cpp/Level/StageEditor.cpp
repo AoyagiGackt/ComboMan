@@ -52,7 +52,7 @@ using namespace engine::graphics;
 // ══════════════════════════════════════════════════════
 
 namespace engine::game {
-/** @brief 生成する敵に、再利用しない番号を発行する（0 は未割り当ての意味で使うので 1 から） */
+/** @brief 生成する敵に、再利用しない番号を発行する（0は未割り当ての意味で使うので1から） */
 uint64_t StageEditor::AllocateEnemyInstanceId() {
     return ++nextEnemyInstanceId_;
 }
@@ -73,7 +73,37 @@ void StageEditor::Open(const std::string& levelPath, ModelCommon* modelCommon, C
     stagePlaytest::End(*this);
 #endif
     ReleaseLevelResources(false);
+    BindOpenedLevelContext(levelPath, modelCommon, camera);
 
+    LevelData data = levelLoader::Load(levelPath);
+    ApplyLoadedLevelSettings(data);
+    CreateObjectEntries(data);
+    AdvanceSerialPastLoadedNames(data);
+
+    // EnemyRegistryへの登録キーになるため、実体を生成する前に名前を確定させる
+    EnsureUniqueNames(); // 手書きJSON等で名前が無い/重複しているエントリに自動命名する（親子参照に必要）
+
+    for (auto& entry : objects_) {
+        RegenerateInstances(entry);
+    }
+
+    CreateTriggersAndCheckpoints(data);
+
+    // 配置物とトリガーが揃ってから常駐グラフを起動する（グラフが配置物を名前で操作できるように）
+    levelGraphs_.Start(data);
+
+    selKind_ = SelKind::kNone;
+    selIndex_ = -1;
+    selectedObjectIndices_.clear();
+#ifdef USE_IMGUI
+    ResetEditSessionForOpenedLevel();
+#endif
+    statusMessage_ = "読み込みました: " + levelPath_;
+    statusTimer_ = StageEditor::kStatusShortSeconds;
+}
+
+/** @brief 開くレベルのパスと描画に使う共通処理とカメラを覚え、ビューへカメラを渡す */
+void StageEditor::BindOpenedLevelContext(const std::string& levelPath, ModelCommon* modelCommon, Camera* camera) {
     levelPath_ = levelPath;
 #ifdef USE_IMGUI
     // 開くパスの入力欄も、開いたレベルに合わせる（入力欄はエディタがある構成だけ）
@@ -82,8 +112,10 @@ void StageEditor::Open(const std::string& levelPath, ModelCommon* modelCommon, C
     modelCommon_ = modelCommon;
     camera_ = camera;
     viewport_.SetCamera(camera);
+}
 
-    LevelData data = levelLoader::Load(levelPath);
+/** @brief 読み込んだレベルのスポーン位置や空や道などの設定を写してこのレベルが立てるフラグを戻す */
+void StageEditor::ApplyLoadedLevelSettings(const LevelData& data) {
     playerSpawn_ = data.playerSpawn;
     enemySpawn_ = data.enemySpawn;
     SetSky(data.sky);
@@ -95,7 +127,10 @@ void StageEditor::Open(const std::string& levelPath, ModelCommon* modelCommon, C
     flagGraphs_ = data.flagGraphs;
     sActiveEditor = this;
     ResetLevelLocalFlags(data);
+}
 
+/** @brief 読み込んだ配置の設定を配置物の一覧へ移す、dataの配置の設定は移した後の空の状態になる */
+void StageEditor::CreateObjectEntries(LevelData& data) {
     for (auto& desc : data.objects) {
         ObjectEntry entry;
         entry.desc = std::move(desc);
@@ -107,7 +142,10 @@ void StageEditor::Open(const std::string& levelPath, ModelCommon* modelCommon, C
         entry.runtimeActive = IsRuntimeActive(entry.desc) && entry.desc.activationDelay <= 0.0f;
         objects_.push_back(std::move(entry));
     }
+}
 
+/** @brief 配置物とトリガーの名前の末尾の番号を見て、新しく振る連番がそれらと重ならない所まで進める */
+void StageEditor::AdvanceSerialPastLoadedNames(const LevelData& data) {
     // 新規作成時の連番(obj_N等)が、読み込んだレベルに既にある名前と衝突しないよう、
     // "_数字"で終わる名前を走査してnextSerial_をその最大値+1から再開させる
     // （これを怠ると保存済みのobj_0等と同じ名前が新規オブジェクトに振られ、
@@ -134,14 +172,10 @@ void StageEditor::Open(const std::string& levelPath, ModelCommon* modelCommon, C
     for (const auto& trigger : data.triggers) {
         bumpSerialPastName(trigger.name);
     }
+}
 
-    // EnemyRegistryへの登録キーになるため、実体を生成する前に名前を確定させる
-    EnsureUniqueNames(); // 手書きJSON等で名前が無い/重複しているエントリに自動命名する（親子参照に必要）
-
-    for (auto& entry : objects_) {
-        RegenerateInstances(entry);
-    }
-
+/** @brief 読み込んだトリガーを作り直してチェックポイントを写す、前のトリガーは捨てる */
+void StageEditor::CreateTriggersAndCheckpoints(const LevelData& data) {
     triggers_.clear();
     for (const auto& desc : data.triggers) {
         TriggerVolume trg;
@@ -149,14 +183,11 @@ void StageEditor::Open(const std::string& levelPath, ModelCommon* modelCommon, C
         triggers_.push_back(std::move(trg));
     }
     checkpoints_ = data.checkpoints;
+}
 
-    // 配置物とトリガーが揃ってから常駐グラフを起動する（グラフが配置物を名前で操作できるように）
-    levelGraphs_.Start(data);
-
-    selKind_ = SelKind::kNone;
-    selIndex_ = -1;
-    selectedObjectIndices_.clear();
 #ifdef USE_IMGUI
+/** @brief 開いたレベルに合わせて入力欄と履歴と未保存の印を戻して復旧用ファイルが新しいかを調べる */
+void StageEditor::ResetEditSessionForOpenedLevel() {
     strncpy_s(graphPathBuffer_, graphPath_.c_str(), _TRUNCATE);
     strncpy_s(commentBuffer_, comment_.c_str(), _TRUNCATE);
     eventConnection_.Reset();
@@ -170,10 +201,8 @@ void StageEditor::Open(const std::string& levelPath, ModelCommon* modelCommon, C
         && std::filesystem::exists(levelPath_, fileError)
         && std::filesystem::last_write_time(recoveryPath_, fileError)
             > std::filesystem::last_write_time(levelPath_, fileError);
-#endif
-    statusMessage_ = "読み込みました: " + levelPath_;
-    statusTimer_ = StageEditor::kStatusShortSeconds;
 }
+#endif
 
 /** @brief 敵の登録を解除してから所有する資源を解放する */
 StageEditor::~StageEditor() {
@@ -199,7 +228,7 @@ void StageEditor::Finalize() {
     }
 }
 
-/** @brief 描画に使った実体を破棄する前に、GPU がそれを使い終わるのを待つ（描画の準備ができていなければ何もしない） */
+/** @brief 描画に使った実体を破棄する前に、GPUがそれを使い終わるのを待つ（描画の準備ができていなければ何もしない） */
 void StageEditor::WaitForGpuIdle() const {
     if (modelCommon_ && modelCommon_->GetDxCommon()) {
         modelCommon_->GetDxCommon()->WaitForGpu();
@@ -304,7 +333,7 @@ void StageEditor::FocusCameraOnSelection() {
 }
 #endif
 
-/** @brief プレイヤー実体を指定位置へ移し、テストモードを開始する（配置した場所から即プレイして確かめる用） */
+/** @brief プレイヤー実体を指定位置へ移してテストモードを開始する（配置した場所から即プレイして確かめる用） */
 bool StageEditor::StartPlayTestAt(const Vector3& worldPosition) {
     for (const ExternalEntityRef& ref : externalEntities_) {
         if (ref.name != "Player" || !ref.positionTarget) {
@@ -399,7 +428,7 @@ void StageEditor::Update(Input* input, const Vector3& playerPos) {
     }
 
 #ifdef USE_IMGUI
-    // ここから下は F2 でエディタを開いている時だけ（閉じている間はビューの切り抜きを解除して戻る）
+    // ここから下はF2でエディタを開いている時だけ（閉じている間はビューの切り抜きを解除して戻る）
     UpdateEditorVisibility(input);
     if (!visible_) {
         viewport_.ClearImageRect();
@@ -421,7 +450,7 @@ void StageEditor::Update(Input* input, const Vector3& playerPos) {
         statusTimer_ -= realDt;
     }
 
-    // エディタカメラを動かし、デバッグ描画にも同じ行列を渡す
+    // エディタカメラを動かしてデバッグ描画にも同じ行列を渡す
     UpdateFreeCamera(input, realDt);
 
     if (camera_) {
@@ -457,7 +486,7 @@ void StageEditor::Update(Input* input, const Vector3& playerPos) {
 /** @brief F2による編集セッションの開始と終了を処理する */
 void StageEditor::UpdateEditorVisibility(Input* input) {
     const bool wasVisible = visible_;
-    // F2 か F8 のエディタ一覧のボタンで開閉する
+    // F2かF8のエディタ一覧のボタンで開閉する
     const bool hubToggle = engine::editor::EditorHub::GetInstance()->Offer("stage", "ステージエディタ", "F2",
         "敵やギミック、足場を置いてステージを作り置いた場所からすぐ遊んで確かめます", visible_);
     if ((input && input->TriggerKey(DIK_F2)) || hubToggle) {
@@ -486,6 +515,14 @@ void StageEditor::HandleEditorShortcuts() {
     if (io.WantTextInput) {
         return;
     }
+    HandleEditActionShortcuts();
+    HandleTransformToolKeys();
+    HandleNudgeKeys();
+}
+
+/** @brief 編集操作のキー割り当てを上から順に見て、最初に押されたもの1つだけを実行する */
+void StageEditor::HandleEditActionShortcuts() {
+    const ImGuiIO& io = ImGui::GetIO();
     // 編集操作のキー割り当て（上から順に見て、最初に押されたもの1つだけを実行する）
     struct EditShortcut {
         ImGuiKey key;
@@ -509,25 +546,29 @@ void StageEditor::HandleEditorShortcuts() {
         { ImGuiKey_A, true, &StageEditor::SelectAllObjects, false },
     };
     for (const EditShortcut& shortcut : kEditShortcuts) {
-        // Ctrl が要るものは Ctrl を押している時だけ反応する
+        // Ctrlが要るものはCtrlを押している時だけ反応する
         if ((!shortcut.needsCtrl || io.KeyCtrl) && ImGui::IsKeyPressed(shortcut.key, shortcut.repeats)) {
             (this->*shortcut.action)();
             break;
         }
     }
+}
 
+/** @brief WとEとRで変形ツールを切り替える、右ボタンを押している間とCtrl中は切り替えない */
+void StageEditor::HandleTransformToolKeys() {
+    const ImGuiIO& io = ImGui::GetIO();
     // 変形ツールの切替（右ボタンでカメラを飛ばしている間はWASDなので切り替えない）
     struct ToolKey {
         ImGuiKey key;
         TransformTool tool;
     };
-    // W で移動、E で回転、R で拡大縮小
+    // Wで移動、Eで回転、Rで拡大縮小
     static constexpr ToolKey kToolKeys[] = {
         { ImGuiKey_W, TransformTool::kMove },
         { ImGuiKey_E, TransformTool::kRotate },
         { ImGuiKey_R, TransformTool::kScale },
     };
-    // Ctrl 中は Ctrl+R 等の別操作と重なるので切り替えない
+    // Ctrl中はCtrl+R等の別操作と重なるので切り替えない
     if (!ImGui::IsMouseDown(ImGuiMouseButton_Right) && !io.KeyCtrl) {
         for (const ToolKey& toolKey : kToolKeys) {
             if (ImGui::IsKeyPressed(toolKey.key)) {
@@ -536,7 +577,11 @@ void StageEditor::HandleEditorShortcuts() {
             }
         }
     }
+}
 
+/** @brief 矢印キーで選択物か画面UIの印を少し動かす、1フレームに動かすのは最初に押された1つだけ */
+void StageEditor::HandleNudgeKeys() {
+    const ImGuiIO& io = ImGui::GetIO();
     // 矢印キーで選択物を微調整（Shift+上下は奥行き）、押しっぱなしはImGuiのリピートに任せる
     struct NudgeKey {
         ImGuiKey key;
@@ -646,7 +691,7 @@ bool StageEditor::HasOpenAuxPanel() const {
         || showEnemyTypeEditor_ || showStageAnalysis_ || showSavedDiff_ || showEditorHelp_;
 }
 
-/** @brief ゲームビューの下に固定した補助パネルの領域とタブ列を始める（開いている補助パネルが無ければ false） */
+/** @brief ゲームビューの下に固定した補助パネルの領域とタブ列を始める（開いている補助パネルが無ければfalse） */
 bool StageEditor::BeginAuxPanelArea() {
     if (!HasOpenAuxPanel()) {
         return false;
@@ -669,7 +714,7 @@ bool StageEditor::BeginAuxPanelArea() {
     return true;
 }
 
-/** @brief BeginAuxPanelArea() が true だった時に、タブ列と領域を閉じる */
+/** @brief BeginAuxPanelArea()がtrueだった時に、タブ列と領域を閉じる */
 void StageEditor::EndAuxPanelArea() {
     ImGui::EndTabBar();
     ImGui::End();
@@ -679,7 +724,7 @@ void StageEditor::EndAuxPanelArea() {
 // 編集履歴と選択操作
 // ══════════════════════════════════════════════════════
 
-/** @brief 現在の配置物・トリガー・チェックポイント・スポーン位置から Undo 用のスナップショットを作る */
+/** @brief 現在の配置物・トリガー・チェックポイント・スポーン位置からUndo用のスナップショットを作る */
 StageEditor::LevelSnapshot StageEditor::MakeSnapshot() const {
     LevelSnapshot snap;
     snap.objects.reserve(objects_.size());

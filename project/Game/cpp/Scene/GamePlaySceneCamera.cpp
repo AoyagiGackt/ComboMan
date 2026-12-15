@@ -45,12 +45,12 @@ namespace engine::game {
 namespace {
 constexpr float kDefaultStageLeft = 1.5f;
 constexpr float kDefaultStageRight = 36.5f;
-constexpr float kScriptFocusHeightOffset = 0.0f; // FocusCamera で向けた先は、上へずらさずそのまま画面の中心にする
+constexpr float kScriptFocusHeightOffset = 0.0f; // FocusCameraで向けた先は、上へずらさずそのまま画面の中心にする
 }
 
 /** @brief ロック操作中に画面内で最も近い敵を選ぶ */
 void GamePlayScene::UpdateTargetLock() {
-    // Shiftを押している間だけロックオンし、その間は常に一番近い敵を対象にし続ける
+    // Shiftを押している間だけロックオンしてその間は常に一番近い敵を対象にし続ける
     // （BattleTestSceneのダミーロックオンと同じ規約、押した瞬間の対象に固定しない）
     if (!input_->PushAction(GameAction::kLockOn)) {
         lockedEnemy_ = nullptr;
@@ -93,7 +93,7 @@ void GamePlayScene::UpdateCamera() {
         FinishCameraUpdate();
         return;
     }
-    // カメラをプレイヤーに追従（境界ブロックが画面外に出ないよう clamp）、開始演出とやられ演出の間は演出が決めた位置と引きで映す
+    // カメラをプレイヤーに追従（境界ブロックが画面外に出ないようclamp）、開始演出とやられ演出の間は演出が決めた位置と引きで映す
     Vector3 ppos = player_->GetPosition();
     // 引いた分だけ画面に映る範囲も広がる（透視投影なので距離に比例する）
     float zoom = 1.0f;
@@ -111,7 +111,7 @@ void GamePlayScene::UpdateCamera() {
         zoom = bossExecution_->CameraZoom();
         followHeight = 0.0f;
     } else if (scriptEffects_->TakeCameraFocus(ppos)) {
-        // ノードグラフの FocusCamera で向けた先を映す（向けた先の高さをそのまま中心にする）
+        // ノードグラフのFocusCameraで向けた先を映す（向けた先の高さをそのまま中心にする）
         followHeight = kScriptFocusHeightOffset;
     }
     const float viewHalfW = gameConstants::kCameraHalfW * zoom;

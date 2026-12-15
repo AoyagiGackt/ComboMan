@@ -1,7 +1,7 @@
 /**
  * @file FinalBossBattle.h
  * @brief ラスボス戦（3面クリアの後に続く円形闘技場の戦い）の進行・ボスの技・闘技場のカメラ
- * @note プレイヤーとボスは横スクロールと同じ X 軸の上（z=0）で動かし、既存の戦闘の判定をそのまま使う
+ * @note プレイヤーとボスは横スクロールと同じX軸の上（z=0）で動かして既存の戦闘の判定をそのまま使う
  *       横への回り込みは、闘技場（床・柱・空）の方をボスやプレイヤーの周りに回して見せる
  */
 #pragma once
@@ -36,7 +36,7 @@ class FontRenderer;
 class Player;
 struct MeleeAttackDef;
 
-/** @brief ラスボス戦の進行役（演出の段階・ボスの技・闘技場の回転・カメラ・HUD をまとめて持つ） */
+/** @brief ラスボス戦の進行役（演出の段階・ボスの技・闘技場の回転・カメラ・HUDをまとめて持つ） */
 class FinalBossBattle {
 public:
     /** @brief シーンから借りる部品とプレイヤーへの攻撃の窓口 */
@@ -49,7 +49,7 @@ public:
         Player* player = nullptr;
         CameraShaker* shaker = nullptr;
         std::mt19937* rng = nullptr;
-        /** @brief ボスの攻撃の判定をプレイヤーへ当てる（範囲・演出の位置・ダメージ、当たったら true） */
+        /** @brief ボスの攻撃の判定をプレイヤーへ当てる（範囲・演出の位置・ダメージ、当たったらtrue） */
         std::function<bool(const AABB&, const Vector3&, int)> strikePlayer;
     };
 
@@ -58,7 +58,7 @@ public:
     FinalBossBattle(const FinalBossBattle&) = delete;
     FinalBossBattle& operator=(const FinalBossBattle&) = delete;
 
-    /** @brief モデル・分身・闘技場・HUD を用意する（ラスボス戦のレベルを開く時だけ呼ぶ） */
+    /** @brief モデル・分身・闘技場・HUDを用意する（ラスボス戦のレベルを開く時だけ呼ぶ） */
     void Initialize(const Links& links);
     /** @brief レベルの読み込み後に、ボスの実体を受け取って演出を始める */
     void Start(EnemyEntity* boss);
@@ -82,13 +82,13 @@ public:
 
     /** @brief 操作を止めている演出の間の1フレーム（演出の段階とプレイヤーの見た目だけ進める） */
     void UpdateCinematic();
-    /** @brief プレイヤーの Update の直前に呼ぶ（闘技場の前後左右の入力を横スクロールの操作へ置き換え、回り込みを反映する） */
+    /** @brief プレイヤーのUpdateの直前に呼ぶ（闘技場の前後左右の入力を横スクロールの操作へ置き換え、回り込みを反映する） */
     void PrepareInput();
-    /** @brief プレイヤーの更新と戦闘の判定の後に呼ぶ（ボスの技・分身・闘技場・HUD を進める） */
+    /** @brief プレイヤーの更新と戦闘の判定の後に呼ぶ（ボスの技・分身・闘技場・HUDを進める） */
     void UpdateFight(float deltaTime);
     /** @brief 闘技場のカメラの位置と向きをカメラへ書き込む */
     void ApplyCamera(engine::graphics::Camera& camera);
-    /** @brief 案内文の {操作名} を今の機器の表記にする（ラスボス戦の間は本編の操作名を闘技場の操作へ読み替えてから） */
+    /** @brief 案内文の{操作名}を今の機器の表記にする（ラスボス戦の間は本編の操作名を闘技場の操作へ読み替えてから） */
     std::wstring ExpandPrompts(const std::wstring& text) const;
     /** @brief 闘技場の操作の一覧（戦闘の前の操作説明と同じ文を、今の機器の表記にして1行ずつ） */
     std::vector<std::wstring> ControlsRows() const;
@@ -100,12 +100,12 @@ public:
         Vector3 position { };
         Vector3 scale { };
     };
-    /** @brief 切断の破片に使う分身の見た目を返す（ラスボス戦の途中でなければ false） */
+    /** @brief 切断の破片に使う分身の見た目を返す（ラスボス戦の途中でなければfalse） */
     bool GetSliceSource(SliceSource& out) const;
     /**
      * @brief 刀だけに差し替える前のボスの枠の主軸と相棒の番号を返す（差し替えていなければ今の持ち物）
-     * @param main 主軸の番号（無ければ -1）
-     * @param partner 相棒の番号（無ければ -1）
+     * @param main 主軸の番号（無ければ-1）
+     * @param partner 相棒の番号（無ければ-1）
      */
     void GetSavedBossWeapons(int& main, int& partner) const;
     /** @brief 闘技場の空の回転（空はカメラの周りに置かれているので、闘技場の回転と同じだけ回す） */
@@ -113,9 +113,9 @@ public:
         return arenaYaw_;
     }
 
-    /** @brief 闘技場・分身・撃ち出す剣・集まる武器を描く（3D の描画の途中で呼ぶ） */
+    /** @brief 闘技場・分身・撃ち出す剣・集まる武器を描く（3Dの描画の途中で呼ぶ） */
     void Draw3D();
-    /** @brief ボス戦の HUD を描く（スプライトの描画の途中で呼ぶ、文字はシーンの FontRenderer へ積む） */
+    /** @brief ボス戦のHUDを描く（スプライトの描画の途中で呼ぶ、文字はシーンのFontRendererへ積む） */
     void DrawHud();
 
 private:
@@ -142,11 +142,11 @@ private:
     };
     /** @brief 分身に取らせる姿勢（毎フレーム技や段階が決める） */
     struct ShadowPose {
-        const MeleeAttackDef* attack = nullptr; ///< 斬る段（nullptr なら構え・歩き・走り）
+        const MeleeAttackDef* attack = nullptr; ///< 斬る段（nullptrなら構え・歩き・走り）
         float attackTime = 0.0f; ///< 段の中の経過の割合（0〜1）
         bool moving = false; ///< 走りのアニメにするか
         bool airborne = false; ///< 宙にいる姿勢にするか
-        Vector3 lean { }; ///< 体に足す回転（x が負でのけぞる）
+        Vector3 lean { }; ///< 体に足す回転（xが負でのけぞる）
     };
     /** @brief 背後に並べて撃ち出す剣1本 */
     struct PhantomBlade {
@@ -165,21 +165,21 @@ private:
     };
 
     // ── 進行（FinalBossBattle.cpp） ──
-    /** @brief 段階を切り替える（Enter を呼ぶ） */
+    /** @brief 段階を切り替える（Enterを呼ぶ） */
     void ChangePhase(const IPhase& next);
-    /** @brief 闘技場の回転の中心を pivotX にして、角度 angle だけ回す（ボスやプレイヤーの周りを回り込んで見せる） */
+    /** @brief 闘技場の回転の中心をpivotXにして、角度angleだけ回す（ボスやプレイヤーの周りを回り込んで見せる） */
     void RotateArenaAbout(float pivotX, float angle);
-    /** @brief 闘技場の中で X 軸の上に立てる範囲（左右の端） */
+    /** @brief 闘技場の中でX軸の上に立てる範囲（左右の端） */
     void ArenaLimits(float& outMinX, float& outMaxX) const;
     /** @brief 位置が闘技場の中に収まるか（回り込みの可否に使う） */
     bool InsideArena(const Vector3& scenePosition) const;
     /** @brief プレイヤーの立てる範囲を闘技場の中に合わせる */
     void ApplyPlayerLimits();
-    /** @brief 戦闘中のプレイヤーの後ろのカメラ（cameraYaw_ の向き） */
+    /** @brief 戦闘中のプレイヤーの後ろのカメラ（cameraYaw_の向き） */
     CameraShot FightShot() const;
     /** @brief 1フレームぶんの共通の更新（分身・ボスの実体・闘技場・HUD） */
     void UpdateCommon(float deltaTime);
-    /** @brief 体力バー・名乗り・台詞などを HUD へ渡す */
+    /** @brief 体力バー・名乗り・台詞などをHUDへ渡す */
     void UpdateHud(float deltaTime);
     /** @brief 分身の位置・向き・姿勢・色を反映する */
     void UpdateShadow();
@@ -195,9 +195,9 @@ private:
     void RestoreWeapons();
 
     // ── ボスの体（FinalBossMoves.cpp） ──
-    /** @brief 分身に取らせる刀の地上コンボの段（段数を超えたら最後の段、表が空なら nullptr） */
+    /** @brief 分身に取らせる刀の地上コンボの段（段数を超えたら最後の段、表が空ならnullptr） */
     static const MeleeAttackDef* KatanaStep(int index);
-    /** @brief 技の一覧を作る（Initialize から1回） */
+    /** @brief 技の一覧を作る（Initializeから1回） */
     void BuildMoves();
     /** @brief 技を打ち切って構えへ戻す（後半戦の演出や撃破の時） */
     void CancelMoves();
@@ -209,17 +209,17 @@ private:
     void BeginMove(IMove& move);
     /** @brief 一定時間に受けたダメージを数え溜まったら怯ませる */
     void UpdateStagger(float deltaTime);
-    /** @brief ボスの X をプレイヤーとの重なりと闘技場の端で止める */
+    /** @brief ボスのXをプレイヤーとの重なりと闘技場の端で止める */
     float ClampBossX(float x) const;
     /** @brief プレイヤーへ向く向き（+1/-1） */
     float DirectionToPlayer() const;
-    /** @brief プレイヤーとボスの距離（X 軸の上） */
+    /** @brief プレイヤーとボスの距離（X軸の上） */
     float DistanceToPlayer() const;
     /** @brief 後半戦の速さの倍率 */
     float SpeedMult() const;
-    /** @brief ボスの攻撃を当てる（範囲の X は from〜to、高さはボスの体の上下） */
+    /** @brief ボスの攻撃を当てる（範囲のXはfrom〜to、高さはボスの体の上下） */
     bool StrikeAlong(float fromX, float toX, float centerY, int damage);
-    /** @brief 撃ち出す剣を並べる（count 本、後ろの位置から） */
+    /** @brief 撃ち出す剣を並べる（count本、後ろの位置から） */
     void SummonPhantoms(int count);
     /** @brief 並べた剣を進め撃ち出しプレイヤーへ当てる */
     void UpdatePhantoms(float deltaTime);
@@ -247,7 +247,7 @@ private:
     bool rageStarted_ = false; ///< 後半戦に入ったか
     bool rageCinematicDone_ = false; ///< 後半戦の演出を見せ終えたか
 
-    // 闘技場の回転（闘技場のローカル座標 p はシーン座標 arenaCenter_ + RotY(arenaYaw_) * p）
+    // 闘技場の回転（闘技場のローカル座標pはシーン座標arenaCenter_ + RotY(arenaYaw_) * p）
     Vector3 arenaCenter_ { };
     float arenaYaw_ = 0.0f;
 
@@ -284,10 +284,10 @@ private:
     bool playerMoving_ = false;
     bool overridesActive_ = false;
 
-    // カメラと HUD
+    // カメラとHUD
     CameraShot cameraShot_ { }; ///< 今のカメラ（狙いへなめらかに寄せる）
     CameraShot desiredShot_ { }; ///< 演出の段階が決めた狙い
-    bool fightCamera_ = false; ///< プレイヤーの後ろのカメラにするか（false なら desiredShot_）
+    bool fightCamera_ = false; ///< プレイヤーの後ろのカメラにするか（falseならdesiredShot_）
     float cameraYaw_ = 0.0f; ///< プレイヤーの後ろのカメラの向き（ボスの方へなめらかに回す）
     bool cameraPlaced_ = false;
     bool barVisible_ = false; ///< ボスの体力バーを出すか

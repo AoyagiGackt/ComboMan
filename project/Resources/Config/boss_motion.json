@@ -1,5 +1,5 @@
 {
-  "_comment": "ステージボスの技ごとの動き。bosses=ボス（boss_battle.json と同じ武器種別名。default はどのボスにも無い技に使う）→技（stance=構え roar=咆哮 stagger=ひるみ、ほかは boss_battle.json の技の名前）→区切り（windup=身構え action=動いている間 recover=隙。投げ・衝撃波・叩きつけは身構えの次がすぐ隙なので、recover の最初のキーが打ち込んだ瞬間の姿勢）。区切りは anim=下に流す騎士のアニメ（空なら今のまま） animSpeed=その速さ loopSeconds=繰り返す長さ（0なら技の経過に合わせる） keys=キー（t=区切りの中の経過割合 lean=前へ倒す度（負で反る） lift=持ち上げる高さ spin=縦の軸まわりに回す度 weapon=武器の角度（度、0で刃先が真上、正で前へ、負で背中側へ） weaponOffset=手元からの武器のずれ[前,上,奥] reaches=[骨, 向き[x,y,z], 割合]（向きはモデルの座標で +Y 上 +Z 前、親から子の順に書く））。blendSeconds=区切りが変わる時に前の姿勢からつなぐ秒数 handBone=武器を持たせる手の骨 weaponOnHand=武器を手の骨の位置に付けるか（false なら体から決まった位置）",
+  "_comment": "ステージボスの技ごとの動き、bosses=ボス（boss_battle.jsonと同じ武器種別名、defaultはどのボスにも無い技に使う）→技（stance=構え、roar=咆哮、stagger=ひるみ、ほかはboss_battle.jsonの技の名前）→区切り（windup=身構え、action=動いている間、recover=隙、投げ・衝撃波・叩きつけは身構えの次がすぐ隙なので、recoverの最初のキーが打ち込んだ瞬間の姿勢）、区切りは、anim=下に流す騎士のアニメ（空なら今のまま）、animSpeed=その速さ、loopSeconds=繰り返す長さ（0なら技の経過に合わせる）、keys=キー（t=区切りの中の経過割合、lean=前へ倒す度（負で反る）、lift=持ち上げる高さ、spin=縦の軸まわりに回す度、weapon=武器の角度（度、0で刃先が真上、正で前へ、負で背中側へ）、weaponOffset=手元からの武器のずれ[前,上,奥] reaches=[骨, 向き[x,y,z], 割合]（向きはモデルの座標で +Y上 +Z前、親から子の順に書く））、blendSeconds=区切りが変わる時に前の姿勢からつなぐ秒数、handBone=武器を持たせる手の骨、weaponOnHand=武器を手の骨の位置に付けるか（falseなら体から決まった位置）",
   "blendSeconds": 0.12,
   "handBone": "Palm.R",
   "weaponOnHand": true,

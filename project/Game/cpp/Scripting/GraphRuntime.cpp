@@ -26,7 +26,7 @@ void GraphRuntime::Start(const GraphDesc* graph) {
     }
 }
 
-/** @brief 毎フレーム呼ぶWait中なら残り時間を減らし、0以下になったら実行を再開する */
+/** @brief 毎フレーム呼ぶWait中なら残り時間を減らして0以下になったら実行を再開する */
 void GraphRuntime::Update(float dt) {
     // サブグラフ実行中は子を進め、子がHaltしたら親を再開する（Waitと同じresume機構を使う）
     if (child_) {
@@ -86,7 +86,7 @@ bool GraphRuntime::BeginSubgraph(const std::string& path) {
 
     auto desc = std::make_unique<GraphDesc>(graphIO::Load(path));
     if (desc->startNodeId.empty()) {
-        return false; // 読み込み失敗 or 開始ノード未設定
+        return false; // 読み込み失敗or開始ノード未設定
     }
 
     childDesc_ = std::move(desc);
@@ -111,9 +111,9 @@ GraphValue GraphRuntime::ResolveParam(const GraphNode& node, const std::string& 
     return (it != node.params.end()) ? it->second : std::move(fallback);
 }
 
-/** @brief currentNodeId_ から、SuspendかHaltになるまで実行ピンを辿り続ける */
+/** @brief currentNodeId_から、SuspendかHaltになるまで実行ピンを辿り続ける */
 void GraphRuntime::RunUntilSuspendOrHalt() {
-    // Wait を挟まないノードだけで環状につながっていると無限ループでフレームが固まるため、
+    // Waitを挟まないノードだけで環状につながっていると無限ループでフレームが固まるため、
     // 安全弁として1回のUpdate内で辿れるノード数に上限を設ける
     constexpr int kMaxStepsPerRun = 10000;
     int steps = 0;
@@ -126,7 +126,7 @@ void GraphRuntime::RunUntilSuspendOrHalt() {
             break;
         }
 
-        // 今のノードを探し、型に対応する実行関数で1つ進める（見つからなければ止める）
+        // 今のノードを探して型に対応する実行関数で1つ進める（見つからなければ止める）
         const GraphNode* node = graph_->FindNode(currentNodeId_);
         if (!node) {
             Logger::LogError("[Graph] node not found: " + currentNodeId_);
@@ -144,7 +144,7 @@ void GraphRuntime::RunUntilSuspendOrHalt() {
         std::string nextId;
         NodeResult result = (*fn)(*this, *node, nextId);
         if (result == NodeResult::kSuspend) {
-            // BeginWait() で waiting_ はセット済み、再開先は outNextId をそのまま使う
+            // BeginWait()でwaiting_はセット済み、再開先はoutNextIdをそのまま使う
             waitResumeNodeId_ = nextId;
             break;
         }

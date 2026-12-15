@@ -4,6 +4,7 @@
  */
 #pragma once
 namespace engine::graphics {
+/** @brief 描く色を背景の色と混ぜる方法（PSOはこの並びの番号で引く） */
 enum class BlendMode {
     kNone, // ブレンドなし（不透明）
     kAlpha, // 通常の半透明（アルファブレンド）

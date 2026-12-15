@@ -24,15 +24,15 @@ constexpr uint32_t kTriangleVertexCount = 3;
 
 using namespace Microsoft::WRL;
 
-// assimp の mOffsetMatrix (右手・列ベクトル規則) を
-// このプロジェクトの Matrix4x4 (左手・行ベクトル規則) に変換する
-// Skeleton.cpp::ConvertAiNode と同じ Decompose → flip → MakeAffineMatrix の手順を踏む
+// assimpのmOffsetMatrix (右手・列ベクトル規則)を
+// このプロジェクトのMatrix4x4 (左手・行ベクトル規則)に変換する
+// Skeleton.cpp::ConvertAiNodeと同じDecompose → flip → MakeAffineMatrixの手順を踏む
 static Matrix4x4 ConvertOffsetMatrix(const aiMatrix4x4& m) {
     aiVector3D scale, translate;
     aiQuaternion rotate;
     m.Decompose(scale, rotate, translate);
 
-    // 右手系 → 左手系（X 軸反転） ConvertAiNode と同一の変換
+    // 右手系 → 左手系（X軸反転）ConvertAiNodeと同一の変換
     Vector3 s = { scale.x, scale.y, scale.z };
     Quaternion r = { rotate.x, -rotate.y, -rotate.z, rotate.w };
     Vector3 t = { -translate.x, translate.y, translate.z };
@@ -75,27 +75,27 @@ void SkinnedModel::Initialize(DirectXCommon* dxCommon,
     vertexBufferView_.StrideInBytes = sizeof(VertexData);
 }
 
-/** @brief 頂点バッファとテクスチャ SRV をセットして DrawInstanced を発行する */
+/** @brief 頂点バッファとテクスチャSRVをセットしてDrawInstancedを発行する */
 void SkinnedModel::Draw(ID3D12GraphicsCommandList* cmd) {
     cmd->IASetVertexBuffers(0, 1, &vertexBufferView_);
 
     D3D12_GPU_DESCRIPTOR_HANDLE texHandle = TextureManager::GetInstance()->GetSrvHandleGPU(textureFilePath_);
     cmd->SetGraphicsRootDescriptorTable(pipelineHelper::modelRootSlot::kTexture, texHandle);
-    // スロット5(t2)は SkinnedObject3d::Draw が環境マップまたはフォールバックをバインドする
+    // スロット5(t2)はSkinnedObject3d::Drawが環境マップまたはフォールバックをバインドする
 
     cmd->DrawInstanced(static_cast<UINT>(vertices_.size()), 1, 0, 0);
 }
 
-/** @brief glTF ファイルからメッシュとスキンの情報を読み込む */
+/** @brief glTFファイルからメッシュとスキンの情報を読み込む */
 void SkinnedModel::LoadGltfFile(DirectXCommon* /*dxCommon*/, const std::string& filePath) {
     Assimp::Importer importer;
-    // MakeLeftHanded / FlipWindingOrder は使わず手動で座標変換する
-    // これにより Skeleton.cpp::LoadNodeHierarchyFromFile と同一の変換規則になる
+    // MakeLeftHanded / FlipWindingOrderは使わず手動で座標変換する
+    // これによりSkeleton.cpp::LoadNodeHierarchyFromFileと同一の変換規則になる
     const aiScene* scene = importer.ReadFile(filePath,
         aiProcess_Triangulate | aiProcess_FlipUVs | aiProcess_GenSmoothNormals | aiProcess_LimitBoneWeights);
     ENGINE_ASSERT(scene && scene->mNumMeshes > 0);
 
-    // パス1: ボーン名 → index, inverse bind matrix を収集
+    // パス1: ボーン名 → index, inverse bind matrixを収集
     std::map<std::string, uint32_t> boneMap;
     for (uint32_t mi = 0; mi < scene->mNumMeshes; ++mi) {
         aiMesh* mesh = scene->mMeshes[mi];
@@ -106,7 +106,7 @@ void SkinnedModel::LoadGltfFile(DirectXCommon* /*dxCommon*/, const std::string& 
                 uint32_t idx = static_cast<uint32_t>(boneNames_.size());
                 boneMap[name] = idx;
                 boneNames_.push_back(name);
-                // Decompose → 右手→左手変換 → MakeAffineMatrix で再構成
+                // Decompose → 右手→左手変換 → MakeAffineMatrixで再構成
                 inverseBindMatrices_.push_back(ConvertOffsetMatrix(bone->mOffsetMatrix));
             }
         }
@@ -137,9 +137,9 @@ void SkinnedModel::LoadGltfFile(DirectXCommon* /*dxCommon*/, const std::string& 
 
         for (uint32_t fi = 0; fi < mesh->mNumFaces; ++fi) {
             const aiFace& face = mesh->mFaces[fi];
-            ENGINE_ASSERT(face.mNumIndices == kTriangleVertexCount); // Triangulate 済み
+            ENGINE_ASSERT(face.mNumIndices == kTriangleVertexCount); // Triangulate済み
 
-            // X 軸反転後にワインディングが逆転するため、インデックス 1 と 2 を入れ替える
+            // X軸反転後にワインディングが逆転するため、インデックス1と2を入れ替える
             const uint32_t order[kTriangleVertexCount] = { face.mIndices[0], face.mIndices[2], face.mIndices[1] };
 
             for (uint32_t i = 0; i < kTriangleVertexCount; ++i) {

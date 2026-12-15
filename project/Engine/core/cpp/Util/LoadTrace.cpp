@@ -1,6 +1,6 @@
 /**
  * @file LoadTrace.cpp
- * @brief 更新中に行った読み込みの記録の実装、別のスレッドの読み込みも mutex で守って記録する
+ * @brief 更新中に行った読み込みの記録の実装、別のスレッドの読み込みもmutexで守って記録する
  */
 #include "LoadTrace.h"
 #include "StringUtility.h"
@@ -40,7 +40,7 @@ bool LoadTrace::IsEnabled() {
     return (Instance().generation_.load() & kEnabledBit) != 0;
 }
 
-/** @brief 覚えている記録を消し、測っている途中の区間はこの後の記録に入れない */
+/** @brief 覚えている記録を消して測っている途中の区間はこの後の記録に入れない */
 void LoadTrace::Clear() {
     LoadTrace& self = Instance();
     std::scoped_lock lock(self.mutex_);
@@ -48,7 +48,7 @@ void LoadTrace::Clear() {
     self.entries_.clear();
 }
 
-/** @brief Clear してから覚えた記録の写し */
+/** @brief Clearしてから覚えた記録の写し */
 std::vector<LoadTrace::Entry> LoadTrace::Entries() {
     LoadTrace& self = Instance();
     std::scoped_lock lock(self.mutex_);

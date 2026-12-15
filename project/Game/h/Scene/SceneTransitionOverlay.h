@@ -19,10 +19,14 @@ public:
     void Initialize(engine::DirectXCommon* graphics);
     /** @brief フェードアウトとフェードインの秒数を指定して遷移を始める */
     void Begin(float fadeOutSeconds, float fadeInSeconds);
-    /** @brief フェードを進めシーンを切り替える時なら true を返す */
+    /** @brief フェードを進めシーンを切り替える時ならtrueを返す */
     bool Update();
     /** @brief フェードと読み込み中なら読み込み表示を描画する */
     void Draw();
+    /** @brief 読み込み表示に出す進み（0〜1、1なら割合を出さない）を受け取る */
+    void SetLoadingProgress(float progress) {
+        loadingProgress_ = progress;
+    }
     /** @brief シーンの切り替えが済んだのでフェードインを始める */
     void FinishSwitch();
     /** @brief 暗転し始めてから明けるまでの切り替えの途中か */
@@ -40,6 +44,7 @@ private:
     FontRenderer font_;
     SceneTransitionFlow flow_;
     bool presented_ = false;
+    float loadingProgress_ = 1.0f; ///< 裏の読み込みの進み
     float fadeInSeconds_ = 0.38f;
 };
 }

@@ -1,10 +1,22 @@
 {
-  "_comment": "攻撃で吹き飛ばした爆弾（爆風のある壊せる物）と、壊した壁。enabled=falseなら今までどおりその場で爆発する。visual=飛んでいる間の見た目と回る速さ flight=横の速さ・吹き飛んだ瞬間の上向きの速さ・落ちる加速度・何にも当たらず爆発するまでの秒数 hit=敵や壁にぶつかったとみなす半径・吹き飛んだ直後に足元の床を数えない秒数 effects=吹き飛ばした瞬間の手応え・飛んでいる間の火の粉と出す間隔。爆発の威力と演出は元の壊せる物の設定と hit_effects.json の explosion_* を使う。wall=壊した壁が敵を巻き込みながら飛ぶ時の見た目・速さ・回る速さ・砕けるまでの秒数・巻き込んだ敵へのダメージ・地形にぶつかったとみなす半径・飛んだ直後に地形を数えない秒数",
+  "_comment": "攻撃で吹き飛ばした爆弾（爆風のある壊せる物）と、壊した壁、enabled=falseなら今までどおりその場で爆発する、visual=飛んでいる間の見た目と回る速さ・樽の胴の半径（modelRadius、転がる時に床に接する高さと回る速さに使う）、flight=横の速さ・吹き飛んだ瞬間の上向きの速さ・落ちる加速度・何にも当たらず爆発するまでの秒数、hit=敵や壁にぶつかったとみなす半径・吹き飛んだ直後に足元の床を数えない秒数、effects=吹き飛ばした瞬間の手応え・飛んでいる間の火の粉と出す間隔、爆発の威力と演出は元の壊せる物の設定とhit_effects.jsonのexplosion_* を使う、wall=壊した壁が敵を巻き込みながら飛ぶ時の見た目・速さ・回る速さ・砕けるまでの秒数・巻き込んだ敵へのダメージ・地形にぶつかったとみなす半径・飛んだ直後に地形を数えない秒数、roll=敵の攻撃が当たった爆弾が床の上を転がる横の速さ・何にも当たらず爆発するまでの秒数・横の壁で跳ね返すか（転がる爆弾は寝かせて進んだ距離どおりに回す）（falseなら壁で爆発）（carryがfalseなら敵が歩いてぶつかった爆弾も転がる、プレイヤーにぶつかるか時間切れで爆発、敵には当たらない）、carry=持ち上げの有効化・身構える秒数・持つ高さ・投げる横の速さ・狙う飛行時間の下限と上限・爆発までの最大秒数・予告の輪・投げた瞬間の手応え、fuse=攻撃や敵との接触で点火するか・点火時に転がすか（rollOnHit）・転がり始めの横の速さ（rollSpeedX）・毎秒の減速量（rollFriction）・爆発までの秒数・点火直後と爆発直前の点滅間隔・点滅色・点火時の火花",
   "enabled": true,
+  "fuse": {
+    "enabled": true,
+    "rollOnHit": true,
+    "rollSpeedX": 6.0,
+    "rollFriction": 3.0,
+    "seconds": 2.0,
+    "blinkStartInterval": 0.4,
+    "blinkEndInterval": 0.06,
+    "color": [1.0, 0.1, 0.05, 1.0],
+    "lightSparks": "bomb_kick_trail"
+  },
   "visual": {
     "model": "Resources/block/gimmick/gimmick_barrel.obj",
     "texture": "Resources/block/gimmick/gimmick_palette.png",
-    "spinSpeed": 14
+    "spinSpeed": 14,
+    "modelRadius": 0.44
   },
   "flight": {
     "speedX": 14,
@@ -30,5 +42,21 @@
     "enemyDamage": 4,
     "hitRadius": 0.9,
     "graceSeconds": 0.15
+  },
+  "roll": {
+    "speedX": 7,
+    "maxSeconds": 3,
+    "bounceOnWall": true
+  },
+  "carry": {
+    "enabled": false,
+    "holdSeconds": 0.8,
+    "height": 1.6,
+    "throwSpeedX": 9,
+    "throwMinSeconds": 0.35,
+    "throwMaxSeconds": 1.1,
+    "maxFlightSeconds": 2.5,
+    "warningRing": "boss_charge_warning",
+    "throwImpact": "bomb_kick"
   }
 }

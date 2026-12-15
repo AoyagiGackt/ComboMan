@@ -1,16 +1,17 @@
 /**
  * @file GameRules.h
  * @brief 本編ステージの進行ルール（クリア条件・ゲームオーバー・フロア数・敵HP）をJSONから読む設定
- * @note Resources/Config/game_rules.json を編集するだけで進行ルールを変えられるようにするための置き場
+ * @note Resources/Config/game_rules.jsonを編集するだけで進行ルールを変えられるようにするための置き場
  */
 #pragma once
+#include "Weapon.h"
 #include "Vector4.h"
 #include <map>
 #include <string>
 #include <vector>
 namespace engine::game {
 
-/** @brief game_rules.json に playerMaxHp が無い時の、ラン開始時のプレイヤーの最大HP */
+/** @brief game_rules.jsonにplayerMaxHpが無い時の、ラン開始時のプレイヤーの最大HP */
 inline constexpr int kDefaultPlayerMaxHp = 30;
 
 /** @brief game_rules.jsonから読み込むステージ進行とラン開始時の設定 */
@@ -32,7 +33,6 @@ struct GameRulesData {
     int flyingWeaponEnemyHp = 5; ///< 道中の飛行型雑魚のHP（空中にいて殴りにくいため地上の雑魚より低くする）
     std::string starterWeapon = "Sword"; ///< 新規ラン開始時に最初から持っている近接武器の種別名（空文字なら素手で開始）
     std::string bossStealWeapon = "Hammer"; ///< ボスから奪取する武器種別名
-    bool gunSwitchEnabled = false; ///< trueなら銃切替のボタンで持っている銃を切り替えられる（falseなら最初の銃だけを使う）
     bool randomEnemyWeapons = true; ///< trueなら道中の武器持ちの敵の武器を、プレイヤーがまだ持っていない武器から抽選する（ボスは配置どおり）
     std::vector<std::string> enemyWeaponPool = { "Sword", "Spear", "Hammer", "Dagger" }; ///< 抽選する武器の候補（種別名）
     Vector4 bossColor = { 0.9f, 0.65f, 0.15f, 1.0f };
@@ -49,8 +49,8 @@ struct GameRulesData {
 
 /**
  * @brief game_rules.jsonを読み込んで保持するシングルトン
- * @note 起動時に Resources/Config/game_rules.json を一度読む、クリアとゲームオーバーの条件・フロアの数・ボスとプレイヤーの体力など、ランの進行の規則だけを持つ
- *       調整値エディタで保存すると MyGame が登録した再読み込みで Reload が呼ばれる
+ * @note 起動時にResources/Config/game_rules.jsonを一度読む、クリアとゲームオーバーの条件・フロアの数・ボスとプレイヤーの体力など、ランの進行の規則だけを持つ
+ *       調整値エディタで保存するとMyGameが登録した再読み込みでReloadが呼ばれる
  */
 class GameRules {
 public:
@@ -62,6 +62,8 @@ public:
 
     /** @brief JSONを読み直す */
     void Reload();
+    /** @brief 道中の敵に持たせる武器の抽選候補を返す */
+    std::vector<WeaponType> EnemyWeaponCandidates(bool preferMissing, WeaponType fallback) const;
 
     /** @brief 読み込んだルールを返す */
     const GameRulesData& Get() const {

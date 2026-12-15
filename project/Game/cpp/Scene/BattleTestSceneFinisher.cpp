@@ -39,9 +39,18 @@ using namespace engine::graphics;
 
 namespace engine::game {
 
+namespace {
+/** @brief 締めの斬撃は本編と同じ余白を含む画面内の相手に届く */
+bool InFinisherView(const Vector3& pos, const Vector3& cameraPos) {
+    constexpr float kFinisherScreenMargin = 1.0f;
+    return std::abs(pos.x - cameraPos.x) <= gameConstants::kCameraHalfW + kFinisherScreenMargin
+        && std::abs(pos.y - cameraPos.y) <= gameConstants::kCameraHalfH + kFinisherScreenMargin;
+}
+}
+
 /** @brief フィニッシャースラッシュの発動演出をトリガーする */
 void BattleTestScene::TriggerFinisherSlash() {
-    // ── フィニッシャースラッシュ 発動の合図（斬撃線の表示は UpdateFinisherSlash に委譲）──
+    // ── フィニッシャースラッシュ 発動の合図（斬撃線の表示はUpdateFinisherSlashに委譲）──
     if (!player_->JustFinisherSlash()) {
         return;
     }
@@ -61,7 +70,7 @@ void BattleTestScene::TriggerFinisherSlash() {
     spaceWarp_.AddImpulse(BattleTestTune().chargeWarpImpulse);
 }
 
-/** @brief フィニッシャースラッシュ演出（斬撃線を1本ずつ表示→本命ヒット）を更新する本命ヒットの瞬間なら true を返す */
+/** @brief フィニッシャースラッシュ演出（斬撃線を1本ずつ表示→本命ヒット）を更新する本命ヒットの瞬間ならtrueを返す */
 bool BattleTestScene::UpdateFinisherSlash() {
     if (!finisherActive_) {
         return false;
@@ -77,7 +86,7 @@ bool BattleTestScene::UpdateFinisherSlash() {
         return true;
     }
 
-    // 解放 溜めた斬撃が一斉に炸裂し、距離を問わず全マネキンに命中
+    // 解放 溜めた斬撃が一斉に炸裂して画面内の練習相手に命中
     finisherActive_ = false;
     ApplyFinisherReleaseHits();
     PlayFinisherReleaseEffects();
@@ -85,7 +94,7 @@ bool BattleTestScene::UpdateFinisherSlash() {
     return true;
 }
 
-/** @brief UpdateFinisherSlash()の下請け 斬撃線を1本表示し、全マネキンに拘束ヒットを与える */
+/** @brief UpdateFinisherSlash()の下請け 斬撃線を1本表示して画面内の練習相手に拘束ヒットを与える */
 void BattleTestScene::UpdateFinisherSlashLine() {
     auto* tm = engine::Services().time;
     // 持っている武器ごとの刻み方で、画面を高速で斬り刻む
@@ -118,7 +127,7 @@ void BattleTestScene::UpdateFinisherSlashLine() {
     finisherBeatTimer_ = CombatTune().FinisherBeatDelayAfter(finisherLineIdx_);
 }
 
-/** @brief UpdateFinisherSlash()の下請け 解放の瞬間に距離を問わず全マネキンへヒットを適用する */
+/** @brief UpdateFinisherSlash()の下請け 解放の瞬間に画面内の練習相手へヒットを適用する */
 void BattleTestScene::ApplyFinisherReleaseHits() {
     ApplyFinisherHits(BattleTestTune().releaseHitFlash, BattleTestTune().releaseKnockX, BattleTestTune().releaseKnockY);
 }
@@ -127,6 +136,9 @@ void BattleTestScene::ApplyFinisherReleaseHits() {
 void BattleTestScene::ApplyFinisherHits(float hitFlash, float knockX, float knockY) {
     const Vector3& pp = player_->GetPosition();
     for (auto& d : dummies_) {
+        if (d.hp <= 0.0f || !InFinisherView(d.pos, camera_->GetTranslate())) {
+            continue;
+        }
         d.hp = d.maxHp;
         d.hitFlash = hitFlash;
         d.hpDisplay = 0.0f;
@@ -135,6 +147,12 @@ void BattleTestScene::ApplyFinisherHits(float hitFlash, float knockX, float knoc
         d.knockVelY += knockY;
         SpawnHitEffect({ d.pos.x, d.pos.y + SceneVisualTuning::BattleFinisher().effectHeight, 0.0f });
     }
+    for (auto* knight : GetStageEditor().GetKnights()) {
+        if (knight->IsAlive() && InFinisherView(knight->GetPosition(), camera_->GetTranslate())) {
+            constexpr int kKnightHitDamage = 1;
+            knight->TakeDamage(kKnightHitDamage, player_->GetLastDirX(), knockY);
+        }
+    }
 }
 
 /** @brief UpdateFinisherSlash()の下請け 解放演出（斬撃線・画面フラッシュ・刃の放出・ダミー切断）を再生する */
@@ -142,7 +160,7 @@ void BattleTestScene::PlayFinisherReleaseEffects() {
     auto* tm = engine::Services().time;
     const Vector3& pp = player_->GetPosition();
 
-    // 溜めた斬撃線を一斉に白く光らせてから消し、太く短い閃光の斬撃線を重ねる
+    // 溜めた斬撃線を一斉に白く光らせてから消して太く短い閃光の斬撃線を重ねる
     static std::mt19937 sRngRelease { engine::RandomSeed::Next() };
     finisherEffects::SpawnReleaseSlashes(sRngRelease, pp, camera_->GetTranslate(), &finisherSlashes_);
     gameSounds::Play(SoundCue::kFinisherRelease);
@@ -159,6 +177,9 @@ void BattleTestScene::PlayFinisherReleaseEffects() {
     Dummy* nearest = nullptr;
     float minDist = FLT_MAX;
     for (auto& d : dummies_) {
+        if (!InFinisherView(d.pos, camera_->GetTranslate())) {
+            continue;
+        }
         float dist = std::abs(d.pos.x - pp.x);
         if (dist < minDist) {
             minDist = dist;
@@ -175,7 +196,7 @@ void BattleTestScene::PlayFinisherReleaseEffects() {
 
 /** @brief UpdateFinisherSlash()の下請け プレイヤー位置を画面UVへ投影し世界割れ演出を開始する */
 void BattleTestScene::StartFinisherShatterImpact() {
-    // 暗転+斬撃線ごと凍った画面を、刻んだ斬撃線に沿って割り落とし、素の世界を見せる
+    // 暗転+斬撃線ごと凍った画面を、刻んだ斬撃線に沿って割り落として素の世界を見せる
     finisherEffects::StartSlashShatterAt(finisherShatter_, *camera_, player_->GetPosition(), finisherSlashes_);
     gameSounds::Play(SoundCue::kGlassShatter);
 }

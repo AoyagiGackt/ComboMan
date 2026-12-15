@@ -1,7 +1,7 @@
 /**
  * @file BattleTestTuning.h
- * @brief バトルテストシーンのダミー・判定・加点の調整値を Resources/Config/battle_test.json から読む設定
- * @note 値を変えてもコードのリビルドが要らないようにする、項目を足す時は構造体と kBattleTestFields に1行ずつ足す
+ * @brief バトルテストシーンのダミー・判定・加点の調整値をResources/Config/battle_test.jsonから読む設定
+ * @note 値を変えてもコードのリビルドが要らないようにする、項目を足す時は構造体とkBattleTestFieldsに1行ずつ足す
  */
 #pragma once
 #include "JsonFieldTable.h"
@@ -35,7 +35,6 @@ struct BattleTestTuning {
     float slamRangeBelowY = 1.0f; ///< 設置型AoEの足元方向の厚み
     float slamRangeAboveY = 1.5f; ///< 設置型AoEの頭上方向の厚み
     float minMeleeReachRatio = 0.35f; ///< 踏み込みを差し引いた後も最低限残すリーチ（基準リーチ比）
-    float gunShotRearReach = 0.8f; ///< 射撃判定の背面側の余裕（銃身ぶん）
     float bulletHalfExtent = 0.12f; ///< スピン連射弾の判定半径
     // 大剣の投げ回転斬りの渦
     float greatswordSpinSuctionRadius = 4.0f; ///< この半径内のダミーを渦へ引き寄せる
@@ -59,10 +58,8 @@ struct BattleTestTuning {
     float awakenedAttackMult = 1.5f; ///< 覚醒中の攻撃倍率
     float meleeStyleScoreScale = 1.5f; ///< 近接ヒットのスタイル加点（与ダメージ比）
     float meleeAwakenGain = 0.08f;
-    float gunAwakenGain = 0.04f;
     float bulletAwakenGain = 0.02f;
     // 被弾したダミーが光る秒数
-    float gunHitFlash = 0.1f;
     float rampageFinisherHitFlash = 0.2f;
     float rampageHitFlash = 0.08f;
     float bulletHitFlash = 0.08f;
@@ -107,7 +104,6 @@ namespace battleTestTuningDetail {
         { "reach", "slamRangeBelowY", &BattleTestTuning::slamRangeBelowY },
         { "reach", "slamRangeAboveY", &BattleTestTuning::slamRangeAboveY },
         { "reach", "minMeleeReachRatio", &BattleTestTuning::minMeleeReachRatio },
-        { "reach", "gunShotRearReach", &BattleTestTuning::gunShotRearReach },
         { "reach", "bulletHalfExtent", &BattleTestTuning::bulletHalfExtent },
         { "greatswordSpin", "greatswordSpinSuctionRadius", &BattleTestTuning::greatswordSpinSuctionRadius },
         { "greatswordSpin", "greatswordSpinHitRadius", &BattleTestTuning::greatswordSpinHitRadius },
@@ -127,9 +123,7 @@ namespace battleTestTuningDetail {
         { "score", "awakenedAttackMult", &BattleTestTuning::awakenedAttackMult },
         { "score", "meleeStyleScoreScale", &BattleTestTuning::meleeStyleScoreScale },
         { "score", "meleeAwakenGain", &BattleTestTuning::meleeAwakenGain },
-        { "score", "gunAwakenGain", &BattleTestTuning::gunAwakenGain },
         { "score", "bulletAwakenGain", &BattleTestTuning::bulletAwakenGain },
-        { "hitFlash", "gunHitFlash", &BattleTestTuning::gunHitFlash },
         { "hitFlash", "rampageFinisherHitFlash", &BattleTestTuning::rampageFinisherHitFlash },
         { "hitFlash", "rampageHitFlash", &BattleTestTuning::rampageHitFlash },
         { "hitFlash", "bulletHitFlash", &BattleTestTuning::bulletHitFlash },

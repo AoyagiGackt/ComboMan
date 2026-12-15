@@ -1,7 +1,7 @@
 /**
  * @file DirectXCommonInit.cpp
  * @brief DirectXCommonのデバイス・コマンド・スワップチェーン・深度バッファ・フェンス等の生成処理を実装するファイル
- * @note DirectXCommon の起動時の生成処理だけを DirectXCommon.cpp から分けて置いている（クラスは DirectXCommon のまま）
+ * @note DirectXCommonの起動時の生成処理だけをDirectXCommon.cppから分けて置いている（クラスはDirectXCommonのまま）
  */
 #include "DirectXCommon.h"
 #include "TextBufferCapacity.h"
@@ -87,7 +87,7 @@ void DirectXCommon::InitializeDevice() {
 
     ENGINE_ASSERT(device_ != nullptr);
 
-    // デバッグレイヤーの知らせを受け取り始める（Debug ビルドの時だけ）
+    // デバッグレイヤーの知らせを受け取り始める（Debugビルドの時だけ）
     diagnostics_.Attach(device_.Get());
 }
 
@@ -169,7 +169,7 @@ void DirectXCommon::CreateDepthBuffer() {
         &resourceDesc,
         D3D12_RESOURCE_STATE_DEPTH_WRITE,
         &depthClearValue,
-        IID_PPV_ARGS(&depthStencilResource_)); // depthStencilResource_ に保存
+        IID_PPV_ARGS(&depthStencilResource_)); // depthStencilResource_に保存
     ENGINE_ASSERT(SUCCEEDED(hr));
 
     dsvDescriptorHeap_ = CreateDescriptorHeap(device_.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1, false);
@@ -218,7 +218,7 @@ void DirectXCommon::CreateRTV() {
     rtvDesc.Format = kSwapChainRtvFormat;
     rtvDesc.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D;
 
-    // RTV はヒープの先頭からバッファの順に並べる（PreDraw がバッファの番号で引く）
+    // RTVはヒープの先頭からバッファの順に並べる（PreDrawがバッファの番号で引く）
     D3D12_CPU_DESCRIPTOR_HANDLE handle = rtvDescriptorHeap_->GetCPUDescriptorHandleForHeapStart();
     const UINT handleStep = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
     for (UINT i = 0; i < kFrameCount; ++i) {
@@ -237,7 +237,7 @@ void DirectXCommon::CreateFence() {
     hr = device_->CreateFence(fenceValue_, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence_));
     ENGINE_ASSERT(SUCCEEDED(hr));
 
-    fenceEvent_ = CreateEvent(NULL, FALSE, FALSE, NULL);
+    fenceEvent_ = CreateEvent(nullptr, FALSE, FALSE, nullptr);
     ENGINE_ASSERT(fenceEvent_ != nullptr);
 }
 

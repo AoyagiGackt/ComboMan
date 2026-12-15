@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "TrainingWeaponPickups.h"
+#include "EnemyGallery.h"
 #include "HudLayer.h"
 #include <array>
 #include <memory>
@@ -31,6 +32,7 @@
 #include "Sprite.h"
 #include "SpriteCommon.h"
 #include "SrvManager.h"
+#include "WarpCrystalPortal.h"
 #include "WeaponManager.h"
 #ifdef _DEBUG
 #include "GraphRuntime.h"
@@ -60,7 +62,7 @@ using engine::graphics::SrvManager;
  */
 class TrainingScene : public BaseScene {
 public:
-    /** @brief シーンの初期化プレイヤー・ステージ・UI を構築する */
+    /** @brief シーンの初期化プレイヤー・ステージ・UIを構築する */
     void Initialize(DirectXCommon* dxCommon, Input* input, Audio* audio) override;
     /** @brief リソースを解放する */
     void Finalize() override;
@@ -85,6 +87,10 @@ public:
     /** @brief トレーニングのゲームの視点のカメラ、エディタを開いている間は編集の視点として動かす */
     Camera* GetEditorCamera() override {
         return camera_.get();
+    }
+    /** @brief 配置した敵の演出（回復役の輪など）にも本編と同じ粒を使わせる */
+    engine::graphics::ParticleManager* GetEditorParticleManager() override {
+        return pm_;
     }
     /** @brief エディタ表示中（ゲームプレイ停止中）にプレイヤーの見た目だけ追従させる */
     void RefreshVisualTransformsForEditor() override;
@@ -140,8 +146,8 @@ private:
     // 武器とポータルに使うモデル
     Model* modelBlock_ = nullptr; // 実体はModelManagerが所有・共有する
 
-    // ワープポータル（テストステージへ）
-    std::vector<std::unique_ptr<Object3d>> warpPortalBlocks_;
+    // ワープポータル（テストステージへ、敵の見本のエリアの入口と出口もここに並ぶ）
+    std::vector<WarpCrystalPortal> warpPortals_;
 
     // プレイヤー
     std::unique_ptr<Player> player_;
@@ -155,15 +161,19 @@ private:
 
     TrainingWeaponPickups weaponPickups_;
 
+    engine::graphics::ParticleManager* pm_ = nullptr; ///< 粒の管理（共有の物を借りる、敵の見本の演出を本編と同じ粒で出す）
+
+    EnemyGallery enemyGallery_; ///< 奥にある敵の見本のエリア（ポータルの行き来・名前・ボスの技の見本）
+
     // ワープ演出タイマー（近づいたら点滅）
     float warpPulseTimer_ = 0.0f;
 
-    // 覚醒ゲージ UI
+    // 覚醒ゲージUI
     HudLayer hud_;
 
     FontRenderer fontRenderer_;
     PauseMenu pauseMenu_; ///< Pauseキーで開く一時停止画面（退出項目はタイトルへ戻る）
-    ComboMotionEditor motionEditor_; ///< F7 で開く、コンボの段ごとのモーションの調整（開いている間はゲームを止める）
+    ComboMotionEditor motionEditor_; ///< F7で開く、コンボの段ごとのモーションの調整（開いている間はゲームを止める）
 
 #ifdef _DEBUG
     // ビジュアルスクリプティングVMの動作確認用（Resources/Graphs/test_graph.jsonを読み込んで実行する）

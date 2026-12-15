@@ -31,7 +31,7 @@ struct NodeTypeSpec {
     bool hasOutput = false; // 出力データピンを持つか
     GraphValueType outputType = GraphValueType::kAny; // 出力データピンの型
     std::string description; // 何ができるかの一言説明（ノード追加メニューのツールチップに使う）
-    std::string category; // ノード追加メニューでのグループ分け（例  "よく使う", "敵"）空ならその他扱い
+    std::string category; // ノード追加メニューでのグループ分け（例"よく使う", "敵"）空ならその他扱い
     bool branches = false; // trueなら実行出力が真/偽の2本（nextTrue/nextFalse）、falseなら1本（next）
     std::string openPathParam; // 空でなければ、このパラメータが指すグラフをエディタで開くボタンを出す
 };
@@ -50,7 +50,7 @@ public:
         specs_[type] = std::move(spec);
     }
 
-    /** @brief 登録表が保持する実行関数へのポインタを返す、未登録の型名は nullptr */
+    /** @brief 登録表が保持する実行関数へのポインタを返す、未登録の型名はnullptr */
     const NodeExecuteFn* Find(const std::string& type) const {
         auto it = executors_.find(type);
         return (it != executors_.end()) ? &it->second : nullptr;

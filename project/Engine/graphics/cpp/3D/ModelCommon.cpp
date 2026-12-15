@@ -13,7 +13,7 @@ namespace engine::graphics {
 namespace ph = engine::graphics::pipelineHelper;
 
 // シャドウパス用ラスタライザバイアス（セルフシャドウ防止）
-// kShadowMapSize は ShadowManager::kShadowMapSize と一致させること
+// kShadowMapSizeはShadowManager::kShadowMapSizeと一致させること
 static constexpr INT kShadowDepthBias = 10;
 static constexpr float kShadowSlopeScaledBias = 1.0f;
 
@@ -22,15 +22,15 @@ void ModelCommon::Initialize(DirectXCommon* dxCommon) {
     dxCommon_ = dxCommon;
     ID3D12Device* device = dxCommon_->GetDevice();
 
-    // 通常描画用 Root Signature
-    // スロット 0 (PS, b0)   マテリアル
-    // スロット 1 (VS, b0)   変換行列
-    // スロット 2 (PS, t0)   テクスチャ SRV
-    // スロット 3 (PS, b1)   平行光源
-    // スロット 4 (PS, t1)   シャドウマップ SRV
-    // スロット 5 (PS, t2)   キューブマップ SRV
-    // スロット 6 (PS, b2)   ポイントライト配列
-    // スロット 7 (PS, t3)   法線マップ SRV
+    // 通常描画用Root Signature
+    // スロット0 (PS, b0)マテリアル
+    // スロット1 (VS, b0)変換行列
+    // スロット2 (PS, t0)テクスチャSRV
+    // スロット3 (PS, b1)平行光源
+    // スロット4 (PS, t1)シャドウマップSRV
+    // スロット5 (PS, t2)キューブマップSRV
+    // スロット6 (PS, b2)ポイントライト配列
+    // スロット7 (PS, t3)法線マップSRV
 
     // t0: テクスチャ / t1: シャドウマップ / t2: キューブマップ / t3: 法線マップ
     const auto ranges = ph::MakeModelTextureRanges();
@@ -46,7 +46,7 @@ void ModelCommon::Initialize(DirectXCommon* dxCommon) {
     Microsoft::WRL::ComPtr<IDxcBlob> vsBlob = dxCommon_->GetShaderCompiler().CompileShader(L"Resources/shaders/object3d/Object3dVS.hlsl", L"vs_6_0");
     Microsoft::WRL::ComPtr<IDxcBlob> psBlob = dxCommon_->GetShaderCompiler().CompileShader(L"Resources/shaders/object3d/Object3dPS.hlsl", L"ps_6_0");
 
-    // 通常描画用 PSO（ブレンドモード別）
+    // 通常描画用PSO（ブレンドモード別）
 
     D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = ph::MakeDefault3dPsoDesc();
     psoDesc.pRootSignature = rootSignature_.Get();
@@ -56,14 +56,14 @@ void ModelCommon::Initialize(DirectXCommon* dxCommon) {
 
     ph::CreateBlendPipelines(device, psoDesc, L"ModelCommon.Object3dPS.Blend", graphicsPipelineStates_);
 
-    // まとめ描き用 PSO（頂点シェーダーと頂点レイアウトだけ違い、ほかは通常描画と同じ）
+    // まとめ描き用PSO（頂点シェーダーと頂点レイアウトだけ違い、ほかは通常描画と同じ）
     Microsoft::WRL::ComPtr<IDxcBlob> instancedVsBlob = dxCommon_->GetShaderCompiler().CompileShader(L"Resources/shaders/object3d/Object3dInstancedVS.hlsl", L"vs_6_0");
     D3D12_GRAPHICS_PIPELINE_STATE_DESC instancedPsoDesc = psoDesc;
     instancedPsoDesc.InputLayout = { ph::kInstancedInputLayout, _countof(ph::kInstancedInputLayout) };
     instancedPsoDesc.VS = { instancedVsBlob->GetBufferPointer(), instancedVsBlob->GetBufferSize() };
     ph::CreateBlendPipelines(device, instancedPsoDesc, L"ModelCommon.Object3dInstanced.Blend", instancedPipelineStates_);
 
-    // シャドウパス用 Root Signature（CBV 1つ  TransformationMatrix）
+    // シャドウパス用Root Signature（CBV 1つTransformationMatrix）
 
     D3D12_ROOT_PARAMETER shadowParam[1] = {
         ph::MakeCbvParam(0, D3D12_SHADER_VISIBILITY_VERTEX), // VS, b0
@@ -72,7 +72,7 @@ void ModelCommon::Initialize(DirectXCommon* dxCommon) {
     shadowRootSignature_ = ph::CreateRootSignature(device, shadowParam, _countof(shadowParam),
         nullptr, 0, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 
-    // シャドウパス用 PSO（深度のみ書き込み）
+    // シャドウパス用PSO（深度のみ書き込み）
 
     Microsoft::WRL::ComPtr<IDxcBlob> shadowVsBlob = dxCommon_->GetShaderCompiler().CompileShader(L"Resources/shaders/object3d/ShadowVS.hlsl", L"vs_6_0");
 
@@ -100,7 +100,7 @@ void ModelCommon::CommonDrawSettings(BlendMode blendMode) {
     currentBlendMode_ = blendMode;
 }
 
-/** @brief ルートシグネチャはそのままで、まとめ描き用の PSO に差し替える */
+/** @brief ルートシグネチャはそのままで、まとめ描き用のPSOに差し替える */
 void ModelCommon::BeginInstancedDraw() {
     ID3D12GraphicsCommandList* commandList = dxCommon_->GetCommandList();
     const size_t index = static_cast<size_t>(currentBlendMode_.load());
@@ -108,22 +108,22 @@ void ModelCommon::BeginInstancedDraw() {
     commandList->SetPipelineState(PipelineCache::Resolve(instancedPipelineStates_[index].Get()));
 }
 
-/** @brief 通常描画の PSO に戻す（ルートシグネチャは変えていないので PSO だけ戻せばよい） */
+/** @brief 通常描画のPSOに戻す（ルートシグネチャは変えていないのでPSOだけ戻せばよい） */
 void ModelCommon::EndInstancedDraw() {
     ID3D12GraphicsCommandList* commandList = dxCommon_->GetCommandList();
     const size_t index = static_cast<size_t>(currentBlendMode_.load());
     commandList->SetPipelineState(PipelineCache::Resolve(graphicsPipelineStates_[index].Get()));
 }
 
-/** @brief シャドウパス開始（シャドウ用 PSO + Root Signature をセット） */
+/** @brief シャドウパス開始（シャドウ用PSO + Root Signatureをセット） */
 void ModelCommon::BeginShadowPass() {
     ID3D12GraphicsCommandList* commandList = dxCommon_->GetCommandList();
     pipelineHelper::SetTrianglePipeline(commandList, shadowRootSignature_.Get(), shadowPipelineState_.Get());
 }
 
-/** @brief シャドウパス終了（通常 PSO への切り替えは次の CommonDrawSettings() で行う） */
+/** @brief シャドウパス終了（通常PSOへの切り替えは次のCommonDrawSettings()で行う） */
 void ModelCommon::EndShadowPass() {
-    // 通常描画への切り替えは次の CommonDrawSettings() で行う
+    // 通常描画への切り替えは次のCommonDrawSettings()で行う
 }
 
 } // namespace engine::graphics

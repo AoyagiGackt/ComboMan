@@ -45,7 +45,7 @@ struct MeshData {
 
 /**
  * @brief 組み込み図形の頂点列と変換を種類別に保持し選択を切り替えても各図形の変換を維持する
- * @note 操作パネルで選んだ図形と変換をシーンの PrimitivePreview が読んで描く
+ * @note 操作パネルで選んだ図形と変換をシーンのPrimitivePreviewが読んで描く
  *       モデルのファイルを用意せずにライトやマテリアルの効き方を基本図形で確かめるために在る
  *       パネルとシーンは互いを知らないので選択と表示の有無はここを通して受け渡す
  */
@@ -53,7 +53,7 @@ class MeshManager {
 public:
     /**
      * @brief 指定した図形の頂点列を返す
-     * @note 3つずつで1枚の三角形になる並び、Finalize の後は空
+     * @note 3つずつで1枚の三角形になる並び、Finalizeの後は空
      */
     const std::vector<VertexData>& GetMeshVertices(MeshType type) const {
         return meshes_[static_cast<size_t>(type)].vertices;
@@ -73,13 +73,13 @@ public:
 
     /**
      * @brief 頂点列を再生成せずに選択中の図形を切り替える
-     * @param type 変更先のメッシュタイプ（MeshType 列挙型の値）
+     * @param type 変更先のメッシュタイプ（MeshType列挙型の値）
      */
     void SetCurrentMeshType(MeshType type);
 
     /**
      * @brief 選択中の図形を返す、初期選択は球
-     * @return MeshType 現在のメッシュタイプ
+     * @return MeshType現在のメッシュタイプ
      */
     MeshType GetCurrentMeshType() const;
 
@@ -107,7 +107,7 @@ private:
     /** @brief シーンに図形の見本を出すか */
     bool previewVisible_ = false;
 
-    /** @brief マネージャーが保持している全メッシュのリスト（インデックスは MeshType に対応） */
+    /** @brief マネージャーが保持している全メッシュのリスト（インデックスはMeshTypeに対応） */
     std::vector<MeshData> meshes_;
 
     /**

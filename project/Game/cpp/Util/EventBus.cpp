@@ -35,7 +35,7 @@ void EventBus::Unsubscribe(const std::string& eventName, int handle) {
         entries.end());
 }
 
-/** @brief イベントを発火し、購読者のコールバックを同期的に全て呼ぶ */
+/** @brief イベントを発火して購読者のコールバックを同期的に全て呼ぶ */
 void EventBus::Emit(const std::string& eventName) {
     auto it = subscribers_.find(eventName);
     if (it == subscribers_.end()) {

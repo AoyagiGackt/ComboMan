@@ -1,7 +1,7 @@
 /**
  * @file StageEditorInteraction.cpp
  * @brief ステージエディタの3D操作（ギズモ描画・自由カメラ・マウスによる選択とドラッグ）を実装するファイル
- * @note StageEditor の3D操作だけを StageEditor.cpp から分けて置いている（クラスは StageEditor のまま）
+ * @note StageEditorの3D操作だけをStageEditor.cppから分けて置いている（クラスはStageEditorのまま）
  * （中央ビューの座標変換自体を担うStageEditorViewportクラスとは別物）
  */
 #include "StageEditor.h"
@@ -133,8 +133,8 @@ void FrameSelectedObject(const ObjectDesc& desc, const Vector3& world, const Mod
 
 } // namespace
 
-/** @brief チェックポイント・トリガー・配置物・イベント接続線・外部エンティティの補助表示（十字・AABB・接続線）を描画する */
-void StageEditor::DrawGizmos() {
+/** @brief チェックポイントとトリガーの範囲を球と十字で描く */
+void StageEditor::DrawCheckpointAndTriggerGizmos() {
     // チェックポイントは緑の範囲と十字で表示する
     for (const CheckpointDesc& checkpoint : checkpoints_) {
         diagnosticsDraw::DrawSphere({ checkpoint.position, checkpoint.activationRadius }, diagnosticsDraw::kColorGreen);
@@ -149,64 +149,70 @@ void StageEditor::DrawGizmos() {
         diagnosticsDraw::DrawSphere({ d.position, d.radius }, color);
         diagnosticsDraw::DrawCross(d.position, kTriggerCrossRadius, color);
     }
-    // 全オブジェクトに小さな十字マーカーを出し、どこをクリックすれば掴めるか分かるようにする
-    // solid=trueのものは実際の当たり判定AABBをオレンジのワイヤーフレームで重ねて表示する
-    // 敵配置（enemy_knight/enemy_basic）は赤い十字にして配置物(白)と一目で区別できるようにする
-    VisitShownObjects([&](int i, const ObjectDesc& d) {
-        bool sel = std::find(selectedObjectIndices_.begin(), selectedObjectIndices_.end(), i)
-            != selectedObjectIndices_.end();
+}
 
-        // "screen"座標のui_textはスクリーンpx座標を3Dワールド座標として扱うと、
-        // カメラ投影で画面外/後方に飛んでしまい見えなくなるため、ここだけ2Dで直接描く
-        if (IsScreenAnchorObject(d)) {
-            ImDrawList* dl = diagnosticsDraw::GetDrawList();
-            const ImU32 color = sel ? diagnosticsDraw::kColorYellow : diagnosticsDraw::kColorCyan;
-            const Vector3 image = viewport_.ScreenToImage(d.position.x, d.position.y);
-            const ImVec2 p(image.x, image.y);
-            if (sel) {
-                FrameMarker(p);
-            }
-            dl->AddLine({ p.x - kScreenTextMarkerSize, p.y }, { p.x + kScreenTextMarkerSize, p.y }, color, kScreenTextMarkerLineThickness);
-            dl->AddLine({ p.x, p.y - kScreenTextMarkerSize }, { p.x, p.y + kScreenTextMarkerSize }, color, kScreenTextMarkerLineThickness);
-            dl->AddRect({ p.x - kScreenTextMarkerSize - kScreenTextMarkerRectPadding, p.y - kScreenTextMarkerSize - kScreenTextMarkerRectPadding },
-                { p.x + kScreenTextMarkerSize + kScreenTextMarkerRectPadding, p.y + kScreenTextMarkerSize + kScreenTextMarkerRectPadding }, color);
-            dl->AddText({ p.x + kScreenTextMarkerSize + kScreenTextLabelGapX, p.y - kScreenTextLabelOffsetY }, color,
-                d.text.empty() ? "(空文字列)" : d.text.c_str());
-            return;
-        }
+/** @brief 配置物1つの十字と選択の枠と当たり判定と親への線を描く、画面に固定した文字は2Dの印だけを描く */
+void StageEditor::DrawObjectGizmo(int i, const ObjectDesc& d) {
+    bool sel = std::find(selectedObjectIndices_.begin(), selectedObjectIndices_.end(), i)
+        != selectedObjectIndices_.end();
 
-        bool isEnemy = !ObjectKind::Of(d.kind).IsDecoration();
-        Vector3 world = WorldPositionOf(d);
-        ImU32 baseColor = isEnemy ? diagnosticsDraw::kColorRed : diagnosticsDraw::kColorWhite;
-        diagnosticsDraw::DrawCross(world, sel ? kObjectCrossRadiusSelected : (isEnemy ? kObjectCrossRadiusEnemy : kObjectCrossRadiusProp), sel ? diagnosticsDraw::kColorYellow : baseColor);
-        if (sel) {
-            const auto& instances = objects_[i].instances;
-            FrameSelectedObject(d, world, instances.empty() ? nullptr : instances.front()->GetModel());
-            // 選択位置から3軸を表示し、ワークフロー上の軸制限と対応させる
-            constexpr float kAxisLength = 2.0f;
-            diagnosticsDraw::DrawLine(world, world + Vector3 { kAxisLength, 0.0f, 0.0f }, diagnosticsDraw::kColorRed);
-            diagnosticsDraw::DrawLine(world, world + Vector3 { 0.0f, kAxisLength, 0.0f }, diagnosticsDraw::kColorGreen);
-            diagnosticsDraw::DrawLine(world, world + Vector3 { 0.0f, 0.0f, kAxisLength }, diagnosticsDraw::kColorCyan);
-        }
+    // "screen"座標のui_textはスクリーンpx座標を3Dワールド座標として扱うと、
+    // カメラ投影で画面外/後方に飛んでしまい見えなくなるため、ここだけ2Dで直接描く
+    if (IsScreenAnchorObject(d)) {
+        DrawScreenAnchorMarker(d, sel);
+        return;
+    }
 
-        if (d.solid) {
-            Vector3 half = { 0.5f * d.scale.x, 0.5f * d.scale.y, 0.5f * d.scale.z };
-            diagnosticsDraw::DrawAABB({ { world.x - half.x, world.y - half.y, world.z - half.z },
-                                          { world.x + half.x, world.y + half.y, world.z + half.z } },
-                diagnosticsDraw::kColorOrange);
-        }
+    bool isEnemy = !ObjectKind::Of(d.kind).IsDecoration();
+    Vector3 world = WorldPositionOf(d);
+    ImU32 baseColor = isEnemy ? diagnosticsDraw::kColorRed : diagnosticsDraw::kColorWhite;
+    diagnosticsDraw::DrawCross(world, sel ? kObjectCrossRadiusSelected : (isEnemy ? kObjectCrossRadiusEnemy : kObjectCrossRadiusProp), sel ? diagnosticsDraw::kColorYellow : baseColor);
+    if (sel) {
+        const auto& instances = objects_[i].instances;
+        FrameSelectedObject(d, world, instances.empty() ? nullptr : instances.front()->GetModel());
+        // 選択位置から3軸を表示してワークフロー上の軸制限と対応させる
+        constexpr float kAxisLength = 2.0f;
+        diagnosticsDraw::DrawLine(world, world + Vector3 { kAxisLength, 0.0f, 0.0f }, diagnosticsDraw::kColorRed);
+        diagnosticsDraw::DrawLine(world, world + Vector3 { 0.0f, kAxisLength, 0.0f }, diagnosticsDraw::kColorGreen);
+        diagnosticsDraw::DrawLine(world, world + Vector3 { 0.0f, 0.0f, kAxisLength }, diagnosticsDraw::kColorCyan);
+    }
 
-        // 種類ごとの判定範囲と動作範囲を見せる（数値だけでは掴みにくい半径・可動域を画面上で確認できるように）
-        ObjectKind::Of(d.kind).DrawDebugRange(d, world);
+    if (d.solid) {
+        Vector3 half = { 0.5f * d.scale.x, 0.5f * d.scale.y, 0.5f * d.scale.z };
+        diagnosticsDraw::DrawAABB({ { world.x - half.x, world.y - half.y, world.z - half.z },
+                                      { world.x + half.x, world.y + half.y, world.z + half.z } },
+            diagnosticsDraw::kColorOrange);
+    }
 
-        // 親子関係を白線で可視化する（親→子）
-        const std::string& parentName = d.parent;
-        if (const ObjectDesc* parent = parentName.empty() ? nullptr : FindDescByName(parentName)) {
-            diagnosticsDraw::DrawLine(WorldPositionOf(*parent), world, kParentLinkLineColor);
-        }
-    });
+    // 種類ごとの判定範囲と動作範囲を見せる（数値だけでは掴みにくい半径・可動域を画面上で確認できるように）
+    ObjectKind::Of(d.kind).DrawDebugRange(d, world);
 
-    // イベントの条件から対象へ接続線を引き、複数アクションの流れを可視化する
+    // 親子関係を白線で可視化する（親→子）
+    const std::string& parentName = d.parent;
+    if (const ObjectDesc* parent = parentName.empty() ? nullptr : FindDescByName(parentName)) {
+        diagnosticsDraw::DrawLine(WorldPositionOf(*parent), world, kParentLinkLineColor);
+    }
+}
+
+/** @brief 画面に固定した文字の位置に十字と枠と文言を2Dで描く */
+void StageEditor::DrawScreenAnchorMarker(const ObjectDesc& d, bool sel) const {
+    ImDrawList* dl = diagnosticsDraw::GetDrawList();
+    const ImU32 color = sel ? diagnosticsDraw::kColorYellow : diagnosticsDraw::kColorCyan;
+    const Vector3 image = viewport_.ScreenToImage(d.position.x, d.position.y);
+    const ImVec2 p(image.x, image.y);
+    if (sel) {
+        FrameMarker(p);
+    }
+    dl->AddLine({ p.x - kScreenTextMarkerSize, p.y }, { p.x + kScreenTextMarkerSize, p.y }, color, kScreenTextMarkerLineThickness);
+    dl->AddLine({ p.x, p.y - kScreenTextMarkerSize }, { p.x, p.y + kScreenTextMarkerSize }, color, kScreenTextMarkerLineThickness);
+    dl->AddRect({ p.x - kScreenTextMarkerSize - kScreenTextMarkerRectPadding, p.y - kScreenTextMarkerSize - kScreenTextMarkerRectPadding },
+        { p.x + kScreenTextMarkerSize + kScreenTextMarkerRectPadding, p.y + kScreenTextMarkerSize + kScreenTextMarkerRectPadding }, color);
+    dl->AddText({ p.x + kScreenTextMarkerSize + kScreenTextLabelGapX, p.y - kScreenTextLabelOffsetY }, color,
+        d.text.empty() ? "(空文字列)" : d.text.c_str());
+}
+
+/** @brief 有効化のフラグを持つ配置物へ、そのフラグを立てる物から線を引く */
+void StageEditor::DrawEventConnectionLines() const {
     for (const auto& targetEntry : objects_) {
         const ObjectDesc& target = targetEntry.desc;
         if (target.activationFlag.empty()) {
@@ -218,8 +224,10 @@ void StageEditor::DrawGizmos() {
             diagnosticsDraw::DrawLine(sourcePosition, WorldPositionOf(target), color);
         }
     }
+}
 
-    // Player/Enemy等のランタイム実体（マゼンタの十字、オブジェクトの白・トリガーのシアンと区別する）
+/** @brief 位置を持つ外部の実体を十字で描き、選択中の物は大きく黄色にする */
+void StageEditor::DrawExternalEntityGizmos() const {
     for (int i = 0; i < static_cast<int>(externalEntities_.size()); ++i) {
         const ExternalEntityRef& ref = externalEntities_[i];
         if (!ref.positionTarget) {
@@ -228,6 +236,35 @@ void StageEditor::DrawGizmos() {
         bool sel = (selKind_ == SelKind::kExternal && selIndex_ == i);
         diagnosticsDraw::DrawCross(ref.positionTarget->GetPosition(), sel ? kExternalCrossRadiusSelected : kExternalCrossRadiusNormal, sel ? diagnosticsDraw::kColorYellow : diagnosticsDraw::kColorMagenta);
     }
+}
+
+/** @brief 範囲選択のドラッグ中だけ、始点からマウスまでの矩形を描く */
+void StageEditor::DrawBoxSelection() const {
+    if (viewDrag_.boxSelecting) {
+        const ImVec2 mouse = ImGui::GetIO().MousePos;
+        ImDrawList* dl = diagnosticsDraw::GetDrawList();
+        const ImVec2 a = { (std::min)(viewDrag_.boxStartX, mouse.x), (std::min)(viewDrag_.boxStartY, mouse.y) };
+        const ImVec2 b = { (std::max)(viewDrag_.boxStartX, mouse.x), (std::max)(viewDrag_.boxStartY, mouse.y) };
+        dl->AddRectFilled(a, b, kBoxSelectFill);
+        dl->AddRect(a, b, kBoxSelectBorder);
+    }
+}
+
+/** @brief チェックポイント・トリガー・配置物・イベント接続線・外部エンティティの補助表示（十字・AABB・接続線）を描画する */
+void StageEditor::DrawGizmos() {
+    DrawCheckpointAndTriggerGizmos();
+    // 全オブジェクトに小さな十字マーカーを出してどこをクリックすれば掴めるか分かるようにする
+    // solid=trueのものは実際の当たり判定AABBをオレンジのワイヤーフレームで重ねて表示する
+    // 敵配置（enemy_knight/enemy_basic）は赤い十字にして配置物(白)と一目で区別できるようにする
+    VisitShownObjects([&](int i, const ObjectDesc& d) {
+        DrawObjectGizmo(i, d);
+    });
+
+    // イベントの条件から対象へ接続線を引き、複数アクションの流れを可視化する
+    DrawEventConnectionLines();
+
+    // Player/Enemy等のランタイム実体（マゼンタの十字、オブジェクトの白・トリガーのシアンと区別する）
+    DrawExternalEntityGizmos();
 
     // マウス直下の対象を明るい十字で示す（クリックしたら何が選ばれるかを先に見せる）
     if (!viewDrag_.viewportDragging && hoverKind_ != SelKind::kNone) {
@@ -253,14 +290,7 @@ void StageEditor::DrawGizmos() {
     DrawUILayoutHandles();
 
     // 範囲選択中の矩形
-    if (viewDrag_.boxSelecting) {
-        const ImVec2 mouse = ImGui::GetIO().MousePos;
-        ImDrawList* dl = diagnosticsDraw::GetDrawList();
-        const ImVec2 a = { (std::min)(viewDrag_.boxStartX, mouse.x), (std::min)(viewDrag_.boxStartY, mouse.y) };
-        const ImVec2 b = { (std::max)(viewDrag_.boxStartX, mouse.x), (std::max)(viewDrag_.boxStartY, mouse.y) };
-        dl->AddRectFilled(a, b, kBoxSelectFill);
-        dl->AddRect(a, b, kBoxSelectBorder);
-    }
+    DrawBoxSelection();
 
     // ドラッグ中の数値（カーソルの近く）
     DrawDragReadout();
@@ -447,7 +477,7 @@ float DistancePointToSegment(float px, float py, const ImVec2& a, const ImVec2& 
 
 /** @brief クリック位置が選択物のハンドル（軸の矢印・回転リング・中央の四角）に乗っているか判定する */
 bool StageEditor::PickTransformHandle(float mouseX, float mouseY, int& outAxis, bool& outUniform) const {
-    // 選択物の位置を画面へ投影し、各軸の画面上の向きを求める
+    // 選択物の位置を画面へ投影して各軸の画面上の向きを求める
     outAxis = 0;
     outUniform = false;
     Vector3 world;
@@ -539,7 +569,7 @@ void StageEditor::DrawTransformHandles() {
     }
 
     // 各軸の線を描き、先端は拡縮なら四角、移動なら矢印にする
-    // 掴んでいる軸は白、マウスが乗っている軸は黄色で太くし、ドラッグ中の他の軸は薄くする
+    // 掴んでいる軸は白、マウスが乗っている軸は黄色で太くしてドラッグ中の他の軸は薄くする
     const bool axisDragging = viewDrag_.viewportDragging && viewDrag_.activeDragAxis != 0;
     const bool centerHovered = viewDrag_.hoverHandleActive && viewDrag_.hoverAxis == 0;
     for (int i = 0; i < kGizmoAxisCount; ++i) {
@@ -573,7 +603,7 @@ void StageEditor::DrawTransformHandles() {
         { origin.x + kHandleCenterPx, origin.y + kHandleCenterPx }, kHandleColorCenter);
 }
 
-/** @brief 範囲選択の矩形を確定し、内側の配置物を選択する（小さすぎる矩形はクリック扱いで選択解除） */
+/** @brief 範囲選択の矩形を確定して内側の配置物を選択する（小さすぎる矩形はクリック扱いで選択解除） */
 void StageEditor::FinishBoxSelect(float mouseX, float mouseY) {
     // ドラッグの始点と終点から範囲の矩形を作る（Ctrl中は今の選択に足す）
     viewDrag_.boxSelecting = false;
@@ -608,7 +638,7 @@ void StageEditor::FinishBoxSelect(float mouseX, float mouseY) {
             selectedObjectIndices_.push_back(i);
         }
     });
-    // 最後に加えたものを主選択にし、何個選んだかを知らせる
+    // 最後に加えたものを主選択にして何個選んだかを知らせる
     if (selectedObjectIndices_.empty()) {
         selKind_ = SelKind::kNone;
         selIndex_ = -1;
@@ -622,7 +652,7 @@ void StageEditor::FinishBoxSelect(float mouseX, float mouseY) {
 #else
 /** @brief 見た目の位置を変えずに親を付け替える */
 void StageEditor::SetParentPreservingWorld(int, int) { }
-/** @brief 種類に応じた既定値で配置物を指定位置へ追加し、選択する */
+/** @brief 種類に応じた既定値で配置物を指定位置へ追加して選択する */
 int StageEditor::AddObjectAt(const std::string&, const Vector3&) {
     return -1;
 }
@@ -654,7 +684,7 @@ bool StageEditor::PickTransformHandle(float, float, int&, bool&) const {
 void StageEditor::DrawTransformHandles() { }
 /** @brief 回転/拡縮ツールのドラッグを反映する（ドラッグ開始時の値へ、開始からの累積量を掛ける） */
 void StageEditor::UpdateRotateScaleDrag(float, float) { }
-/** @brief 範囲選択の矩形を確定し、内側の配置物を選択する（小さすぎる矩形はクリック扱いで選択解除） */
+/** @brief 範囲選択の矩形を確定して内側の配置物を選択する（小さすぎる矩形はクリック扱いで選択解除） */
 void StageEditor::FinishBoxSelect(float, float) { }
 /** @brief 画面UI（UILayoutの位置項目）の印をクリック位置から探す */
 bool StageEditor::PickUILayoutHandle(float, float, UILayout*&, size_t&) const {

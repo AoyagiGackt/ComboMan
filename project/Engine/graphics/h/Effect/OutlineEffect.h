@@ -3,7 +3,7 @@
  * @brief 2パスアウトラインエフェクト
  *
  * 【2パス手法の概要】
- *   Pass1（通常描画）: Object3d::Draw() で普通に描く
+ *   Pass1（通常描画）: Object3d::Draw()で普通に描く
  *   Pass2（このクラス）: 法線方向に膨らんだメッシュを前面カリングで描き、
  *                       外側にはみ出た面だけがアウトライン色で見える
  *
@@ -16,14 +16,14 @@
  *   outline->SetColor({ 0.0f, 0.0f, 0.0f, 1.0f }); // 黒縁
  *   outline->SetWidth(0.02f);                        // 幅
  *
- *   outline->BeginOutlinePass();          // アウトライン用 PSO に切り替え
+ *   outline->BeginOutlinePass();          // アウトライン用PSOに切り替え
  *   playerObj_.DrawOutline(outline);      // 法線押し出し + 前面カリング描画
- *   modelCommon_->CommonDrawSettings();   // 通常描画 PSO に戻す
+ *   modelCommon_->CommonDrawSettings();   // 通常描画PSOに戻す
  *   playerObj_.Draw();                    // 通常描画
  *
  * 【注意】
- *   BeginOutlinePass() は ModelCommon の PSO を上書きするので、
- *   アウトライン描画後は必ず CommonDrawSettings() で元に戻すこと
+ *   BeginOutlinePass()はModelCommonのPSOを上書きするので、
+ *   アウトライン描画後は必ずCommonDrawSettings()で元に戻すこと
  */
 #pragma once
 #include "DirectXCommon.h"
@@ -45,18 +45,18 @@ public:
     // 初期化 / 破棄
     /**
      * @brief アウトライン用のルートシグネチャ・PSO・定数バッファを生成して初期化する
-     * @param dxCommon DirectX 共通クラスのポインタ
+     * @param dxCommon DirectX共通クラスのポインタ
      */
     void Initialize(engine::DirectXCommon* dxCommon);
 
-    /** @brief GPU リソースを解放する */
+    /** @brief GPUリソースを解放する */
     void Finalize();
 
     // 描画パイプライン
     /**
      * @brief アウトライン描画パスを開始する
-     *        内部でアウトライン用 PSO と root signature をコマンドリストにセットする
-     * @note この後 Object3d::DrawOutline(this) を呼ぶこと
+     *        内部でアウトライン用PSOとroot signatureをコマンドリストにセットする
+     * @note この後Object3d::DrawOutline(this)を呼ぶこと
      */
     void BeginOutlinePass();
 
@@ -73,7 +73,7 @@ public:
 
     /**
      * @brief アウトラインの太さを設定する
-     * @param width クリップ空間単位（推奨 0.01〜0.05）大きすぎると正面も塗りつぶされる
+     * @param width クリップ空間単位（推奨0.01〜0.05）大きすぎると正面も塗りつぶされる
      */
     void SetWidth(float width) {
         if (cbData_) {
@@ -101,22 +101,22 @@ private:
 
     engine::DirectXCommon* dxCommon_ = nullptr;
 
-    // アウトライン専用 PSO
+    // アウトライン専用PSO
     Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_; ///< アウトライン用ルートシグネチャ
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState_; ///< 前面カリング・法線押し出し用 PSO
+    Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState_; ///< 前面カリング・法線押し出し用PSO
 
-    // 定数バッファ（シェーダー b0 に対応、VS と PS が共用）
-    // VS では width を使って頂点を押し出し、PS では color を使ってピクセルを塗る
+    // 定数バッファ（シェーダーb0に対応、VSとPSが共用）
+    // VSではwidthを使って頂点を押し出してPSではcolorを使ってピクセルを塗る
     /**
      * @brief アウトラインVS/PS共用の定数バッファに1:1で対応するパラメータ構造体
      */
     struct OutlineParams {
         Vector4 color = { 0.0f, 0.0f, 0.0f, 1.0f }; ///< アウトライン色（デフォルト黒）
-        float width = 0.02f; ///< 押し出し幅（デフォルト 0.02）
-        float pad[3] = { }; ///< 16 バイトアライン用パディング
+        float width = 0.02f; ///< 押し出し幅（デフォルト0.02）
+        float pad[3] = { }; ///< 16バイトアライン用パディング
     };
-    Microsoft::WRL::ComPtr<ID3D12Resource> cbResource_; ///< 定数バッファ GPU リソース
-    OutlineParams* cbData_ = nullptr; ///< CPU からの書き込みポインタ（マップ済み）
+    Microsoft::WRL::ComPtr<ID3D12Resource> cbResource_; ///< 定数バッファGPUリソース
+    OutlineParams* cbData_ = nullptr; ///< CPUからの書き込みポインタ（マップ済み）
 };
 
 } // namespace engine::graphics

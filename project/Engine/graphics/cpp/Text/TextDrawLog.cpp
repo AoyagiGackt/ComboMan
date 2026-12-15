@@ -48,7 +48,7 @@ void RecordPanel(const Panel& panel) {
     }
 }
 
-/** @brief Clear してから覚えた板の一覧 */
+/** @brief Clearしてから覚えた板の一覧 */
 const std::vector<Panel>& Panels() {
     return Get().panels;
 }
@@ -62,7 +62,7 @@ void Record(Entry entry) {
     store.entries.push_back(std::move(entry));
 }
 
-/** @brief Clear してから覚えた文字の一覧 */
+/** @brief Clearしてから覚えた文字の一覧 */
 const std::vector<Entry>& Entries() {
     return Get().entries;
 }

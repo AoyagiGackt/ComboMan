@@ -43,7 +43,7 @@ inline float Clamp(float value, float min, float max) {
 }
 
 /**
- * @brief 方向を保った単位ベクトルを返す、長さが 0 の場合は入力をそのまま返す
+ * @brief 方向を保った単位ベクトルを返す、長さが0の場合は入力をそのまま返す
  * @note 移動ベクトルを一定の速度にする際などに使用します
  */
 inline Vector3 Normalize(const Vector3& v) {
@@ -74,13 +74,13 @@ inline Vector3 Cross(const Vector3& v1, const Vector3& v2) {
     };
 }
 
-/** @brief 位置を渡すと v2 から v1 への変位を返す */
+/** @brief 位置を渡すとv2からv1への変位を返す */
 inline Vector3 Subtract(const Vector3& v1, const Vector3& v2) {
     return { v1.x - v2.x, v1.y - v2.y, v1.z - v2.z };
 }
 
 /**
- * @brief t が 0 で始点、1 で終点になり範囲外では同じ直線上に外挿する
+ * @brief tが0で始点、1で終点になり範囲外では同じ直線上に外挿する
  */
 inline Vector3 Lerp(const Vector3& start, const Vector3& end, float t) {
     return { start.x + (end.x - start.x) * t,

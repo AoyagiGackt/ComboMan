@@ -12,16 +12,16 @@ namespace {
 constexpr float kClearColor[4] = { 1.0f, 0.0f, 0.0f, 1.0f };
 } // namespace
 
-/** @brief 指定サイズの RTV/SRV 兼用テクスチャ（シーンの色バッファと同じ形式）を確保する */
+/** @brief 指定サイズのRTV/SRV兼用テクスチャ（シーンの色バッファと同じ形式）を確保する */
 void RenderTexture::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, uint32_t width, uint32_t height) {
     dxCommon_ = dxCommon;
     width_ = width;
     height_ = height;
 
-    // 作り直す時に前の物をその場で手放さないよう、先に預けておく（作る関数は ComPtr として受け取って上書きするため）
+    // 作り直す時に前の物をその場で手放さないよう、先に預けておく（作る関数はComPtrとして受け取って上書きするため）
     resource_ = nullptr;
     rtvHeap_ = nullptr;
-    // 本体・RTV・SRV とも、描画先の PSO と同じシーンの色バッファの形式で作る
+    // 本体・RTV・SRVとも、描画先のPSOと同じシーンの色バッファの形式で作る
     pipelineHelper::CreateRenderTarget(dxCommon_->GetDevice(), srvManager, width, height, pipelineHelper::kSceneColorTargetFormats,
         kClearColor, { resource_, rtvHeap_, rtvHandle_, srvIndex_ });
 }
@@ -31,11 +31,11 @@ void RenderTexture::Finalize(SrvManager* srvManager) {
     srvManager->Free(srvIndex_);
 }
 
-/** @brief レンダーターゲットとして設定し、ビューポート/シザーを適用して赤でクリアする */
+/** @brief レンダーターゲットとして設定してビューポート/シザーを適用して赤でクリアする */
 void RenderTexture::BeginRendering() {
     auto* cmdList = dxCommon_->GetCommandList();
 
-    // 初回は RENDER_TARGET が初期状態なのでバリア不要
+    // 初回はRENDER_TARGETが初期状態なのでバリア不要
     if (!isFirstFrame_) {
         DirectXCommon::TransitionBarrier(cmdList, resource_.Get(),
             D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET);
@@ -52,7 +52,7 @@ void RenderTexture::BeginRendering() {
     cmdList->ClearRenderTargetView(rtvHandle_, kClearColor, 0, nullptr);
 }
 
-/** @brief 描画を終え、リソース状態を RENDER_TARGET から PIXEL_SHADER_RESOURCE へ遷移する */
+/** @brief 描画を終え、リソース状態をRENDER_TARGETからPIXEL_SHADER_RESOURCEへ遷移する */
 void RenderTexture::EndRendering() {
     auto* cmdList = dxCommon_->GetCommandList();
 

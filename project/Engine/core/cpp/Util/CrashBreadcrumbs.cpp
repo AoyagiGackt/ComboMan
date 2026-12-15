@@ -48,7 +48,7 @@ uint64_t CrashBreadcrumbs::Count() {
     return Instance().count_.load(std::memory_order_relaxed);
 }
 
-/** @brief 通し番号 index の記録を返す */
+/** @brief 通し番号indexの記録を返す */
 const CrashBreadcrumbs::Entry& CrashBreadcrumbs::At(uint64_t index) {
     return Instance().entries_[index % kCapacity];
 }

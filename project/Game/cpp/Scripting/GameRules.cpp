@@ -3,6 +3,7 @@
  * @brief GameRulesの進行ルール読み込みを実装するファイル
  */
 #include "GameRules.h"
+#include "WeaponManager.h"
 #include "JsonFieldTable.h"
 #include "JsonHelper.h"
 #include "Logger.h"
@@ -14,7 +15,7 @@ namespace engine::game {
 namespace {
 constexpr const char* kGameRulesPath = "Resources/Config/game_rules.json";
 
-// 1つの値で済む項目の対応表（配列や表になる levelPaths / rankScore は Reload で読む）
+// 1つの値で済む項目の対応表（配列や表になるlevelPaths / rankScoreはReloadで読む）
 constexpr JsonField<GameRulesData> kFields[] = {
     { nullptr, "requireBossWeaponSteal", &GameRulesData::requireBossWeaponSteal },
     { nullptr, "clearFlag", &GameRulesData::clearFlag },
@@ -29,7 +30,6 @@ constexpr JsonField<GameRulesData> kFields[] = {
     { nullptr, "playerMaxHp", &GameRulesData::playerMaxHp },
     { nullptr, "starterWeapon", &GameRulesData::starterWeapon },
     { nullptr, "randomEnemyWeapons", &GameRulesData::randomEnemyWeapons },
-    { nullptr, "gunSwitchEnabled", &GameRulesData::gunSwitchEnabled },
     { nullptr, "bossStealWeapon", &GameRulesData::bossStealWeapon },
     { nullptr, "bossColor", &GameRulesData::bossColor },
     { nullptr, "bossTechnique", &GameRulesData::bossTechnique },
@@ -47,14 +47,14 @@ GameRules* GameRules::GetInstance() {
     return &sInstance;
 }
 
-/** @brief game_rules.json を読み込んで初期化する */
+/** @brief game_rules.jsonを読み込んで初期化する */
 GameRules::GameRules() {
     Reload();
 }
 
 /** @brief JSONを読み直す */
 void GameRules::Reload() {
-    // まず既定値に戻し、読めない時はそのまま既定値で動かす
+    // まず既定値に戻して読めない時はそのまま既定値で動かす
     GameRulesData defaults;
     data_ = defaults;
     const nlohmann::json root = JsonHelper::Load(kGameRulesPath);
@@ -125,4 +125,20 @@ std::string GameRules::LevelPathForFloor(int floor, const std::string& fallback)
     return data_.levelPaths[static_cast<size_t>(index)];
 }
 
+/** @brief 装備候補から未所持の武器を優先するかを選べる */
+std::vector<WeaponType> GameRules::EnemyWeaponCandidates(bool preferMissing, WeaponType fallback) const {
+    std::vector<WeaponType> pool;
+    std::vector<WeaponType> missing;
+    for (const std::string& name : data_.enemyWeaponPool) {
+        const WeaponType type = ParseWeaponTypeName(name);
+        pool.push_back(type);
+        if (preferMissing && !WeaponManager::GetInstance()->Owns(type)) {
+            missing.push_back(type);
+        }
+    }
+    if (pool.empty()) {
+        pool.push_back(fallback);
+    }
+    return missing.empty() ? pool : missing;
+}
 } // namespace engine::game

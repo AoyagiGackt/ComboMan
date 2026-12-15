@@ -72,7 +72,7 @@ struct MotionClip {
     /** @brief 指定ボーンのトラックをキーごと消す */
     void RemoveTrack(const std::string& bone);
 private:
-    /** @brief 内部操作用のトラックを確保し、初回は始端と終端を無回転にする */
+    /** @brief 内部操作用のトラックを確保して初回は始端と終端を無回転にする */
     MotionTrack& EnsureTrack(const std::string& bone);
 };
 
@@ -83,7 +83,7 @@ private:
  */
 class ComboMotionLibrary {
 public:
-    /** @brief 共有の保管庫を返す（初回に JSON を読み込む） */
+    /** @brief 共有の保管庫を返す（初回にJSONを読み込む） */
     static ComboMotionLibrary* GetInstance();
 
     /**
@@ -113,7 +113,7 @@ public:
     }
 
 private:
-    /** @brief 生成時に JSON を読み込む */
+    /** @brief 生成時にJSONを読み込む */
     ComboMotionLibrary();
 
     std::map<std::string, std::map<std::string, MotionClip>> clips_; ///< [リグ][技ID]
@@ -122,7 +122,7 @@ private:
 
 /**
  * @brief 加算モーションを再生するポーズレイヤー
- * @note 毎フレーム SetClip() で今の段のクリップと経過割合を渡し、SkinnedObject3d に評価してもらう
+ * @note 毎フレームSetClip()で今の段のクリップと経過割合を渡してSkinnedObject3dに評価してもらう
  */
 class ComboMotionLayer : public engine::graphics::IPoseLayer {
 public:
@@ -145,7 +145,7 @@ public:
         stanceWeight_ = weight;
     }
 
-    /** @brief 設定されたクリップの各トラックを今の時刻で評価し、リグにあるボーンの差分回転を集める */
+    /** @brief 設定されたクリップの各トラックを今の時刻で評価してリグにあるボーンの差分回転を集める */
     void Collect(const engine::graphics::Skeleton& skeleton,
         std::vector<engine::graphics::PoseLayerRotation>& out) const override;
 
@@ -163,7 +163,7 @@ public:
     }
 
 private:
-    /** @brief クリップの各トラックを評価して差分回転の一覧へ足し、実際に掛けたトラック数を返す */
+    /** @brief クリップの各トラックを評価して差分回転の一覧へ足して実際に掛けたトラック数を返す */
     static int AppendClip(const MotionClip& clip, float time, float weight, const engine::graphics::Skeleton& skeleton,
         size_t firstIndex, std::vector<engine::graphics::PoseLayerRotation>& out);
 

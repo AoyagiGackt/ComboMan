@@ -53,11 +53,11 @@ class Player::JuggleRampageState : public IRampageState {
 
 /** @brief 通常時の攻撃入力はコンボ側が扱うので何もしない */
 void Player::InactiveRampageState::HandleAttackInput(Player&, Input*, const Vector3&) const {
-    // 通常時の攻撃入力は MeleeComboController（Player::Update 内）が担当するため何もしない
-    // （乱舞の開始判定も覚醒ソード限定なので Update 側で行う）
+    // 通常時の攻撃入力はMeleeComboController（Player::Update内）が担当するため何もしない
+    // （乱舞の開始判定も覚醒ソード限定なのでUpdate側で行う）
 }
 
-/** @brief 敵へ向かって突進し、十分近づいたら打ち上げて空中連撃へ移る */
+/** @brief 敵へ向かって突進して十分近づいたら打ち上げて空中連撃へ移る */
 void Player::LaunchRampageState::UpdatePhysics(Player& player, const Vector3& enemyPos) const {
     // 壁に阻まれるなどして決めた秒数のうちに着かなければ、突進をやめて操作を返す
     player.rampageData_.timer += gameConstants::kFrameDeltaTime;
@@ -90,7 +90,7 @@ void Player::JuggleRampageState::HandleAttackInput(Player& player, Input* input,
         return;
     }
 
-    // 乱舞中 L → 敵の周囲の次の角度へテレポートしてスラッシュ
+    // 乱舞中L → 敵の周囲の次の角度へテレポートしてスラッシュ
     float angle = player.rampageData_.juggleAngleIdx * (gameConstants::kTwoPi / effectiveMax);
     float dx = std::cos(angle) * Tuning().juggleRadius;
     float dy = std::sin(angle) * Tuning().juggleRadius;

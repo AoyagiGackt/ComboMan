@@ -30,7 +30,7 @@ void SmokeTestFingerprint::MixText(const std::string& text) {
     MixBytes(text.data(), text.size());
 }
 
-/** @brief 位置を丸めてから x・y・z の順に混ぜる */
+/** @brief 位置を丸めてからx・y・zの順に混ぜる */
 void SmokeTestFingerprint::MixPosition(const Vector3& position) {
     MixInt(std::llround(position.x * kPositionQuantize));
     MixInt(std::llround(position.y * kPositionQuantize));

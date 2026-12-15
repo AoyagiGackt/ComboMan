@@ -27,9 +27,9 @@ static std::string DigitPath(int digit) {
 
 // 初期化
 
-/** @brief 0〜9 の数字テクスチャを読み込み、プール用のスプライトを初期化する */
+/** @brief 0〜9の数字テクスチャを読み込み、プール用のスプライトを初期化する */
 void ScoreDisplay::Initialize(SpriteCommon* spriteCommon) {
-    // 全桁テクスチャ (0〜9) をキャッシュに登録しておく
+    // 全桁テクスチャ(0〜9)をキャッシュに登録しておく
     for (int i = 0; i < kDecimalDigitCount; ++i) {
         engine::Services().textures->LoadTexture(DigitPath(i));
     }
@@ -41,7 +41,7 @@ void ScoreDisplay::Initialize(SpriteCommon* spriteCommon) {
     }
 }
 
-// リセット（毎フレーム Draw 前に呼ぶ）
+// リセット（毎フレームDraw前に呼ぶ）
 
 /** @brief スプライトプールの使用数を0に戻す（毎フレーム描画前に呼ぶ） */
 void ScoreDisplay::Reset() {
@@ -83,7 +83,7 @@ void ScoreDisplay::DrawRanking(const std::vector<int>& ranking,
     rowsPerColumn = (std::max)(rowsPerColumn, 1);
     // 順位番号列の幅（最大2桁 + gap）
     const float rankColW = digitSize.x * kRankColumnDigits + kRankColumnGap;
-    // スコア列の開始 X オフセット
+    // スコア列の開始Xオフセット
     const float scoreOffX = rankColW + kScoreColumnGap;
 
     for (int i = 0; i < (int)ranking.size(); ++i) {
@@ -111,7 +111,7 @@ void ScoreDisplay::DrawRanking(const std::vector<int>& ranking,
 
 // プライベート
 
-/** @brief プールから次のスプライトを取り出す（使い切っていれば nullptr） */
+/** @brief プールから次のスプライトを取り出す（使い切っていればnullptr） */
 Sprite* ScoreDisplay::AllocSprite() {
     if (poolUsed_ >= kPoolSize) {
         return nullptr;

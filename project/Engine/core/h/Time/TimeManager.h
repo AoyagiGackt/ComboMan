@@ -13,11 +13,11 @@ namespace engine {
  */
 class TimeFlow {
 public:
-    /** @brief 1フレーム進める（止めの残りを減らし、遅さの間はこのフレームを進めるかを決める） */
+    /** @brief 1フレーム進める（止めの残りを減らして遅さの間はこのフレームを進めるかを決める） */
     void Step(float realDeltaSeconds);
     /** @brief 指定フレーム数止める（今の残りより長い時だけ延ばす） */
     void RequestStop(int frames);
-    /** @brief 止めが明けた後に、指定した実時間だけ scale の割合で進める */
+    /** @brief 止めが明けた後に、指定した実時間だけscaleの割合で進める */
     void RequestSlow(float seconds, float scale);
     /** @brief このフレームは止まっているか（止めの間と、遅さで間引いたフレーム） */
     bool IsStopped() const {
@@ -39,7 +39,7 @@ private:
 /**
  * @brief ゲーム全体の時間倍率とヒットストップ残量を一元管理する
  * @note ゲーム全体の流れのほかに、番号で分けた時間の通り道を持てる、通り道が何を表すか（敵だけ・演出だけなど）はゲームが決め、
- *       その物の更新で IsChannelStopped を見る、通り道の止めと遅さは、全体のヒットストップが明けてから進む
+ *       その物の更新でIsChannelStoppedを見る、通り道の止めと遅さは、全体のヒットストップが明けてから進む
  */
 class TimeManager {
 public:
@@ -54,7 +54,7 @@ public:
 
     /** @brief 時間倍率と停止状態を反映したフレーム間隔を返す @return ゲーム更新用の秒数 */
     float GetDeltaTime() const;
-    /** @brief 停止判定とは独立に保持するゲーム時間の倍率を返す、等速は 1 */
+    /** @brief 停止判定とは独立に保持するゲーム時間の倍率を返す、等速は1 */
     float GetTimeScale() const {
         return timeScale_;
     }
@@ -89,9 +89,9 @@ public:
      * @param channel 通り道の番号（0〜kMaxChannels-1、範囲の外は何もしない）
      */
     void RequestChannelStop(int channel, int frames);
-    /** @brief 時間の通り道を、止めが明けた後に指定した実時間だけ遅くする（scale はゲームを進める割合） */
+    /** @brief 時間の通り道を、止めが明けた後に指定した実時間だけ遅くする（scaleはゲームを進める割合） */
     void RequestChannelSlow(int channel, float seconds, float scale);
-    /** @brief その通り道の物をこのフレーム止めるか（全体が止まっている時も true） */
+    /** @brief その通り道の物をこのフレーム止めるか（全体が止まっている時もtrue） */
     bool IsChannelStopped(int channel) const;
 
     static constexpr float kBaseDeltaTime = engineConstants::kFrameDeltaTime;

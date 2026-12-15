@@ -20,7 +20,7 @@ namespace engine::game::finisherEffects {
 namespace {
 // 画面割れの中心
 constexpr float kMinClipW = 0.0001f; // これ以下のw成分ではスクリーン座標へ変換しない（カメラの背後）
-constexpr float kNdcToUvScale = 0.5f; // NDC（-1〜1）を UV（0〜1）へ変える倍率と中心
+constexpr float kNdcToUvScale = 0.5f; // NDC（-1〜1）をUV（0〜1）へ変える倍率と中心
 
 // 武器ごとの刻み方
 constexpr float kGoldenFraction = 0.618034f; // 本数の順に並べても偏らないように散らす割合（黄金比の端数）
@@ -30,7 +30,7 @@ constexpr float kCrossPairSpreadY = 0.7f; // 十字の斬り跡を縦に散ら�
 constexpr float kCrossSecondOffset = 0.382f; // 十字の縦の散らしを横の散らしとずらす割合
 constexpr float kCrescentInnerRatio = 0.8f; // 三日月の弧の内側の輪の半径の割合
 constexpr float kCrescentOuterRatio = 1.2f; // 三日月の弧の外側の輪の半径の割合
-constexpr float kPierceSpreadRatio = 0.3f; // 突き線の中心を敵から横へずらす広さ（radius に対する割合）
+constexpr float kPierceSpreadRatio = 0.3f; // 突き線の中心を敵から横へずらす広さ（radiusに対する割合）
 constexpr float kBounceHeightRatio = 0.75f; // 跳ね返りの折れ線が届く画面の高さの割合
 constexpr float kQuarterTurn = gameConstants::kHalfPi * 0.5f; // 十字の線の傾き（45度）
 
@@ -39,7 +39,7 @@ float Fraction(float value) {
     return value - std::floor(value);
 }
 
-/** @brief 0〜1 の値を -1〜1 へ広げる */
+/** @brief 0〜1の値を-1〜1へ広げる */
 float Signed(float unit) {
     return unit * 2.0f - 1.0f;
 }
@@ -111,7 +111,7 @@ BeatSlash ShapeBeatSlash(std::mt19937& rng, const FinisherPatternData& data, con
     }
 }
 
-/** @brief 色 a を色 b へ rate の割合で寄せる */
+/** @brief 色aを色bへrateの割合で寄せる */
 Vector4 MixTowards(const Vector4& a, const Vector4& b, float rate) {
     const float t = std::clamp(rate, 0.0f, 1.0f);
     return { a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w };
@@ -154,13 +154,13 @@ void EmitReleaseBlades(engine::graphics::BladeFlashEffect& blades, engine::graph
     warp.AddImpulse(visuals.releaseWarpImpulse);
 }
 
-/** @brief 溜めた斬撃線を白く光らせてから消し、center を通る太く短い斬撃線を重ねる */
+/** @brief 溜めた斬撃線を白く光らせてから消してcenterを通る太く短い斬撃線を重ねる */
 void SpawnReleaseSlashes(std::mt19937& rng, const Vector3& center, const Vector3& cameraPos,
     std::vector<BeatSlash>* released) {
     const auto& visuals = HitEffectLibrary::GetInstance()->FinisherVisuals();
     SlashMark::GetInstance()->FlashAll(visuals.slashFlashColor, visuals.slashFlashSeconds);
     std::uniform_real_distribution<float> angleDist(0.0f, gameConstants::kTwoPi);
-    // center を通るランダムな向きの斬撃線を、フィニッシャーの半径いっぱいに引く
+    // centerを通るランダムな向きの斬撃線を、フィニッシャーの半径いっぱいに引く
     for (int i = 0; i < visuals.releaseSlashCount; ++i) {
         const float ang = angleDist(rng);
         const Vector2 dir = { std::cos(ang), std::sin(ang) };
@@ -176,7 +176,7 @@ void SpawnReleaseSlashes(std::mt19937& rng, const Vector3& center, const Vector3
     }
 }
 
-/** @brief world を画面の UV へ投影し、そこから画面が割れる演出を始める（カメラの後ろなら中心は前回のまま） */
+/** @brief worldを画面のUVへ投影してそこから画面が割れる演出を始める（カメラの後ろなら中心は前回のまま） */
 void StartShatterAt(engine::graphics::GlassShatterEffect& shatter, const engine::graphics::Camera& camera,
     const Vector3& world) {
     Vector2 uv;
@@ -187,7 +187,7 @@ void StartShatterAt(engine::graphics::GlassShatterEffect& shatter, const engine:
     shatter.Start();
 }
 
-/** @brief 斬撃線を画面の斬線へ写して割る線にし、そこから画面が割れ落ちる演出を始める */
+/** @brief 斬撃線を画面の斬線へ写して割る線にしてそこから画面が割れ落ちる演出を始める */
 void StartSlashShatterAt(engine::graphics::GlassShatterEffect& shatter, const engine::graphics::Camera& camera,
     const Vector3& world, const std::vector<BeatSlash>& slashes) {
     std::vector<engine::graphics::GlassShatterEffect::CutLine> lines;
@@ -196,7 +196,7 @@ void StartSlashShatterAt(engine::graphics::GlassShatterEffect& shatter, const en
         if (!ProjectToUv(camera, { slash.center.x, slash.center.y, world.z }, uv)) {
             continue;
         }
-        // ワールドは上が +Y、画面は下が +Y なので、傾きは向きを反転して渡す
+        // ワールドは上が +Y、画面は下が +Yなので、傾きは向きを反転して渡す
         lines.push_back({ uv.x, uv.y, -slash.angle });
     }
     shatter.SetCutLines(lines);
@@ -206,13 +206,13 @@ void StartSlashShatterAt(engine::graphics::GlassShatterEffect& shatter, const en
 
 /** @brief 行ベクトルの射影規約に従ってUVを求め、透視除算できない位置を除外する */
 bool ProjectToUv(const engine::graphics::Camera& camera, const Vector3& world, Vector2& uv) {
-    // 行ベクトル規約  clip = world * VP
+    // 行ベクトル規約clip = world * VP
     const Matrix4x4 vp = Multiply(camera.GetViewMatrix(), camera.GetProjectionMatrix());
     const float cx = world.x * vp.m[0][0] + world.y * vp.m[1][0] + world.z * vp.m[2][0] + vp.m[3][0];
     const float cy = world.x * vp.m[0][1] + world.y * vp.m[1][1] + world.z * vp.m[2][1] + vp.m[3][1];
     const float cw = world.x * vp.m[0][3] + world.y * vp.m[1][3] + world.z * vp.m[2][3] + vp.m[3][3];
     if (cw > kMinClipW) {
-        // NDC は上が +Y、UV は下が +V なので Y だけ反転する
+        // NDCは上が +Y、UVは下が +VなのでYだけ反転する
         // 中心が画面の外（連撃で高く打ち上がった敵など）だと、割れや歪みが画面ごと上へ引っ張られて見えるので、画面の中に収める
         uv = { std::clamp(cx / cw * kNdcToUvScale + kNdcToUvScale, 0.0f, 1.0f), std::clamp(kNdcToUvScale - cy / cw * kNdcToUvScale, 0.0f, 1.0f) };
         return true;

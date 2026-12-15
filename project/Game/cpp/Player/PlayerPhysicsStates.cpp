@@ -31,7 +31,7 @@ constexpr MoveInput kMoveInputs[] = {
 };
 } // namespace
 
-/** @brief 左右の移動入力ぶん step だけ横へ動かし、向きを更新する */
+/** @brief 左右の移動入力ぶんstepだけ横へ動かして向きを更新する */
 void Player::ApplyHorizontalInput(Input* input, float step) {
     for (const MoveInput& move : kMoveInputs) {
         if (input->PushAction(move.action)) {
@@ -110,7 +110,7 @@ void Player::GroundedPhysicsState::Update(Player& player, Input* input) const {
     const MeleeAttackDef* attack = player.meleeCombo_.AirMotion();
     const bool airMotion = attack && !player.onGround_
         && !player.explorationMode_ && !player.dodge_.active && !player.warp_.active
-        && !player.IsRampaging() && !player.finisher_.charging && !player.gunCombo_.GetActive();
+        && !player.IsRampaging() && !player.finisher_.charging;
     if (airMotion) {
         const bool released = player.meleeCombo_.AirReleased();
         const float forward = released ? attack->airStrikeX : attack->airWindupX;
@@ -123,7 +123,8 @@ void Player::GroundedPhysicsState::Update(Player& player, Input* input) const {
         player.ApplyHorizontalInput(input, Tuning().speed * speedMult * walkMult);
     }
 
-    if (player.onGround_ && !player.meleeCombo_.WaitingForLanding() && !player.finisher_.charging && !player.dodge_.active) {
+    if (player.onGround_ && !player.meleeCombo_.WaitingForLanding()
+        && !player.IsRampaging() && !player.finisher_.charging && !player.dodge_.active && !player.warp_.active) {
         if (input->TriggerAction(GameAction::kJump) || player.autoCombo_.ConsumeJumpRequest()) {
             // 打ち上げ直後は追撃用に高く跳べる（浮かせた敵にジャンプで追いつく）
             float followMult = (player.launchFollowTimer_ > 0.0f) ? Tuning().launchFollowJumpMult : 1.0f;
@@ -134,19 +135,19 @@ void Player::GroundedPhysicsState::Update(Player& player, Input* input) const {
     }
 
     const float groundY = player.useStageFloor_ ? (std::numeric_limits<float>::lowest)() : Tuning().groundY;
-    // 空中射撃の各段の開始から一定時間、落下中だけ重力を弱める
     constexpr float kZero = 0.0f;
-    constexpr float kNormalGravityScale = 1.0f;
-    const bool gunFloating = !player.onGround_ && player.velocityY_ <= kZero
-        && player.gunCombo_.GetActive() != nullptr
-        && player.gunCombo_.GetElapsedTime() < Tuning().gunAirFloatDuration;
-    const float gravityScale = gunFloating
-        ? std::clamp(Tuning().gunAirGravityScale, kZero, kNormalGravityScale) : kNormalGravityScale;
-    if (ApplyGravityAndClampY(player.pos_.y, player.velocityY_, airMotion ? kZero : Tuning().gravity * gravityScale, groundY, Tuning().ceilingY)) {
+    if (ApplyGravityAndClampY(player.pos_.y, player.velocityY_, airMotion ? kZero : Tuning().gravity, groundY, Tuning().ceilingY)) {
         player.onGround_ = true;
     }
 
     player.SetFrameEvent(FrameEvent::kLanded, !player.prevOnGround_ && player.onGround_);
+}
+
+/** @brief つかまっている物の揺れの勢いを乗せて空中へ飛び出す */
+void Player::LeapFromHold(float jumpScale, float extraVelocityY) {
+    velocityY_ = Tuning().jumpPower * jumpScale + extraVelocityY;
+    onGround_ = false;
+    SetFrameEvent(FrameEvent::kJumped);
 }
 
 /** @brief 水中かどうかに合った物理状態を返す */

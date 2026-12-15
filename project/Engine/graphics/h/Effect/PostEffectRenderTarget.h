@@ -22,7 +22,7 @@ inline IPostEffectSource* FindActivePostEffect(const std::initializer_list<IPost
     return nullptr;
 }
 
-/** @brief 有効なエフェクトの描画先を返し、無ければバックバッファを使う */
+/** @brief 有効なエフェクトの描画先を返して無ければバックバッファを使う */
 inline D3D12_CPU_DESCRIPTOR_HANDLE GetActiveSceneRTVHandle(
     engine::DirectXCommon* dxCommon, const std::initializer_list<IPostEffectSource*>& effects) {
     const IPostEffectSource* effect = FindActivePostEffect(effects);
@@ -30,7 +30,7 @@ inline D3D12_CPU_DESCRIPTOR_HANDLE GetActiveSceneRTVHandle(
 }
 
 // RTV/DSVとビューポート・シザーをセットしてメイン描画先を確定する
-// rtv がバックバッファそのものの場合（＝ポストエフェクトが無効で直接描画するケース）は、
+// rtvがバックバッファそのものの場合（＝ポストエフェクトが無効で直接描画するケース）は、
 // バックバッファ用深度を使い、縦横比を保って画面内の最大サイズへ拡大する
 // （オフスクリーンテクスチャへ描く場合は元々サイズが一致しているので内部解像度のまま）
 inline void SetupSceneRenderTarget(engine::DirectXCommon* dxCommon, D3D12_CPU_DESCRIPTOR_HANDLE rtv) {

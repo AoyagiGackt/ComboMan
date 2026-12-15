@@ -26,7 +26,7 @@ constexpr int kEarlyStep = 2; ///< 早めに切り上げる回の段
 
 /**
  * @brief コンボ1周ぶんの締め方
- * @note どちらも kNotUsed なら、打ち上げず地上コンボの締めで敵を打ち飛ばす
+ * @note どちらもkNotUsedなら、打ち上げず地上コンボの締めで敵を打ち飛ばす
  */
 struct ComboRoute {
     int launchAfterStep; ///< この段まで振ったら打ち上げて空中へ
@@ -96,7 +96,7 @@ RouteTable RoutesFor(WeaponType type) {
     return { kDefaultRoutes, std::size(kDefaultRoutes) };
 }
 
-/** @brief 武器のルート表の index 番目（持ち替えで表が短くなった時は先頭から数え直す） */
+/** @brief 武器のルート表のindex番目（持ち替えで表が短くなった時は先頭から数え直す） */
 const ComboRoute& RouteAt(WeaponType type, std::size_t index) {
     const RouteTable table = RoutesFor(type);
     return table.routes[index % table.count];
@@ -172,7 +172,7 @@ void AutoComboAssist::PickNextRoute(WeaponType type) {
     routeIndex_ = candidates[pick(rng_)];
 }
 
-/** @brief 次の段を打ち上げ技にするか（今のルートの打ち上げ段を振っている最中なら true） */
+/** @brief 次の段を打ち上げ技にするか（今のルートの打ち上げ段を振っている最中ならtrue） */
 bool AutoComboAssist::WantsLauncher(WeaponType type, const MeleeComboController& combo, bool airborne) const {
     if (!enabled_ || airborne) {
         return false;
@@ -198,7 +198,7 @@ void AutoComboAssist::OnStepStarted(WeaponType type, const MeleeComboController&
         routeFinished_ = false;
     }
     // 打ち上げた回は打ち上げ技で、打ち上げも固有技も使わない回は地上コンボの締めで1周とみなす
-    // （固有技の回は OnStepHit() で固有技を予約した時に1周とみなす）
+    // （固有技の回はOnStepHit()で固有技を予約した時に1周とみなす）
     const bool launched = active->launcher;
     const bool groundFinished = LaunchStep(type) == 0 && SkillStep(type) == 0
         && combo.GetStep() >= CurrentComboSet(type).ground.count;
@@ -245,7 +245,7 @@ bool AutoComboAssist::ConsumeSkillRequest() {
     return true;
 }
 
-/** @brief 1フレーム進める（取り出されなかった追撃ジャンプ・固有技の予約を期限切れにし、攻撃ボタンを押し続けている長さを数える） */
+/** @brief 1フレーム進める（取り出されなかった追撃ジャンプ・固有技の予約を期限切れにして攻撃ボタンを押し続けている長さを数える） */
 void AutoComboAssist::Update(float dt, bool attackHeld) {
     jumpRequestTimer_ = (std::max)(jumpRequestTimer_ - dt, 0.0f);
     skillRequestTimer_ = (std::max)(skillRequestTimer_ - dt, 0.0f);

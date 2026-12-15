@@ -21,7 +21,7 @@ std::map<std::string, CategoryRecord>& Records() {
     return sRecords;
 }
 
-/** @brief 全部の種類で試した物の数（AI が網羅を増やせたかを毎回すぐ知るため、数え直さずに足していく） */
+/** @brief 全部の種類で試した物の数（AIが網羅を増やせたかを毎回すぐ知るため、数え直さずに足していく） */
 size_t& CoveredTotal() {
     static size_t sCoveredTotal = 0;
     return sCoveredTotal;
@@ -56,7 +56,7 @@ size_t CoveredCount() {
     return CoveredTotal();
 }
 
-/** @brief 種類ごとに試せる物と試した物を fn へ渡す */
+/** @brief 種類ごとに試せる物と試した物をfnへ渡す */
 void ForEach(const std::function<void(const std::string& category, const std::set<std::string>& declared,
     const std::set<std::string>& covered)>& fn) {
     for (const auto& [category, record] : Records()) {

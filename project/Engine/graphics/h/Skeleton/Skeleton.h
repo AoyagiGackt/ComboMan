@@ -10,7 +10,7 @@
 #include <vector>
 namespace engine::graphics {
 /**
- * @brief オイラー角（度数ではなくラジアン想定）による SRT 変換
+ * @brief オイラー角（度数ではなくラジアン想定）によるSRT変換
  */
 struct EulerTransform {
     Vector3 scale;
@@ -19,7 +19,7 @@ struct EulerTransform {
 };
 
 /**
- * @brief クォータニオン回転による SRT 変換（ジョイント・アニメーションが実際に使う形式）
+ * @brief クォータニオン回転によるSRT変換（ジョイント・アニメーションが実際に使う形式）
  */
 struct QuaternionTransform {
     Vector3 scale;
@@ -28,7 +28,7 @@ struct QuaternionTransform {
 };
 
 /**
- * @brief assimp から読み込んだシーンノードの階層構造（Skeleton::Create の入力元）
+ * @brief assimpから読み込んだシーンノードの階層構造（Skeleton::Createの入力元）
  */
 struct Node {
     QuaternionTransform transform;
@@ -51,21 +51,21 @@ struct Joint {
 };
 
 /**
- * @brief ジョイントの階層とスケルトン空間行列を保持し、毎フレーム行列更新を行うスケルトンクラス
+ * @brief ジョイントの階層とスケルトン空間行列を保持して毎フレーム行列更新を行うスケルトンクラス
  */
 class Skeleton {
 public:
     // Nodeの階層構造からSkeletonを生成する
     /**
      * @brief Node階層をDFSで辿り、親子関係を保持したJoint配列としてSkeletonを構築する
-     * @param rootNode 変換元となるノード階層のルート（LoadNodeHierarchyFromFile で読み込んだもの）
+     * @param rootNode 変換元となるノード階層のルート（LoadNodeHierarchyFromFileで読み込んだもの）
      * @return 構築されたSkeletonインスタンス（skeletonSpaceMatrixは未更新の単位行列）
      */
     static Skeleton Create(const Node& rootNode);
 
     // localMatrixを反映してskeletonSpaceMatrixを更新する
     /**
-     * @brief 全JointのlocalMatrixを再計算し、親から順にskeletonSpaceMatrix（累積行列）へ反映する
+     * @brief 全JointのlocalMatrixを再計算して親から順にskeletonSpaceMatrix（累積行列）へ反映する
      */
     void Update();
 

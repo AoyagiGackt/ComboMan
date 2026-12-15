@@ -1,7 +1,7 @@
 /**
  * @file PlayerCombatInput.cpp
- * @brief Playerの戦闘入力処理（近接/銃コンボ・固有技・フィニッシャー・乱舞・覚醒・水中判定）を実装するファイル
- * @note Player の戦闘入力だけを Player.cpp から分けて置いている（クラスは Player のまま）
+ * @brief Playerの戦闘入力処理（近接コンボ・固有技・フィニッシャー・乱舞・覚醒・水中判定）を実装するファイル
+ * @note Playerの戦闘入力だけをPlayer.cppから分けて置いている（クラスはPlayerのまま）
  */
 #include "Player.h"
 #include "GameActions.h"
@@ -11,7 +11,6 @@
 #include "CharacterVisuals.h"
 #include "GameSettings.h"
 #include "GameConstants.h"
-#include "GameRules.h"
 #include "GravityBody.h"
 #include "Input.h"
 #include "ModelCommon.h"
@@ -41,7 +40,7 @@ constexpr WORD kSlotButtons[] = { XINPUT_GAMEPAD_DPAD_UP, XINPUT_GAMEPAD_DPAD_RI
 // 入力と戦闘処理
 // ══════════════════════════════════════════════════════
 
-/** @brief フレーム冒頭で単発イベントを消し、前フレームの接地・位置・水中状態を記録する */
+/** @brief フレーム冒頭で単発イベントを消して前フレームの接地・位置・水中状態を記録する */
 void Player::ResetFrameFlags() {
     frameEvents_.reset();
     prevOnGround_ = onGround_;
@@ -66,8 +65,7 @@ void Player::HandleStyleSwitch(Input* input) {
             break;
         }
     }
-    // ボスの枠は銃の切り替えと十字キー左を共有する
-    if (input->TriggerKey(DIK_4) || (!GameRules::GetInstance()->Get().gunSwitchEnabled && input->TriggerButton(XINPUT_GAMEPAD_DPAD_LEFT))) {
+    if (input->TriggerKey(DIK_4) || input->TriggerButton(XINPUT_GAMEPAD_DPAD_LEFT)) {
         wm->SelectSlot(WeaponManager::kBossSlot);
     }
     if (wm->HasEquippedWeapon() && wm->GetSelectedSlot() != oldSlot) {
@@ -79,29 +77,41 @@ void Player::HandleStyleSwitch(Input* input) {
     }
 }
 
-/** @brief 銃切り替え（Gキー）と射撃コンボ（Kキー）の入力、および射撃反動の移動を処理する */
-void Player::HandleRangedCombat(Input* input) {
+/** @brief 振っている段の開始・命中・踏み込み・滞空を処理する */
+void Player::UpdateMeleeStep(const MeleeAttackDef& atk) {
     auto* wm = WeaponManager::GetInstance();
-
-    // ── 銃切り替え（G キー、循環）────────────────────────────────────
-    // 銃は最初の1丁だけを使う（切り替えを許す設定の時だけ受け付ける）
-    if (GameRules::GetInstance()->Get().gunSwitchEnabled && input->TriggerAction(GameAction::kGunSwitch)) {
-        wm->SelectNextRanged();
-        gunCombo_.Reset(); // 撃ちかけのコンボは持ち越さない
+    if (meleeCombo_.JustStartedStep()) {
+        // 段ごとに土台を頭から流し直す（武器ごとの振りは加算モーションが付ける）
+        PlayMeleeStepAnim(atk);
+        SetFrameEvent(FrameEvent::kSwingStarted);
+        autoCombo_.OnStepStarted(wm->GetCurrent().type, meleeCombo_, !onGround_);
     }
-
-    // ── 射撃コンボ（K キー、水上のみ）────────────────────────────────
-    // 押下の瞬間ではなく段の shotTime で発砲する、段数・弾数・リコイルは銃種別の GunShotDef が持つ
-    if (!inWater_ && !finisher_.charging && input->TriggerAction(GameAction::kShoot)) {
-        gunCombo_.TryShoot(wm->GetRanged().type);
+    if (meleeCombo_.JustHit()) {
+        SetFrameEvent(FrameEvent::kComboHit);
+        SetFrameEvent(FrameEvent::kComboExtraHit, meleeCombo_.JustExtraHit());
+        SetFrameEvent(FrameEvent::kComboFlurryHit, meleeCombo_.JustFlurryHit());
+        SetFrameEvent(FrameEvent::kWeaponSwitchHit, weaponSwitchAttackActive_);
+        weaponSwitchAttackActive_ = false;
+        comboStep_ = meleeCombo_.GetStep();
+        if (!HasFrameEvent(FrameEvent::kComboExtraHit)) {
+            autoCombo_.OnStepHit(wm->GetCurrent().type, meleeCombo_, !onGround_);
+        }
+        if (atk.launcher) {
+            launchFollowTimer_ = Tuning().launchFollowWindow;
+            autoCombo_.OnLauncherHit();
+        }
+        // ハンマーの大車輪は締めで地面を叩き、周囲へ衝撃波を出す（習得したボス技の強化もここに乗る）
+        if (meleeCombo_.IsSequenceActive() && atk.finisher && BehaviorFor(wm->GetCurrent().type).SlamsOnSkillFinish()) {
+            SetFrameEvent(FrameEvent::kGreatswordSlam);
+        }
     }
-    gunCombo_.Update(gameConstants::kFrameDeltaTime);
-    if (gunCombo_.JustShot()) {
-        SetFrameEvent(FrameEvent::kFired);
+    // 踏み込み（斬りながら前へ出ることで空振り感を減らす）
+    if (meleeCombo_.GetLungeDelta() > 0.0f) {
+        pos_.x = std::clamp(pos_.x + lastDirX_ * meleeCombo_.GetLungeDelta(), minX_, maxX_);
     }
-    // 前後移動（踏み込み / 反動バックステップ）、空中では暴れるので地上のみ
-    if (onGround_ && gunCombo_.GetMoveDelta() != 0.0f) {
-        pos_.x = std::clamp(pos_.x + lastDirX_ * gunCombo_.GetMoveDelta(), minX_, maxX_);
+    // 空中攻撃中は滞空（落下を弱めてエアコンボを繋ぎやすくする）
+    if (!atk.airControlled && !onGround_ && velocityY_ < 0.0f) {
+        velocityY_ *= Tuning().airAttackFallDamping;
     }
 }
 
@@ -123,8 +133,8 @@ void Player::HandleMeleeCombat(Input* input, const Vector3& enemyPos) {
     autoCombo_.SetEnabled(GameSettingsManager::GetInstance()->Get().autoCombo && !autoComboSuppressed_);
     autoCombo_.Update(gameConstants::kFrameDeltaTime, input->PushAction(GameAction::kAttack));
 
-    // ── 格闘コンボ / 打ち上げ / 乱舞（L キー、水上のみ）─────────────
-    // S(↓)+L は打ち上げ技、覚醒ソードの L は従来どおり乱舞へ
+    // ── 格闘コンボ / 打ち上げ / 乱舞（Lキー、水上のみ）─────────────
+    // S(↓)+Lは打ち上げ技、覚醒ソードのLは従来どおり乱舞へ
     // 乱舞は押した瞬間の入力で段を進めるため、オートコンボの長押し連続入力は通常コンボにだけ使う
     const bool attackTriggered = input->TriggerAction(GameAction::kAttack);
     const bool startsRampage = BehaviorFor(wm->GetCurrent().type).StartsRampage(*this);
@@ -171,39 +181,7 @@ void Player::HandleMeleeCombat(Input* input, const Vector3& enemyPos) {
     }
     meleeCombo_.Update(gameConstants::kFrameDeltaTime, onGround_);
     if (const MeleeAttackDef* atk = meleeCombo_.GetActive()) {
-        if (meleeCombo_.JustStartedStep()) {
-            // 段ごとに土台を頭から流し直す（武器ごとの振りは加算モーションが付ける）
-            PlayMeleeStepAnim(*atk);
-            SetFrameEvent(FrameEvent::kSwingStarted);
-            autoCombo_.OnStepStarted(wm->GetCurrent().type, meleeCombo_, !onGround_);
-        }
-        if (meleeCombo_.JustHit()) {
-            SetFrameEvent(FrameEvent::kComboHit);
-            SetFrameEvent(FrameEvent::kComboExtraHit, meleeCombo_.JustExtraHit());
-            SetFrameEvent(FrameEvent::kComboFlurryHit, meleeCombo_.JustFlurryHit());
-            SetFrameEvent(FrameEvent::kWeaponSwitchHit, weaponSwitchAttackActive_);
-            weaponSwitchAttackActive_ = false;
-            comboStep_ = meleeCombo_.GetStep();
-            if (!HasFrameEvent(FrameEvent::kComboExtraHit)) {
-                autoCombo_.OnStepHit(wm->GetCurrent().type, meleeCombo_, !onGround_);
-            }
-            if (atk->launcher) {
-                launchFollowTimer_ = Tuning().launchFollowWindow;
-                autoCombo_.OnLauncherHit();
-            }
-            // ハンマーの大車輪は締めで地面を叩き、周囲へ衝撃波を出す（習得したボス技の強化もここに乗る）
-            if (meleeCombo_.IsSequenceActive() && atk->finisher && BehaviorFor(wm->GetCurrent().type).SlamsOnSkillFinish()) {
-                SetFrameEvent(FrameEvent::kGreatswordSlam);
-            }
-        }
-        // 踏み込み（斬りながら前へ出ることで空振り感を減らす）
-        if (meleeCombo_.GetLungeDelta() > 0.0f) {
-            pos_.x = std::clamp(pos_.x + lastDirX_ * meleeCombo_.GetLungeDelta(), minX_, maxX_);
-        }
-        // 空中攻撃中は滞空（落下を弱めてエアコンボを繋ぎやすくする）
-        if (!atk->airControlled && !onGround_ && velocityY_ < 0.0f && gunCombo_.GetActive() == nullptr) {
-            velocityY_ *= Tuning().airAttackFallDamping;
-        }
+        UpdateMeleeStep(*atk);
     }
     if (launchFollowTimer_ > 0.0f) {
         launchFollowTimer_ -= gameConstants::kFrameDeltaTime;
@@ -217,7 +195,7 @@ void Player::HandleFinisherSlash(Input* input) {
         return;
     }
 
-    // ── フィニッシャースラッシュ（F キー、水上のみ、覚醒ゲージ満タン時のみ）─────
+    // ── フィニッシャースラッシュ（Fキー、水上のみ、覚醒ゲージ満タン時のみ）─────
     // 静止して集中 → 溜め切ったら一閃、の2段構成にする
     if (!inWater_ && !awaken_.isAwakened && !finisher_.charging
         && input->TriggerAction(GameAction::kFinisher) && awaken_.gauge >= 1.0f) {
@@ -229,10 +207,7 @@ void Player::HandleFinisherSlash(Input* input) {
         finisher_.chargeTimer = CombatTune().FinisherChargeDuration();
         meleeCombo_.Reset(); // 進行中のコンボは打ち切って静止に入る
         {
-            // 銃は常時左手に追従表示されるため、構え系近接武器と同様に扱う（UpdateAnimationStateと同じ判定）
-            const Skeleton& skel = rig_->object->GetSkeleton();
-            bool hasGunBone = skel.HasJoint(rig_->gunBoneName);
-            bool hold = UsesHoldPose(wm->GetCurrent().type) || hasGunBone;
+            const bool hold = wm->HasEquippedWeapon() && UsesHoldPose(wm->GetCurrent().type);
             rig_->object->SetAnimation(hold ? rig_->idleHoldAnim : rig_->idleAnim);
         }
         rig_->object->SetAnimSpeed(0.0f); // 呼吸すら止めるように完全静止
@@ -290,7 +265,7 @@ void Player::UpdateRampagePhysics(const Vector3& enemyPos) {
 
 /** @brief 覚醒の発動判定（Rキー）とゲージ消費、時間切れ/ゲージ切れによる覚醒終了を処理する */
 void Player::UpdateAwakenState(Input* input) {
-    // ── 覚醒発動（R キー）────────────────────────────────────────
+    // ── 覚醒発動（Rキー）────────────────────────────────────────
     if (!finisher_.charging && input->TriggerAction(GameAction::kAwaken)
         && awaken_.gauge >= Tuning().awakenActivationThreshold && !awaken_.isAwakened) {
         awaken_.isAwakened = true;
@@ -313,15 +288,15 @@ void Player::UpdateAwakenState(Input* input) {
     }
 
     // ── 覚醒フォーム切り替え（覚醒中はメカモデルへ丸ごと差し替え）──────
-    // visualPreset_（-1=自動 0=通常 1=覚醒）の順、自動は覚醒しているかで決める
+    // visualPreset_（-1=自動、0=通常、1=覚醒）の順、自動は覚醒しているかで決める
     CharacterRig* const presetRigs[] = { awaken_.isAwakened ? &awakenedRig_ : &normalRig_, &normalRig_, &awakenedRig_ };
     CharacterRig* desiredRig = presetRigs[visualPreset_ + 1];
     if (rig_ != desiredRig) {
         rig_ = desiredRig;
         afterImageRenderer_.SetModel(rig_->staticModel, rig_->modelScale);
         // 旧リグで再生中の攻撃モーションは持ち越せないため打ち切り、
-        // 直後の UpdateAnimationState に新リグの通常モーションを選び直させる
-        // （animState_ は移動系と必ず不一致になる Attack を番兵にする）
+        // 直後のUpdateAnimationStateに新リグの通常モーションを選び直させる
+        // （animState_は移動系と必ず不一致になるAttackを番兵にする）
         attackAnimTimer_ = 0.0f;
         rig_->object->SetAnimSpeed(1.0f);
         animState_ = &AttackAnim();
@@ -349,7 +324,7 @@ void Player::ResolveEnemyOverlaps(const std::vector<Vector3>& enemyPositions) {
     }
 }
 
-/** @brief 水面Yとの比較で入水/出水を判定し、入水時は落下速度を減衰させる */
+/** @brief 水面Yとの比較で入水/出水を判定して入水時は落下速度を減衰させる */
 void Player::UpdateWaterState() {
     // 入水・出水判定（物理後の位置で確定）
     inWater_ = (pos_.y < waterLevel_);

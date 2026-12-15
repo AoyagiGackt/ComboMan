@@ -1,7 +1,7 @@
 /**
  * @file PipelineCache.cpp
- * @brief PipelineCache のパイプラインの保存と再利用（ID3D12PipelineLibrary）、ホットリロード用の記録を実装するファイル
- * @note ファイルの書き換えを調べて作り直す処理は PipelineCacheHotReload.cpp に分けている（クラスは同じ）
+ * @brief PipelineCacheのパイプラインの保存と再利用（ID3D12PipelineLibrary）、ホットリロード用の記録を実装するファイル
+ * @note ファイルの書き換えを調べて作り直す処理はPipelineCacheHotReload.cppに分けている（クラスは同じ）
  */
 #include "PipelineCache.h"
 #include "LoadTrace.h"
@@ -23,7 +23,7 @@ constexpr std::uintmax_t kMaxLibraryFileBytes = 64ull * 1024ull * 1024ull;
 /** @brief ハッシュ（FNV-1a 64bit）の初期値と掛ける数 */
 constexpr uint64_t kHashOffset = 14695981039346656037ull;
 constexpr uint64_t kHashPrime = 1099511628211ull;
-/** @brief ルートシグネチャに付ける目印の GUID */
+/** @brief ルートシグネチャに付ける目印のGUID */
 constexpr GUID kRootSignatureHashGuid = { 0x7c4b2e19, 0x5a3d, 0x4f61, { 0x9e, 0x08, 0x2b, 0x6d, 0x41, 0xc7, 0x93, 0x5a } };
 
 /** @brief バイト列をハッシュへ混ぜる */
@@ -42,7 +42,7 @@ uint64_t HashBytecode(uint64_t hash, const D3D12_SHADER_BYTECODE& bytecode) {
     return bytecode.pShaderBytecode != nullptr ? HashBytes(hash, bytecode.pShaderBytecode, bytecode.BytecodeLength) : hash;
 }
 
-/** @brief ルートシグネチャに付けた目印を読む（付いていなければ 0） */
+/** @brief ルートシグネチャに付けた目印を読む（付いていなければ0） */
 uint64_t RootSignatureHash(ID3D12RootSignature* rootSignature) {
     uint64_t hash = 0;
     UINT size = sizeof(hash);
@@ -59,7 +59,7 @@ std::wstring MakePipelineName(uint64_t hash) {
 
 /** @brief グラフィックス用の設定を、ポインタの先の中身まで含めてハッシュにする */
 uint64_t HashGraphicsDesc(const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc) {
-    // ポインタは毎回違うので消し、指している中身を別に混ぜる
+    // ポインタは毎回違うので消して指している中身を別に混ぜる
     D3D12_GRAPHICS_PIPELINE_STATE_DESC flat = desc;
     flat.pRootSignature = nullptr;
     flat.VS = {};
@@ -121,13 +121,13 @@ void PipelineCache::Initialize(engine::DirectXCommon* dxCommon) {
 
 /** @brief 保存したファイルの中身から入れ物を作る（だめなら空の入れ物を作る） */
 void PipelineCache::CreateLibrary(ID3D12Device* device) {
-    // 入れ物は ID3D12Device1 から作る（使えない環境では保存せずに毎回作る）
+    // 入れ物はID3D12Device1から作る（使えない環境では保存せずに毎回作る）
     Microsoft::WRL::ComPtr<ID3D12Device1> device1;
     if (FAILED(device->QueryInterface(IID_PPV_ARGS(&device1)))) {
         Logger::LogInfo("PipelineCache: この環境ではパイプラインを保存できないので、毎回作る");
         return;
     }
-    // ドライバや GPU が変わっていると読めないので、その時は空から作る
+    // ドライバやGPUが変わっていると読めないので、その時は空から作る
     libraryBlob_ = ReadLibraryFile();
     if (!libraryBlob_.empty()
         && SUCCEEDED(device1->CreatePipelineLibrary(libraryBlob_.data(), libraryBlob_.size(), IID_PPV_ARGS(&library_)))) {
@@ -195,7 +195,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> PipelineCache::LoadOrCreate(const st
     return pipeline;
 }
 
-/** @brief グラフィックス用のパイプラインを、保存した物があれば取り出し、無ければ作って保存する */
+/** @brief グラフィックス用のパイプラインを、保存した物があれば取り出して無ければ作って保存する */
 Microsoft::WRL::ComPtr<ID3D12PipelineState> PipelineCache::CreateGraphics(ID3D12Device* device, const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc) {
     const auto load = [this](const wchar_t* name, const D3D12_GRAPHICS_PIPELINE_STATE_DESC& d, Microsoft::WRL::ComPtr<ID3D12PipelineState>& out) {
         return library_->LoadGraphicsPipeline(name, &d, IID_PPV_ARGS(&out));
@@ -212,7 +212,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> PipelineCache::CreateGraphics(ID3D12
     return pipeline;
 }
 
-/** @brief コンピュート用のパイプラインを、保存した物があれば取り出し、無ければ作って保存する */
+/** @brief コンピュート用のパイプラインを、保存した物があれば取り出して無ければ作って保存する */
 Microsoft::WRL::ComPtr<ID3D12PipelineState> PipelineCache::CreateCompute(ID3D12Device* device, const D3D12_COMPUTE_PIPELINE_STATE_DESC& desc) {
     const auto load = [this](const wchar_t* name, const D3D12_COMPUTE_PIPELINE_STATE_DESC& d, Microsoft::WRL::ComPtr<ID3D12PipelineState>& out) {
         return library_->LoadComputePipeline(name, &d, IID_PPV_ARGS(&out));
@@ -255,7 +255,7 @@ ID3D12PipelineState* PipelineCache::ResolveReplacement(ID3D12PipelineState* pipe
     return (found != tracked_.end() && found->second.current) ? found->second.current.Get() : pipeline;
 }
 
-/** @brief 覚えたパイプラインが消えた時に記録を消すよう頼む（頼めない環境なら false） */
+/** @brief 覚えたパイプラインが消えた時に記録を消すよう頼む（頼めない環境ならfalse） */
 bool PipelineCache::WatchDestruction(ID3D12PipelineState* pipeline) {
     Microsoft::WRL::ComPtr<ID3DDestructionNotifier> notifier;
     if (FAILED(pipeline->QueryInterface(IID_PPV_ARGS(&notifier)))) {
@@ -265,7 +265,7 @@ bool PipelineCache::WatchDestruction(ID3D12PipelineState* pipeline) {
     return SUCCEEDED(notifier->RegisterDestructionCallback(&PipelineCache::OnPipelineDestroyed, pipeline, &callbackId));
 }
 
-/** @brief パイプラインが消える時に D3D12 から呼ばれ、そのパイプラインの記録を消す */
+/** @brief パイプラインが消える時にD3D12から呼ばれ、そのパイプラインの記録を消す */
 void WINAPI PipelineCache::OnPipelineDestroyed(void* pipeline) {
     PipelineCache* cache = GetInstance();
     std::unique_lock lock(cache->trackedMutex_);

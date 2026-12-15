@@ -25,7 +25,7 @@ public:
     /** @brief フラグを設定する（無ければ新規作成） */
     void SetFlag(const std::string& name, bool value);
 
-    /** @brief フラグの値を取得する未設定なら false を返す */
+    /** @brief フラグの値を取得する未設定ならfalseを返す */
     bool GetFlag(const std::string& name) const;
 
     /** @brief フラグが一度でも設定されたことがあるか */

@@ -1,6 +1,6 @@
 /**
  * @file StageEditorPrefabService.cpp
- * @brief ステージエディタのプレハブ保存と読み込み、選んだ物をまとめてプレハブにする・置く StageEditor の操作を実装するファイル
+ * @brief ステージエディタのプレハブ保存と読み込み、選んだ物をまとめてプレハブにする・置くStageEditorの操作を実装するファイル
  */
 #include "StageEditorPrefabService.h"
 #include <algorithm>
@@ -16,7 +16,7 @@
 
 namespace engine::game {
 
-/** @brief 配置物を原点基準のプレハブとして保存し、保存先を返す */
+/** @brief 配置物を原点基準のプレハブとして保存して保存先を返す */
 std::string StageEditorPrefabService::Save(const std::string& name, const std::vector<ObjectDesc>& objects) {
     // 基準位置からの相対座標をまとめて保存する
     LevelData prefab;
@@ -62,7 +62,7 @@ void StageEditor::SaveSelectedPrefab() {
     if (selKind_ != SelKind::kObject || selIndex_ < 0 || selIndex_ >= static_cast<int>(objects_.size())) {
         return;
     }
-    // 主選択を原点にし、選択外の親からも独立した座標で控える
+    // 主選択を原点にして選択外の親からも独立した座標で控える
     const Vector3 origin = WorldPositionOf(objects_[selIndex_].desc);
     std::vector<ObjectDesc> parts;
     // 選択内の親子関係だけを残す

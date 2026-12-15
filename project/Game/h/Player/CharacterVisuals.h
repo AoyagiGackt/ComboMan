@@ -1,6 +1,6 @@
 /**
  * @file CharacterVisuals.h
- * @brief Player.cpp が使うリグ・手持ち武器の見た目定義
+ * @brief Player.cppが使うリグ・手持ち武器の見た目定義
  * @note データそのものはここが唯一の定義元、個別シーン側でテーブルを複製しない
  */
 #pragma once
@@ -23,14 +23,13 @@ using engine::graphics::Skeleton;
 // モデルごとにアニメーション名・手のボーン名が異なるためリグ単位でまとめて持つ
 /** @brief 1フォーム（通常/覚醒）ぶんのモデル・スケール・アタッチボーン・アニメーション名の静的定義 */
 struct RigVisualDef {
-    const char* dir; ///< glTF のディレクトリ
-    const char* file; ///< glTF のファイル名
+    const char* dir; ///< glTFのディレクトリ
+    const char* file; ///< glTFのファイル名
     const char* texture;
-    const char* staticModelPath; ///< 残像・分身演出用のボーンなし OBJ
+    const char* staticModelPath; ///< 残像・分身演出用のボーンなしOBJ
     float scale;
-    float offsetY; ///< モデル原点（足元）を AABB 中心の pos_ に合わせる下げ幅
+    float offsetY; ///< モデル原点（足元）をAABB中心のpos_に合わせる下げ幅
     const char* meleeBone; ///< 近接武器のアタッチ先ボーン
-    const char* gunBone; ///< 銃のアタッチ先ボーン
     // アニメーション名（素材に無いバリエーションは近いモーションで代用する）
     const char* idle;
     const char* run;
@@ -54,7 +53,6 @@ inline constexpr RigVisualDef kNormalRigVisual = {
     0.34f, // scale
     -0.5f, // offsetY
     "Palm.R",
-    "Palm.L",
     "Alien_Idle",
     "Alien_Run",
     "Alien_Jump",
@@ -69,7 +67,7 @@ inline constexpr RigVisualDef kNormalRigVisual = {
 
 // 覚醒フォーム: メカ（実テクスチャ付き素材）、モデル身長は約5.35で、覚醒の迫力を出すため
 // 通常フォームよりひと回り大きく見せる（当たり判定は変えない）
-// Swim/IdleHold/RunningJump 相当のモーションが無いため Walk/Idle/Jump で代用
+// Swim/IdleHold/RunningJump相当のモーションが無いためWalk/Idle/Jumpで代用
 // 手のボーンは指ごとに分かれているため、人差し指の付け根（PalmI.*）に武器を握らせる
 inline constexpr RigVisualDef kAwakenedRigVisual = {
     "Resources/AnimatedMechPack/Textured/glTF",
@@ -79,7 +77,6 @@ inline constexpr RigVisualDef kAwakenedRigVisual = {
     0.22f, // scale
     -0.5f, // offsetY
     "PalmI.R",
-    "PalmI.L",
     "Idle",
     "Run",
     "Jump",
@@ -107,7 +104,7 @@ inline void LockClipVerticalRootMotion(engine::graphics::Animation& animation) {
     }
 }
 
-/** @brief モデルパスに対応するリグのプリセット番号を返し、未登録なら-1を返す */
+/** @brief モデルパスに対応するリグのプリセット番号を返して未登録なら-1を返す */
 inline int FindPlayerVisualPreset(const std::string& modelPath) {
     for (size_t index = 0; index < std::size(kPlayerVisualPresets); ++index) {
         if (modelPath.find(kPlayerVisualPresets[index]->file) != std::string::npos) {
@@ -158,7 +155,7 @@ constexpr HeldWeaponVisual kHeldWeaponVisuals[] = {
     // クレイモア: 柄が根元付近(Y=-0.32)、刃が +Y（実寸高さ約6.6）
 
     { WeaponType::kGreatsword, "Resources/MedievalWeaponsPack/OBJ/Claymore.obj", "Resources/MedievalWeaponsPack/OBJ/ClaymorePalette.png", { 0.26f * kWeaponScaleBoost, 0.26f * kWeaponScaleBoost, 0.26f * kWeaponScaleBoost }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.05f, 0.0f }, true },
-    // 鎌: 柄の中程が原点、刃が +X 側へ張り出す（実寸高さ約5.6）
+    // 鎌: 柄の中程が原点、刃が +X側へ張り出す（実寸高さ約5.6）
     // 他の武器と違い刃が柄と同軸(+Y)ではなく横に張り出す形状のため、回転無しだと刃が自分側を向いてしまう
     // Y軸180度で+X側の張り出しを反転させ、刃が外側（キャラの正面側）を向くようにする
 
@@ -183,37 +180,6 @@ constexpr bool UsesHoldPose(WeaponType type) {
     }
     return false;
 }
-
-// 銃アセットの定義（左手ボーンにアタッチ、G キーで切り替えた1丁だけ表示
-// K キー射撃コンボと対応、近接の kHeldWeaponVisuals と同方式）
-// Pistol は他4丁と違い銃口が逆向き（そのままだとグリップ側から弾が出ているように見える）なので
-// rotate.y = 180°で反転させている、他4丁は Z 軸沿い（銃口 -Z）のため rotate.y = +90°で向きを揃える
-// translate はグリップ位置を手のひらへ寄せる調整
-/** @brief 銃1種ぶんのモデルパスと、左手ボーンへ握らせる際のローカルスケール/回転/位置 */
-struct GunVisual {
-    GunType type;
-    const char* modelPath;
-    const char* texturePath;
-    Vector3 gripScale;
-    Vector3 gripRotate; // ラジアン
-    Vector3 gripTranslate;
-};
-constexpr float kGunYaw90 = gameConstants::kHalfPi;
-constexpr float kGunYaw180 = kGunYaw90 * 2.0f;
-// gripScaleの基準値は剣等と同じ最終見た目基準に合わせてあり、kWeaponScaleBoostも共通で適用される
-constexpr GunVisual kGunVisuals[] = {
-    // ハンドガン: 原点はグリップ中心（実寸長さ約9.7）
-    { GunType::kPistol, "Resources/AnimatedFPSGuns/OBJ/Pistol.obj", "Resources/AnimatedFPSGuns/OBJ/PistolPalette.png", { 0.09f * kWeaponScaleBoost, 0.09f * kWeaponScaleBoost, 0.09f * kWeaponScaleBoost }, { 0.0f, -kGunYaw90, 0.0f }, { 0.0f, 0.0f, 0.0f } },
-    // マグナム: グリップ(Wood)が +Z 側（実寸長さ約9.6）
-    { GunType::kMagnum, "Resources/AnimatedFPSGuns/OBJ/Revolver.obj", "Resources/AnimatedFPSGuns/OBJ/RevolverPalette.png", { 0.09f * kWeaponScaleBoost, 0.09f * kWeaponScaleBoost, 0.09f * kWeaponScaleBoost }, { 0.0f, kGunYaw90, 0.0f }, { -0.17f, 0.065f, 0.0f } },
-    // マシンピストル: ブルパップ型、グリップは中央やや前（実寸長さ約11.1）
-    { GunType::kSMG, "Resources/AnimatedFPSGuns/OBJ/P90.obj", "Resources/AnimatedFPSGuns/OBJ/P90Palette.png", { 0.09f * kWeaponScaleBoost, 0.09f * kWeaponScaleBoost, 0.09f * kWeaponScaleBoost }, { 0.0f, kGunYaw90, 0.0f }, { 0.08f, 0.04f, 0.0f } },
-    // ショットガン: トリガーが中央やや前（実寸長さ約8.5）
-    { GunType::kShotgun, "Resources/AnimatedFPSGuns/OBJ/Shotgun.obj", "Resources/AnimatedFPSGuns/OBJ/ShotgunPalette.png", { 0.13f * kWeaponScaleBoost, 0.13f * kWeaponScaleBoost, 0.13f * kWeaponScaleBoost }, { 0.0f, kGunYaw90, 0.0f }, { 0.08f, 0.013f, 0.0f } },
-    // レールガン: トリガーが +Z 側（実寸長さ約9.8、スナイパーライフルを流用）
-    { GunType::kRailgun, "Resources/AnimatedFPSGuns/OBJ/SniperRifle.obj", "Resources/AnimatedFPSGuns/OBJ/SniperRiflePalette.png", { 0.13f * kWeaponScaleBoost, 0.13f * kWeaponScaleBoost, 0.13f * kWeaponScaleBoost }, { 0.0f, kGunYaw90, 0.0f }, { -0.16f, 0.026f, 0.0f } },
-};
-constexpr int kGunVisualCount = static_cast<int>(sizeof(kGunVisuals) / sizeof(kGunVisuals[0]));
 
 /**
  * @brief スケルトンの指定ボーンへオブジェクトを追従させる

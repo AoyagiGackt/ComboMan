@@ -17,7 +17,7 @@ struct Matrix4x4 {
     float m[4][4];
 };
 
-/** @brief 3x3 行列構造体 */
+/** @brief 3x3行列構造体 */
 struct Matrix3x3 {
     float m[3][3];
 };
@@ -25,8 +25,8 @@ struct Matrix3x3 {
 // 行列演算関数
 
 /**
- * @brief 4x4 単位行列を作成する
- * @return Matrix4x4 単位行列
+ * @brief 4x4単位行列を作成する
+ * @return Matrix4x4単位行列
  */
 inline Matrix4x4 MakeIdentity4x4() {
     Matrix4x4 identity;
@@ -50,10 +50,10 @@ inline Matrix4x4 MakeIdentity4x4() {
 }
 
 /**
- * @brief 行ベクトルに m1、m2 の順で適用する合成行列を返す
+ * @brief 行ベクトルにm1、m2の順で適用する合成行列を返す
  * @param m1 左側の行列
  * @param m2 右側の行列
- * @return Matrix4x4 計算結果
+ * @return Matrix4x4計算結果
  */
 inline Matrix4x4 Multiply(const Matrix4x4& m1, const Matrix4x4& m2) {
     Matrix4x4 result;
@@ -82,7 +82,7 @@ inline Matrix4x4 Multiply(const Matrix4x4& m1, const Matrix4x4& m2) {
 
 // 座標変換行列作成
 
-/** @brief 行ベクトルを X 軸まわりに指定ラジアンだけ回転させる */
+/** @brief 行ベクトルをX軸まわりに指定ラジアンだけ回転させる */
 inline Matrix4x4 MakeRotateXMatrix(float radian) {
     float cosTheta = std::cos(radian);
     float sinTheta = std::sin(radian);
@@ -92,7 +92,7 @@ inline Matrix4x4 MakeRotateXMatrix(float radian) {
         0.0f, 0.0f, 0.0f, 1.0f };
 }
 
-/** @brief 行ベクトルを Y 軸まわりに指定ラジアンだけ回転させる */
+/** @brief 行ベクトルをY軸まわりに指定ラジアンだけ回転させる */
 inline Matrix4x4 MakeRotateYMatrix(float radian) {
     float cosTheta = std::cos(radian);
     float sinTheta = std::sin(radian);
@@ -102,7 +102,7 @@ inline Matrix4x4 MakeRotateYMatrix(float radian) {
         0.0f, 0.0f, 0.0f, 1.0f };
 }
 
-/** @brief 行ベクトルを Z 軸まわりに指定ラジアンだけ回転させる */
+/** @brief 行ベクトルをZ軸まわりに指定ラジアンだけ回転させる */
 inline Matrix4x4 MakeRotateZMatrix(float radian) {
     float cosTheta = std::cos(radian);
     float sinTheta = std::sin(radian);
@@ -113,7 +113,7 @@ inline Matrix4x4 MakeRotateZMatrix(float radian) {
 }
 
 /**
- * @brief 拡縮、X、Y、Z 軸順の回転、平行移動を順に適用する行列を返す
+ * @brief 拡縮、X、Y、Z軸順の回転、平行移動を順に適用する行列を返す
  */
 inline Matrix4x4 MakeAffineMatrix(const Vector3& scale, const Vector3& rotate, const Vector3& translate) {
     Matrix4x4 result = Multiply(Multiply(MakeRotateXMatrix(rotate.x), MakeRotateYMatrix(rotate.y)), MakeRotateZMatrix(rotate.z));
@@ -221,7 +221,7 @@ inline Matrix4x4 MakeOrthographicMatrix(float left, float top, float right, floa
 /**
  * @brief スケール（拡大縮小）行列を作成する
  * @param scale 各軸の拡大倍率
- * @return Matrix4x4 スケール行列
+ * @return Matrix4x4スケール行列
  */
 inline Matrix4x4 MakeScaleMatrix(const Vector3& scale) {
     Matrix4x4 result = MakeIdentity4x4();
@@ -234,7 +234,7 @@ inline Matrix4x4 MakeScaleMatrix(const Vector3& scale) {
 /**
  * @brief 平行移動行列を作成する
  * @param translate 各軸の移動量
- * @return Matrix4x4 平行移動行列
+ * @return Matrix4x4平行移動行列
  */
 inline Matrix4x4 MakeTranslateMatrix(const Vector3& translate) {
     Matrix4x4 result = MakeIdentity4x4();
@@ -247,7 +247,7 @@ inline Matrix4x4 MakeTranslateMatrix(const Vector3& translate) {
 // 特殊演算
 
 /**
- * @brief 行列式が 0 でないことを前提に逆変換を求める
+ * @brief 行列式が0でないことを前提に逆変換を求める
  * @note カメラのビュー行列作成などで使用します
  */
 inline Matrix4x4 Inverse(const Matrix4x4& m) {
@@ -311,7 +311,7 @@ inline Matrix4x4 Inverse(const Matrix4x4& m) {
 /** @brief 4x4行列の転置を求める */
 inline Matrix4x4 Transpose(const Matrix4x4& m) {
     Matrix4x4 result;
-    constexpr int kDimension = static_cast<int>(std::extent_v<decltype(Matrix4x4::m)>); // 4x4 の行・列の数
+    constexpr int kDimension = static_cast<int>(std::extent_v<decltype(Matrix4x4::m)>); // 4x4の行・列の数
     for (int i = 0; i < kDimension; ++i) {
         for (int j = 0; j < kDimension; ++j) {
             result.m[i][j] = m.m[j][i];
@@ -370,7 +370,7 @@ inline Matrix4x4 MakeAffineMatrix(const Vector3& scale, const Quaternion& rotate
 }
 
 /**
- * @brief 行ベクトル規約の行列で点を変換する（平行移動込み、w による除算はしない）
+ * @brief 行ベクトル規約の行列で点を変換する（平行移動込み、wによる除算はしない）
  * @param p 変換する点
  * @param m アフィン変換行列
  * @return 変換後の点

@@ -62,7 +62,7 @@ void TestVector3(testReport::TestResults& results) {
     Vector3 mid = Lerp(a, b, 0.5f);
     CheckVector3(results, mid, { 2.5f, 3.5f, 4.5f }, "Lerp(t=0.5)");
 
-    /** @brief Clamp のテストの入力と範囲に収めた期待値 */
+    /** @brief Clampのテストの入力と範囲に収めた期待値 */
     struct ClampCase {
         float input;
         float lower;
@@ -100,7 +100,7 @@ void TestMatrix4x4(testReport::TestResults& results) {
     results.CheckNear(affine.m[3][1], 6.0f, "MakeAffineMatrix (平行移動成分 y)");
     results.CheckNear(affine.m[3][2], 7.0f, "MakeAffineMatrix (平行移動成分 z)");
 
-    // 逆行列 × 元の行列 ≒ 単位行列（要素ごとに比較し、崩れている成分がわかるようにする）
+    // 逆行列 × 元の行列 ≒ 単位行列（要素ごとに比較して崩れている成分がわかるようにする）
     Matrix4x4 m = MakeAffineMatrix({ 2.0f, 3.0f, 1.0f }, Vector3{ 0.4f, 0.1f, 0.2f }, { 10.0f, -5.0f, 2.0f });
     Matrix4x4 inv = Inverse(m);
     Matrix4x4 shouldBeIdentity = Multiply(m, inv);
@@ -152,10 +152,66 @@ void TestCollision(testReport::TestResults& results) {
         "IsCollisionRaySphere (逸れる)");
 }
 
-// 実際にゲーム側で使われている engine::Collision クラスの形状テスト
+/** @brief レイと各形の当たりを確かめる */
+void TestRaycasts(testReport::TestResults& results) {
+    const Sphere s1{ { 0.0f, 0.0f, 0.0f }, 1.0f };
+    const AABB box1{ { 0.0f, 0.0f, 0.0f }, { 1.0f, 1.0f, 1.0f } };
+    const Capsule vertCap{ { 0.0f, 0.0f, 0.0f }, { 0.0f, 2.0f, 0.0f }, 0.5f };
+
+    // ---- レイキャスト: Ray x AABB ----
+    Ray rayHitBox{ { -5.0f, 0.0f, 0.0f }, { 1.0f, 0.0f, 0.0f } };
+    RaycastResult rrBox;
+    results.Check(Collision::Raycast(rayHitBox, box1, rrBox), "Raycast vs AABB (命中)");
+    results.CheckNear(rrBox.point.x, 0.0f, "Raycast vs AABB (ヒット点のX座標)");
+
+    Ray rayMissBox{ { -5.0f, 5.0f, 0.0f }, { 1.0f, 0.0f, 0.0f } };
+    RaycastResult rrMiss;
+    results.Check(!Collision::Raycast(rayMissBox, box1, rrMiss), "Raycast vs AABB (逸れる)");
+
+    // tminは0.0fから始まり負にはならないため、内部始点はdistance 0の命中として扱われる
+    Ray rayInsideBox{ { 0.5f, 0.5f, 0.5f }, { 1.0f, 0.0f, 0.0f } };
+    RaycastResult rrInside;
+    results.Check(Collision::Raycast(rayInsideBox, box1, rrInside), "Raycast vs AABB (内部始点は distance 0 で命中)");
+    results.CheckNear(rrInside.distance, 0.0f, "Raycast vs AABB (内部始点の distance は 0)");
+
+    // ---- レイキャスト: Ray x球----
+    Ray rayHitSphere{ { -5.0f, 0.0f, 0.0f }, { 1.0f, 0.0f, 0.0f } };
+    RaycastResult rrSphere;
+    results.Check(Collision::Raycast(rayHitSphere, s1, rrSphere), "Raycast vs Sphere (外側から命中)");
+
+    Ray rayInSphere{ { 0.0f, 0.0f, 0.0f }, { 1.0f, 0.0f, 0.0f } };
+    RaycastResult rrInSphere;
+    results.Check(Collision::Raycast(rayInSphere, s1, rrInSphere), "Raycast vs Sphere (内部始点は奥側で命中)");
+
+    Ray rayMissSphere{ { -5.0f, 5.0f, 0.0f }, { 1.0f, 0.0f, 0.0f } };
+    RaycastResult rrMissSphere;
+    results.Check(!Collision::Raycast(rayMissSphere, s1, rrMissSphere), "Raycast vs Sphere (逸れる)");
+
+    // ---- レイキャスト: Ray xカプセル----
+    Ray rayHitCylinder{ { -5.0f, 1.0f, 0.0f }, { 1.0f, 0.0f, 0.0f } };
+    RaycastResult rrCyl;
+    results.Check(Collision::Raycast(rayHitCylinder, vertCap, rrCyl), "Raycast vs Capsule (胴体に命中)");
+
+    Ray rayHitCap{ { -5.0f, 2.0f, 0.0f }, { 1.0f, 0.0f, 0.0f } };
+    RaycastResult rrCap;
+    results.Check(Collision::Raycast(rayHitCap, vertCap, rrCap), "Raycast vs Capsule (端の球に命中)");
+
+    Ray rayMissCapsule{ { -5.0f, 10.0f, 0.0f }, { 1.0f, 0.0f, 0.0f } };
+    RaycastResult rrMissCap;
+    results.Check(!Collision::Raycast(rayMissCapsule, vertCap, rrMissCap), "Raycast vs Capsule (逸れる)");
+
+    // ---- レイキャスト: Collider経由の形状ディスパッチ----
+    Collider colliderS1; colliderS1.SetAsSphere(s1);
+    RaycastResult rrDirect, rrDispatch;
+    Collision::Raycast(rayHitSphere, s1, rrDirect);
+    Collision::Raycast(rayHitSphere, colliderS1, rrDispatch);
+    results.CheckNear(rrDispatch.distance, rrDirect.distance, "Raycast dispatch (Sphere) は直接呼び出しと一致");
+}
+
+// 実際にゲーム側で使われているengine::Collisionクラスの形状テスト
 /** @brief 当たり判定の形と共通の判定の窓口を確かめる */
 void TestCollisionShapes(testReport::TestResults& results) {
-    // ---- 球 × 球 ----
+    // ---- 球 × 球----
     Sphere s1{ { 0.0f, 0.0f, 0.0f }, 1.0f };
     Sphere s2{ { 1.5f, 0.0f, 0.0f }, 1.0f };
     Sphere s3{ { 3.0f, 0.0f, 0.0f }, 1.0f };
@@ -176,14 +232,14 @@ void TestCollisionShapes(testReport::TestResults& results) {
     results.Check(Collision::CheckCollision(box1, sInBox),  "AABB x Sphere (引数順の逆でも同じ結果)");
     results.Check(!Collision::CheckCollision(sFarBox, box1), "Sphere x AABB (遠い)");
 
-    // ---- 球 × カプセル ----
+    // ---- 球 × カプセル----
     Capsule vertCap{ { 0.0f, 0.0f, 0.0f }, { 0.0f, 2.0f, 0.0f }, 0.5f };
     Sphere sOnAxis{ { 0.0f, 1.0f, 0.0f }, 0.3f };
     Sphere sFarAxis{ { 5.0f, 1.0f, 0.0f }, 0.3f };
     results.Check(Collision::CheckCollision(sOnAxis, vertCap),  "Sphere x Capsule (軸上)");
     results.Check(!Collision::CheckCollision(sFarAxis, vertCap), "Sphere x Capsule (遠い)");
 
-    // ---- カプセル × カプセル ----
+    // ---- カプセル × カプセル----
     Capsule crossA{ { 0.0f, 0.0f, 0.0f }, { 2.0f, 2.0f, 0.0f }, 0.3f };
     Capsule crossB{ { 0.0f, 2.0f, 0.0f }, { 2.0f, 0.0f, 0.0f }, 0.3f };
     Capsule farCap{ { 10.0f, 0.0f, 0.0f }, { 12.0f, 0.0f, 0.0f }, 0.3f };
@@ -196,7 +252,7 @@ void TestCollisionShapes(testReport::TestResults& results) {
     results.Check(Collision::CheckCollision(throughBox, centerBox), "Capsule x AABB (貫通)");
     results.Check(!Collision::CheckCollision(farCap, centerBox),    "Capsule x AABB (遠い)");
 
-    // ---- Collider 経由の形状ディスパッチ ----
+    // ---- Collider経由の形状ディスパッチ----
     Collider colliderSphere; colliderSphere.SetAsSphere(sInBox);
     Collider colliderAABB;   colliderAABB.SetAsAABB(box1);
     Collider colliderCapA;   colliderCapA.SetAsCapsule(crossA);
@@ -206,54 +262,7 @@ void TestCollisionShapes(testReport::TestResults& results) {
     results.Check(Collision::CheckCollision(colliderCapA, colliderCapB) == Collision::CheckCollision(crossA, crossB),
         "Collider dispatch (Capsule x Capsule) は直接呼び出しと一致");
 
-    // ---- レイキャスト: Ray x AABB ----
-    Ray rayHitBox{ { -5.0f, 0.0f, 0.0f }, { 1.0f, 0.0f, 0.0f } };
-    RaycastResult rrBox;
-    results.Check(Collision::Raycast(rayHitBox, box1, rrBox), "Raycast vs AABB (命中)");
-    results.CheckNear(rrBox.point.x, 0.0f, "Raycast vs AABB (ヒット点のX座標)");
-
-    Ray rayMissBox{ { -5.0f, 5.0f, 0.0f }, { 1.0f, 0.0f, 0.0f } };
-    RaycastResult rrMiss;
-    results.Check(!Collision::Raycast(rayMissBox, box1, rrMiss), "Raycast vs AABB (逸れる)");
-
-    // tmin は 0.0f から始まり負にはならないため、内部始点は distance 0 の命中として扱われる
-    Ray rayInsideBox{ { 0.5f, 0.5f, 0.5f }, { 1.0f, 0.0f, 0.0f } };
-    RaycastResult rrInside;
-    results.Check(Collision::Raycast(rayInsideBox, box1, rrInside), "Raycast vs AABB (内部始点は distance 0 で命中)");
-    results.CheckNear(rrInside.distance, 0.0f, "Raycast vs AABB (内部始点の distance は 0)");
-
-    // ---- レイキャスト: Ray x 球 ----
-    Ray rayHitSphere{ { -5.0f, 0.0f, 0.0f }, { 1.0f, 0.0f, 0.0f } };
-    RaycastResult rrSphere;
-    results.Check(Collision::Raycast(rayHitSphere, s1, rrSphere), "Raycast vs Sphere (外側から命中)");
-
-    Ray rayInSphere{ { 0.0f, 0.0f, 0.0f }, { 1.0f, 0.0f, 0.0f } };
-    RaycastResult rrInSphere;
-    results.Check(Collision::Raycast(rayInSphere, s1, rrInSphere), "Raycast vs Sphere (内部始点は奥側で命中)");
-
-    Ray rayMissSphere{ { -5.0f, 5.0f, 0.0f }, { 1.0f, 0.0f, 0.0f } };
-    RaycastResult rrMissSphere;
-    results.Check(!Collision::Raycast(rayMissSphere, s1, rrMissSphere), "Raycast vs Sphere (逸れる)");
-
-    // ---- レイキャスト: Ray x カプセル ----
-    Ray rayHitCylinder{ { -5.0f, 1.0f, 0.0f }, { 1.0f, 0.0f, 0.0f } };
-    RaycastResult rrCyl;
-    results.Check(Collision::Raycast(rayHitCylinder, vertCap, rrCyl), "Raycast vs Capsule (胴体に命中)");
-
-    Ray rayHitCap{ { -5.0f, 2.0f, 0.0f }, { 1.0f, 0.0f, 0.0f } };
-    RaycastResult rrCap;
-    results.Check(Collision::Raycast(rayHitCap, vertCap, rrCap), "Raycast vs Capsule (端の球に命中)");
-
-    Ray rayMissCapsule{ { -5.0f, 10.0f, 0.0f }, { 1.0f, 0.0f, 0.0f } };
-    RaycastResult rrMissCap;
-    results.Check(!Collision::Raycast(rayMissCapsule, vertCap, rrMissCap), "Raycast vs Capsule (逸れる)");
-
-    // ---- レイキャスト: Collider 経由の形状ディスパッチ ----
-    Collider colliderS1; colliderS1.SetAsSphere(s1);
-    RaycastResult rrDirect, rrDispatch;
-    Collision::Raycast(rayHitSphere, s1, rrDirect);
-    Collision::Raycast(rayHitSphere, colliderS1, rrDispatch);
-    results.CheckNear(rrDispatch.distance, rrDirect.distance, "Raycast dispatch (Sphere) は直接呼び出しと一致");
+    TestRaycasts(results);
 }
 
 } // namespace
@@ -284,7 +293,7 @@ int RunMathTests() {
 }
 } // namespace engine::tests
 
-/** @brief 両方のテストを実行し、失敗があれば終了コードで知らせる */
+/** @brief 両方のテストを実行して失敗があれば終了コードで知らせる */
 int main() {
     const int mathFailures = engine::tests::RunMathTests();
     const int architectureFailures = engine::tests::RunArchitectureTests();

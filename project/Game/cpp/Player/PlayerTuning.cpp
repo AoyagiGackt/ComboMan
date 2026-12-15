@@ -13,9 +13,6 @@ namespace {
 constexpr const char* kPlayerParamsPath = "Resources/Config/player_params.json";
 
 constexpr JsonField<PlayerTuning> kFields[] = {
-    { "gun", "airGravityScale", &PlayerTuning::gunAirGravityScale },
-    { "gun", "airFloatDuration", &PlayerTuning::gunAirFloatDuration },
-    { "gun", "baseAnimSpeed", &PlayerTuning::gunBaseAnimSpeed },
     { "skills", "skillBlinkPlusDistanceMult", &PlayerTuning::skillBlinkPlusDistanceMult },
     { "skills", "skillComboExtendBonus", &PlayerTuning::skillComboExtendBonus },
     { "skills", "skillFastFireIntervalMult", &PlayerTuning::skillFastFireIntervalMult },
@@ -109,7 +106,7 @@ constexpr JsonField<PlayerTuning> kFields[] = {
     { "rampage", "juggleMaxSlashes", &PlayerTuning::juggleMaxSlashes },
 };
 
-/** @brief player_params.json からプレイヤーの調整値を読み込む */
+/** @brief player_params.jsonからプレイヤーの調整値を読み込む */
 PlayerTuning LoadFromFile() {
     PlayerTuning loaded;
     const nlohmann::json root = JsonHelper::Load(kPlayerParamsPath);

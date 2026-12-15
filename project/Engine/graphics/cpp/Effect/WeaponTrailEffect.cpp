@@ -25,22 +25,22 @@ constexpr uint8_t kWhiteTexel = 255;
 constexpr UINT kTrailRootScene = 0; // ルートの並び: 定数
 constexpr UINT kTrailRootTexture = 1; // ルートの並び: 筋の画像
 
-/** @brief Catmull-Rom曲線の項の数（t^0〜t^3 の4次数、制御点も4つ） */
+/** @brief Catmull-Rom曲線の項の数（t^0〜t^3の4次数、制御点も4つ） */
 constexpr int kCatmullRomTerms = 4;
-/** @brief Catmull-Rom曲線の基底行列（行が t^0〜t^3 の係数、列が p0〜p3 にかかる重み） */
+/** @brief Catmull-Rom曲線の基底行列（行がt^0〜t^3の係数、列がp0〜p3にかかる重み） */
 constexpr float kCatmullRomBasis[kCatmullRomTerms][kCatmullRomTerms] = {
     { 0.0f, 2.0f, 0.0f, 0.0f },
     { -1.0f, 0.0f, 1.0f, 0.0f },
     { 2.0f, -5.0f, 4.0f, -1.0f },
     { -1.0f, 3.0f, -3.0f, 1.0f },
 };
-/** @brief 基底行列で求めた多項式に掛ける全体の係数（張力 0.5 の Catmull-Rom） */
+/** @brief 基底行列で求めた多項式に掛ける全体の係数（張力0.5のCatmull-Rom） */
 constexpr float kCatmullRomScale = 0.5f;
 
-/** @brief Catmull-Rom曲線上の点を返す（p1→p2間をtで補間し、p0/p3は接線を決める前後の点） */
+/** @brief Catmull-Rom曲線上の点を返す（p1→p2間をtで補間してp0/p3は接線を決める前後の点） */
 Vector3 CatmullRom(const Vector3& p0, const Vector3& p1, const Vector3& p2, const Vector3& p3, float t) {
     const float powers[kCatmullRomTerms] = { 1.0f, t, t * t, t * t * t };
-    // 1軸ぶんの4点の値から、t の各次数の係数を基底行列で求めて足し合わせる
+    // 1軸ぶんの4点の値から、tの各次数の係数を基底行列で求めて足し合わせる
     auto axis = [&powers](float a0, float a1, float a2, float a3) {
         float sum = 0.0f;
         for (int degree = 0; degree < kCatmullRomTerms; ++degree) {
@@ -120,7 +120,7 @@ void WeaponTrailEffect::Update(float dt, Camera* camera) {
     for (auto& s : samples_) {
         s.age += dt;
     }
-    // 筋の画像は軌跡に沿って流し、明るさの倍率はそのまま渡す
+    // 筋の画像は軌跡に沿って流して明るさの倍率はそのまま渡す
     sceneCB_.intensity = style_.intensity;
     sceneCB_.uOffset = clock_ * style_.textureScroll;
     while (!samples_.empty() && samples_.front().age >= style_.lifetime) {
@@ -251,7 +251,7 @@ void WeaponTrailEffect::CreatePipeline() {
         pipelineHelper::MakeCbvParam(0, D3D12_SHADER_VISIBILITY_ALL),
         pipelineHelper::MakeSrvTableParam(&range, D3D12_SHADER_VISIBILITY_PIXEL),
     };
-    // 横（軌跡の長さ方向）は繰り返し、縦（根元〜刃先）は端で止める
+    // 横（軌跡の長さ方向）は繰り返して縦（根元〜刃先）は端で止める
     const D3D12_STATIC_SAMPLER_DESC sampler = pipelineHelper::MakePixelSampler(D3D12_FILTER_MIN_MAG_MIP_LINEAR,
         D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_TEXTURE_ADDRESS_MODE_CLAMP);
     rootSignature_ = pipelineHelper::CreateRootSignature(dxCommon_->GetDevice(), parameters, static_cast<UINT>(std::size(parameters)),

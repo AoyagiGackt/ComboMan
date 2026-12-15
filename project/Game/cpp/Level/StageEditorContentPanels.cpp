@@ -17,6 +17,7 @@
 #include "KnightEnemy.h"
 #include "StageEditorPanels.h"
 #include "SceneManager.h"
+#include "StringUtility.h"
 #include "StageEditorPrefabService.h"
 #include "StageEditorUiStyle.h"
 #include "ModelThumbnailBaker.h"
@@ -61,13 +62,9 @@ std::string AssetPathUtf8(const std::filesystem::path& path) {
 
 /** @brief 比較用パスの区切りと英字の大小を揃える */
 std::string AssetPathKey(const std::filesystem::path& path) {
-    std::string key = AssetPathUtf8(path.lexically_normal());
-    std::transform(key.begin(), key.end(), key.begin(), [](unsigned char c) {
-        return static_cast<char>(std::tolower(c));
-    });
-    return key;
+    return StringUtility::ToLower(AssetPathUtf8(path.lexically_normal()));
 }
-/** @brief 見つけたモデルに合うテクスチャを探す（同名.png → 同名Palette.png → .mtl の map_Kd → glTF の最初の画像 → 白） */
+/** @brief 見つけたモデルに合うテクスチャを探す（同名.png → 同名Palette.png → .mtlのmap_Kd → glTFの最初の画像 → 白） */
 std::string GuessAssetTexture(const std::filesystem::path& model) {
     constexpr const char* kFallbackTexture = "Resources/white.png";
     std::error_code error;
@@ -83,7 +80,7 @@ std::string GuessAssetTexture(const std::filesystem::path& model) {
     if (exists(candidate)) {
         return AssetPathUtf8(candidate);
     }
-    // OBJ は同名の .mtl に書かれた拡散テクスチャを使う
+    // OBJは同名の .mtlに書かれた拡散テクスチャを使う
     candidate = model;
     candidate.replace_extension(".mtl");
     if (exists(candidate)) {
@@ -101,7 +98,7 @@ std::string GuessAssetTexture(const std::filesystem::path& model) {
             }
         }
     }
-    // glTF は images の最初の画像を使う（埋め込みのデータURIは使えないので飛ばす）
+    // glTFはimagesの最初の画像を使う（埋め込みのデータURIは使えないので飛ばす）
     if (AssetPathKey(model.extension()) == ".gltf") {
         std::ifstream file(model);
         const nlohmann::json gltf = nlohmann::json::parse(file, nullptr, false);
@@ -238,7 +235,7 @@ void StageEditor::RenderPanelSplitters() {
     const float height = (std::max)(1.0f, display->Size.y - kToolbarHeight);
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBackground
         | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav;
-    // つまみ1本を描く（direction は右へ動かした時に幅が増えるなら 1、減るなら -1）
+    // つまみ1本を描く（directionは右へ動かした時に幅が増えるなら1、減るなら-1）
     const auto splitter = [&](const char* name, float seamX, float& width, float direction) {
         ImGui::SetNextWindowPos(ImVec2(seamX - editorUi::kPanelSplitterWidth * 0.5f, display->Pos.y + kToolbarHeight), ImGuiCond_Always);
         ImGui::SetNextWindowSize(ImVec2(editorUi::kPanelSplitterWidth, height), ImGuiCond_Always);
@@ -272,6 +269,18 @@ void StageEditor::RenderEditorToolbar() {
     const ImGuiWindowFlags flags = editorUi::kFixedPanelFlags | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoScrollbar;
     ImGui::Begin("シーンビューツールバー", nullptr, flags);
 
+    RenderToolbarSaveAndHistoryControls();
+    RenderToolbarTransformAndPlayTestControls();
+    RenderToolbarPanelToggles();
+    RenderToolbarToolRow();
+
+    ImGui::SameLine();
+    RenderToolbarStatusText();
+    ImGui::End();
+}
+
+/** @brief ツールバーの1段目の前半に今のモードとここから遊ぶと保存と未保存の印と戻すとやり直すを並べる */
+void StageEditor::RenderToolbarSaveAndHistoryControls() {
     // 今のモード・保存・未保存の表示・元に戻す/やり直す
     ImGui::TextColored(kModeLabelColor, playTestMode_ ? "テスト中" : "ステージ編集");
     ImGui::SameLine();
@@ -308,6 +317,10 @@ void StageEditor::RenderEditorToolbar() {
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
+}
+
+/** @brief ツールバーの1段目の後半に変形ツールとスナップと編集とテストの切り替えを並べ、区切り線で段を閉じる */
+void StageEditor::RenderToolbarTransformAndPlayTestControls() {
     // 選択中の変形ツールのボタンだけ色を変えて並べる
     auto toolButton = [&](const char* label, TransformTool tool) {
         const bool active = transformTool_ == tool;
@@ -341,6 +354,10 @@ void StageEditor::RenderEditorToolbar() {
     }
     ImGui::PopStyleColor();
     ImGui::Separator();
+}
+
+/** @brief ツールバーの2段目に補助パネルの開け閉めのボタンを並べる、押すと対応する表示の印が反転する */
+void StageEditor::RenderToolbarPanelToggles() {
     // 2段目: よく使う補助パネルの開け閉め（開いているパネルのボタンは色を変える）
     auto panelToggle = [](const char* label, bool& open) {
         const bool wasOpen = open;
@@ -365,7 +382,37 @@ void StageEditor::RenderEditorToolbar() {
     panelToggle("保存前チェック", showWorkflowPanel_);
     ImGui::NewLine();
     ImGui::Separator();
+}
+
+/** @brief ツールバーの3段目に置き方と追加と調整値と敵を作る画面と表示のメニューと使い方の操作を並べる */
+void StageEditor::RenderToolbarToolRow() {
     // 3段目: 追加ボタンと表示の切り替えのメニュー
+    RenderToolbarPlacementControls();
+    ImGui::SameLine();
+    // プレイヤー・敵・演出などの数値を、JSONを手で書かずに直す画面を開く
+    if (ImGui::Button("調整値")) {
+        engine::graphics::JsonConfigEditor::GetInstance()->Toggle();
+    }
+    ImGui::SameLine();
+    // 動き方・見た目・武器・強さを選んで新しい敵の種類を作る画面を開く
+    if (ImGui::Button("敵を作る")) {
+        showEnemyTypeEditor_ = !showEnemyTypeEditor_;
+    }
+    ImGui::SameLine();
+    RenderToolbarDisplayMenu();
+    ImGui::SameLine();
+    // 使い方パネルとゲームビューを広く見る切り替え
+    if (ImGui::Button("? 操作・使い方")) {
+        showEditorHelp_ = true;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("広く見る F4")) {
+        viewportFocusMode_ = true;
+    }
+}
+
+/** @brief 置き方の設定のポップアップと文章UIの追加ボタンを出す、テストプレイ中は押せない */
+void StageEditor::RenderToolbarPlacementControls() {
     ImGui::BeginDisabled(playTestMode_);
     if (ImGui::Button("置き方")) {
         ImGui::OpenPopup("置き方の設定");
@@ -388,46 +435,16 @@ void StageEditor::RenderEditorToolbar() {
         AddUITextAt(editorUi::kScreenCenterPosition);
     }
     ImGui::EndDisabled();
-    ImGui::SameLine();
-    // プレイヤー・敵・演出などの数値を、JSONを手で書かずに直す画面を開く
-    if (ImGui::Button("調整値")) {
-        engine::graphics::JsonConfigEditor::GetInstance()->Toggle();
-    }
-    ImGui::SameLine();
-    // 動き方・見た目・武器・強さを選んで新しい敵の種類を作る画面を開く
-    if (ImGui::Button("敵を作る")) {
-        showEnemyTypeEditor_ = !showEnemyTypeEditor_;
-    }
-    ImGui::SameLine();
+}
+
+/** @brief 表示とその他のボタンとそのポップアップを出す、ポップアップでは表示の切り替えと画面UIの印の表示を変える */
+void StageEditor::RenderToolbarDisplayMenu() {
     if (ImGui::Button("表示・その他")) {
         ImGui::OpenPopup("編集追加機能");
     }
     if (ImGui::BeginPopup("編集追加機能")) {
 #ifdef _DEBUG
-        ImGui::SeparatorText("Debugの開始位置");
-        // 開始シーンの一覧は SceneManager の表から読む
-        auto* manager = SceneManager::GetInstance();
-        const int sceneCount = SceneManager::GetDebugStartSceneCount();
-        // 今の開始シーンが一覧の何番目かを探して、初期の選択にする
-        int selected = 0;
-        for (int i = 0; i < sceneCount; ++i) {
-            if (manager->GetDebugStartScene() == SceneManager::GetDebugStartSceneName(i)) {
-                selected = i;
-            }
-        }
-        ImGui::SetNextItemWidth(kDebugStartSceneComboWidth);
-        const auto labelOf = [](void*, int index) {
-            return SceneManager::GetDebugStartSceneLabel(index);
-        };
-        if (ImGui::Combo("開始画面", &selected, labelOf, nullptr, sceneCount)) {
-            // 選んだ時点で設定ファイルへ保存し、結果を右端の案内に出す
-            const bool saved = manager->SetDebugStartScene(SceneManager::GetDebugStartSceneName(selected));
-            statusMessage_ = saved ? std::string("次回のDebug起動は「") + SceneManager::GetDebugStartSceneLabel(selected) + "」から開始します"
-                                   : "Debugの開始位置を保存できませんでした";
-            statusTimer_ = StageEditor::kStatusLongSeconds;
-        }
-        ImGui::TextDisabled("自動保存され次回のDebug起動に反映します");
-        ImGui::Separator();
+        RenderDebugStartSceneSelector();
 #endif
         // 表示の切り替え（補助パネルはツールバーの2段目のボタンで開く）
         ImGui::MenuItem("配置したテキストを表示", nullptr, &showUIText_);
@@ -438,18 +455,41 @@ void StageEditor::RenderEditorToolbar() {
         }
         ImGui::EndPopup();
     }
-    ImGui::SameLine();
-    // 使い方パネルとゲームビューを広く見る切り替え
-    if (ImGui::Button("? 操作・使い方")) {
-        showEditorHelp_ = true;
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("広く見る F4")) {
-        viewportFocusMode_ = true;
-    }
+}
 
-    ImGui::SameLine();
-    // 右端には直前の操作結果を出し、無ければ今の状態に合った操作の案内を出す
+#ifdef _DEBUG
+/** @brief Debug起動の開始画面を選ぶ欄を出す、選んだら設定ファイルへ保存して結果を案内に出す */
+void StageEditor::RenderDebugStartSceneSelector() {
+    ImGui::SeparatorText("Debugの開始位置");
+    // 開始シーンの一覧はSceneManagerの表から読む
+    auto* manager = SceneManager::GetInstance();
+    const int sceneCount = SceneManager::GetDebugStartSceneCount();
+    // 今の開始シーンが一覧の何番目かを探して、初期の選択にする
+    int selected = 0;
+    for (int i = 0; i < sceneCount; ++i) {
+        if (manager->GetDebugStartScene() == SceneManager::GetDebugStartSceneName(i)) {
+            selected = i;
+        }
+    }
+    ImGui::SetNextItemWidth(kDebugStartSceneComboWidth);
+    const auto labelOf = [](void*, int index) {
+        return SceneManager::GetDebugStartSceneLabel(index);
+    };
+    if (ImGui::Combo("開始画面", &selected, labelOf, nullptr, sceneCount)) {
+        // 選んだ時点で設定ファイルへ保存して結果を右端の案内に出す
+        const bool saved = manager->SetDebugStartScene(SceneManager::GetDebugStartSceneName(selected));
+        statusMessage_ = saved ? std::string("次回のDebug起動は「") + SceneManager::GetDebugStartSceneLabel(selected) + "」から開始します"
+                               : "Debugの開始位置を保存できませんでした";
+        statusTimer_ = StageEditor::kStatusLongSeconds;
+    }
+    ImGui::TextDisabled("自動保存され次回のDebug起動に反映します");
+    ImGui::Separator();
+}
+#endif
+
+/** @brief ツールバーの右端に直前の操作の結果か今の状態に合った操作の案内を1行出す */
+void StageEditor::RenderToolbarStatusText() {
+    // 右端には直前の操作結果を出して無ければ今の状態に合った操作の案内を出す
     if (statusTimer_ > 0.0f) {
         ImGui::TextUnformatted(statusMessage_.c_str());
     } else if (playTestMode_) {
@@ -457,7 +497,7 @@ void StageEditor::RenderEditorToolbar() {
     } else if (selKind_ == SelKind::kNone) {
         ImGui::TextUnformatted("素材で配置 / クリックで選択 / 右ボタン+WASDでカメラ / ホイールでズーム / Uで画面UIの印を隠す");
     } else {
-        // 今の変形ツールでできること（TransformTool の並び順）
+        // 今の変形ツールでできること（TransformToolの並び順）
         static constexpr const char* kToolHints[] = {
             "つかんで移動 (Shift:奥行き Ctrl:揃える) / Fでカメラ / Ctrl+Dで複製",
             "輪をつかんで回す (Ctrl:15度刻み) / Fでカメラ / Ctrl+Dで複製",
@@ -465,7 +505,6 @@ void StageEditor::RenderEditorToolbar() {
         };
         ImGui::TextUnformatted(kToolHints[static_cast<size_t>(transformTool_)]);
     }
-    ImGui::End();
 }
 /** @brief ゲーム画面を広く確認するための最小操作バーを表示する */
 void StageEditor::RenderViewportFocusBar() {
@@ -498,6 +537,23 @@ void StageEditor::RenderAssetPalette() {
     ImGui::SetNextWindowSize(ImVec2(sLeftPanelWidth, availableHeight - hierarchyHeight), ImGuiCond_Always);
     ImGui::Begin("素材を配置", nullptr, editorUi::kFixedPanelFlags);
 
+    const bool applyToSelection = RenderAssetPaletteModeControls();
+
+    ImGui::SetNextItemWidth(-1.0f);
+    ImGui::InputTextWithHint("##素材検索", "素材名で検索", paletteSearch_, sizeof(paletteSearch_));
+    const bool refresh = ImGui::Button("一覧を更新");
+    // Resourcesを全部たどるのは重いので、最初の1回と更新ボタンを押した時だけにする
+    if (refresh || !assetsScanned_) {
+        ScanDiscoveredAssets();
+    }
+
+    RenderAssetPaletteGrid(applyToSelection);
+
+    ImGui::End();
+}
+
+/** @brief 新規配置と見た目の変更を切り替える選択欄を描画する、選択中の配置物へ差し替える状態ならtrueを返す */
+bool StageEditor::RenderAssetPaletteModeControls() {
     // どちらの動作になるかを隠れた自動判定にせず、ラジオボタンで明示的に選ばせる
     // 見た目を差し替えられるのは、装飾の配置物を1つ選んでいる時だけ
     bool hasPropSel = (selKind_ == SelKind::kObject && selIndex_ >= 0
@@ -521,43 +577,44 @@ void StageEditor::RenderAssetPalette() {
     }
     bool applyToSelection = (paletteMode_ == PaletteMode::kReplaceSelection && hasPropSel);
     ImGui::TextDisabled(applyToSelection ? "クリックで選択中の配置物のモデルを差し替え" : "クリックで画面中央に配置、ドラッグで好きな場所に配置");
+    return applyToSelection;
+}
 
-    ImGui::SetNextItemWidth(-1.0f);
-    ImGui::InputTextWithHint("##素材検索", "素材名で検索", paletteSearch_, sizeof(paletteSearch_));
-    const bool refresh = ImGui::Button("一覧を更新");
-    // Resources を全部たどるのは重いので、最初の1回と更新ボタンを押した時だけにする
-    if (refresh || !assetsScanned_) {
-        assetsScanned_ = true;
-        discoveredAssets_.clear();
-        std::unordered_set<std::string> known;
-        for (const auto& preset : kAssetPresets) {
-            const std::string model = preset.model;
-            known.insert(AssetPathKey(std::filesystem::path(std::u8string(model.begin(), model.end()))));
-        }
-        std::error_code error;
-        std::filesystem::recursive_directory_iterator it("Resources",
-            std::filesystem::directory_options::skip_permission_denied, error);
-        const std::filesystem::recursive_directory_iterator end;
-        while (it != end) {
-            const auto path = it->path();
-            if (it->is_regular_file(error) && !error) {
-                const std::string extension = AssetPathKey(path.extension());
-                if ((extension == ".obj" || extension == ".gltf" || extension == ".glb")
-                    && known.insert(AssetPathKey(path)).second) {
-                    discoveredAssets_.push_back({ AssetPathUtf8(path.stem()), AssetPathUtf8(path), GuessAssetTexture(path) });
-                }
-            }
-            error.clear();
-            it.increment(error);
-            if (error) {
-                break;
-            }
-        }
-        std::sort(discoveredAssets_.begin(), discoveredAssets_.end(), [](const auto& a, const auto& b) {
-            return a.model < b.model;
-        });
+/** @brief Resources配下のモデルファイルを走査して既知のプリセット以外を一覧へ収集する */
+void StageEditor::ScanDiscoveredAssets() {
+    assetsScanned_ = true;
+    discoveredAssets_.clear();
+    std::unordered_set<std::string> known;
+    for (const auto& preset : kAssetPresets) {
+        const std::string model = preset.model;
+        known.insert(AssetPathKey(std::filesystem::path(std::u8string(model.begin(), model.end()))));
     }
+    std::error_code error;
+    std::filesystem::recursive_directory_iterator it("Resources",
+        std::filesystem::directory_options::skip_permission_denied, error);
+    const std::filesystem::recursive_directory_iterator end;
+    while (it != end) {
+        const auto path = it->path();
+        if (it->is_regular_file(error) && !error) {
+            const std::string extension = AssetPathKey(path.extension());
+            if ((extension == ".obj" || extension == ".gltf" || extension == ".glb")
+                && known.insert(AssetPathKey(path)).second) {
+                discoveredAssets_.push_back({ AssetPathUtf8(path.stem()), AssetPathUtf8(path), GuessAssetTexture(path) });
+            }
+        }
+        error.clear();
+        it.increment(error);
+        if (error) {
+            break;
+        }
+    }
+    std::sort(discoveredAssets_.begin(), discoveredAssets_.end(), [](const auto& a, const auto& b) {
+        return a.model < b.model;
+    });
+}
 
+/** @brief 推奨部品とプリセットと検出済み素材をタイル状に並べて描画する */
+void StageEditor::RenderAssetPaletteGrid(bool applyToSelection) {
     // 生成はパレット表示中に1フレーム1件だけ進める
     thumbnailBaker_.Update();
     const float spacing = ImGui::GetStyle().ItemSpacing.x;
@@ -566,46 +623,6 @@ void StageEditor::RenderAssetPalette() {
     const int columns = (std::max)(1, static_cast<int>((ImGui::GetContentRegionAvail().x + spacing) / (tileWidth + spacing)));
     int visibleCount = 0;
     ImGui::BeginDisabled(playTestMode_);
-    /** @brief 検索に一致した素材の画像または名前を描き、従来の配置処理を呼ぶ */
-    const auto drawAsset = [&](const char* label, const char* model, const char* texture, int& column) {
-        if (paletteSearch_[0] != '\0' && std::string(label).find(paletteSearch_) == std::string::npos) {
-            return;
-        }
-        if (column++ % columns != 0) {
-            ImGui::SameLine();
-        }
-        ++visibleCount;
-        ImGui::PushID(model);
-        const uint64_t thumbnail = thumbnailBaker_.RequestThumbnail(model, texture);
-        const bool clicked = thumbnail != 0
-            ? ImGui::ImageButton("##thumbnail", (ImTextureID)thumbnail, ImVec2(kAssetTileSize, kAssetTileSize))
-            : ImGui::Button(label, ImVec2(tileWidth, kAssetTileSize + ImGui::GetStyle().FramePadding.y * 2.0f));
-        if (ImGui::IsItemActive()) {
-            ObjectDesc part;
-            part.name = "obj";
-            part.model = model;
-            part.texture = texture;
-            PlacementSource(label, part);
-        }
-        if (ImGui::IsItemHovered()) {
-            ImGui::BeginTooltip();
-            ImGui::TextUnformatted(label);
-            ImGui::TextUnformatted(model);
-            ImGui::EndTooltip();
-        }
-        ImGui::PopID();
-        if (clicked) {
-            if (applyToSelection) {
-                RecordUndoSnapshotNow();
-                ObjectEntry& entry = objects_[selIndex_];
-                entry.desc.model = model;
-                entry.desc.texture = texture;
-                RegenerateInstances(entry);
-            } else {
-                AddPropAtScreenCenter(model, texture);
-            }
-        }
-    };
     // 選んでいるゲームの型でよく使う部品を先に並べる
     StageEditorGameModePanel::RenderRecommendedParts(*this);
     // 保存してある部屋のひな形
@@ -616,19 +633,65 @@ void StageEditor::RenderAssetPalette() {
     ImGui::SeparatorText("素材");
     int column = 0;
     for (const auto& preset : kAssetPresets) {
-        drawAsset(preset.label, preset.model, preset.texture, column);
+        if (RenderAssetPaletteTile(preset.label, preset.model, preset.texture, columns, applyToSelection, column)) {
+            ++visibleCount;
+        }
     }
     ImGui::SeparatorText("見つけた素材");
     column = 0;
     for (const auto& asset : discoveredAssets_) {
-        drawAsset(asset.label.c_str(), asset.model.c_str(), asset.texture.c_str(), column);
+        if (RenderAssetPaletteTile(asset.label.c_str(), asset.model.c_str(), asset.texture.c_str(), columns, applyToSelection, column)) {
+            ++visibleCount;
+        }
     }
     ImGui::EndDisabled();
     if (visibleCount == 0) {
         ImGui::TextWrapped("一致する素材がありません、検索語を短くしてみてください");
     }
+}
 
-    ImGui::End();
+/** @brief 検索条件に一致した素材1件のタイルを描画してクリック時の配置か差し替えを行う、描画したらtrueを返す */
+bool StageEditor::RenderAssetPaletteTile(const char* label, const char* model, const char* texture,
+    int columns, bool applyToSelection, int& column) {
+    if (paletteSearch_[0] != '\0' && std::string(label).find(paletteSearch_) == std::string::npos) {
+        return false;
+    }
+    if (column++ % columns != 0) {
+        ImGui::SameLine();
+    }
+    const float frame = ImGui::GetStyle().FramePadding.x;
+    const float tileWidth = kAssetTileSize + frame + frame;
+    ImGui::PushID(model);
+    const uint64_t thumbnail = thumbnailBaker_.RequestThumbnail(model, texture);
+    const bool clicked = thumbnail != 0
+        ? ImGui::ImageButton("##thumbnail", (ImTextureID)thumbnail, ImVec2(kAssetTileSize, kAssetTileSize))
+        : ImGui::Button(label, ImVec2(tileWidth, kAssetTileSize + ImGui::GetStyle().FramePadding.y * 2.0f));
+    if (ImGui::IsItemActive()) {
+        ObjectDesc part;
+        part.name = "obj";
+        part.model = model;
+        part.texture = texture;
+        PlacementSource(label, part);
+    }
+    if (ImGui::IsItemHovered()) {
+        ImGui::BeginTooltip();
+        ImGui::TextUnformatted(label);
+        ImGui::TextUnformatted(model);
+        ImGui::EndTooltip();
+    }
+    ImGui::PopID();
+    if (clicked) {
+        if (applyToSelection) {
+            RecordUndoSnapshotNow();
+            ObjectEntry& entry = objects_[selIndex_];
+            entry.desc.model = model;
+            entry.desc.texture = texture;
+            RegenerateInstances(entry);
+        } else {
+            AddPropAtScreenCenter(model, texture);
+        }
+    }
+    return true;
 }
 
 #else
@@ -641,7 +704,7 @@ void StageEditor::RenderHierarchy() { }
 void StageEditor::RenderEditorToolbar() { }
 /** @brief ゲーム画面を広く確認するための最小操作バーを表示する */
 void StageEditor::RenderViewportFocusBar() { }
-/** @brief ImGui を使わない構成では何もしない */
+/** @brief ImGuiを使わない構成では何もしない */
 void StageEditor::RenderGameViewport() { }
 /** @brief 詳細パネルの実際の編集内容を描画する（StageEditorInspectorPanel::Renderへ委譲） */
 void StageEditor::RenderInspector() { }

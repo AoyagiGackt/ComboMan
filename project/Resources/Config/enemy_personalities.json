@@ -1,5 +1,5 @@
 {
-  "_comment": "性格を増やすには一覧に一件加えます。name は表示名、description は一般敵の説明、enemyHpScale・enemyDamageScale・enemySpeedScale は体力・攻撃力・接近速度の倍率、patrolSpeed は巡回する時の毎秒の距離です。ナイトは巡回速度だけを使います。",
+  "_comment": "性格を増やすには一覧に一件加えます、nameは表示名、descriptionは一般敵の説明、enemyHpScale・enemyDamageScale・enemySpeedScaleは体力・攻撃力・接近速度の倍率、patrolSpeedは巡回する時の毎秒の距離です、ナイトは巡回速度だけを使います",
   "personalities": [
     {
       "name": "ふつう",

@@ -67,7 +67,7 @@ public:
 
     /**
      * @brief 指定パスのグラフを開き、エディタを表示状態にする（ステージエディタのグラフパネルから呼ぶ）
-     * @note F1トグルと同じくゲームを一時停止し、閉じた時に元のタイムスケールへ戻す
+     * @note F1トグルと同じくゲームを一時停止して閉じた時に元のタイムスケールへ戻す
      */
     void OpenAndShow(const std::string& path);
 
@@ -84,7 +84,7 @@ public:
     }
 
 private:
-    /** @brief 履歴から復元したグラフを反映し、選択と変更通知を更新する */
+    /** @brief 履歴から復元したグラフを反映して選択と変更通知を更新する */
     void ApplyHistorySnapshot(std::optional<GraphDesc> snapshot, const std::string& message);
 
     /** @brief 編集中グラフが未選択のエディタを作る */
@@ -142,20 +142,22 @@ private:
 
     /** @brief グラフのキャンバス（視点操作・ノード・配線・プレビュー線）を描画する */
     void DrawCanvas();
-    // DrawCanvas() 分割ヘルパー（呼び出し順に宣言）
+    // DrawCanvas()分割ヘルパー（呼び出し順に宣言）
     /** @brief ホイールズーム（カーソル位置が中心）・中ドラッグとスペース+左ドラッグのパン・端での自動スクロールを処理する */
     void UpdateCanvasView(bool canvasHovered);
     /** @brief 配線中とドラッグ中にカーソルがキャンバスの端へ寄ったら表示を流す */
     void UpdateEdgeAutoPan();
     /** @brief 背景の格子を描く（パンとズームの量を見て分かるようにする） */
     void DrawGrid(ImDrawList* dl);
-    /** @brief ノード1つ分（タイトル・パラメータ・ピン・枠）を描画し、ドラッグ操作を処理する */
+    /** @brief ノード1つ分（タイトル・パラメータ・ピン・枠）を描画してドラッグ操作を処理する */
     void DrawNode(ImDrawList* dl, const ImVec2& origin, const std::string& id, GraphNode& node, CanvasFrameState& state);
     /** @brief ノード一件の表示と操作の実処理を実行する */
     /** @brief ノードのパラメータ編集ウィジェットと左端のデータ入力ピンを描画する */
     void DrawNodeParams(ImDrawList* dl, const std::string& id, GraphNode& node, const ImVec2& nodeScreenPos, CanvasFrameState& state);
     /** @brief カーソルの下のノードを求める */
     void UpdateHoveredNode(CanvasFrameState& state);
+    /** @brief 引いている配線を近くのピンへ吸着させ、離したら接続する */
+    void UpdateLinkDrag(ImDrawList* dl, CanvasFrameState& state, const ImVec2& mouse);
     /** @brief ピンのホバー・配線の開始と吸着と接続・右クリックの配線解除を処理する */
     void UpdatePinInteraction(ImDrawList* dl, CanvasFrameState& state);
     /** @brief ピンにつながる配線を外す（外す物が無ければ履歴に残さない） */
@@ -192,6 +194,12 @@ private:
 
     /** @brief ノードどうしの接続線を描く */
     void DrawLinks(ImDrawList* dl, CanvasFrameState& state);
+    /** @brief メニュー項目を出してマウスを乗せたら説明、押したらそのノードを追加する */
+    void DrawAddNodeItem(const std::string& type);
+    /** @brief 検索に当てはまるノードを並べる（Enterが押されていれば先頭を追加する） */
+    void DrawNodeSearchResults(bool enterPressed);
+    /** @brief ノードを分類ごとに並べる */
+    void DrawNodeCategories();
     /** @brief ノードを追加するメニューを出す */
     void DrawAddNodeMenu();
     /** @brief お手本を選ぶ一覧を表示する */
@@ -208,6 +216,8 @@ private:
     void DrawInspection();
     /** @brief このグラフが今のレベルでどう使われているかと、保存して遊ぶまでの手順を出す（GraphEditorLevelLink.cpp） */
     void DrawLevelLink();
+    /** @brief 流れの手順1つを文で出す（押すとそのノードへ移る、実行中の手順は色を変える） */
+    void DrawFlowStep(const std::string& id, int number, const GraphNode& node, bool isCurrent);
     /** @brief グラフの流れを、開始ノードから実行の順に普通の文で出す（GraphEditorLevelLink.cpp） */
     void DrawFlowSummary();
     /** @brief 開いた時、今のレベルが変わっていて編集中でなければ、そのレベルの常駐のグラフを開く */
@@ -243,7 +253,7 @@ private:
     /** @brief 進行中の配線とドラッグをすべて取り消す */
     void CancelCanvasInteractions();
 
-    /** @brief 全ノード（selectedOnly なら選択中のノードだけ）が収まるように表示を合わせる */
+    /** @brief 全ノード（selectedOnlyなら選択中のノードだけ）が収まるように表示を合わせる */
     void FrameNodes(bool selectedOnly);
 
     /** @brief 画面座標をグラフ座標へ変換する */
@@ -253,7 +263,7 @@ private:
 
     /** @brief コメント枠の画面上の矩形を求める */
     CommentScreenRect GetCommentScreenRect(const GraphComment& comment) const;
-    /** @brief コメント（注釈用の色付き矩形）の描画とテキスト編集（移動とリサイズは UpdateCommentDrag） */
+    /** @brief コメント（注釈用の色付き矩形）の描画とテキスト編集（移動とリサイズはUpdateCommentDrag） */
     void DrawComments(ImDrawList* dl);
     /** @brief 指定したコメントをグラフから削除する */
     void DeleteComment(const std::string& id);
@@ -261,33 +271,33 @@ private:
     /** @brief データ配線（paramLinks）の線をまとめて描く（ピン位置はDrawCanvasが同フレームで記録済み） */
     void DrawDataLinks(ImDrawList* dl, CanvasFrameState& state);
 
-    /** @brief Run中のグラフ変数を一覧表示し、その場で上書きテストできるパネル */
+    /** @brief Run中のグラフ変数を一覧表示してその場で上書きテストできるパネル */
     void DrawVariablesPanel();
 
     // Undo/Redo（スナップショット方式、Ctrl+Z/Ctrl+Y）
     /** @brief 直前のgraph_を即座にUndoスタックへ積む（追加/削除/配線など単発で完結する変更の前に呼ぶ） */
     void RecordUndoSnapshotNow();
-    /** @brief ドラッグ/テキスト編集の開始時に変更前を仮記録する、IsItemActivated() の直後に呼ぶ */
+    /** @brief ドラッグ/テキスト編集の開始時に変更前を仮記録する、IsItemActivated()の直後に呼ぶ */
     void BeginUndoCapture();
     /** @brief BeginUndoCapture()後、実際に値が変わったことを記録する（変更が無ければCommit時に捨てられる） */
     void MarkUndoDirty();
-    /** @brief ドラッグ/テキスト編集の終了時に呼ぶ、実際に変化していた場合だけ Undo スタックへ確定する */
+    /** @brief ドラッグ/テキスト編集の終了時に呼ぶ、実際に変化していた場合だけUndoスタックへ確定する */
     void CommitUndoCapture();
     /**
-     * @brief 直前のImGui項目の操作開始・変更・終了に合わせて Begin/Mark/Commit をまとめて呼ぶ
+     * @brief 直前のImGui項目の操作開始・変更・終了に合わせてBegin/Mark/Commitをまとめて呼ぶ
      * @param changed この項目でこのフレームに値が変わったか
-     * @return changed をそのまま返す
+     * @return changedをそのまま返す
      */
     bool CaptureItemUndo(bool changed);
     /** @brief 1つ前に記録したグラフの状態へ戻す */
     void Undo();
-    /** @brief Undo で戻した状態をやり直す */
+    /** @brief Undoで戻した状態をやり直す */
     void Redo();
 
     EditorHistory<GraphDesc> history_;
 
     std::string graphPath_ = "Resources/Graphs/test_graph.json";
-    /** @brief 開くグラフのパスの入力欄（入力しただけでは保存先は変わらない、保存先は graphPath_） */
+    /** @brief 開くグラフのパスの入力欄（入力しただけでは保存先は変わらない、保存先はgraphPath_） */
     std::string openPathInput_ = "Resources/Graphs/test_graph.json";
     GraphDesc graph_;
 
@@ -318,7 +328,7 @@ private:
     std::string contextNodeId_; // 右クリックメニューの対象ノード
 
     std::string selectedNodeId_; // 選択の基準ノード（説明の表示や開始ノードの設定に使う）
-    std::set<std::string> selectedNodeIds_; // 選択中の全ノード（selectedNodeId_ を含む）
+    std::set<std::string> selectedNodeIds_; // 選択中の全ノード（selectedNodeId_を含む）
     std::string selectedCommentId_; // ノードとコメントは排他選択（片方を選んだらもう片方はクリア）
     int nextCommentSerial_ = 0; // 新規コメントID生成用（"comment_0", "comment_1", ...）
 

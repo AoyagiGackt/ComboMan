@@ -41,11 +41,6 @@ bool IsLastGroundStep(WeaponType type, const MeleeAttackDef& attack, bool fused,
     const MeleeComboSet& set = GetMeleeComboSet(type, bossWeapon);
     return set.ground.count > 0 && std::strcmp(set.ground.data[set.ground.count - 1].id, attack.id) == 0;
 }
-
-/** @brief 横の向き（+1/-1）を返す（0 は +1 にする） */
-float SignOf(float value) {
-    return value >= 0.0f ? 1.0f : -1.0f;
-}
 } // namespace
 
 /** @brief 締めの動作で狙える生きた敵を集める（ボスと道中の敵） */
@@ -127,7 +122,7 @@ void GamePlayScene::ApplyPendingWeaponFinisher() {
     }
 }
 
-/** @brief 前方の箱（足元から前へ length、上下に halfHeight）に重なる敵へ、関数を呼ぶ */
+/** @brief 前方の箱（足元から前へlength、上下にhalfHeight）に重なる敵へ、関数を呼ぶ */
 void GamePlayScene::ForEachTargetInFront(float length, float halfHeight, const std::function<void(const FinisherTarget&)>& visit) {
     const Vector3& ppos = player_->GetPosition();
     const float dirX = player_->GetLastDirX();
@@ -168,7 +163,7 @@ void GamePlayScene::FinishShockwave(const WeaponFinisherData& data) {
         }
         if (DamageByFinisher(target, data.damageMult, CurrentWeaponDamage(), WeaponManager::GetInstance()->GetCurrent().type)) {
             // 叩いた所から外へ向けて崩す
-            target.enemy->ApplyComboReaction(SignOf(epos.x - ppos.x) * data.knockX, data.knockY, false, ppos.x, true);
+            target.enemy->ApplyComboReaction(sceneShared::SignOf(epos.x - ppos.x) * data.knockX, data.knockY, false, ppos.x, true);
             target.enemy->ApplyHitstun(data.stunSeconds, true);
         }
     }
@@ -177,7 +172,7 @@ void GamePlayScene::FinishShockwave(const WeaponFinisherData& data) {
     fx.Sparks(data.sparks, ppos);
 }
 
-/** @brief 大剣: 前へ振り下ろし、浮いている敵は地面へ叩きつけ、地上の敵は長く止める */
+/** @brief 大剣: 前へ振り下ろして浮いている敵は地面へ叩きつけ、地上の敵は長く止める */
 void GamePlayScene::FinishSlamDown(const WeaponFinisherData& data) {
     const Vector3& ppos = player_->GetPosition();
     const float dirX = player_->GetLastDirX();
@@ -208,7 +203,7 @@ void GamePlayScene::FinishPullSpin(const WeaponFinisherData& data) {
         }
         // 離れている敵だけを、手元の決めた距離まで寄せる（寄せた先が壁の中なら寄せない）
         if (std::abs(dx) > data.offset) {
-            const Vector3 pulled = { ppos.x + SignOf(dx) * data.offset, epos.y, epos.z };
+            const Vector3 pulled = { ppos.x + sceneShared::SignOf(dx) * data.offset, epos.y, epos.z };
             // 閉じた扉の向こうの敵を、扉ごしに手元へ引き抜かないよう通り道も調べる
             const float halfWidth = target.enemy->WallBodyHalfWidth(kWarpBodyHalfWidth);
             if (!IsSolidAt(pulled) && !IsEnemyPathBlocked(epos, pulled, halfWidth)) {
@@ -259,7 +254,7 @@ void GamePlayScene::FinishWarpBehind(const WeaponFinisherData& data) {
     }
 }
 
-/** @brief 斧: 前へ投げ、貫通して戻ってくる（当たりは UpdateThrownWeapons で数える） */
+/** @brief 斧: 前へ投げ、貫通して戻ってくる（当たりはUpdateThrownWeaponsで数える） */
 void GamePlayScene::FinishThrow(const WeaponFinisherData& data) {
     const Vector3& ppos = player_->GetPosition();
     ThrownWeaponParams params;
@@ -335,7 +330,7 @@ void GamePlayScene::UpdateThrownWeapons() {
         }
         const FinisherTarget target = { hit.target, hit.target == enemy_ };
         if (DamageByFinisher(target, data.damageMult, ThrownWeaponDamage(), WeaponType::kAxe)) {
-            const float pushDir = SignOf(hit.target->GetPosition().x - hit.position.x);
+            const float pushDir = sceneShared::SignOf(hit.target->GetPosition().x - hit.position.x);
             hit.target->ApplyComboReaction(pushDir * data.knockX * kThrowHitReactionScale, data.knockY, false, ppos.x, false);
             hit.target->ApplyHitstun(data.stunSeconds, true);
         }
@@ -385,9 +380,9 @@ bool GamePlayScene::IsPlayerPathBlocked(const Vector3& position) const {
     return IsPlayerSweepBlocked(player_->GetPosition(), { position.x, player_->GetPosition().y, position.z });
 }
 
-/** @brief プレイヤーを from から横へ to まで動かす通り道に、壁や閉じた扉があるか（高さは to で見る） */
+/** @brief プレイヤーをfromから横へtoまで動かす通り道に、壁や閉じた扉があるか（高さはtoで見る） */
 bool GamePlayScene::IsPlayerSweepBlocked(const Vector3& from, const Vector3& to) const {
-    // 体の箱を to の高さに置き、from から to まで横に伸ばした箱で調べる（足元の床は数えないよう少し上げる）
+    // 体の箱をtoの高さに置き、fromからtoまで横に伸ばした箱で調べる（足元の床は数えないよう少し上げる）
     const AABB now = player_->GetCollider().aabb;
     const Vector3& current = player_->GetPosition();
     const float halfWidth = (now.max.x - now.min.x) * kHalf;
@@ -401,12 +396,12 @@ bool GamePlayScene::IsPlayerSweepBlocked(const Vector3& from, const Vector3& to)
     });
 }
 
-/** @brief プレイヤーが from から to へ動いた間に、体の高さにある壁や閉じた扉の真ん中を横切ったか */
+/** @brief プレイヤーがfromからtoへ動いた間に、体の高さにある壁や閉じた扉の真ん中を横切ったか */
 bool GamePlayScene::DidPlayerCrossWall(const Vector3& from, const Vector3& to) const {
     return from.x != to.x && sceneShared::DidPlayerCrossWall(*player_, from, to, GetStageEditor().GetTerrainColliders());
 }
 
-/** @brief 敵を from から横へ to まで動かす通り道に、壁や閉じた扉があるか */
+/** @brief 敵をfromから横へtoまで動かす通り道に、壁や閉じた扉があるか */
 bool GamePlayScene::IsEnemyPathBlocked(const Vector3& from, const Vector3& to, float halfWidth) const {
     // 体の高さの帯を、動く前から動いた後まで横に伸ばした箱で調べる（足元の床は数えない）
     const AABB path = { { (std::min)(from.x, to.x) - halfWidth + kPathSideClearance, from.y + kWarpBodyBottom, -kStageHalfDepth },

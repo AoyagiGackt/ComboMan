@@ -38,7 +38,7 @@ using engine::graphics::editorUI::ToProjectRelativePath;
 
 using namespace engine::graphics;
 
-/** @brief 入力中は編集開始時の状態を記録し、確定時またはファイル選択時に再生成を要求する */
+/** @brief 入力中は編集開始時の状態を記録して確定時またはファイル選択時に再生成を要求する */
 void StageEditorInspectorPanel::RenderAssetPath(StageEditor& editor, const char* label, const char* browseLabel,
     const char* filter, std::string& path, bool& structuralDirty) {
     char buffer[textBufferCapacity::kPath];
@@ -61,7 +61,7 @@ void StageEditorInspectorPanel::RenderAssetPath(StageEditor& editor, const char*
 }
 
 // screen座標のui_textが編集パネル（ツールバー/左カラム/右インスペクタ）の下に隠れて
-// 3Dビュー上でドラッグできない場合に警告し、見える位置へ逃がすボタンを出す
+// 3Dビュー上でドラッグできない場合に警告して見える位置へ逃がすボタンを出す
 void StageEditorInspectorPanel::RenderScreenAnchorOcclusionWarning(StageEditor& editor, ObjectDesc& desc) {
     constexpr float kVisibleAreaTopMargin = 40.0f; // ツールバーのすぐ下は掴みにくいので少し余白を空ける
     const bool inWindow = editor.viewport_.IsImageMode();
@@ -83,7 +83,7 @@ void StageEditorInspectorPanel::RenderScreenAnchorOcclusionWarning(StageEditor& 
 
 /** @brief 有効/無効・名前・親子関係を編集するセクションを描画する */
 void StageEditorInspectorPanel::RenderObjectIdentity(StageEditor& editor, bool& structuralDirty) {
-    // ゲーム側で使うかどうかの切り替え（実体の作り直しが要るので structuralDirty を立てる）
+    // ゲーム側で使うかどうかの切り替え（実体の作り直しが要るのでstructuralDirtyを立てる）
     auto& entry = editor.objects_[editor.selIndex_];
     auto& desc = entry.desc;
     bool enabled = desc.enabled;
@@ -164,7 +164,7 @@ void StageEditorInspectorPanel::RenderObjectVisual(StageEditor& editor, bool& st
         RenderAssetPath(editor, "テクスチャ", "参照##tex",
             "画像ファイル\0*.png;*.jpg;*.jpeg\0すべてのファイル\0*.*\0\0", desc.texture, structuralDirty);
 
-        // PlacementType の並び順と一致させる
+        // PlacementTypeの並び順と一致させる
         const char* kTypeLabels[] = { "単体配置(static)", "並べて配置(row)" };
         int typeIdx = static_cast<int>(desc.type);
         if (ImGui::Combo("種類", &typeIdx, kTypeLabels, static_cast<int>(std::size(kTypeLabels)))) {
@@ -188,18 +188,13 @@ void StageEditorInspectorPanel::RenderObjectVisual(StageEditor& editor, bool& st
     }
 }
 
-/** @brief 位置・回転・スケール・並べ方（軸/個数/間隔）を編集するセクションを描画する */
-void StageEditorInspectorPanel::RenderObjectTransform(
-    StageEditor& editor, bool& structuralDirty, bool& transformDirty) {
+/** @brief 位置の欄を出して複数選択中は動かした差分をほかの選択物にも加える */
+void StageEditorInspectorPanel::RenderObjectPosition(StageEditor& editor, bool& transformDirty) {
     // ドラッグ系ウィジェットは操作開始で変更前を控え、離した時に1回分のUndoとして確定する
     auto& desc = editor.objects_[editor.selIndex_].desc;
-    auto captureItemUndo = [&](bool changed) {
-        return editor.CaptureItemUndo(changed);
-    };
-
     // 複数選択中は、動かした差分をほかの選択物にも同じだけ加える
     const Vector3 previousPosition = desc.position;
-    const bool positionChanged = captureItemUndo(ImGui::DragFloat3("位置", &desc.position.x, editorUi::kDragStepPosition));
+    const bool positionChanged = editor.CaptureItemUndo(ImGui::DragFloat3("位置", &desc.position.x, editorUi::kDragStepPosition));
     transformDirty |= positionChanged;
     if (positionChanged && editor.selectedObjectIndices_.size() > 1) {
         const Vector3 delta = Subtract(desc.position, previousPosition);
@@ -212,99 +207,122 @@ void StageEditorInspectorPanel::RenderObjectTransform(
             }
         }
     }
+}
+
+/** @brief 回転と拡縮の欄を出して複数選択中は変わった差分をほかの選択物にも加える */
+void StageEditorInspectorPanel::RenderObjectRotationAndScale(StageEditor& editor, bool& transformDirty) {
+    auto& desc = editor.objects_[editor.selIndex_].desc;
+    const Vector3 previousRotation = desc.rotation;
+    // 丸める前の値を保持して小さいドラッグも次の刻みまで積み重ねる
+    if (editor.rotationInputIndex_ != editor.selIndex_) {
+        editor.rotationInput_ = desc.rotation * (1.0f / gameConstants::kDegToRad);
+    }
+    const Vector3 beforeInput = editor.rotationInput_;
+    const bool rotationChanged = editor.CaptureItemUndo(ImGui::DragFloat3("回転（度）", &editor.rotationInput_.x,
+        editorUi::kDragStepRotation / gameConstants::kDegToRad));
+    editor.rotationInputIndex_ = ImGui::IsItemActive() ? editor.selIndex_ : -1;
+    if (rotationChanged) {
+        for (auto axis : { &Vector3::x, &Vector3::y, &Vector3::z }) {
+            if (editor.rotationInput_.*axis != beforeInput.*axis) {
+                desc.rotation.*axis = editor.SnapRotation((editor.rotationInput_.*axis) * gameConstants::kDegToRad);
+            }
+        }
+    }
+    transformDirty |= rotationChanged;
+    const Vector3 previousScale = desc.scale;
+    const bool scaleChanged = editor.CaptureItemUndo(ImGui::DragFloat3("スケール", &desc.scale.x, editorUi::kDragStepScale));
+    transformDirty |= scaleChanged;
+    if ((rotationChanged || scaleChanged) && editor.selectedObjectIndices_.size() > 1) {
+        const Vector3 rotationDelta = Subtract(desc.rotation, previousRotation);
+        const Vector3 scaleDelta = Subtract(desc.scale, previousScale);
+        for (int index : editor.selectedObjectIndices_) {
+            // 操作中の1つ・範囲外・回転と拡縮を持たない種類は飛ばす
+            if (index < 0 || index >= static_cast<int>(editor.objects_.size()) || index == editor.selIndex_
+                || !ObjectKind::Of(editor.objects_[index].desc.kind).HasRotationAndScale()) {
+                continue;
+            }
+            // 変わった方だけ差分を足す
+            if (rotationChanged) {
+                auto& rotation = editor.objects_[index].desc.rotation;
+                for (auto axis : { &Vector3::x, &Vector3::y, &Vector3::z }) {
+                    if (rotationDelta.*axis != 0.0f) {
+                        rotation.*axis = editor.SnapRotation(rotation.*axis + rotationDelta.*axis);
+                    }
+                }
+            }
+            if (scaleChanged) {
+                editor.objects_[index].desc.scale = editor.objects_[index].desc.scale + scaleDelta;
+            }
+            editor.RefreshTransforms(editor.objects_[index]);
+        }
+    }
+}
+
+/** @brief ライティングと当たり判定の切り替えを出す、押すたびに元に戻せる履歴を残す */
+void StageEditorInspectorPanel::RenderObjectLightingAndSolid(StageEditor& editor, ObjectDesc& desc, bool& transformDirty) {
+    bool lighting = desc.lighting;
+    if (ImGui::Checkbox("ライティング", &lighting)) {
+        editor.RecordUndoSnapshotNow();
+        desc.lighting = lighting;
+        // 描画側の設定を作り直すため見た目の更新を予約する
+        transformDirty = true;
+    }
+    // 当たり判定は描画に関係しないので値を変えるだけ
+    bool solid = desc.solid;
+    if (ImGui::Checkbox("当たり判定あり(solid)", &solid)) {
+        editor.RecordUndoSnapshotNow();
+        desc.solid = solid;
+    }
+    editorUI::HelpMarker("ONにするとプレイヤーや敵が乗れる・ぶつかる足場になります（オレンジの枠で表示）");
+}
+
+/** @brief 列配置の軸と個数と間隔を編集する、軸か個数が変わると実体の作り直しを要求する */
+void StageEditorInspectorPanel::RenderRowPlacement(StageEditor& editor, bool& structuralDirty, bool& transformDirty) {
+    auto& desc = editor.objects_[editor.selIndex_].desc;
+    // 軸は文字1つで保存しているので、選択肢の先頭の文字を入れる
+    const char* axes[] = { "x", "y", "z" };
+    int axisIndex = static_cast<int>(PlacementAxisIndex(desc.axis));
+    if (ImGui::Combo("並べる軸", &axisIndex, axes, static_cast<int>(std::size(kPlacementAxes)))) {
+        editor.RecordUndoSnapshotNow();
+        desc.axis = axes[axisIndex][0];
+        // 並びが変わるので並べた分の実体を作り直す
+        structuralDirty = true;
+    }
+    // 個数は1個以上にする、数が変わると実体の作り直しが要る
+    int count = desc.count;
+    if (ImGui::InputInt("個数", &count)) {
+        editor.RecordUndoSnapshotNow();
+        desc.count = (std::max)(1, count);
+        structuralDirty = true;
+    }
+    // 間隔は位置が変わるだけなので行列の更新で済む
+    transformDirty |= editor.CaptureItemUndo(ImGui::DragFloat("間隔", &desc.step, editorUi::kDragStepFine));
+}
+
+/** @brief 位置・回転・スケール・並べ方（軸/個数/間隔）を編集するセクションを描画する */
+void StageEditorInspectorPanel::RenderObjectTransform(
+    StageEditor& editor, bool& structuralDirty, bool& transformDirty) {
+    auto& desc = editor.objects_[editor.selIndex_].desc;
+
+    RenderObjectPosition(editor, transformDirty);
 
     // 回転・拡縮を持つ種類だけ、複数選択中は差分をほかの選択物にも加える
     if (ObjectKind::Of(desc.kind).HasRotationAndScale()) {
-        const Vector3 previousRotation = desc.rotation;
-        // 丸める前の値を保持し、小さいドラッグも次の刻みまで積み重ねる
-        if (editor.rotationInputIndex_ != editor.selIndex_) {
-            editor.rotationInput_ = desc.rotation * (1.0f / gameConstants::kDegToRad);
-        }
-        const Vector3 beforeInput = editor.rotationInput_;
-        const bool rotationChanged = captureItemUndo(ImGui::DragFloat3("回転（度）", &editor.rotationInput_.x,
-            editorUi::kDragStepRotation / gameConstants::kDegToRad));
-        editor.rotationInputIndex_ = ImGui::IsItemActive() ? editor.selIndex_ : -1;
-        if (rotationChanged) {
-            for (auto axis : { &Vector3::x, &Vector3::y, &Vector3::z }) {
-                if (editor.rotationInput_.*axis != beforeInput.*axis) {
-                    desc.rotation.*axis = editor.SnapRotation((editor.rotationInput_.*axis) * gameConstants::kDegToRad);
-                }
-            }
-        }
-        transformDirty |= rotationChanged;
-        const Vector3 previousScale = desc.scale;
-        const bool scaleChanged = captureItemUndo(ImGui::DragFloat3("スケール", &desc.scale.x, editorUi::kDragStepScale));
-        transformDirty |= scaleChanged;
-        if ((rotationChanged || scaleChanged) && editor.selectedObjectIndices_.size() > 1) {
-            const Vector3 rotationDelta = Subtract(desc.rotation, previousRotation);
-            const Vector3 scaleDelta = Subtract(desc.scale, previousScale);
-            for (int index : editor.selectedObjectIndices_) {
-                // 操作中の1つ・範囲外・回転と拡縮を持たない種類は飛ばす
-                if (index < 0 || index >= static_cast<int>(editor.objects_.size()) || index == editor.selIndex_
-                    || !ObjectKind::Of(editor.objects_[index].desc.kind).HasRotationAndScale()) {
-                    continue;
-                }
-                // 変わった方だけ差分を足す
-                if (rotationChanged) {
-                    auto& rotation = editor.objects_[index].desc.rotation;
-                    for (auto axis : { &Vector3::x, &Vector3::y, &Vector3::z }) {
-                        if (rotationDelta.*axis != 0.0f) {
-                            rotation.*axis = editor.SnapRotation(rotation.*axis + rotationDelta.*axis);
-                        }
-                    }
-                }
-                if (scaleChanged) {
-                    editor.objects_[index].desc.scale = editor.objects_[index].desc.scale + scaleDelta;
-                }
-                editor.RefreshTransforms(editor.objects_[index]);
-            }
-        }
+        RenderObjectRotationAndScale(editor, transformDirty);
         // ライティングと当たり判定の切り替え（チェックは1回押すごとに戻せる）
-        {
-            bool lighting = desc.lighting;
-            if (ImGui::Checkbox("ライティング", &lighting)) {
-                editor.RecordUndoSnapshotNow();
-                desc.lighting = lighting;
-                // 描画側の設定を作り直すため見た目の更新を予約する
-                transformDirty = true;
-            }
-            // 当たり判定は描画に関係しないので値を変えるだけ
-            bool solid = desc.solid;
-            if (ImGui::Checkbox("当たり判定あり(solid)", &solid)) {
-                editor.RecordUndoSnapshotNow();
-                desc.solid = solid;
-            }
-            editorUI::HelpMarker("ONにするとプレイヤーや敵が乗れる・ぶつかる足場になります（オレンジの枠で表示）");
-        }
+        RenderObjectLightingAndSolid(editor, desc, transformDirty);
 
         // 種類ごとに足す設定欄（ギミックの動きなど）
         ObjectKind::Of(desc.kind).DrawVisualExtras(editor, desc);
 
         // 並べて配置: 並べる軸・個数・間隔
         if (desc.type == PlacementType::kRow) {
-            // 軸は文字1つで保存しているので、選択肢の先頭の文字を入れる
-            const char* axes[] = { "x", "y", "z" };
-            int axisIndex = static_cast<int>(PlacementAxisIndex(desc.axis));
-            if (ImGui::Combo("並べる軸", &axisIndex, axes, static_cast<int>(std::size(kPlacementAxes)))) {
-                editor.RecordUndoSnapshotNow();
-                desc.axis = axes[axisIndex][0];
-                // 並びが変わるので並べた分の実体を作り直す
-                structuralDirty = true;
-            }
-            // 個数は1個以上にする、数が変わると実体の作り直しが要る
-            int count = desc.count;
-            if (ImGui::InputInt("個数", &count)) {
-                editor.RecordUndoSnapshotNow();
-                desc.count = (std::max)(1, count);
-                structuralDirty = true;
-            }
-            // 間隔は位置が変わるだけなので行列の更新で済む
-            transformDirty |= captureItemUndo(ImGui::DragFloat("間隔", &desc.step, editorUi::kDragStepFine));
+            RenderRowPlacement(editor, structuralDirty, transformDirty);
         }
     }
 }
 
-/** @brief 選択中が配置物(Object)の場合の詳細パネルをまとめて描画する（下記Render*の呼び出し元） */
+/** @brief 選択中が配置物の場合の詳細パネルをまとめて描画する（下記Render*の呼び出し元） */
 bool StageEditorInspectorPanel::RenderObjectInspector(StageEditor& editor) {
     if (editor.selKind_ != StageEditor::SelKind::kObject || editor.selIndex_ < 0
         || editor.selIndex_ >= static_cast<int>(editor.objects_.size())) {
@@ -313,7 +331,7 @@ bool StageEditorInspectorPanel::RenderObjectInspector(StageEditor& editor) {
     bool structuralDirty = false;
     bool transformDirty = false;
     RenderObjectIdentity(editor, structuralDirty);
-    // 文章UIは入力欄を先に出し、3Dモデル用の設定へ埋もれないようにする
+    // 文章UIは入力欄を先に出して3Dモデル用の設定へ埋もれないようにする
     RenderObjectText(editor);
     RenderObjectVisual(editor, structuralDirty);
     RenderObjectTransform(editor, structuralDirty, transformDirty);
@@ -335,7 +353,7 @@ bool StageEditorInspectorPanel::RenderTriggerInspector(StageEditor& editor) {
         || editor.selIndex_ >= static_cast<int>(editor.triggers_.size())) {
         return false;
     }
-    // コピーした設定を編集し、変わるたびにトリガー本体へ書き戻す
+    // コピーした設定を編集して変わるたびにトリガー本体へ書き戻す
     TriggerVolume& trigger = editor.triggers_[editor.selIndex_];
     TriggerDesc desc = trigger.GetDesc();
 

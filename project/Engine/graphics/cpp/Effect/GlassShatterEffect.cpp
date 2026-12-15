@@ -3,8 +3,8 @@
  * @brief 画面がガラスのように割れる演出（GlassShatterEffect）の実装
  */
 #include "GlassShatterEffect.h"
+#include "FrameUploadAllocator.h"
 #include "PipelineHelper.h"
-#include "ResourceAlignment.h"
 #include "GraphicsTuning.h"
 #include "EngineAssert.h"
 #include "SrvManager.h"
@@ -46,23 +46,21 @@ void GlassShatterEffect::Initialize(DirectXCommon* dxCommon, SrvManager* srvMana
     srvManager_ = srvManager;
     ID3D12Device* device = dxCommon_->GetDevice();
 
-    // 定数バッファ
-    cbResource_ = dxCommon_->CreateBufferResource(AlignConstantBufferSize(sizeof(ShatterParams)));
-    cbResource_->Map(0, nullptr, reinterpret_cast<void**>(&cbData_));
-    *cbData_ = ShatterParams { };
-    cbData_->crackWidth = GraphicsTuning::Float("glassShatter.crackWidth", cbData_->crackWidth);
-    cbData_->impactU = GraphicsTuning::Float("glassShatter.impactU", cbData_->impactU, 0.0f, 1.0f);
-    cbData_->impactV = GraphicsTuning::Float("glassShatter.impactV", cbData_->impactV, 0.0f, 1.0f);
-    cbData_->shardSpeed = GraphicsTuning::Float("glassShatter.shardSpeed", cbData_->shardSpeed);
+    // 演出の見た目の調整値
+    params_ = ShatterParams { };
+    params_.crackWidth = GraphicsTuning::Float("glassShatter.crackWidth", params_.crackWidth);
+    params_.impactU = GraphicsTuning::Float("glassShatter.impactU", params_.impactU, 0.0f, 1.0f);
+    params_.impactV = GraphicsTuning::Float("glassShatter.impactV", params_.impactV, 0.0f, 1.0f);
+    params_.shardSpeed = GraphicsTuning::Float("glassShatter.shardSpeed", params_.shardSpeed);
     duration_ = GraphicsTuning::Float("glassShatter.duration", kDefaultDuration, kMinDuration);
 
-    // 斬線で割る時の分離と落下の見た目を読み、初期化前に設定された斬線も定数バッファへ送る
-    cbData_->cutSeparateEnd = GraphicsTuning::Float("glassShatter.cutSeparateEnd", cbData_->cutSeparateEnd, kMinDuration, kMaxPhaseEnd);
-    cbData_->cutSlide = GraphicsTuning::Float("glassShatter.cutSlide", cbData_->cutSlide);
-    cbData_->cutGlowWidth = GraphicsTuning::Positive("glassShatter.cutGlowWidth", cbData_->cutGlowWidth);
-    cbData_->cutGlowStrength = GraphicsTuning::Float("glassShatter.cutGlowStrength", cbData_->cutGlowStrength);
-    cbData_->cutFallDelay = GraphicsTuning::Float("glassShatter.cutFallDelay", cbData_->cutFallDelay, 0.0f, kMaxFallDelay);
-    cbData_->cutSpread = GraphicsTuning::Float("glassShatter.cutSpread", cbData_->cutSpread);
+    // 斬線で割る時の分離と落下の見た目を読み、初期化前に設定された斬線も反映し直す
+    params_.cutSeparateEnd = GraphicsTuning::Float("glassShatter.cutSeparateEnd", params_.cutSeparateEnd, kMinDuration, kMaxPhaseEnd);
+    params_.cutSlide = GraphicsTuning::Float("glassShatter.cutSlide", params_.cutSlide);
+    params_.cutGlowWidth = GraphicsTuning::Positive("glassShatter.cutGlowWidth", params_.cutGlowWidth);
+    params_.cutGlowStrength = GraphicsTuning::Float("glassShatter.cutGlowStrength", params_.cutGlowStrength);
+    params_.cutFallDelay = GraphicsTuning::Float("glassShatter.cutFallDelay", params_.cutFallDelay, 0.0f, kMaxFallDelay);
+    params_.cutSpread = GraphicsTuning::Float("glassShatter.cutSpread", params_.cutSpread);
     SetCutLines(cutLines_);
 
     // フリーズテクスチャ（バックバッファと同フォーマット）
@@ -76,8 +74,14 @@ void GlassShatterEffect::Initialize(DirectXCommon* dxCommon, SrvManager* srvMana
 
 /** @brief GPUリソースを解放する */
 void GlassShatterEffect::Finalize() {
-    pipelineHelper::ReleaseEffectResources(cbResource_, cbData_, pipelineState_, rootSignature_);
+    pipelineState_.Reset();
+    rootSignature_.Reset();
     freezeTexture_.Reset();
+    // 場面を開き直すたびにSRVの空きが減らないよう番号を返す
+    if (freezeSrvIndex_ != UINT32_MAX) {
+        srvManager_->Free(freezeSrvIndex_);
+        freezeSrvIndex_ = UINT32_MAX;
+    }
 }
 
 /** @brief 内部タイマーを進める（毎フレーム呼ぶ） */
@@ -95,12 +99,10 @@ void GlassShatterEffect::Update(float dt) {
         active_ = false;
     }
 
-    if (cbData_) {
-        cbData_->time = t;
-    }
+    params_.time = t;
 }
 
-/** @brief ゲーム画面をキャプチャする（全シーン描画直後、Apply() の前に一度だけ呼ぶ） */
+/** @brief ゲーム画面をキャプチャする（全シーン描画直後、Apply()の前に一度だけ呼ぶ） */
 void GlassShatterEffect::CaptureFrame() {
     if (!freezeTexture_ || !captureNeeded_) {
         return;
@@ -120,14 +122,14 @@ ID3D12Resource* GlassShatterEffect::CaptureSource() const {
     return sceneTexture_ != nullptr ? sceneTexture_ : dxCommon_->GetCurrentBackBufferResource();
 }
 
-/** @brief 画面を撮る写し先を写す元と同じ大きさにし、絵がある範囲を定数バッファへ送る */
+/** @brief 画面を撮る写し先を写す元と同じ大きさにして絵がある範囲を覚える */
 void GlassShatterEffect::MatchFreezeTextureToSource() {
     // 写し先の形式はいつもバックバッファに合わせる（オフスクリーンもシーンの色バッファと同じ形式なのでそのまま写せる）
     const D3D12_RESOURCE_DESC backDesc = dxCommon_->GetCurrentBackBufferResource()->GetDesc();
     const D3D12_RESOURCE_DESC sourceDesc = CaptureSource()->GetDesc();
     const D3D12_RESOURCE_DESC freezeDesc = freezeTexture_->GetDesc();
     if (sourceDesc.Width != freezeDesc.Width || sourceDesc.Height != freezeDesc.Height) {
-        // 前のフレームの描画が古い写し先を読み終えてから作り直す（同じ SRV の番号を使い回す）
+        // 前のフレームの描画が古い写し先を読み終えてから作り直す（同じSRVの番号を使い回す）
         dxCommon_->WaitForGpu();
         D3D12_RESOURCE_DESC desc = pipelineHelper::MakeRenderTextureDesc(
             static_cast<UINT>(sourceDesc.Width), sourceDesc.Height, backDesc.Format);
@@ -142,19 +144,17 @@ void GlassShatterEffect::MatchFreezeTextureToSource() {
         srvManager_->CreateSrvForTexture2D(freezeSrvIndex_, freezeTexture_.Get(), backDesc.Format, 1);
     }
 
-    if (cbData_ && sceneTexture_ != nullptr) {
+    if (sceneTexture_ != nullptr) {
         // オフスクリーンは内部解像度の絵で全面が埋まっている
-        cbData_->captureRect = { 0.0f, 0.0f, 1.0f, 1.0f };
+        params_.captureRect = { 0.0f, 0.0f, 1.0f, 1.0f };
         return;
     }
     // 絵は内部解像度の縦横比のまま、バックバッファの中に余白を付けて描かれている
-    if (cbData_) {
-        const D3D12_VIEWPORT viewport = dxCommon_->GetBackBufferViewport();
-        const float width = static_cast<float>(backDesc.Width);
-        const float height = static_cast<float>(backDesc.Height);
-        cbData_->captureRect = { viewport.TopLeftX / width, viewport.TopLeftY / height,
-            viewport.Width / width, viewport.Height / height };
-    }
+    const D3D12_VIEWPORT viewport = dxCommon_->GetBackBufferViewport();
+    const float width = static_cast<float>(backDesc.Width);
+    const float height = static_cast<float>(backDesc.Height);
+    params_.captureRect = { viewport.TopLeftX / width, viewport.TopLeftY / height,
+        viewport.Width / width, viewport.Height / height };
 }
 
 /** @brief バックバッファ上にエフェクトを重ねて描画する（シーン描画後に呼ぶ） */
@@ -173,7 +173,7 @@ void GlassShatterEffect::Apply() {
         pipelineHelper::BindBackBufferTarget(dxCommon_, cmd);
     }
 
-    // SrvManager のヒープをバインド（他の描画が上書きしている可能性があるため再セット）
+    // SrvManagerのヒープをバインド（他の描画が上書きしている可能性があるため再セット）
     if (srvManager_) {
         ID3D12DescriptorHeap* heaps[] = { srvManager_->GetSrvDescriptorHeap() };
         cmd->SetDescriptorHeaps(1, heaps);
@@ -181,7 +181,9 @@ void GlassShatterEffect::Apply() {
 
     cmd->SetGraphicsRootSignature(rootSignature_.Get());
     cmd->SetPipelineState(PipelineCache::Resolve(pipelineState_.Get()));
-    cmd->SetGraphicsRootConstantBufferView(pipelineHelper::fullscreenRootSlot::kConstants, cbResource_->GetGPUVirtualAddress());
+    // 前のフレームの描画が読んでいる値を書き換えないよう、描くたびにフレームごとの領域へ写す
+    cmd->SetGraphicsRootConstantBufferView(pipelineHelper::fullscreenRootSlot::kConstants,
+        dxCommon_->GetFrameUploadAllocator().Allocate(&params_, sizeof(params_)));
 
     if (srvManager_ && freezeSrvIndex_ != UINT32_MAX) {
         cmd->SetGraphicsRootDescriptorTable(
@@ -198,9 +200,7 @@ void GlassShatterEffect::Start() {
     active_ = true;
     finished_ = false;
     captureNeeded_ = true;
-    if (cbData_) {
-        cbData_->time = 0.0f;
-    }
+    params_.time = 0.0f;
 }
 
 /** @brief タイマーをリセットして非アクティブ状態に戻す */
@@ -209,73 +209,59 @@ void GlassShatterEffect::Reset() {
     active_ = false;
     finished_ = false;
     captureNeeded_ = false;
-    if (cbData_) {
-        cbData_->time = 0.0f;
-    }
+    params_.time = 0.0f;
 }
 
 /** @brief ガラスが割れる中心の位置（UV）を設定する */
 void GlassShatterEffect::SetImpactUV(float u, float v) {
-    if (cbData_) {
-        cbData_->impactU = u;
-        cbData_->impactV = v;
-    }
+    params_.impactU = u;
+    params_.impactV = v;
 }
 
 /** @brief ひび割れ線の太さを設定する */
 void GlassShatterEffect::SetCrackWidth(float w) {
-    if (cbData_) {
-        cbData_->crackWidth = w;
-    }
+    params_.crackWidth = w;
 }
 
 /** @brief 破片が飛び散る速さを設定する */
 void GlassShatterEffect::SetShardSpeed(float s) {
-    if (cbData_) {
-        cbData_->shardSpeed = s;
-    }
+    params_.shardSpeed = s;
 }
 
-/** @brief 斬線の通過点と法線を定数バッファへ転送する */
+/** @brief 斬線の通過点と法線をシェーダーへ送る値にする */
 void GlassShatterEffect::SetCutLines(const std::vector<CutLine>& lines) {
-    // 線は初期化前でも保持する（Initialize が保持している配列自身を渡して送り直す場合は、写さずにそのまま使う）
+    // 線は初期化前でも保持する（Initializeが保持している配列自身を渡して送り直す場合は、写さずにそのまま使う）
     if (&lines != &cutLines_) {
         const size_t count = (std::min)(lines.size(), kMaxCutLines);
         cutLines_.assign(lines.begin(), lines.begin() + count);
     }
-    if (!cbData_) {
-        return;
-    }
-
     // シェーダーは画面の高さを1とした座標で左右を判定するので、法線は傾きからそのまま作る（数値でない値は既定値にする）
-    cbData_->cutLineCount = static_cast<uint32_t>(cutLines_.size());
-    cbData_->cutLines = {};
+    params_.cutLineCount = static_cast<uint32_t>(cutLines_.size());
+    params_.cutLines = {};
     for (size_t index = 0; index < cutLines_.size(); ++index) {
         const auto& line = cutLines_[index];
         const float angle = std::isfinite(line.angleRadians) ? line.angleRadians : 0.0f;
         const float u = std::isfinite(line.u) ? line.u : 0.5f;
         const float v = std::isfinite(line.v) ? line.v : 0.5f;
-        cbData_->cutLines[index] = { u, v, -std::sin(angle), std::cos(angle) };
+        params_.cutLines[index] = { u, v, -std::sin(angle), std::cos(angle) };
     }
     BuildCutPieces();
 }
 
 /** @brief 斬線で分かれた破片ごとの中心と大きさを、画面を細かく区切って数えて求める */
 void GlassShatterEffect::BuildCutPieces() {
-    // 定数バッファは GPU へ送るための書き込み専用のメモリで、読み返すととても遅い
-    // 計算は手元の写しで行い、結果を最後に1回だけ書き込む
-    const uint32_t lineCount = cbData_->cutLineCount;
-    const auto lines = cbData_->cutLines;
+    const uint32_t lineCount = params_.cutLineCount;
+    const auto lines = params_.cutLines;
     auto masks = decltype(ShatterParams::cutPieceMasks) {};
     auto centers = decltype(ShatterParams::cutPieceCenters) {};
     if (lineCount == 0) {
-        cbData_->cutPieceCount = 0;
-        cbData_->cutPieceMasks = masks;
-        cbData_->cutPieceCenters = centers;
+        params_.cutPieceCount = 0;
+        params_.cutPieceMasks = masks;
+        params_.cutPieceCenters = centers;
         return;
     }
 
-    // シェーダーの CutMask と同じ判定で、点がどの破片に入るかを求める
+    // シェーダーのCutMaskと同じ判定で、点がどの破片に入るかを求める
     auto maskAt = [&](float u, float v) {
         uint32_t mask = 0;
         for (uint32_t index = 0; index < lineCount; ++index) {
@@ -319,7 +305,7 @@ void GlassShatterEffect::BuildCutPieces() {
         slotOf[mask] = slot;
     }
 
-    // 半径は中心から一番遠い点まで（画面の高さ単位）、区切りの大きさぶんの余裕を足し、端が欠けないようにする
+    // 半径は中心から一番遠い点まで（画面の高さ単位）、区切りの大きさぶんの余裕を足して端が欠けないようにする
     forEachGridPoint([&](float u, float v) {
         const auto it = slotOf.find(maskAt(u, v));
         if (it == slotOf.end()) {
@@ -336,36 +322,29 @@ void GlassShatterEffect::BuildCutPieces() {
     for (size_t slot = 0; slot < count; ++slot) {
         centers[slot][2] += cellDiagonal;
     }
-    cbData_->cutPieceMasks = masks;
-    cbData_->cutPieceCenters = centers;
-    cbData_->cutPieceCount = static_cast<uint32_t>(count);
+    params_.cutPieceMasks = masks;
+    params_.cutPieceCenters = centers;
+    params_.cutPieceCount = static_cast<uint32_t>(count);
 }
 
-/** @brief 割れ始める点を定数バッファへ転送する */
+/** @brief 割れ始める点をシェーダーへ送る値にする */
 void GlassShatterEffect::SetImpactPoints(const std::vector<ImpactPoint>& points) {
-    if (!cbData_) {
-        return;
-    }
     const size_t count = (std::min)(points.size(), kMaxImpacts);
-    cbData_->impactCount = static_cast<uint32_t>(count);
-    cbData_->impacts = {};
+    params_.impactCount = static_cast<uint32_t>(count);
+    params_.impacts = {};
     for (size_t index = 0; index < count; ++index) {
-        cbData_->impacts[index] = { points[index].u, points[index].v, 0.0f, 0.0f };
+        params_.impacts[index] = { points[index].u, points[index].v, 0.0f, 0.0f };
     }
 }
 
 /** @brief 割れた後に集まり直すかを設定する */
 void GlassShatterEffect::SetReassemble(bool reassemble) {
-    if (cbData_) {
-        cbData_->reassemble = reassemble ? 1u : 0u;
-    }
+    params_.reassemble = reassemble ? 1u : 0u;
 }
 
 /** @brief 爆発で割るかを設定する */
 void GlassShatterEffect::SetBlast(bool blast) {
-    if (cbData_) {
-        cbData_->blast = blast ? 1u : 0u;
-    }
+    params_.blast = blast ? 1u : 0u;
 }
 
 /** @brief 演出の再生時間を設定する */

@@ -32,15 +32,15 @@ public:
     }
 
     /**
-     * @brief 0〜count-1 の番号ごとに job を呼び、全部終わるまで待つ
+     * @brief 0〜count-1の番号ごとにjobを呼び、全部終わるまで待つ
      * @param count 仕事の数
      * @param job 番号を受け取って1つ分の仕事をする処理（別のスレッドから同時に呼ばれる）
-     * @note 呼んだスレッドは待つだけ、job の中でこの関数を呼び直してはいけない
+     * @note 呼んだスレッドは待つだけ、jobの中でこの関数を呼び直してはいけない
      */
     void ParallelFor(int count, const std::function<void(int)>& job);
 
 private:
-    /** @brief スレッドを作る（数は CPU のコア数から決める） */
+    /** @brief スレッドを作る（数はCPUのコア数から決める） */
     WorkerPool();
 
     /** @brief 各スレッドの中身、仕事が来るまで寝て、来たら番号を1つずつ取って進める */
@@ -50,11 +50,11 @@ private:
     std::mutex mutex_; ///< 下の値を守る
     std::condition_variable wakeWorkers_; ///< 仕事が来たことをスレッドへ知らせる
     std::condition_variable wakeCaller_; ///< 仕事が全部終わったことを呼んだ側へ知らせる
-    const std::function<void(int)>* job_ = nullptr; ///< 今の仕事（ParallelFor の間だけ有効）
+    const std::function<void(int)>* job_ = nullptr; ///< 今の仕事（ParallelForの間だけ有効）
     int jobCount_ = 0; ///< 今の仕事の数
     int nextIndex_ = 0; ///< 次に渡す仕事の番号
     int finishedCount_ = 0; ///< 終わった仕事の数
-    unsigned long long generation_ = 0; ///< ParallelFor を呼んだ回数（新しい仕事が来たかの見分けに使う）
+    unsigned long long generation_ = 0; ///< ParallelForを呼んだ回数（新しい仕事が来たかの見分けに使う）
     bool stopping_ = false; ///< 片付けの途中か
 };
 

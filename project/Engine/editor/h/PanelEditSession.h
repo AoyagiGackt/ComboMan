@@ -16,9 +16,9 @@ namespace engine::editor {
 /**
  * @brief 1つの設定の構造体を編集するパネルの履歴と戻す操作を受け持つ
  * @tparam Settings 編集する設定の型（コピーでき、既定のコンストラクタが初期値を表すこと）
- * @note 使い方: 毎フレームの最初に BeginFrame、上に DrawToolbar、各入力部品の直後に Item を呼ぶ
- *       Item は直前の部品の操作を履歴に積み、マウスを乗せると説明、右クリックで戻すメニューを出す
- *       見比べを使う時は、入力部品を BeginFields と EndFields で囲む（見比べ中は触れなくなる）
+ * @note 使い方: 毎フレームの最初にBeginFrame、上にDrawToolbar、各入力部品の直後にItemを呼ぶ
+ *       Itemは直前の部品の操作を履歴に積み、マウスを乗せると説明、右クリックで戻すメニューを出す
+ *       見比べを使う時は、入力部品をBeginFieldsとEndFieldsで囲む（見比べ中は触れなくなる）
  */
 template <class Settings>
 class PanelEditSession {
@@ -68,13 +68,13 @@ public:
         ImGui::BeginDisabled(comparing_);
     }
 
-    /** @brief 入力部品の後に呼ぶ（BeginFields と対にする） */
+    /** @brief 入力部品の後に呼ぶ（BeginFieldsと対にする） */
     void EndFields() const {
         ImGui::EndDisabled();
     }
 
     /**
-     * @brief 元に戻す・やり直す・まとめて戻すボタンと未保存の印を描き、Ctrl+Z と Ctrl+Y を受け付ける
+     * @brief 元に戻す・やり直す・まとめて戻すボタンと未保存の印を描き、Ctrl+ZとCtrl+Yを受け付ける
      * @param current 編集中の設定（戻す操作で書き換わる）
      */
     void DrawToolbar(Settings& current) {
@@ -130,7 +130,7 @@ public:
      * @brief 直前の入力部品に、履歴・説明・右クリックで戻すメニューを付ける（設定の直下のメンバー用）
      * @param current 編集中の設定
      * @param member  直前の部品が編集したメンバー
-     * @param help    マウスを乗せた時の説明（nullptr なら戻す方法だけを出す）
+     * @param help    マウスを乗せた時の説明（nullptrなら戻す方法だけを出す）
      */
     template <class Field>
     void Item(Settings& current, Field Settings::* member, const char* help) {
@@ -188,7 +188,7 @@ private:
 
     /**
      * @brief 見比べの開始ボタン、または見比べ中の切り替えの操作を描く
-     * @return 見比べ中なら true（ほかのボタンは出さない）
+     * @return 見比べ中ならtrue（ほかのボタンは出さない）
      */
     bool DrawCompareControls(Settings& current, FlowRow& row) {
         if (!comparing_) {
@@ -275,12 +275,12 @@ private:
     Settings saved_ { }; ///< 最後に読み込んだ・保存した値
     Settings defaults_ { }; ///< 既定のコンストラクタが決める初期値
     bool dirty_ = false; ///< 保存していない変更があるか
-    int itemCount_ = 0; ///< このフレームで Item を呼んだ数（戻すメニューを見分ける番号）
+    int itemCount_ = 0; ///< このフレームでItemを呼んだ数（戻すメニューを見分ける番号）
     Settings edited_ { }; ///< 見比べを始めた時の新しい値
     bool comparing_ = false; ///< 見比べ中か
     bool showingSaved_ = false; ///< 見比べ中に保存した値を見せているか
     bool autoSwitch_ = true; ///< 見比べ中に自動で入れ替えるか
-    double lastSwitchTime_ = 0.0; ///< 最後に入れ替えた時刻（ImGui の時計）
+    double lastSwitchTime_ = 0.0; ///< 最後に入れ替えた時刻（ImGuiの時計）
 };
 
 } // namespace engine::editor

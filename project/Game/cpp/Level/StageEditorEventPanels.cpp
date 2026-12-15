@@ -185,7 +185,7 @@ void StageEditorEventPanel::RenderEventTargetSelector(StageEditor& editor) {
 
 /** @brief 実行する動作と遅延秒数の欄 */
 void StageEditorEventPanel::RenderEventActionSettings(StageEditor& editor) {
-    // 動作の並びは StageEditorEventConnection::Action の値の順
+    // 動作の並びはStageEditorEventConnection::Actionの値の順
     const char* actions[] = { "対象を有効化", "対象を無効化" };
     int actionIndex = static_cast<int>(editor.eventConnection_.GetAction());
     if (ImGui::Combo("実行する動作", &actionIndex, actions, static_cast<int>(std::size(actions)))) {
@@ -242,7 +242,7 @@ std::vector<int> StageEditorEventPanel::CollectEventTargets(const StageEditor& e
     return targetIndices;
 }
 
-/** @brief 現在の接続を発生条件ごとに一覧表示し、解除ボタンを出す */
+/** @brief 現在の接続を発生条件ごとに一覧表示して解除ボタンを出す */
 void StageEditorEventPanel::RenderEventConnectionList(StageEditor& editor) {
     ImGui::SeparatorText("現在の接続");
     // 解除は一覧を描き終えてから行う（描画中に配置物の設定を書き換えないため）
@@ -271,7 +271,7 @@ void StageEditorEventPanel::RenderEventConnectionList(StageEditor& editor) {
         if (targetIndices.empty()) {
             continue;
         }
-        // 見出しにトリガー名と接続数を出し、その下に接続先を並べる
+        // 見出しにトリガー名と接続数を出してその下に接続先を並べる
         ImGui::TextColored(editorUi::kHeadingColor, "%s (%d件)", trigger.name.c_str(),
             static_cast<int>(targetIndices.size()));
         for (int objectIndex : targetIndices) {

@@ -14,7 +14,7 @@
  *   }
  *   menu_.Draw();
  *
- * 位置・大きさ・色は UILayout（Resources/Config/UI/<layoutName>.json）から読むので、
+ * 位置・大きさ・色はUILayout（Resources/Config/UI/<layoutName>.json）から読むので、
  * F2のステージエディタ上でドラッグやパネルの数値で調整できる
  */
 #pragma once
@@ -42,8 +42,8 @@ struct UIMenuStyle {
 
 /**
  * @brief 縦一列に並んだ選択肢をカーソル移動・決定で操作する汎用メニュー
- * @note W/S・↑/↓キーで enabled な項目間をクランプ移動し、
- * SPACE/RETURN で決定する無効項目はスキップされ選択できない
+ * @note W/S・↑/↓キーでenabledな項目間をクランプ移動して
+ * SPACE/RETURNで決定する無効項目はスキップされ選択できない
  */
 class UIMenu {
 public:
@@ -57,7 +57,7 @@ public:
     /**
      * @brief 位置・大きさ・色を読むUILayoutを指定する
      * @param layoutName UILayoutの名前（Resources/Config/UI/<layoutName>.json）
-     * @param group レイアウト内のグループ名（"<group>.pos" 等のキーで読む）
+     * @param group レイアウト内のグループ名（"<group>.pos"等のキーで読む）
      * @param defaultPosition メニュー左上の既定位置
      * @param defaultItemSize 1項目の既定の大きさ（幅, 高さ=行間）
      * @param style 文字の大きさ・揃え方の既定値
@@ -66,7 +66,7 @@ public:
         const Vector2& defaultPosition, const Vector2& defaultItemSize, const UIMenuStyle& style = UIMenuStyle());
 
     /**
-     * @brief 選択項目一覧を設定する（先頭の enabled な項目へカーソルを合わせる）
+     * @brief 選択項目一覧を設定する（先頭のenabledな項目へカーソルを合わせる）
      * @param items 表示する項目一覧（ラベルはUTF-8、日本語も表示できる）
      */
     void SetItems(const std::vector<UIButton>& items);
@@ -80,11 +80,11 @@ public:
     /**
      * @brief 決定入力があったかを判定する
      * @param input 入力管理のポインタ
-     * @return bool 選択中の項目が enabled かつ SPACE/RETURN が押された瞬間なら true
+     * @return bool選択中の項目がenabledかつSPACE/RETURNが押された瞬間ならtrue
      */
     bool ConsumeConfirm(Input* input);
 
-    /** @brief 選んでいる項目の番号、項目を足した順に 0 から数える */
+    /** @brief 選んでいる項目の番号、項目を足した順に0から数える */
     int GetSelectedIndex() const {
         return selection_.GetSelectedIndex();
     }
@@ -107,7 +107,7 @@ public:
     void Draw();
 
 private:
-    /** @brief UILayoutから位置・大きさ・色を読み直し、変わっていればハイライト枠を作り直す */
+    /** @brief UILayoutから位置・大きさ・色を読み直して変わっていればハイライト枠を作り直す */
     void ApplyBoundLayout();
     /** @brief 項目と配置が揃っていればハイライト用Spriteを再構築する */
     void RebuildBoxes();

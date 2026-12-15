@@ -1,6 +1,6 @@
 /**
  * @file ComboFeelDirector.cpp
- * @brief ComboFeelDirectorの刃の軌跡サンプリング、締め演出の時間管理、斬撃線の向きの決定を実装するファイル（調整パネルは ComboFeelDirectorPanel.cpp）
+ * @brief ComboFeelDirectorの刃の軌跡サンプリング、締め演出の時間管理、斬撃線の向きの決定を実装するファイル（調整パネルはComboFeelDirectorPanel.cpp）
  */
 #include "ComboFeelDirector.h"
 #include "EngineContext.h"
@@ -25,7 +25,7 @@ namespace {
 
 constexpr const char* kSettingsPath = ComboFeelSettings::kFilePath;
 
-// combo_feel.json の1つの値で済む項目（刃の範囲は武器種ごとの表なので個別に読み書きする）
+// combo_feel.jsonの1つの値で済む項目（刃の範囲は武器種ごとの表なので個別に読み書きする）
 constexpr JsonField<ComboFeelSettings> kSettingsFields[] = {
     { nullptr, "trailEnabled", &ComboFeelSettings::trailEnabled },
     { nullptr, "trailSubdivisions", &ComboFeelSettings::trailSubdivisions },
@@ -62,7 +62,7 @@ constexpr JsonField<ComboFeelSettings> kSettingsFields[] = {
     { nullptr, "awakenImpactScale", &ComboFeelSettings::awakenImpactScale },
 };
 
-// combo_feel.json の weaponFeel の武器ごとの項目
+// combo_feel.jsonのweaponFeelの武器ごとの項目
 constexpr JsonField<WeaponFeel> kWeaponFeelFields[] = {
     { nullptr, "trailLifetimeScale", &WeaponFeel::trailLifetimeScale },
     { nullptr, "trailAlphaScale", &WeaponFeel::trailAlphaScale },
@@ -80,7 +80,7 @@ constexpr JsonField<WeaponFeel> kWeaponFeelFields[] = {
     { nullptr, "finisherEnemyStopFrames", &WeaponFeel::finisherEnemyStopFrames },
 };
 
-// WeaponType の並び順の武器の名前（パネルとJSONのキーに使う）
+// WeaponTypeの並び順の武器の名前（パネルとJSONのキーに使う）
 constexpr const auto& kBladeWeaponNames = ComboFeelSettings::kBladeWeaponNames;
 
 constexpr float kMinClipW = 0.0001f; // 投影したw成分がこれ以下ならカメラの後ろとみなす
@@ -96,12 +96,12 @@ constexpr float kZoomAttackRatio = 0.18f; // ズームの所要時間のうち�
 constexpr float kMicrosPerSecond = 1000000.0f;
 constexpr int kMaxSlashExtraLines = ComboFeelSettings::kMaxSlashExtraLines; // 斬撃線に平行に重ねる細い線の上限
 
-/** @brief 2色を割合 t で混ぜた色を返す */
+/** @brief 2色を割合tで混ぜた色を返す */
 Vector4 MixColor(const Vector4& a, const Vector4& b, float t) {
     return { a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t };
 }
 
-/** @brief Vector3 を3要素のJSON配列へ変換する */
+/** @brief Vector3を3要素のJSON配列へ変換する */
 nlohmann::json ToJson(const Vector3& v) {
     return nlohmann::json::array({ v.x, v.y, v.z });
 }
@@ -120,7 +120,7 @@ bool FloatsFromJson(const nlohmann::json& j, float* out, size_t count) {
     return true;
 }
 
-/** @brief 3要素のJSON配列から Vector3 を読む（形が違えば既定値を返す） */
+/** @brief 3要素のJSON配列からVector3を読む（形が違えば既定値を返す） */
 Vector3 Vector3FromJson(const nlohmann::json& j, const Vector3& fallback) {
     constexpr size_t kVector3Size = 3;
     Vector3 v = fallback;
@@ -168,7 +168,7 @@ ComboFeelSettings::ComboFeelSettings() {
 // 初期化・終了
 // ══════════════════════════════════════════════════════
 
-/** @brief 刃の軌跡・光る軌跡・ブラーを初期化し、演出設定を JSON から読み込む */
+/** @brief 刃の軌跡・光る軌跡・ブラーを初期化して演出設定をJSONから読み込む */
 void ComboFeelDirector::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager) {
     trail_.Initialize(dxCommon);
     glowTrail_.Initialize(dxCommon);
@@ -221,7 +221,7 @@ void ComboFeelDirector::FadeOut(engine::graphics::Camera* camera) {
     UpdateImpact(camera);
 }
 
-/** @brief 手に持っている武器の刃の根元と先端をワールド座標で返す（持っていなければ false） */
+/** @brief 手に持っている武器の刃の根元と先端をワールド座標で返す（持っていなければfalse） */
 bool ComboFeelDirector::GetBladeWorld(const Player& player, Vector3& outBase, Vector3& outTip) const {
     WeaponType type { };
     Matrix4x4 weaponMatrix { };
@@ -402,7 +402,7 @@ void ComboFeelDirector::ApplyCameraZoom(Camera* camera) const {
         const float back = 1.0f - (t - kZoomAttackRatio) / (1.0f - kZoomAttackRatio);
         amount = back * back;
     }
-    // カメラは -Z 側から +Z を向いているので、Zを増やすと被写体へ寄る
+    // カメラは-Z側から +Zを向いているので、Zを増やすと被写体へ寄る
     const Vector3& cam = camera->GetTranslate();
     camera->SetTranslate({ cam.x, cam.y, cam.z + settings_.zoomDistance * impactScale_ * amount });
 }
@@ -414,9 +414,9 @@ void ComboFeelDirector::ApplyCameraZoom(Camera* camera) const {
 
 /** @brief 近接の段が当たった時に、締めなら締め演出を始め、振りの向きの斬撃線を出す */
 void ComboFeelDirector::OnMeleeHit(const MeleeAttackDef* attack, bool finisher, const Vector3& hitPos,
-    const Vector4& weaponColor, float facingX, const Camera* camera) {
+    const Vector4& weaponColor, float facingX, const Camera* camera, bool allowImpact) {
     // 締めの段なら、斬撃線より先にブラー・ズーム・スローの締め演出を始める
-    if (finisher) {
+    if (finisher && allowImpact) {
         TriggerFinisherImpact(hitPos);
     }
     if (!settings_.slashEnabled || camera == nullptr) {
@@ -480,7 +480,7 @@ const WeaponFeel& ComboFeelDirector::CurrentFeel() const {
 Vector2 ComboFeelDirector::DecideSlashDirection(const MeleeAttackDef* attack, float facingX) const {
     const float facing = (facingX >= 0.0f) ? 1.0f : -1.0f;
 
-    // 実際に刃先が動いた向き（画面は XY 平面なので Z は捨てる）
+    // 実際に刃先が動いた向き（画面はXY平面なのでZは捨てる）
     Vector3 motion { };
     if (trail_.GetRecentTipMotion(settings_.slashDirectionWindow, motion)) {
         const float len = std::sqrt(motion.x * motion.x + motion.y * motion.y);
@@ -508,13 +508,13 @@ Vector2 ComboFeelDirector::DecideSlashDirection(const MeleeAttackDef* attack, fl
 // 設定の保存・読み込み
 // ══════════════════════════════════════════════════════
 
-/** @brief combo_feel.json を読み込み、全項目を読めた場合だけ設定へ反映する */
+/** @brief combo_feel.jsonを読み込み、全項目を読めた場合だけ設定へ反映する */
 void ComboFeelDirector::LoadSettings() {
     const nlohmann::json j = JsonHelper::Load(kSettingsPath);
     if (!j.is_object()) {
         return;
     }
-    // 手で書き換えた JSON の型違いで落ちないよう、作業用の写しに読み、全部読めた時だけ反映する
+    // 手で書き換えたJSONの型違いで落ちないよう、作業用の写しに読み、全部読めた時だけ反映する
     ComboFeelSettings s = settings_;
     try {
         ReadJsonFields(j, kSettingsFields, s);

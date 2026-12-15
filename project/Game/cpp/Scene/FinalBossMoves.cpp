@@ -1,7 +1,7 @@
 /**
  * @file FinalBossMoves.cpp
  * @brief ラスボスの技（間合いを測る・走って詰めて連撃・突き抜け斬り・撃ち出す剣・範囲斬り・瞬身・怯み）と技の選び方
- * @note 技は IMove の派生クラスで、技の中の手順はメンバ関数へのポインタを次の手順に差し替えて進める
+ * @note 技はIMoveの派生クラスで、技の中の手順はメンバ関数へのポインタを次の手順に差し替えて進める
  */
 #include "FinalBossBattle.h"
 #include "TestCoverage.h"
@@ -20,10 +20,10 @@ using namespace engine::graphics;
 
 namespace engine::game {
 namespace {
-/** @brief 網羅のまとめに出すラスボスの技の名前（BuildMoves で moves_ に積む順番と同じ並び） */
+/** @brief 網羅のまとめに出すラスボスの技の名前（BuildMovesでmoves_に積む順番と同じ並び） */
 constexpr const char* kMoveCoverageNames[] = { "Measure", "Rush", "Iai", "Phantom", "SpaceSlash", "Blink", "Stagger" };
 constexpr float kMeasureBand = 0.5f; ///< 保とうとする距離の遊び
-constexpr float kParabolaPeakScale = 4.0f; ///< t(1-t) の山の高さを1にする倍率（跳びの弧）
+constexpr float kParabolaPeakScale = 4.0f; ///< t(1-t)の山の高さを1にする倍率（跳びの弧）
 constexpr float kLeapLandGap = 0.8f; ///< 跳び斬りでプレイヤーの手前に降りる距離
 constexpr float kRushRecoverSeconds = 0.45f;
 constexpr float kIaiMinDistance = 3.0f; ///< 突き抜け斬りを選ぶ最短の距離
@@ -51,7 +51,7 @@ const FinalBossTuning& Tune() {
     return FinalBossTuningStore::Get();
 }
 
-/** @brief 0〜1 の一様な乱数 */
+/** @brief 0〜1の一様な乱数 */
 float Random01(std::mt19937& rng) {
     return std::uniform_real_distribution<float>(0.0f, 1.0f)(rng);
 }
@@ -61,15 +61,15 @@ float Random01(std::mt19937& rng) {
 // 技の型
 // ══════════════════════════════════════════════════════
 
-/** @brief ボスの技1つ（Begin で始め、Update が true を返したら終わり） */
+/** @brief ボスの技1つ（Beginで始め、Updateがtrueを返したら終わり） */
 class FinalBossBattle::IMove {
 public:
     virtual ~IMove() = default;
     /** @brief 技を始める */
     virtual void Begin(FinalBossBattle& battle) = 0;
-    /** @brief 1フレーム進める（終わったら true） */
+    /** @brief 1フレーム進める（終わったらtrue） */
     virtual bool Update(FinalBossBattle& battle, float deltaTime) = 0;
-    /** @brief 今の間合いで選ぶ重み（0 なら選ばない） */
+    /** @brief 今の間合いで選ぶ重み（0なら選ばない） */
     virtual int Weight(const FinalBossBattle& battle, float distance) const = 0;
     /** @brief 終わった後に次の技までの間を決めるなら、その秒数（負なら考える時間を使う） */
     virtual float FollowUpThink() const {
@@ -338,7 +338,7 @@ public:
         timer_ = 0.0f;
         total_ = Tune().phantomSummonSeconds + static_cast<float>(count) * Tune().phantomInterval + kPhantomRecoverSeconds;
     }
-    /** @brief 撃ち終えるまで構えて待つ（剣の動きは UpdatePhantoms） */
+    /** @brief 撃ち終えるまで構えて待つ（剣の動きはUpdatePhantoms） */
     bool Update(FinalBossBattle& battle, float deltaTime) override {
         timer_ += deltaTime;
         battle.bossFacing_ = battle.DirectionToPlayer();
@@ -360,7 +360,7 @@ private:
     float total_ = 0.0f;
 };
 
-/** @brief 範囲斬り（プレイヤーの足元に予兆を出し、遅れて範囲ごと斬る、後半戦は3か所） */
+/** @brief 範囲斬り（プレイヤーの足元に予兆を出して遅れて範囲ごと斬る、後半戦は3か所） */
 class FinalBossBattle::SpaceSlashMove : public FinalBossBattle::IMove {
 public:
     /** @brief 斬る場所を決める */
@@ -388,7 +388,7 @@ public:
         battle.pose_.attack = KatanaStep(kSpaceStep);
         battle.pose_.attackTime = struck_ ? std::clamp((timer_ - telegraph) / t.slashSeconds, 0.0f, 1.0f) : 0.0f;
         if (!struck_) {
-            // 斬られる範囲を床に出し、時間が来るにつれて本来の大きさへ広げる
+            // 斬られる範囲を床に出して時間が来るにつれて本来の大きさへ広げる
             const float grow = kSpaceMarkStartScale + (1.0f - kSpaceMarkStartScale) * std::clamp(timer_ / telegraph, 0.0f, 1.0f);
             for (float x : centers_) {
                 battle.telegraph_.Circle(x, battle.FloorY(), t.spaceRadius * grow, battle.TelegraphColor());
@@ -509,12 +509,12 @@ private:
 // 技の一覧と選び方
 // ══════════════════════════════════════════════════════
 
-/** @brief 段階・技・剣を空で用意する（中身は Initialize で作る） */
+/** @brief 段階・技・剣を空で用意する（中身はInitializeで作る） */
 FinalBossBattle::FinalBossBattle() = default;
-/** @brief 技の実体を破棄する（IMove の定義があるこのファイルで破棄する） */
+/** @brief 技の実体を破棄する（IMoveの定義があるこのファイルで破棄する） */
 FinalBossBattle::~FinalBossBattle() = default;
 
-/** @brief 分身に取らせる刀の地上コンボの段（段数を超えたら最後の段、表が空なら nullptr） */
+/** @brief 分身に取らせる刀の地上コンボの段（段数を超えたら最後の段、表が空ならnullptr） */
 const MeleeAttackDef* FinalBossBattle::KatanaStep(int index) {
     const auto& steps = GetMeleeComboSet(WeaponType::kSword).ground;
     return steps.count > 0 ? &steps[(std::min)(index, steps.count - 1)] : nullptr;

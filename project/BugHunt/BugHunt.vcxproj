@@ -109,16 +109,22 @@
   <ItemGroup>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="CompareRuns.cpp" />
+    <ClCompile Include="CompareSummary.cpp" />
     <ClCompile Include="BugHuntOptions.cpp" />
     <ClCompile Include="BugHuntRunner.cpp" />
     <ClCompile Include="BugHuntReport.cpp" />
+    <ClCompile Include="BugHuntHistory.cpp" />
+    <ClCompile Include="GameWatch.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\MathTests\TestReport.h" />
     <ClInclude Include="CompareRuns.h" />
+    <ClInclude Include="CompareSummary.h" />
     <ClInclude Include="BugHuntOptions.h" />
     <ClInclude Include="BugHuntRunner.h" />
     <ClInclude Include="BugHuntReport.h" />
+    <ClInclude Include="BugHuntHistory.h" />
+    <ClInclude Include="GameWatch.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="bug_hunt.json" />

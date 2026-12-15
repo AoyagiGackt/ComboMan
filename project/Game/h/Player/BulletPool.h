@@ -1,6 +1,6 @@
 /**
  * @file BulletPool.h
- * @brief プレイヤーの射撃弾丸をプールして管理するファイル
+ * @brief 固有技の弾丸をプールして管理するファイル
  */
 #pragma once
 #include "Model.h"
@@ -14,8 +14,8 @@ using engine::graphics::ModelCommon;
 using engine::graphics::Object3d;
 
 /**
- * @brief 弾丸オブジェクトを固定数プールし、生成・移動・破棄を管理するクラス
- * @note 衝突判定は呼び出し側で行い、命中したら Kill() でスロットを解放する
+ * @brief 弾丸オブジェクトを固定数プールして生成・移動・破棄を管理するクラス
+ * @note 衝突判定は呼び出し側で行い、命中したらKill()でスロットを解放する
  */
 class BulletPool {
 public:
@@ -25,9 +25,9 @@ public:
     void Initialize(ModelCommon* modelCommon, Model* model);
     /** @brief 空いている弾を位置と速度を指定して撃ち出す */
     void Spawn(const Vector3& pos, const Vector3& vel);
-    // 移動・境界チェックのみ衝突判定は呼び出し側で行い Kill() で無効化する
+    // 移動・境界チェックのみ衝突判定は呼び出し側で行いKill()で無効化する
     /**
-     * @brief Update に対応する状態を更新する
+     * @brief Updateに対応する状態を更新する
      * @return なし
      */
     void Update();
@@ -36,7 +36,7 @@ public:
         slots_[index].active = false;
     }
     /**
-     * @brief Draw に対応する内容を描画する
+     * @brief Drawに対応する内容を描画する
      * @return なし
      */
     void Draw();
@@ -44,7 +44,7 @@ public:
     /** @brief 弾を動かさず、現在のカメラで行列だけ再計算する（ステージエディタ中のカメラ移動用） */
     void RefreshVisualTransforms();
 
-    /** @brief その番号の弾が飛んでいるか、番号は 0 から kMaxBullets - 1 */
+    /** @brief その番号の弾が飛んでいるか、番号は0からkMaxBullets - 1 */
     bool IsActive(int i) const {
         return slots_[i].active;
     }
@@ -52,7 +52,7 @@ public:
     const Vector3& GetPos(int i) const {
         return slots_[i].pos;
     }
-    /** @brief その番号の弾が1フレームに進む量、Spawn で渡した値のまま変わらない */
+    /** @brief その番号の弾が1フレームに進む量、Spawnで渡した値のまま変わらない */
     const Vector3& GetVel(int i) const {
         return slots_[i].vel;
     }

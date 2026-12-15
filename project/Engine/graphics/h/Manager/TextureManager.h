@@ -28,7 +28,7 @@ struct DecodedTexture {
 };
 
 /**
- * @brief 画像のパスと GPU 上のテクスチャを対応付け描画側がパスから共通の SRV を参照できるようにする
+ * @brief 画像のパスとGPU上のテクスチャを対応付け描画側がパスから共通のSRVを参照できるようにする
  * @note DirectXTexライブラリを使用して画像を読み込み、SrvManagerと連携して
  * 適切なディスクリプタを割り当てます一度読み込んだパスの画像は内部でキャッシュされます
  */
@@ -61,14 +61,14 @@ public:
     /**
      * @brief 複数のテクスチャをまとめて読み込む
      * @param filePaths 読み込む画像のパス一覧（読み込み済みのものは自動でスキップされる）
-     * @note デコード＋ミップ生成をワーカースレッドで並列に行うため、LoadTexture() を
+     * @note デコード＋ミップ生成をワーカースレッドで並列に行うため、LoadTexture()を
      * 枚数分ループするより待ち時間を短縮できる（シーン開始時の一括ロード向け）
      * GPUコマンドの記録・SRV確保は共有状態を触るため呼び出しスレッドで順番に行う
-     * LoadTexture() 同様、呼び出し後は FlushUploads() を呼ぶこと
+     * LoadTexture()同様、呼び出し後はFlushUploads()を呼ぶこと
      */
     void LoadTexturesParallel(const std::vector<std::string>& filePaths);
 
-    // RGBA8 生ピクセルデータからテクスチャを作成する（フォント等のコード生成テクスチャ用）
+    // RGBA8生ピクセルデータからテクスチャを作成する（フォント等のコード生成テクスチャ用）
     void LoadFromRawRGBA8(const std::string& name,
         const uint8_t* rgbaData,
         uint32_t width, uint32_t height);
@@ -79,14 +79,14 @@ public:
     }
 
     /**
-     * @brief 保留中のテクスチャ転送を一括実行し、GPUとの同期を1回だけ行う
-     * @note LoadTexture() を複数回呼んだ後、描画開始前に必ず呼び出すこと
+     * @brief 保留中のテクスチャ転送を一括実行してGPUとの同期を1回だけ行う
+     * @note LoadTexture()を複数回呼んだ後、描画開始前に必ず呼び出すこと
      * 内部でコピーキューへの一括Executeと状態遷移（COMMON→PIXEL_SHADER_RESOURCE）を行う
      */
     void FlushUploads();
 
     /**
-     * @brief 読み込み済みテクスチャのファイル更新日時をチェックし、変更があれば再読み込みする
+     * @brief 読み込み済みテクスチャのファイル更新日時をチェックして変更があれば再読み込みする
      * @note 毎フレーム呼ぶ想定（開発中のアセット反復用）、SRVインデックスは変えずに中身だけ差し替える
      */
     void CheckHotReload();
@@ -110,8 +110,8 @@ public:
     /**
      * @brief 指定したテクスチャのGPUハンドルを取得する
      * @param filePath 取得したいテクスチャのファイルパス
-     * @return D3D12_GPU_DESCRIPTOR_HANDLE 描画コマンドに渡すためのGPUハンドル
-     * @note 事前に LoadTexture() で読み込まれている必要あり
+     * @return D3D12_GPU_DESCRIPTOR_HANDLE描画コマンドに渡すためのGPUハンドル
+     * @note 事前にLoadTexture()で読み込まれている必要あり
      */
     D3D12_GPU_DESCRIPTOR_HANDLE GetSrvHandleGPU(const std::string& filePath);
 
@@ -145,14 +145,14 @@ private:
 
     /**
      * @brief 画像ファイルをデコードしGPUリソース／アップロードバッファを作成する（コピーコマンドはまだ記録しない）
-     * @note GPUに触れるのは ID3D12Device 経由のリソース作成のみで、これはスレッドセーフなためワーカースレッドから呼べる
+     * @note GPUに触れるのはID3D12Device経由のリソース作成のみで、これはスレッドセーフなためワーカースレッドから呼べる
      * WICを使うためスレッド内でCOMを初期化する
      */
     DecodedTexture DecodeTexture(const std::string& filePath);
 
     /**
-     * @brief DecodeTexture() の結果からコピーコマンドを記録し、保留リストに積む
-     * @note copyCmdList_ 等の共有状態を触るため、呼び出しスレッドで直列に実行すること
+     * @brief DecodeTexture()の結果からコピーコマンドを記録して保留リストに積む
+     * @note copyCmdList_等の共有状態を触るため、呼び出しスレッドで直列に実行すること
      */
     void QueueUpload(const DecodedTexture& decoded);
 
@@ -169,7 +169,7 @@ private:
     Microsoft::WRL::ComPtr<ID3D12CommandQueue> copyQueue_;
     /** @brief コピーキュー用コマンドアロケータ（再利用） */
     Microsoft::WRL::ComPtr<ID3D12CommandAllocator> copyAllocator_;
-    /** @brief コピーキュー用コマンドリスト（Open 状態を維持し LoadTexture で記録） */
+    /** @brief コピーキュー用コマンドリスト（Open状態を維持しLoadTextureで記録） */
     Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> copyCmdList_;
     /** @brief コピーキュー完了待機用フェンス（再利用） */
     Microsoft::WRL::ComPtr<ID3D12Fence> copyFence_;
@@ -183,11 +183,11 @@ private:
 
     // バッチ転送の保留リスト
 
-    /** @brief GPU がコピーを終えるまで保持するアップロードバッファ */
+    /** @brief GPUがコピーを終えるまで保持するアップロードバッファ */
     std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> pendingUploadBuffers_;
-    /** @brief COMMON → PIXEL_SHADER_RESOURCE 遷移待ちのリソース */
+    /** @brief COMMON → PIXEL_SHADER_RESOURCE遷移待ちのリソース */
     std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> pendingResources_;
-    /** @brief FlushUploads() が必要かを示すフラグ */
+    /** @brief FlushUploads()が必要かを示すフラグ */
     bool hasPendingCopies_ = false;
 };
 

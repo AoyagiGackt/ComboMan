@@ -10,11 +10,11 @@ struct GameSettings {
     float seVolume = 1.0f;
     bool autoCombo = true; ///< 攻撃ボタンの連打/長押しだけで打ち上げ→追撃ジャンプまで出し分けるアシスト
     bool vibration = true; ///< 振動の有効状態
-    bool weaponFusion = true; ///< 枠が満杯の時に奪った武器を今の武器に合体させるか（false なら今の武器と入れ替える）
+    bool weaponFusion = true; ///< 枠が満杯の時に奪った武器を今の武器に合体させるか（falseなら今の武器と入れ替える）
 };
 
 // 設定の読み込み・保存を管理するシングルトン
-// Load() はゲーム起動時、Save() は設定変更時に呼ぶ
+// Load()はゲーム起動時、Save()は設定変更時に呼ぶ
 /**
  * @brief GameSettingsをファイル（save/settings.json）から読み込み・保存するシングルトン
  */
@@ -26,10 +26,10 @@ public:
      */
     static GameSettingsManager* GetInstance();
 
-    void Load(); // save/settings.json から読み込む（ファイルがなければデフォルト値）
-    void Save(); // save/settings.json へ書き込む
+    void Load(); // save/settings.jsonから読み込む（ファイルがなければデフォルト値）
+    void Save(); // save/settings.jsonへ書き込む
 
-    /** @brief 今の設定値の写し、書き換えても Apply を呼ぶまで反映されない */
+    /** @brief 今の設定値の写して書き換えてもApplyを呼ぶまで反映されない */
     GameSettings Get() const {
         return settings_;
     }

@@ -6,6 +6,7 @@
 #ifdef USE_IMGUI
 #include <imgui.h>
 #include "GraphTypes.h"
+#include "NodeRegistry.h"
 #include <string>
 namespace engine {
 class Input;
@@ -20,17 +21,17 @@ struct GraphValueEditResult {
     bool discrete = false;
 };
 
-/** @brief グラフ値の型に対応する入力欄を表示し、編集結果を値として返す */
+/** @brief グラフ値の型に対応する入力欄を表示して編集結果を値として返す */
 GraphValueEditResult DrawGraphValueInput(const char* label, const GraphValue& value);
 
-/** @brief 指定ノードへ向かう実行の配線をすべて外す（外した物があれば true） */
+/** @brief 指定ノードへ向かう実行の配線をすべて外す（外した物があればtrue） */
 bool ClearExecLinksTo(GraphDesc& graph, const std::string& nodeId);
-/** @brief 指定ノードを供給元にするデータ配線をすべて外す（外した物があれば true） */
+/** @brief 指定ノードを供給元にするデータ配線をすべて外す（外した物があればtrue） */
 bool ClearDataLinksFrom(GraphDesc& graph, const std::string& nodeId);
 
 /**
  * @brief ノード名とパラメータ名の日本語表示を引く（Resources/Config/UI/node_labels.json）
- * @details 表示だけを置き換え、グラフJSONに保存する type 名とパラメータ名は変えない、表に無いものは元の名前を返す
+ * @details 表示だけを置き換え、グラフJSONに保存するtype名とパラメータ名は変えない、表に無いものは元の名前を返す
  */
 class GraphNodeLabels {
 public:
@@ -40,7 +41,7 @@ public:
     static std::string ParamName(const std::string& type, const std::string& param);
     /** @brief パラメーターの意味の説明を返す（表に無ければ汎用の説明） */
     static std::string ParamHelp(const std::string& type, const std::string& param);
-    /** @brief ノードの流れの文の型を返す（_summary、{パラメータ名} を値に置き換えて使う、無ければ空） */
+    /** @brief ノードの流れの文の型を返す（_summary、{パラメータ名}を値に置き換えて使う、無ければ空） */
     static std::string SummaryTemplate(const std::string& type);
     /** @brief 表を読み直す（JSONを書き換えた後にエディタから呼ぶ） */
     static void Reload();
@@ -166,10 +167,12 @@ public:
     static void Update(GraphEditor& editor, engine::Input* input);
 
 private:
-    /** @brief F1 でエディタの表示を切り替え開いている間はゲームの時間を止める（表示中は true） */
+    /** @brief F1でエディタの表示を切り替え開いている間はゲームの時間を止める（表示中はtrue） */
     static bool PrepareFrame(GraphEditor& editor, engine::Input* input, float& realDeltaTime);
     /** @brief 操作の案内を出す */
     static void DrawGuidance(GraphEditor& editor);
+    /** @brief 編集中のグラフの名前と、開く・保存のボタンと確認を出す */
+    static void DrawFileControls(GraphEditor& editor);
     /** @brief ツールバーを出す */
     static void DrawToolbar(GraphEditor& editor);
     /** @brief フレームの最後にノードの操作で予約した処理（サブグラフを開くなど）をまとめて行う */
@@ -194,6 +197,14 @@ public:
      */
     static void Draw(GraphEditor& editor, ImDrawList* drawList, const ImVec2& origin,
         const std::string& id, GraphNode& node, void* state);
+
+private:
+    /** @brief ノードの背景と枠と開始のラベルを描く */
+    static void DrawBox(GraphEditor& editor, ImDrawList* dl, const std::string& id,
+        const ImVec2& nodeMin, const ImVec2& nodeMax, void* opaqueState);
+    /** @brief ノードのピンを描いて、つなぐ判定のために記録する */
+    static void DrawPins(GraphEditor& editor, ImDrawList* dl, const std::string& id, const NodeTypeSpec* spec,
+        const ImVec2& nodeMin, const ImVec2& nodeMax, void* opaqueState);
 };
 } // namespace engine::game
 #endif

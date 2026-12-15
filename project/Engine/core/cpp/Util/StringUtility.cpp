@@ -3,12 +3,15 @@
  * @brief string⇔wstring相互変換ユーティリティ（StringUtility）の実装
  */
 #include "StringUtility.h"
-#include <stringapiset.h> // MultiByteToWideChar / WideCharToMultiByte の宣言
+#include <algorithm>
+#include <cctype>
+#include <utility>
+#include <stringapiset.h> // MultiByteToWideChar / WideCharToMultiByteの宣言
 namespace engine {
 
-// UTF-8 の string を wstring に変換する
-// MultiByteToWideChar は Windows API でマルチバイト文字列 → ワイド文字列の変換を行う関数
-// 2段階で呼ぶ理由  1回目で変換後に何文字必要かを調べ、2回目で実際に変換する
+// UTF-8のstringをwstringに変換する
+// MultiByteToWideCharはWindows APIでマルチバイト文字列 → ワイド文字列の変換を行う関数
+// 2段階で呼ぶ理由1回目で変換後に何文字必要かを調べ、2回目で実際に変換する
 std::wstring StringUtility::ConvertString(const std::string& str) {
     if (str.empty()) {
         return { };
@@ -26,8 +29,8 @@ std::wstring StringUtility::ConvertString(const std::string& str) {
     return result;
 }
 
-// wstring を UTF-8 の string に変換する
-// WideCharToMultiByte はワイド文字列 → マルチバイト文字列の変換を行う Windows API 関数
+// wstringをUTF-8のstringに変換する
+// WideCharToMultiByteはワイド文字列 → マルチバイト文字列の変換を行うWindows API関数
 std::string StringUtility::ConvertString(const std::wstring& str) {
     if (str.empty()) {
         return { };
@@ -43,6 +46,14 @@ std::string StringUtility::ConvertString(const std::wstring& str) {
     std::string result(n, 0);
     WideCharToMultiByte(CP_UTF8, 0, str.data(), static_cast<int>(str.size()), result.data(), n, nullptr, nullptr);
     return result;
+}
+
+/** @brief 負の文字コードを渡すとstd::tolowerの動作が未定義になるため符号なしで受ける */
+std::string StringUtility::ToLower(std::string text) {
+    std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+    });
+    return text;
 }
 
 } // namespace engine

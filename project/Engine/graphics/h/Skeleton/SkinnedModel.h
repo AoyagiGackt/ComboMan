@@ -11,9 +11,9 @@
 #include "DeferredReleaseQueue.h"
 namespace engine::graphics {
 
-// ボーン重み付き頂点データを持つ GLTF スキンメッシュ
+// ボーン重み付き頂点データを持つGLTFスキンメッシュ
 /**
- * @brief assimp で読み込んだ GLTF スキンメッシュの頂点バッファとボーン情報を保持するクラス
+ * @brief assimpで読み込んだGLTFスキンメッシュの頂点バッファとボーン情報を保持するクラス
  * @details ボーンインデックス・ウェイト付き頂点、逆バインド行列、ボーン名一覧を管理する
  */
 class SkinnedModel {
@@ -36,10 +36,10 @@ public:
         const std::string& gltfFilePath,
         const std::string& textureFilePath);
 
-    // コマンドリストに頂点バッファとテクスチャ SRV をセットして DrawInstanced を発行する
-    // スロット 2 (テクスチャ) と 5 (キューブマップ枠) を書き込む
+    // コマンドリストに頂点バッファとテクスチャSRVをセットしてDrawInstancedを発行する
+    // スロット2 (テクスチャ)と5 (キューブマップ枠)を書き込む
     /**
-     * @brief 頂点バッファとテクスチャ SRV をセットして DrawInstanced を発行する
+     * @brief 頂点バッファとテクスチャSRVをセットしてDrawInstancedを発行する
      * @param cmd コマンドを記録するコマンドリスト
      */
     void Draw(ID3D12GraphicsCommandList* cmd);
@@ -79,7 +79,7 @@ private:
     /** @brief pak作成中に頂点と付随データを保存する */
     void RecordPackedGeometry(const std::string& packKey) const;
 
-    /** @brief glTF ファイルからメッシュとスキンの情報を読み込む */
+    /** @brief glTFファイルからメッシュとスキンの情報を読み込む */
     void LoadGltfFile(engine::DirectXCommon* dxCommon, const std::string& filePath);
 
     std::string textureFilePath_;

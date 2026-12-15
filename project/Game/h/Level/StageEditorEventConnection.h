@@ -12,8 +12,8 @@ namespace engine::game {
 
 /**
  * @brief 条件、動作対象、実行内容を保持してイベント接続を構築するクラス
- * @note イベント接続のパネルで選んでいる途中の状態を StageEditor 本体の配置物の一覧と分けて持つ
- *       作った接続は条件の配置物と対象の有効化フラグとして StageEditor の配置物に書き込む
+ * @note イベント接続のパネルで選んでいる途中の状態をStageEditor本体の配置物の一覧と分けて持つ
+ *       作った接続は条件の配置物と対象の有効化フラグとしてStageEditorの配置物に書き込む
  */
 class StageEditorEventConnection {
 public:
@@ -52,7 +52,7 @@ public:
     void SetSourceIndex(int index) {
         sourceIndex_ = (std::max)(index, -1);
     }
-    /** @brief 接続元に選んだ配置物の番号、選んでいなければ -1 */
+    /** @brief 接続元に選んだ配置物の番号、選んでいなければ-1 */
     int GetSourceIndex() const {
         return sourceIndex_;
     }
@@ -60,7 +60,7 @@ public:
     void SetTargetIndex(int index) {
         targetIndex_ = (std::max)(index, -1);
     }
-    /** @brief 接続先に選んだ配置物の番号、選んでいなければ -1 */
+    /** @brief 接続先に選んだ配置物の番号、選んでいなければ-1 */
     int GetTargetIndex() const {
         return targetIndex_;
     }

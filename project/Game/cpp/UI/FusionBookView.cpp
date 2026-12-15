@@ -219,7 +219,7 @@ std::wstring FusionBookView::DetailText() const {
         + FormatNumber(L"%.0f", static_cast<float>(CombatTune().fusionDurability));
 }
 
-/** @brief 文字とパネルを積む（毎フレーム、FontRenderer::Reset() の後に呼ぶ） */
+/** @brief 文字とパネルを積む（毎フレーム、FontRenderer::Reset()の後に呼ぶ） */
 void FusionBookView::Draw(const engine::Input* input) {
     if (fontRenderer_ == nullptr) {
         return;
@@ -262,7 +262,7 @@ void FusionBookView::Draw(const engine::Input* input) {
         }
     }
 
-    // 右の見本の欄、作った組み合わせなら DrawPreview() がこの上にモデルを重ね、まだなら ？ を出す
+    // 右の見本の欄、作った組み合わせならDrawPreview()がこの上にモデルを重ね、まだなら ？ を出す
     previewPos_ = kPreviewPosition;
     previewSize_ = kPreviewSize;
     font.DrawPanel(previewPos_.x, previewPos_.y, previewSize_.x, previewSize_.y, Theme().panel);
@@ -304,7 +304,7 @@ void FusionBookView::DrawPreview(const CommandPreviewRenderer& renderer) {
     engine::graphics::Camera* const sceneCamera = engine::graphics::Object3d::GetCommonCamera();
     engine::graphics::Object3d::SetCommonCamera(previewCamera_.get());
 
-    // 土台は武器欄のアイコンと同じ大きさにそろえ、素材は土台のモデルの空間で X 軸に半回転して刃を下へ向ける
+    // 土台は武器欄のアイコンと同じ大きさにそろえ、素材は土台のモデルの空間でX軸に半回転して刃を下へ向ける
     const Vector3 baseScales = { base.scale, base.scale, base.scale };
     const Vector3 baseRotation = { kPreviewTilt, base.baseYaw + previewSpin_, 0.0f };
     const Matrix4x4 baseWorld = MakeAffineMatrix(baseScales, baseRotation, { 0.0f, 0.0f, 0.0f });

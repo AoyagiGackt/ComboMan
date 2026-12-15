@@ -24,10 +24,10 @@ namespace engine::graphics {
 
 /**
  * @brief パイプラインの保存・再利用と、シェーダーのホットリロードを受け持つシングルトンクラス
- * @note 保存と再利用: 作ったパイプラインを ID3D12PipelineLibrary に入れ、終了の時にファイルへ書く
+ * @note 保存と再利用: 作ったパイプラインをID3D12PipelineLibraryに入れ、終了の時にファイルへ書く
  *       次の起動では同じ設定のパイプラインをファイルから取り出すので、ドライバのコンパイルを省ける
- *       ホットリロード（USE_IMGUI の版だけ）: 作ったパイプラインの設定と元のシェーダーのファイルを覚えておき、
- *       ファイルが書き換わったらコンパイルし直して作り直す、描く側は SetPipelineState の前に Resolve で今のものを引く
+ *       ホットリロード（USE_IMGUIの版だけ）: 作ったパイプラインの設定と元のシェーダーのファイルを覚えておき、
+ *       ファイルが書き換わったらコンパイルし直して作り直す、描く側はSetPipelineStateの前にResolveで今のものを引く
  */
 class PipelineCache {
 public:
@@ -47,20 +47,20 @@ public:
 
     /**
      * @brief 保存したファイルを読み、パイプラインの入れ物を作る（ファイルが無い・合わない時は空から始める）
-     * @param dxCommon DirectX共通基盤（シェーダーの元のファイルを引くのと、GPU を待つのに使う）
+     * @param dxCommon DirectX共通基盤（シェーダーの元のファイルを引くのと、GPUを待つのに使う）
      */
     void Initialize(engine::DirectXCommon* dxCommon);
     /** @brief 新しく入れた物があればファイルへ書き、入れ物を手放す */
     void Finalize();
 
-    /** @brief グラフィックス用のパイプラインを、保存した物があれば取り出し、無ければ作って保存する */
+    /** @brief グラフィックス用のパイプラインを、保存した物があれば取り出して無ければ作って保存する */
     Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateGraphics(ID3D12Device* device, const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc);
-    /** @brief コンピュート用のパイプラインを、保存した物があれば取り出し、無ければ作って保存する */
+    /** @brief コンピュート用のパイプラインを、保存した物があれば取り出して無ければ作って保存する */
     Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateCompute(ID3D12Device* device, const D3D12_COMPUTE_PIPELINE_STATE_DESC& desc);
 
     /**
      * @brief ホットリロードで作り直した後のパイプラインを引く（作り直していなければそのまま返す）
-     * @note SetPipelineState に渡す直前に通す
+     * @note SetPipelineStateに渡す直前に通す
      */
     static ID3D12PipelineState* Resolve(ID3D12PipelineState* pipeline) {
         return GetInstance()->ResolveReplacement(pipeline);
@@ -73,7 +73,7 @@ public:
      */
     static void TagRootSignature(ID3D12RootSignature* rootSignature, ID3DBlob* serialized);
 
-    /** @brief シェーダーのファイルが書き換わったかを調べ、書き換わっていればパイプラインを作り直す（Update の中で呼ぶ） */
+    /** @brief シェーダーのファイルが書き換わったかを調べ、書き換わっていればパイプラインを作り直す（Updateの中で呼ぶ） */
     void CheckHotReload();
     /** @brief ホットリロードを使うかを設定する */
     void SetHotReloadEnabled(bool enabled) {
@@ -100,9 +100,9 @@ private:
         bool isCompute = false;
         D3D12_GRAPHICS_PIPELINE_STATE_DESC graphicsDesc {}; ///< ポインタの所は作り直す時に差し替える
         D3D12_COMPUTE_PIPELINE_STATE_DESC computeDesc {};
-        std::vector<D3D12_INPUT_ELEMENT_DESC> inputElements; ///< 頂点の並び（名前のポインタは空、作り直す時に semanticNames から付ける）
+        std::vector<D3D12_INPUT_ELEMENT_DESC> inputElements; ///< 頂点の並び（名前のポインタは空、作り直す時にsemanticNamesから付ける）
         std::vector<std::string> semanticNames;
-        std::vector<ShaderStageSource> stages; ///< グラフィックスは VS・PS・DS・HS・GS の順、コンピュートは CS だけ
+        std::vector<ShaderStageSource> stages; ///< グラフィックスはVS・PS・DS・HS・GSの順、コンピュートはCSだけ
     };
     /** @brief 調べるファイル1つぶんの前に見た書き換えの時刻 */
     using FileTimes = std::unordered_map<std::wstring, std::filesystem::file_time_type>;
@@ -115,7 +115,7 @@ private:
 
     /** @brief 保存したファイルの中身から入れ物を作る（だめなら空の入れ物を作る） */
     void CreateLibrary(ID3D12Device* device);
-    /** @brief 名前で保存した物を探し、無ければ作って保存する（グラフィックスとコンピュートで共通の流れ） */
+    /** @brief 名前で保存した物を探して無ければ作って保存する（グラフィックスとコンピュートで共通の流れ） */
     template <class Desc, class LoadFn, class CreateFn>
     Microsoft::WRL::ComPtr<ID3D12PipelineState> LoadOrCreate(const std::wstring& name, const Desc& desc, LoadFn load, CreateFn create);
     /** @brief 作り直した後のパイプラインを引く */
@@ -124,9 +124,9 @@ private:
     void TrackGraphics(const Microsoft::WRL::ComPtr<ID3D12PipelineState>& pipeline, const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc);
     /** @brief コンピュート用のパイプラインの設定と元のシェーダーを覚える（ホットリロード用） */
     void TrackCompute(const Microsoft::WRL::ComPtr<ID3D12PipelineState>& pipeline, const D3D12_COMPUTE_PIPELINE_STATE_DESC& desc);
-    /** @brief 覚えたパイプラインが消えた時に記録を消すよう頼む（頼めない環境なら false） */
+    /** @brief 覚えたパイプラインが消えた時に記録を消すよう頼む（頼めない環境ならfalse） */
     static bool WatchDestruction(ID3D12PipelineState* pipeline);
-    /** @brief パイプラインが消える時に D3D12 から呼ばれ、そのパイプラインの記録を消す */
+    /** @brief パイプラインが消える時にD3D12から呼ばれ、そのパイプラインの記録を消す */
     static void WINAPI OnPipelineDestroyed(void* pipeline);
     /** @brief バイトコードから元のファイルを引いて、シェーダー1段ぶんの元を作る（引けなければ空） */
     ShaderStageSource FindStageSource(const D3D12_SHADER_BYTECODE& bytecode) const;
@@ -150,7 +150,7 @@ private:
     // ホットリロード
     std::unordered_map<ID3D12PipelineState*, TrackedPipeline> tracked_;
     mutable std::shared_mutex trackedMutex_;
-    std::atomic<bool> anyReplaced_ = false; ///< 1つでも作り直したか（無ければ Resolve は表を引かない）
+    std::atomic<bool> anyReplaced_ = false; ///< 1つでも作り直したか（無ければResolveは表を引かない）
     bool hotReloadEnabled_ = true;
     FileTimes fileTimes_; ///< 前に調べた時のファイルの時刻
     std::chrono::steady_clock::time_point lastCheck_ {}; ///< 前に調べた時刻

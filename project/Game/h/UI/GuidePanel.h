@@ -19,41 +19,41 @@ class FontRenderer;
 /** @brief 画面中央の操作説明の板（下敷き・見出し・本文・始め方）を描く */
 class GuidePanel {
 public:
-    /** @brief 板に出す文（{操作名} は呼ぶ側で表記にしておく） */
+    /** @brief 板に出す文（{操作名}は呼ぶ側で表記にしておく） */
     struct Text {
         std::wstring title; ///< 見出し（空なら板を出さない）
         std::wstring body; ///< 本文（改行で行を分ける）
         std::wstring confirm; ///< 板の下に出す始め方の案内
     };
     /**
-     * @brief 板と文字を FontRenderer へ積む（文字の描画は呼ぶ側の FontRenderer::Draw）
-     * @param layoutName 配置を上書きする UILayout の名前（guide.* / guideTitle.* / guideConfirm.* の項目）
+     * @brief 板と文字をFontRendererへ積む（文字の描画は呼ぶ側のFontRenderer::Draw）
+     * @param layoutName 配置を上書きするUILayoutの名前（guide.* / guideTitle.* / guideConfirm.* の項目）
      * @param alpha      不透明度（0〜1）
      */
     static void Queue(FontRenderer& font, const std::string& layoutName, const Text& text, float alpha);
 };
 
 /**
- * @brief ステージの最初に一度だけ操作説明を出し、決定キーで閉じるまでゲームを止める
- * @note 文と出すレベルは Resources/Config/controls_guide.json、アプリを起動している間に一度だけ出す
+ * @brief ステージの最初に一度だけ操作説明を出して決定キーで閉じるまでゲームを止める
+ * @note 文と出すレベルはResources/Config/controls_guide.json、アプリを起動している間に一度だけ出す
  */
 class StageControlsGuide {
 public:
     /** @brief このレベルで出すなら出す準備をする（開始演出が終わったら開く） */
     void Arm(const std::string& levelPath);
     /**
-     * @brief 決めた見出しと本文で出す準備をする（ゲームの型の操作説明用、{操作名} は出す時にキーの名前へ置き換える）
-     * @note Arm で出す準備ができている時はそちらを優先し、何もしない
+     * @brief 決めた見出しと本文で出す準備をする（ゲームの型の操作説明用、{操作名}は出す時にキーの名前へ置き換える）
+     * @note Armで出す準備ができている時はそちらを優先して何もしない
      */
     void ArmCustom(const std::string& title, const std::string& lines);
     /**
-     * @brief 1フレーム進める（開いている間と、閉じた攻撃ボタンが離されるまでは true を返し、呼ぶ側はゲームを止める）
-     * @param canOpen 開いてよいか（開始演出の最中は false）
+     * @brief 1フレーム進める（開いている間と、閉じた攻撃ボタンが離されるまではtrueを返して呼ぶ側はゲームを止める）
+     * @param canOpen 開いてよいか（開始演出の最中はfalse）
      */
     bool Update(const Input& input, bool canOpen);
     /** @brief 開いていれば板を積む */
     void Draw(FontRenderer& font, const Input& input) const;
-    /** @brief 板を出していて、まだ閉じ始めていないか（この間は後ろの HUD を隠す） */
+    /** @brief 板を出していて、まだ閉じ始めていないか（この間は後ろのHUDを隠す） */
     bool IsShowing() const { return open_ && !closing_; }
 
 private:
@@ -63,8 +63,8 @@ private:
     bool holdingCloseAttack_ = false; ///< 閉じた後、攻撃ボタンが離されるのを待っているか
     float timer_ = 0.0f; ///< 開いてからの秒数
     float alpha_ = 0.0f; ///< 板の不透明度
-    std::string customTitle_; ///< ArmCustom で決めた見出し（空なら controls_guide.json の見出し）
-    std::string customLines_; ///< ArmCustom で決めた本文
+    std::string customTitle_; ///< ArmCustomで決めた見出し（空ならcontrols_guide.jsonの見出し）
+    std::string customLines_; ///< ArmCustomで決めた本文
 };
 
 } // namespace engine::game

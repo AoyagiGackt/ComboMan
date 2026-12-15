@@ -255,6 +255,12 @@
     <ClCompile Include="Engine\core\cpp\AutoTest\SmokeTestFingerprint.cpp">
       <Filter>ソースファイル\Engine\core\cpp\AutoTest</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\core\cpp\AutoTest\SmokeTestHeartbeat.cpp">
+      <Filter>ソースファイル\Engine\core\cpp\AutoTest</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\core\cpp\AutoTest\SmokeTestPerf.cpp">
+      <Filter>ソースファイル\Engine\core\cpp\AutoTest</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\core\cpp\AutoTest\SmokeTestMonitors.cpp">
       <Filter>ソースファイル\Engine\core\cpp\AutoTest</Filter>
     </ClCompile>
@@ -339,10 +345,16 @@
     <ClCompile Include="Engine\core\cpp\Util\JsonHelper.cpp">
       <Filter>ソースファイル\Engine\core\cpp\Util</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\core\cpp\Util\JsonFieldInfo.cpp">
+      <Filter>ソースファイル\Engine\core\cpp\Util</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\core\cpp\Util\CrashBreadcrumbs.cpp">
       <Filter>ソースファイル\Engine\core\cpp\Util</Filter>
     </ClCompile>
     <ClCompile Include="Engine\core\cpp\Util\LoadTrace.cpp">
+      <Filter>ソースファイル\Engine\core\cpp\Util</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\core\cpp\Util\BackgroundLoader.cpp">
       <Filter>ソースファイル\Engine\core\cpp\Util</Filter>
     </ClCompile>
     <ClCompile Include="Engine\graphics\cpp\Light\LightingMode.cpp">
@@ -391,6 +403,9 @@
       <Filter>ソースファイル\Engine\core\cpp\Util</Filter>
     </ClCompile>
     <ClCompile Include="Engine\graphics\cpp\Diagnostics\GpuProfiler.cpp">
+      <Filter>ソースファイル\Engine\graphics\cpp\Diagnostics</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\graphics\cpp\Diagnostics\HeavyFrameLog.cpp">
       <Filter>ソースファイル\Engine\graphics\cpp\Diagnostics</Filter>
     </ClCompile>
     <ClCompile Include="Engine\graphics\cpp\Effect\Fade.cpp">
@@ -628,6 +643,12 @@
     <ClInclude Include="Engine\core\h\AutoTest\SmokeTestFingerprint.h">
       <Filter>ヘッダーファイル\Engine\core\h\AutoTest</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\core\h\AutoTest\SmokeTestHeartbeat.h">
+      <Filter>ヘッダーファイル\Engine\core\h\AutoTest</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\core\h\AutoTest\SmokeTestPerf.h">
+      <Filter>ヘッダーファイル\Engine\core\h\AutoTest</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\core\h\AutoTest\SmokeTestMonitors.h">
       <Filter>ヘッダーファイル\Engine\core\h\AutoTest</Filter>
     </ClInclude>
@@ -709,10 +730,16 @@
     <ClInclude Include="Engine\core\h\Util\JsonHelper.h">
       <Filter>ヘッダーファイル\Engine\core\h\Util</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\core\h\Util\JsonFieldInfo.h">
+      <Filter>ヘッダーファイル\Engine\core\h\Util</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\core\h\Util\CrashBreadcrumbs.h">
       <Filter>ヘッダーファイル\Engine\core\h\Util</Filter>
     </ClInclude>
     <ClInclude Include="Engine\core\h\Util\LoadTrace.h">
+      <Filter>ヘッダーファイル\Engine\core\h\Util</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\core\h\Util\BackgroundLoader.h">
       <Filter>ヘッダーファイル\Engine\core\h\Util</Filter>
     </ClInclude>
     <ClInclude Include="Engine\graphics\h\Light\LightingMode.h">
@@ -764,6 +791,9 @@
       <Filter>ヘッダーファイル\Engine\core\h\Window</Filter>
     </ClInclude>
     <ClInclude Include="Engine\graphics\h\Diagnostics\GpuProfiler.h">
+      <Filter>ヘッダーファイル\Engine\graphics\h\Diagnostics</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\graphics\h\Diagnostics\HeavyFrameLog.h">
       <Filter>ヘッダーファイル\Engine\graphics\h\Diagnostics</Filter>
     </ClInclude>
     <ClInclude Include="Engine\graphics\h\Effect\Fade.h">

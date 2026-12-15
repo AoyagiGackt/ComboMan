@@ -19,15 +19,6 @@ constexpr size_t kColorChannels = 4;
 constexpr int kMaxEffectBurstCount = 64; // 1ヒットで出す属性粒子の上限（描画が詰まらないように）
 
 // 1つの値で済む項目の対応表（日本語名・種類・色・コマンド表は変換が要るので個別に読む）
-constexpr JsonField<RangedWeaponData> kRangedFields[] = {
-    { nullptr, "name", &RangedWeaponData::name },
-    { nullptr, "damage", &RangedWeaponData::damage },
-    { nullptr, "range", &RangedWeaponData::range },
-    { nullptr, "attackInterval", &RangedWeaponData::attackInterval },
-    { nullptr, "description", &RangedWeaponData::description },
-    { nullptr, "element", &RangedWeaponData::element },
-};
-
 constexpr JsonField<WeaponData> kWeaponFields[] = {
     { nullptr, "name", &WeaponData::name },
     { nullptr, "damage", &WeaponData::damage },
@@ -48,7 +39,7 @@ constexpr JsonField<AwakenedWeaponMods> kAwakenedFields[] = {
     { nullptr, "knockbackMult", &AwakenedWeaponMods::knockbackMult },
 };
 
-/** @brief [R, G, B, A] の配列を読む（足りない成分は out の値のまま） */
+/** @brief [R, G, B, A]の配列を読む（足りない成分はoutの値のまま） */
 void ReadColor(const nlohmann::json& value, float (&out)[kColorChannels]) {
     if (!value.is_array()) {
         return;
@@ -63,26 +54,6 @@ void ReadColor(const nlohmann::json& value, float (&out)[kColorChannels]) {
 
 constexpr const char* kWeaponDataPath = "Resources/Config/weapons.json";
 
-/** @brief weapons.json の銃の種類名を GunType へ変換する */
-GunType ParseGunType(const std::string& type) {
-    /** @brief 銃種と設定ファイル内の識別名の対応 */
-    struct NamedGunType {
-        const char* name;
-        GunType type;
-    };
-    static constexpr NamedGunType kNames[] = {
-        { "Magnum", GunType::kMagnum },
-        { "SMG", GunType::kSMG },
-        { "Shotgun", GunType::kShotgun },
-        { "Railgun", GunType::kRailgun },
-    };
-    for (const NamedGunType& entry : kNames) {
-        if (type == entry.name) {
-            return entry.type;
-        }
-    }
-    return GunType::kPistol;
-}
 
 /** @brief JSON配列からコマンド入力の一覧を読む */
 std::vector<WeaponCommand> ParseCommands(const nlohmann::json& arr) {
@@ -107,38 +78,9 @@ std::wstring WeaponManager::GetDisplayName(const WeaponData& data) {
     return WeaponTypeLabel(data.type);
 }
 
-/** @brief weapons.json を読み込んで武器の一覧を作る */
+/** @brief weapons.jsonを読み込んで武器の一覧を作る */
 WeaponManager::WeaponManager() {
     nlohmann::json j = JsonHelper::Load(kWeaponDataPath);
-
-    // 射撃武器一覧（Gキーで循環切り替え、スタイルとは独立に選ぶ）
-    for (const auto& r : j.value("rangedWeapons", nlohmann::json::array())) {
-        RangedWeaponData data {};
-        data.type = ParseGunType(r.value("type", ""));
-        // 遠距離用の補助武器は、役割が重なる複数の銃から一つに集約する
-        if (data.type != GunType::kPistol) {
-            continue;
-        }
-        ReadJsonFields(r, kRangedFields, data);
-        data.nameJp = StringUtility::ConvertString(r.value("nameJp", ""));
-        data.commands = ParseCommands(r.value("commands", nlohmann::json::array()));
-
-        // 色は白から属性色は未指定ならマズルの色を引き継ぐ
-        std::fill(std::begin(data.color), std::end(data.color), 1.0f);
-        ReadColor(r.value("color", nlohmann::json::array()), data.color);
-        std::copy(std::begin(data.color), std::end(data.color), std::begin(data.effectColor));
-        ReadColor(r.value("effectColor", nlohmann::json::array()), data.effectColor);
-
-        rangedWeapons_.push_back(std::move(data));
-    }
-    // JSON が空でも GetRanged() が範囲外参照しないよう保険を入れておく
-    if (rangedWeapons_.empty()) {
-        constexpr float kFallbackDamage = 12.0f;
-        constexpr float kFallbackRange = 15.0f;
-        constexpr float kFallbackInterval = 0.18f;
-        rangedWeapons_.push_back({ "Handgun", L"ハンドガン", GunType::kPistol,
-            kFallbackDamage, kFallbackRange, kFallbackInterval, "", { 1.0f, 1.0f, 1.0f, 1.0f }, { } });
-    }
 
     // スタイル一覧（1〜5キー対応）
     for (const auto& w : j.value("weapons", nlohmann::json::array())) {
@@ -230,7 +172,7 @@ void WeaponManager::SelectPrev() {
     }
 }
 
-/** @brief 指定タイプの武器を解放し、そのまま装備する（敵からの武器奪取用） */
+/** @brief 指定タイプの武器を解放してそのまま装備する（敵からの武器奪取用） */
 bool WeaponManager::Unlock(WeaponType type) {
     return Acquire(type) == AcquireResult::kAdded;
 }
@@ -245,11 +187,11 @@ void WeaponManager::SelectPrevUnlockedInCurrentSlot() {
     SelectUnlockedInCurrentSlot(-1);
 }
 
-/** @brief 解放済みの武器を direction（+1 で次、-1 で前）の向きに探し、現在のスロットへ割り当てる */
+/** @brief 解放済みの武器をdirection（+1で次、-1で前）の向きに探して現在のスロットへ割り当てる */
 void WeaponManager::SelectUnlockedInCurrentSlot(int direction) {
     const int count = static_cast<int>(weapons_.size());
     for (int step = 1; step <= count; ++step) {
-        // 負の余りにならないよう count を足してから割る
+        // 負の余りにならないようcountを足してから割る
         const int candidate = ((index_ + direction * step) % count + count) % count;
         if (!IsUnlocked(candidate)) {
             continue;
@@ -420,7 +362,7 @@ WeaponManager::BossAcquireResult WeaponManager::AcquireBossWeapon(WeaponType typ
     return BossAcquireResult::kNeedsMainChoice;
 }
 
-/** @brief その種類のボスの武器を手に入れた時に、合体の主軸を選ぶ必要があるか（AcquireBossWeapon と同じ順で調べる） */
+/** @brief その種類のボスの武器を手に入れた時に、合体の主軸を選ぶ必要があるか（AcquireBossWeaponと同じ順で調べる） */
 bool WeaponManager::NeedsBossMainChoice(WeaponType type, bool allowFusion) const {
     const auto found = std::find_if(weapons_.begin(), weapons_.end(), [type](const WeaponData& data) {
         return data.type == type;
@@ -466,7 +408,7 @@ bool WeaponManager::IsFusionValid(int slot) const {
         && fusion.baseIndex >= 0 && slots_[slot] == fusion.baseIndex && fusion.durability > 0;
 }
 
-/** @brief 指定した枠の武器に合体している相棒の武器の番号を返す（合体していなければ -1） */
+/** @brief 指定した枠の武器に合体している相棒の武器の番号を返す（合体していなければ-1） */
 int WeaponManager::GetFusedWeaponIndex(int slot) const {
     if (slot == kBossSlot) {
         return bossWeaponIndex_ >= 0 ? bossPartnerIndex_ : -1;
@@ -474,7 +416,7 @@ int WeaponManager::GetFusedWeaponIndex(int slot) const {
     return IsFusionValid(slot) ? fusions_[slot].partnerIndex : -1;
 }
 
-/** @brief 指定した枠の合体の残り耐久の割合を返す（0〜1、合体していなければ 0） */
+/** @brief 指定した枠の合体の残り耐久の割合を返す（0〜1、合体していなければ0） */
 float WeaponManager::GetFusionDurabilityRatio(int slot) const {
     if (!IsFusionValid(slot)) {
         return 0.0f;
@@ -483,13 +425,13 @@ float WeaponManager::GetFusionDurabilityRatio(int slot) const {
     return static_cast<float>(fusion.durability) / static_cast<float>(fusion.maxDurability);
 }
 
-/** @brief 選んでいる枠の武器に合体している相棒の武器（合体していなければ nullptr） */
+/** @brief 選んでいる枠の武器に合体している相棒の武器（合体していなければnullptr） */
 const WeaponData* WeaponManager::GetCurrentFusionPartner() const {
     const int partner = GetFusedWeaponIndex(selectedSlot_);
     return partner >= 0 ? &weapons_[partner] : nullptr;
 }
 
-/** @brief 耐久が尽きたら合体を解除し、持ち替え先があれば土台の武器も砕く */
+/** @brief 耐久が尽きたら合体を解除して持ち替え先があれば土台の武器も砕く */
 bool WeaponManager::ConsumeFusionDurability(int amount) {
     if (!IsFusionValid(selectedSlot_)) {
         return false;
@@ -579,7 +521,7 @@ void WeaponManager::EquipForTraining(WeaponType type) {
 
         // 空きスロットへ入れる、空きが無ければ今選んでいるスロット（無ければ先頭）と入れ替える
         const int targetSlot = selectedSlot_ >= 0 && selectedSlot_ < kSlotCount ? selectedSlot_ : 0;
-        // 押し出した武器は未解放に戻し、入れた武器を解放して選ぶ
+        // 押し出した武器は未解放に戻して入れた武器を解放して選ぶ
         const int removedWeapon = slots_[targetSlot];
         slots_[targetSlot] = weaponIndex;
         unlocked_[removedWeapon] = Owns(weapons_[removedWeapon].type);
@@ -618,7 +560,6 @@ void WeaponManager::Reset() {
     selectedSlot_ = -1;
     pendingWeaponIndex_ = -1;
     index_ = 0;
-    rangedIndex_ = 0;
 }
 
 /** @brief 新しいランの開始時に呼ぶ、Reset()した上でgame_rules.jsonのstarterWeaponを最初のスロットへ装備する */
@@ -632,14 +573,14 @@ void WeaponManager::ResetForNewRun() {
 
 /** @brief 現在の解放状況・装備状態を退避する */
 WeaponManager::Snapshot WeaponManager::SaveSnapshot() const {
-    return { unlocked_, slots_, index_, selectedSlot_, pendingWeaponIndex_, rangedIndex_, fusions_, bossWeaponIndex_, bossPartnerIndex_ };
+    return { unlocked_, slots_, index_, selectedSlot_, pendingWeaponIndex_, fusions_, bossWeaponIndex_, bossPartnerIndex_ };
 }
 
 /** @brief SaveSnapshot()で退避した状態へ戻す */
 void WeaponManager::RestoreSnapshot(const Snapshot& snapshot) {
     unlocked_ = snapshot.unlocked;
     slots_ = snapshot.slots;
-    // 合体も退避した時のものへ戻す（枠の武器が違っていれば IsFusionValid が無効として扱う）
+    // 合体も退避した時のものへ戻す（枠の武器が違っていればIsFusionValidが無効として扱う）
     fusions_ = snapshot.fusions;
     // ボスの枠は番号が武器の一覧の外なら空にする（相棒は主軸がある時だけ残す）
     const auto validIndex = [this](int index) {
@@ -651,7 +592,6 @@ void WeaponManager::RestoreSnapshot(const Snapshot& snapshot) {
     index_ = snapshot.index;
     selectedSlot_ = snapshot.selectedSlot;
     pendingWeaponIndex_ = snapshot.pendingWeaponIndex;
-    rangedIndex_ = snapshot.rangedIndex;
     // 保存データ内の番号を、現在の武器定義の範囲へ制限する
     unlocked_.resize(weapons_.size(), false);
     for (int& slot : slots_) {
@@ -669,9 +609,6 @@ void WeaponManager::RestoreSnapshot(const Snapshot& snapshot) {
     }
     if (pendingWeaponIndex_ < 0 || pendingWeaponIndex_ >= static_cast<int>(weapons_.size())) {
         pendingWeaponIndex_ = -1;
-    }
-    if (rangedIndex_ < 0 || rangedIndex_ >= static_cast<int>(rangedWeapons_.size())) {
-        rangedIndex_ = 0;
     }
 }
 

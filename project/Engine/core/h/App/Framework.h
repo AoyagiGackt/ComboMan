@@ -6,6 +6,7 @@
 
 // 標準ライブラリ
 #include <memory>
+#include <string>
 
 // 基盤系
 #include "Audio.h"
@@ -76,7 +77,7 @@ public:
 
     /**
      * @brief ゲームの更新に使う入力と振動の状態を進める
-     * @note Run の終了判定と描画に先立って呼ばれる
+     * @note Runの終了判定と描画に先立って呼ばれる
      */
     virtual void Update();
 
@@ -87,36 +88,36 @@ public:
     virtual void Draw() = 0;
 
     /**
-     * @brief 更新後に終了要求、ウィンドウの終了通知、Escape の押下を判定する
-     * @return bool 終了すべきなら true
+     * @brief 更新後に終了要求、ウィンドウの終了通知、Escapeの押下（派生側が認めた時だけ）を判定する
+     * @return bool終了すべきならtrue
      * @note ウィンドウの閉じるボタンが押されたか、ゲーム内から終了要求があったかを判定します
      */
     virtual bool IsEndRequest() {
-        return endRequest_ || winApp_->ProcessMessage() || input_->TriggerKey(DIK_ESCAPE);
+        return endRequest_ || winApp_->ProcessMessage() || (input_->TriggerKey(DIK_ESCAPE) && ShouldEndOnEscape());
     }
 
 protected:
-    /** @brief Framework が所有するウィンドウ、描画と入力の初期化で共有する */
+    /** @brief Frameworkが所有するウィンドウ、描画と入力の初期化で共有する */
     WinApp* GetWinApp() const {
         return winApp_.get();
     }
-    /** @brief Framework が所有し各描画システムが共有する DirectX 基盤 */
+    /** @brief Frameworkが所有し各描画システムが共有するDirectX基盤 */
     DirectXCommon* GetDirectXCommon() const {
         return dxCommon_.get();
     }
-    /** @brief Framework がフレーム更新で状態を読み取る入力サービス */
+    /** @brief Frameworkがフレーム更新で状態を読み取る入力サービス */
     Input* GetInput() const {
         return input_.get();
     }
-    /** @brief Framework が所有する音声再生サービス */
+    /** @brief Frameworkが所有する音声再生サービス */
     Audio* GetAudio() const {
         return audio_.get();
     }
-    /** @brief デバッグ UI のフレーム開始を担う Framework 所有の ImGui 基盤 */
+    /** @brief デバッグUIのフレーム開始を担うFramework所有のImGui基盤 */
     ImGuiManager* GetImGuiManager() const {
         return imguiManager_.get();
     }
-    /** @brief アプリの終了を頼む（次の IsEndRequest で true になる） */
+    /** @brief アプリの終了を頼む（次のIsEndRequestでtrueになる） */
     void RequestEnd() {
         endRequest_ = true;
     }
@@ -126,24 +127,33 @@ protected:
     }
 
 private:
+    /** @brief 派生側で終了確認を扱わない場合は押した時点で終了する */
+    virtual bool ShouldEndOnEscape() {
+        return true;
+    }
+    /** @brief 重かったフレームの記録に添える今の場面の名前 */
+    virtual std::string PlaceName() const {
+        return std::string();
+    }
+
     /** @brief 素材のpak化だけ行って終わる起動か（ウィンドウを画面に出さない） */
     bool isAssetBuildOnly_ = false;
 
     // 主要な基盤システム（スマートポインタによる自動管理）
 
-    /** @brief Framework が所有するウィンドウ、描画と入力の初期化で共有する */
+    /** @brief Frameworkが所有するウィンドウ、描画と入力の初期化で共有する */
     std::unique_ptr<WinApp> winApp_;
 
-    /** @brief Framework が所有し各描画システムが共有する DirectX 基盤 */
+    /** @brief Frameworkが所有し各描画システムが共有するDirectX基盤 */
     std::unique_ptr<DirectXCommon> dxCommon_;
 
-    /** @brief Framework がフレーム更新で状態を読み取る入力サービス */
+    /** @brief Frameworkがフレーム更新で状態を読み取る入力サービス */
     std::unique_ptr<Input> input_;
 
-    /** @brief Framework が所有する音声再生サービス */
+    /** @brief Frameworkが所有する音声再生サービス */
     std::unique_ptr<Audio> audio_;
 
-    /** @brief デバッグ UI のフレーム開始を担う Framework 所有の ImGui 基盤 */
+    /** @brief デバッグUIのフレーム開始を担うFramework所有のImGui基盤 */
     std::unique_ptr<ImGuiManager> imguiManager_;
 
     /** @brief ビデオプレイヤー管理（必要に応じて初期化/終了） */

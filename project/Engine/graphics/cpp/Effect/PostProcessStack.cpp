@@ -12,7 +12,7 @@
 namespace engine::graphics {
 namespace {
 
-/** @brief 名前の並びに name が入っているか */
+/** @brief 名前の並びにnameが入っているか */
 bool Contains(const std::vector<std::string>& names, const std::string& name) {
     return std::find(names.begin(), names.end(), name) != names.end();
 }
@@ -55,7 +55,7 @@ std::string FindNamedLabel(const std::vector<std::pair<std::string, std::string>
     return name;
 }
 
-/** @brief JSON の文字列の配列を読む（文字列でない要素は飛ばす） */
+/** @brief JSONの文字列の配列を読む（文字列でない要素は飛ばす） */
 std::vector<std::string> ReadNames(const nlohmann::json& value) {
     std::vector<std::string> names;
     if (!value.is_array()) {
@@ -105,7 +105,7 @@ void PostProcessStack::RegisterBuiltins(SrvManager* srvManager) {
     }, [srvManager] {
         BloomEffect::GetInstance()->CaptureAndApply(srvManager);
     });
-    // 1 を超えた光をなめらかに丸める
+    // 1を超えた光をなめらかに丸める
     Register(kToneMapName, [] {
         return ToneMapEffect::GetInstance()->IsEnabled();
     }, [] {

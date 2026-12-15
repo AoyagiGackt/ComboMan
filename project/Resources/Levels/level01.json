@@ -1,5 +1,5 @@
 {
-  "_comment": "ステージ1。区画A(訓練) → B(戦闘部屋1) → C(足場渡り) → D(戦闘部屋2) → E(ボス)。案内文はui_text、区画切替はtriggers→flagGraphs",
+  "_comment": "ステージ1、区画A(訓練) → B(戦闘部屋1) → C(足場渡り) → D(戦闘部屋2) → E(ボス)、案内文はui_text、区画切替はtriggers→flagGraphs",
   "checkpoints": [
     {
       "activationRadius": 1.5,
@@ -1703,8 +1703,8 @@
       "pickupGaugeAmount": 0.20000000298023224,
       "pickupRadius": 1.0,
       "position": [
-        11.0,
-        -0.3499999940395355,
+        13.5,
+        -0.03,
         0.0
       ],
       "rotation": [
@@ -2879,6 +2879,99 @@
       "enemyModel": "",
       "enemySpeedScale": 1.0,
       "enemyType": "",
+      "gimmickMotion": "swing",
+      "isStageBoss": false,
+      "kind": "gimmick",
+      "lighting": true,
+      "meshCollider": false,
+      "model": "Resources/block/gimmick/gimmick_swing.obj",
+      "motionAmount": 0.7,
+      "motionAxis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "motionEase": "linear",
+      "motionMode": "loop",
+      "motionRotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "motionSpeed": 1.6,
+      "name": "d_swing",
+      "parent": "",
+      "patrolRoute": "",
+      "patrolSpeed": 1.5,
+      "pickupColor": [
+        0.30000001192092896,
+        0.8999999761581421,
+        1.0,
+        1.0
+      ],
+      "pickupGaugeAmount": 0.20000000298023224,
+      "pickupRadius": 1.0,
+      "position": [
+        36.5,
+        9.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "routeOrder": 0,
+      "scale": [
+        1.0,
+        4.5,
+        1.0
+      ],
+      "solid": false,
+      "spawnType": "basic",
+      "step": 1.0,
+      "text": "",
+      "textBold": false,
+      "textColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textScale": 1.5,
+      "textShadow": true,
+      "textSpace": "screen",
+      "texture": "Resources/block/gimmick/gimmick_palette.png",
+      "type": "static",
+      "weaponType": ""
+    },
+    {
+      "activationDelay": 0.0,
+      "activationFlag": "",
+      "activeWhenFlag": true,
+      "axis": "x",
+      "breakableColor": [
+        1.0,
+        0.9200000166893005,
+        0.8799999952316284,
+        1.0
+      ],
+      "breakableEnemyDamage": 3,
+      "breakableHp": 2,
+      "breakablePlayerDamage": 4,
+      "breakableRadius": 3.0,
+      "cameraBlendSeconds": 0.5,
+      "cameraHoldSeconds": 2.0,
+      "conditionSeconds": 0.0,
+      "conditionType": "manual",
+      "count": 1,
+      "enabled": true,
+      "enemyDamageScale": 1.0,
+      "enemyGroup": "",
+      "enemyHpScale": 1.0,
+      "enemyModel": "",
+      "enemySpeedScale": 1.0,
+      "enemyType": "",
       "gimmickMotion": "none",
       "isStageBoss": false,
       "kind": "pickup",
@@ -3192,7 +3285,7 @@
       "pickupRadius": 1.0,
       "position": [
         28.2,
-        -0.3499999940395355,
+        -0.03,
         0.0
       ],
       "rotation": [
@@ -3843,7 +3936,7 @@
       "pickupRadius": 1.0,
       "position": [
         39.5,
-        -0.3499999940395355,
+        -0.03,
         0.0
       ],
       "rotation": [
@@ -4587,7 +4680,7 @@
       "pickupRadius": 1.0,
       "position": [
         50.0,
-        -0.3499999940395355,
+        -0.03,
         0.0
       ],
       "rotation": [
@@ -4680,7 +4773,7 @@
       "pickupRadius": 1.0,
       "position": [
         60.0,
-        -0.3499999940395355,
+        -0.03,
         0.0
       ],
       "rotation": [

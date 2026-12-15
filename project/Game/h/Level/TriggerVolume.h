@@ -2,7 +2,7 @@
  * @file TriggerVolume.h
  * @brief プレイヤーが近づいたらフラグを立てるだけの、ロジックを持たない軽量トリガー
  * @note 何が起きるかはノードグラフ側（GetFlag→If）が判断する分業なので、
- * ここでは GameFlags::SetFlag を呼ぶだけに徹する
+ * ここではGameFlags::SetFlagを呼ぶだけに徹する
  */
 #pragma once
 #include "LevelLoader.h"
@@ -12,7 +12,7 @@ namespace engine::game {
 /**
  * @brief プレイヤーの進入を検出して指定フラグへ通知する
  *
- * 範囲判定と一度だけ実行する状態を管理し、成立後のゲーム処理はノードグラフへ委譲する
+ * 範囲判定と一度だけ実行する状態を管理して成立後のゲーム処理はノードグラフへ委譲する
  */
 class TriggerVolume {
 public:
@@ -50,7 +50,7 @@ public:
 
 private:
     TriggerDesc desc_;
-    bool consumed_ = false; // once=true のとき、一度成立したらtrueにして以降を無視する
+    bool consumed_ = false; // once=trueのとき、一度成立したらtrueにして以降を無視する
     bool wasInside_ = false; // 前フレーム時点で範囲内にいたか（入った瞬間の検出用）
 };
 

@@ -13,7 +13,7 @@ namespace engine::game {
  * @param groundY        地面のY座標（下限、到達したらvelYは0にクランプされる）
  * @param ceilingY       天井のY座標（上限）
  * @param ceilingBounceFactor 天井到達時にvelYへ掛ける倍率（デフォルト0=完全停止、負値でバウンド）
- * @return 地面に到達（クランプ）したら true
+ * @return 地面に到達（クランプ）したらtrue
  */
 inline bool ApplyGravityAndClampY(float& posY, float& velY, float gravity,
     float groundY, float ceilingY, float ceilingBounceFactor = 0.0f) {

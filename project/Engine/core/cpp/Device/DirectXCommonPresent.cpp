@@ -1,7 +1,7 @@
 /**
  * @file DirectXCommonPresent.cpp
  * @brief シーンの色バッファ（浮動小数点）の作成と、フレームの最後にスワップチェーンへ写す処理の実装
- * @note クラスは DirectXCommon のまま、色バッファと画面へ出す前の写しの処理だけをこのファイルに分けている
+ * @note クラスはDirectXCommonのまま、色バッファと画面へ出す前の写しの処理だけをこのファイルに分けている
  */
 #include "DirectXCommon.h"
 #include "PipelineHelper.h"
@@ -10,15 +10,15 @@
 
 namespace engine {
 namespace {
-/** @brief 写すパスのルート引数の番号（SRV のテーブル1つだけ） */
+/** @brief 写すパスのルート引数の番号（SRVのテーブル1つだけ） */
 constexpr UINT kPresentSceneColorSlot = 0;
 /** @brief 写すパスが読むテクスチャの数 */
 constexpr UINT kPresentSrvCount = 1;
-/** @brief 色バッファを消去する色（PreDraw の黒と同じにして、消去の最適化を効かせる） */
+/** @brief 色バッファを消去する色（PreDrawの黒と同じにして、消去の最適化を効かせる） */
 constexpr float kSceneColorClearColor[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
 } // namespace
 
-/** @brief スワップチェーンと同じ大きさのシーンの色バッファと、その RTV・SRV を作る */
+/** @brief スワップチェーンと同じ大きさのシーンの色バッファと、そのRTV・SRVを作る */
 void DirectXCommon::CreateSceneColorBuffer() {
     // 大きさはスワップチェーンに合わせる（縦横比の余白も含めて同じ座標で描けるようにする）
     DXGI_SWAP_CHAIN_DESC1 swapDesc = { };
@@ -35,7 +35,7 @@ void DirectXCommon::CreateSceneColorBuffer() {
         D3D12_RESOURCE_STATE_RENDER_TARGET, &clearValue);
     sceneColorResource_->SetName(L"SceneColor");
 
-    // RTV と、写すパスで読む SRV のヒープは最初の1回だけ作り、作り直す時は中身だけ書き直す
+    // RTVと、写すパスで読むSRVのヒープは最初の1回だけ作り、作り直す時は中身だけ書き直す
     if (!sceneColorRtvHeap_) {
         sceneColorRtvHeap_ = CreateDescriptorHeap(device_.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 1, false);
     }
@@ -57,7 +57,7 @@ void DirectXCommon::CreateSceneColorBuffer() {
 
 /** @brief シーンの色バッファをスワップチェーンへ写すパイプラインを作る */
 void DirectXCommon::CreatePresentPipeline() {
-    // t0 の色バッファを1枚読むだけ（同じ大きさなので画素の番号で直接読み、サンプラーは使わない）
+    // t0の色バッファを1枚読むだけ（同じ大きさなので画素の番号で直接読み、サンプラーは使わない）
     const D3D12_DESCRIPTOR_RANGE range = graphics::pipelineHelper::MakeSrvRange(0);
     const D3D12_ROOT_PARAMETER parameters[] = {
         graphics::pipelineHelper::MakeSrvTableParam(&range, D3D12_SHADER_VISIBILITY_PIXEL),
@@ -66,7 +66,7 @@ void DirectXCommon::CreatePresentPipeline() {
         static_cast<UINT>(std::size(parameters)), nullptr, 0, D3D12_ROOT_SIGNATURE_FLAG_NONE);
     ENGINE_ASSERT(presentRootSignature_);
 
-    // 描き込み先はスワップチェーンの SRGB の形式（線形の値を書けば SRGB へ変換して保存される）
+    // 描き込み先はスワップチェーンのSRGBの形式（線形の値を書けばSRGBへ変換して保存される）
     D3D12_GRAPHICS_PIPELINE_STATE_DESC desc = graphics::pipelineHelper::MakeFullscreenPsoDesc();
     desc.pRootSignature = presentRootSignature_.Get();
     desc.RTVFormats[0] = kSwapChainRtvFormat;
@@ -74,7 +74,7 @@ void DirectXCommon::CreatePresentPipeline() {
         L"Resources/shaders/postprocess/FullscreenVS.hlsl", L"Resources/shaders/postprocess/PresentPS.hlsl");
 }
 
-/** @brief シーンの色バッファをスワップチェーンへ写し、スワップチェーンを画面へ出す状態にする */
+/** @brief シーンの色バッファをスワップチェーンへ写してスワップチェーンを画面へ出す状態にする */
 void DirectXCommon::CopySceneColorToSwapChain(UINT backBufferIndex) {
     ID3D12Resource* swapChainBuffer = swapChainResources_[backBufferIndex].Get();
     ID3D12GraphicsCommandList* cmd = commandList_.Get();
@@ -94,14 +94,14 @@ void DirectXCommon::CopySceneColorToSwapChain(UINT backBufferIndex) {
     const D3D12_RECT scissor = { 0, 0, static_cast<LONG>(swapDesc.Width), static_cast<LONG>(swapDesc.Height) };
     cmd->OMSetRenderTargets(1, &rtvHandles_[backBufferIndex], FALSE, nullptr);
     graphics::pipelineHelper::SetViewportAndScissor(cmd, viewport, scissor);
-    // このパスだけ専用の SRV ヒープを使う（次のフレームは SrvManager::PreDraw がいつものヒープに戻す）
+    // このパスだけ専用のSRVヒープを使う（次のフレームはSrvManager::PreDrawがいつものヒープに戻す）
     ID3D12DescriptorHeap* heaps[] = { presentSrvHeap_.Get() };
     cmd->SetDescriptorHeaps(1, heaps);
     graphics::pipelineHelper::SetTrianglePipeline(cmd, presentRootSignature_.Get(), presentPipeline_.Get());
     cmd->SetGraphicsRootDescriptorTable(kPresentSceneColorSlot, presentSrvHeap_->GetGPUDescriptorHandleForHeapStart());
     graphics::pipelineHelper::DrawFullscreenTriangle(cmd);
 
-    // 色バッファは次のフレームのために描画先の状態へ戻し、スワップチェーンは画面へ出す状態にする
+    // 色バッファは次のフレームのために描画先の状態へ戻してスワップチェーンは画面へ出す状態にする
     const D3D12_RESOURCE_BARRIER toPresent[kBarrierCount] = {
         MakeTransitionBarrier(sceneColorResource_.Get(), D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_RENDER_TARGET),
         MakeTransitionBarrier(swapChainBuffer, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT),

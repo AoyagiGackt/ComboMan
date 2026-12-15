@@ -20,15 +20,15 @@ struct Ray {
 /**
  * @brief レイキャストの結果
  *
- * Collision::Raycast() の戻り値として使用します
+ * Collision::Raycast()の戻り値として使用します
  *   RaycastResult res;
  *   if (Collision::Raycast(ray, aabb, res)) {
- *       // res.distance, res.point, res.normal が有効
+ *       // res.distance, res.point, res.normalが有効
  *   }
  */
 struct RaycastResult {
     bool hit = false; ///< ヒットしたか
-    float distance = 0.0f; ///< origin からヒット点までの距離（t 値）
+    float distance = 0.0f; ///< originからヒット点までの距離（t値）
     Vector3 point = { }; ///< ヒット点のワールド座標
     Vector3 normal = { }; ///< ヒット面の外向き法線（正規化済み）
 };
@@ -65,14 +65,14 @@ enum class ColliderShape {
     kCapsule,
 };
 
-/** @brief ColliderShape の定義順に並ぶ形状表の要素数 */
+/** @brief ColliderShapeの定義順に並ぶ形状表の要素数 */
 inline constexpr size_t kColliderShapeCount = static_cast<size_t>(ColliderShape::kCapsule) + 1;
 
 /**
- * @brief GameObject が持つ当たり判定データ
+ * @brief GameObjectが持つ当たり判定データ
  *
- * shape に応じた形状データを使って判定を行います
- * SetAsAABB / SetAsSphere / SetAsCapsule でセットしてください
+ * shapeに応じた形状データを使って判定を行います
+ * SetAsAABB / SetAsSphere / SetAsCapsuleでセットしてください
  */
 struct Collider {
     ColliderShape shape = ColliderShape::kAABB;
@@ -81,7 +81,7 @@ struct Collider {
     Capsule capsule = { };
     bool isHit = false;
 
-    /** @brief 形状種別を AABB に切り替え以後の包含領域の計算に使う境界を保存する */
+    /** @brief 形状種別をAABBに切り替え以後の包含領域の計算に使う境界を保存する */
     void SetAsAABB(const AABB& a) {
         shape = ColliderShape::kAABB;
         aabb = a;
@@ -98,8 +98,8 @@ struct Collider {
     }
 
     /**
-     * @brief ブロードフェーズ判定用の包含 AABB を返す
-     * どの形状でもオブジェクトを完全に包む AABB を計算します
+     * @brief ブロードフェーズ判定用の包含AABBを返す
+     * どの形状でもオブジェクトを完全に包むAABBを計算します
      */
     AABB GetBroadAABB() const {
         using Handler = AABB (*)(const Collider&);

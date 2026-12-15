@@ -1,6 +1,6 @@
 /**
  * @file StageEditorPlaytest.cpp
- * @brief ステージエディタのテストプレイで、被弾・やられた位置と区間ごとにいた時間を記録し、保存して編集画面に重ねる
+ * @brief ステージエディタのテストプレイで、被弾・やられた位置と区間ごとにいた時間を記録して保存して編集画面に重ねる
  */
 #ifdef USE_IMGUI
 #include "StageEditorPlaytest.h"
@@ -120,7 +120,7 @@ struct Insight {
     Vector3 focus; ///< 見るボタンでカメラを寄せる所
 };
 
-/** @brief 区間の番号から、その区間の横の範囲を「x 20〜30」の形の文にする */
+/** @brief 区間の番号から、x 20〜30のように横の範囲を表す文にする */
 std::string SectionRangeText(int section, float width) {
     const int from = static_cast<int>(std::floor(static_cast<float>(section) * width));
     const int to = static_cast<int>(std::floor(static_cast<float>(section + 1) * width));
@@ -224,7 +224,7 @@ void DrawInsights(StageEditor& editor, const History& history) {
     }
 }
 
-/** @brief 区間の滞在時間を合計し、長いほど濃い帯をビューの下端に描く */
+/** @brief 区間の滞在時間を合計して長いほど濃い帯をビューの下端に描く */
 void DrawBands(const History& history, ImDrawList& draw) {
     std::map<int, float> totals;
     float longest = 0;
@@ -281,7 +281,7 @@ private:
     void AddPoint(const Vector3& position, bool defeat);
 
     std::map<std::string, History> histories_; ///< レベルの保存先ごとの記録（保存前の物も含む）
-    const StageEditor* owner_ = nullptr; ///< 記録中のエディタ（記録していなければ null）
+    const StageEditor* owner_ = nullptr; ///< 記録中のエディタ（記録していなければnull）
     std::string recordingPath_; ///< 記録中のレベルの保存先
     const StageEditor* observedEditor_ = nullptr; ///< 前のフレームに様子を知らせてきたエディタ
     bool defeated_ = false; ///< 前のフレームにやられていたか（やられた瞬間だけ記録するため）

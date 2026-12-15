@@ -1,7 +1,7 @@
 /**
  * @file SceneFlow.h
  * @brief シーン遷移先をResources/Config/scene_flow.jsonから解決するグローバル設定
- * @note 各シーンはどの結果になったか（"gameover" "clear" 等の結果名）だけを伝え、
+ * @note 各シーンはどの結果になったか（"gameover" "clear"等の結果名）だけを伝え、
  * 実際に次へ進むシーン名とフェード時間はこのJSONが決める、遷移の組み替えにコード変更が要らないようにする
  */
 #pragma once
@@ -18,7 +18,7 @@ struct SceneTransition {
 
 /**
  * @brief シーン名と結果名の組から遷移先を引くレジストリ
- * @details JSONに無い組はfallbackの遷移先を返し、ログに警告を出す
+ * @details JSONに無い組はfallbackの遷移先を返してログに警告を出す
  */
 class SceneFlow {
 public:

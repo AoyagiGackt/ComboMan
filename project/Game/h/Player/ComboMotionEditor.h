@@ -25,12 +25,12 @@ enum class WeaponType;
  * @brief 加算モーションのエディタ（F7）
  * @note プレビュー中はゲームの更新を止め、選んだ段を指定時刻の姿勢で見せる
  *       角度を動かすとその時刻にキーが打たれ、すぐ見た目に反映される
- *       データは ComboMotionLibrary（Resources/Config/combo_motion.json）に保存する
+ *       データはComboMotionLibrary（Resources/Config/combo_motion.json）に保存する
  */
 class ComboMotionEditor {
 public:
     /**
-     * @brief F7で開閉し、開いていればパネルを描いてプレビューを進める（Updateフェーズから呼ぶこと）
+     * @brief F7で開閉して開いていればパネルを描いてプレビューを進める（Updateフェーズから呼ぶこと）
      * @param input      開閉キーの入力
      * @param player     プレビューと編集の対象
      * @param weaponType 今装備している武器（段の一覧に使う）
@@ -42,6 +42,10 @@ public:
     void Close(Player& player);
 
 private:
+#ifdef USE_IMGUI
+    /** @brief パネルの中身を描いて編集する（選ばれている段を返す） */
+    const MeleeAttackDef* DrawPanelContents(Player& player, WeaponType weaponType);
+#endif
     /** @brief 段の一覧を描き、選ばれている段を返す（無ければnullptr） */
     const MeleeAttackDef* DrawStepList(WeaponType weaponType);
     /** @brief 時間軸（スクラブ・再生・ヒット/キャンセル位置・キーの印）を描く */
@@ -58,6 +62,10 @@ private:
     void SaveClips();
     /** @brief ボーンの一覧を描く */
     void DrawBoneList(const Player& player, const MotionClip& clip);
+#ifdef USE_IMGUI
+    /** @brief キーの一覧を枠の中に出す（押すとその時刻へ移る） */
+    void DrawKeyList(const MotionTrack& track);
+#endif
     /** @brief 選んだボーンのキーを編集する */
     void DrawKeyEditor(MotionClip& clip);
     /** @brief 保存・読み直しなどのファイル操作を描く */

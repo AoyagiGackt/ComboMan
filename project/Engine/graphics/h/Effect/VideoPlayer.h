@@ -15,9 +15,9 @@
 namespace engine::graphics {
 
 /**
- * @brief 動画をデコードして専用テクスチャに転送しその SRV を参照するスプライトで画面に描く
- * @note Media Foundation でデコードした映像フレームを動的にテクスチャへ書き込み、
- * Sprite クラスを通じて画面に表示します
+ * @brief 動画をデコードして専用テクスチャに転送しそのSRVを参照するスプライトで画面に描く
+ * @note Media Foundationでデコードした映像フレームを動的にテクスチャへ書き込み、
+ * Spriteクラスを通じて画面に表示します
  */
 class VideoPlayer {
 public:
@@ -41,13 +41,13 @@ public:
 
     /**
      * @brief 毎フレームの更新処理
-     * @note 動画のコマ送りタイマーを更新し、新しいフレームがあればテクスチャへの書き込み準備を行います
+     * @note 動画のコマ送りタイマーを更新して新しいフレームがあればテクスチャへの書き込み準備を行います
      */
     void Update();
 
     /**
      * @brief 描画処理
-     * @note コマンドリストが開いているこのタイミングでGPUへデータを転送し、スプライトを描画します
+     * @note コマンドリストが開いているこのタイミングでGPUへデータを転送してスプライトを描画します
      */
     void Draw();
 
@@ -97,7 +97,7 @@ public:
 
     /**
      * @brief 動画の回転角を取得
-     * @return float 回転角（ラジアン）
+     * @return float回転角（ラジアン）
      */
     float GetRotation() const {
         return sprite_->GetRotation();
@@ -117,7 +117,7 @@ public:
 
     /**
      * @brief 1フレームあたりの再生時間を取得
-     * @return float 秒数
+     * @return float秒数
      */
     float GetFrameDuration() const {
         return frameDuration_;
@@ -125,13 +125,19 @@ public:
 
     /**
      * @brief 1フレームあたりの再生時間を設定（再生速度の変更）
-     * @param duration 秒数（例: 30FPSなら 1.0f/30.0f）
+     * @param duration 秒数（例: 30FPSなら1.0f/30.0f）
      */
     void SetFrameDuration(float duration) {
         frameDuration_ = duration;
     }
 
 private:
+    /** @brief 動画ファイルを開き、RGB32で読める形にして解像度を調べる */
+    void OpenVideo(const std::string& filePath);
+    /** @brief 動画を映すテクスチャと転送用のバッファとSRVを作る */
+    void CreateVideoTexture();
+    /** @brief 動画から取り出した1フレームをGPUテクスチャへ転送する */
+    void CopySampleToTexture(IMFSample* pSample);
     /** @brief アップロードバッファから動画テクスチャへ1フレームを転送する */
     void UploadFrame(const D3D12_PLACED_SUBRESOURCE_FOOTPRINT& footprint);
 
@@ -141,7 +147,7 @@ private:
     /** @brief スプライト共通設定のポインタ（借り物） */
     SpriteCommon* spriteCommon_ = nullptr;
 
-    // Media Foundation 関連
+    // Media Foundation関連
     /** @brief 動画ファイルの読み込みを管理するインターフェース */
     Microsoft::WRL::ComPtr<IMFSourceReader> pSourceReader_;
 

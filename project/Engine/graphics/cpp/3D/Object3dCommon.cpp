@@ -31,7 +31,7 @@ using namespace Microsoft::WRL;
 /** @brief 平行光源とポイントライトの定数バッファを作り、既定値を書き込んで初期化する */
 void Object3dCommon::Initialize(DirectXCommon* dxCommon) {
     dxCommon_ = dxCommon;
-    // ライトの値は CPU 側に持つ（GPU へは束縛するたびにこのフレーム用の領域へ写す）
+    // ライトの値はCPU側に持つ（GPUへは束縛するたびにこのフレーム用の領域へ写す）
     lightData_ = &light_;
 
     // 固定ライト（白昼光）
@@ -41,9 +41,9 @@ void Object3dCommon::Initialize(DirectXCommon* dxCommon) {
     lightData_->ambientColor = { 1.0f, 1.0f, 1.0f };
     lightData_->ambientIntensity = kDefaultAmbientIntensity;
 
-    // ポイントライト群も同じく CPU 側に持つ
+    // ポイントライト群も同じくCPU側に持つ
     pointLightData_ = &pointLights_;
-    // ライト数 0 で初期化（シェーダーはループしない）
+    // ライト数0で初期化（シェーダーはループしない）
     pointLightData_->count = 0;
     pointLightData_->pad[0] = pointLightData_->pad[1] = pointLightData_->pad[2] = 0.0f;
 }
@@ -59,7 +59,7 @@ void Object3dCommon::UpdateLight(float timeRatio) {
 
     // ライト方向アニメーション
     // timeRatio 0.0 = 18:00（夕方）、0.5 = 0:00（真夜中）、1.0 = 6:00（朝方）
-    // X 成分  夕方は右から(+)、朝は左から(-)
+    // X成分  夕方は右から(+)、朝は左から(-)
     float angle = std::numbers::pi_v<float> * timeRatio; // 0 → π
     float dirX = std::cos(angle) * kLightHorizontalScale; // +0.7 → 0 → -0.7
     float dirY = -(std::abs(std::sin(angle)) * kLightVerticalScale + kLightVerticalBias); // 常に下向き
@@ -76,12 +76,12 @@ void Object3dCommon::UpdateLight(float timeRatio) {
         float intensity;
     };
     static constexpr ColorKey kLightKeys[] = {
-        { 0.00f, { 1.0f, 0.70f, 0.35f, 1.0f }, 1.1f }, // 18:00 夕焼け
-        { 0.17f, { 0.60f, 0.65f, 0.90f, 1.0f }, 0.5f }, // 20:00 夜へ
-        { 0.42f, { 0.55f, 0.60f, 0.85f, 1.0f }, 0.3f }, // 23:00 深夜
-        { 0.58f, { 0.55f, 0.60f, 0.85f, 1.0f }, 0.3f }, // 3:00 深夜
-        { 0.83f, { 0.70f, 0.60f, 0.75f, 1.0f }, 0.6f }, // 5:00 夜明け前
-        { 1.00f, { 1.0f, 0.65f, 0.30f, 1.0f }, 1.1f }, // 6:00 朝焼け
+        { 0.00f, { 1.0f, 0.70f, 0.35f, 1.0f }, 1.1f }, // 18:00夕焼け
+        { 0.17f, { 0.60f, 0.65f, 0.90f, 1.0f }, 0.5f }, // 20:00夜へ
+        { 0.42f, { 0.55f, 0.60f, 0.85f, 1.0f }, 0.3f }, // 23:00深夜
+        { 0.58f, { 0.55f, 0.60f, 0.85f, 1.0f }, 0.3f }, // 3:00深夜
+        { 0.83f, { 0.70f, 0.60f, 0.75f, 1.0f }, 0.6f }, // 5:00夜明け前
+        { 1.00f, { 1.0f, 0.65f, 0.30f, 1.0f }, 1.1f }, // 6:00朝焼け
     };
 
     // アンビエント色
@@ -91,12 +91,12 @@ void Object3dCommon::UpdateLight(float timeRatio) {
         float intensity;
     };
     static constexpr AmbientKey kAmbientKeys[] = {
-        { 0.00f, { 0.25f, 0.18f, 0.12f }, 0.40f }, // 18:00 暖色アンビエント
-        { 0.17f, { 0.08f, 0.10f, 0.20f }, 0.25f }, // 20:00 青みがかった夜
-        { 0.42f, { 0.05f, 0.07f, 0.15f }, 0.20f }, // 23:00 深夜
-        { 0.58f, { 0.05f, 0.07f, 0.15f }, 0.20f }, // 3:00 深夜
-        { 0.83f, { 0.12f, 0.10f, 0.20f }, 0.25f }, // 5:00 夜明け前
-        { 1.00f, { 0.25f, 0.15f, 0.10f }, 0.40f }, // 6:00 朝の暖色
+        { 0.00f, { 0.25f, 0.18f, 0.12f }, 0.40f }, // 18:00暖色アンビエント
+        { 0.17f, { 0.08f, 0.10f, 0.20f }, 0.25f }, // 20:00青みがかった夜
+        { 0.42f, { 0.05f, 0.07f, 0.15f }, 0.20f }, // 23:00深夜
+        { 0.58f, { 0.05f, 0.07f, 0.15f }, 0.20f }, // 3:00深夜
+        { 0.83f, { 0.12f, 0.10f, 0.20f }, 0.25f }, // 5:00夜明け前
+        { 1.00f, { 0.25f, 0.15f, 0.10f }, 0.40f }, // 6:00朝の暖色
     };
 
     constexpr int kCount = 6;
@@ -127,7 +127,7 @@ void Object3dCommon::UpdateLight(float timeRatio) {
     }
 }
 
-// ライト方向の取得（ShadowManager に渡す用）
+// ライト方向の取得（ShadowManagerに渡す用）
 
 /** @brief 現在のライト方向を返す（未初期化なら真下） */
 Vector3 Object3dCommon::GetLightDirection() const {
@@ -138,16 +138,16 @@ Vector3 Object3dCommon::GetLightDirection() const {
     return lightData_->direction;
 }
 
-// ライトをコマンドリストにセット（スロット 3）
+// ライトをコマンドリストにセット（スロット3）
 
 /** @brief 平行光源とポイントライト群をモデル用のルートスロットへセットする */
 void Object3dCommon::SetDefaultLight(ID3D12GraphicsCommandList* commandList) {
-    // スロット 3: 平行光源（DirectionalLight）
+    // スロット3: 平行光源（DirectionalLight）
     commandList->SetGraphicsRootConstantBufferView(pipelineHelper::modelRootSlot::kDirectionalLight,
         dxCommon_->GetFrameUploadAllocator().Allocate(lightData_, sizeof(DirectionalLight)));
-    // スロット 6: ポイントライト群（ModelCommon パイプライン用）
-    // SkinCommon パイプラインではスロット 6 がスキニングパレットになるため、
-    // SkinnedObject3d::Draw 内で SetPointLights(cmd, pipelineHelper::SkinnedRootSlot::kPointLights) を別途呼び直す
+    // スロット6: ポイントライト群（ModelCommonパイプライン用）
+    // SkinCommonパイプラインではスロット6がスキニングパレットになるため、
+    // SkinnedObject3d::Draw内でSetPointLights(cmd, pipelineHelper::skinnedRootSlot::kPointLights)を別途呼び直す
     SetPointLights(commandList, pipelineHelper::modelRootSlot::kPointLights);
 }
 
@@ -156,7 +156,7 @@ void Object3dCommon::SetPointLights(ID3D12GraphicsCommandList* commandList, UINT
     if (!pointLightData_) {
         return;
     }
-    // 数は ClearPointLights / AddPointLight で書いてあるので、ここでは今の値をこのフレーム用の領域へ写して束縛するだけ
+    // 数はClearPointLights / AddPointLightで書いてあるので、ここでは今の値をこのフレーム用の領域へ写して束縛するだけ
     commandList->SetGraphicsRootConstantBufferView(rootParamSlot,
         dxCommon_->GetFrameUploadAllocator().Allocate(pointLightData_, sizeof(PointLightBuffer)));
 }

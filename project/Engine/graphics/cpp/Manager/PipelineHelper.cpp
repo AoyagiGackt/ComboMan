@@ -1,6 +1,6 @@
 /**
  * @file PipelineHelper.cpp
- * @brief ルートシグネチャ・PSO を作る時の共通の補助関数の実装
+ * @brief ルートシグネチャ・PSOを作る時の共通の補助関数の実装
  */
 #include "PipelineHelper.h"
 #include <algorithm>
@@ -27,7 +27,7 @@ D3D12_RESOURCE_DESC MakeBufferDesc(UINT64 size) {
 }
 
 
-/** @brief t{baseRegister} を1つ参照するSRVディスクリプタレンジを作る */
+/** @brief t{baseRegister}を1つ参照するSRVディスクリプタレンジを作る */
 D3D12_DESCRIPTOR_RANGE MakeSrvRange(UINT baseRegister) {
     D3D12_DESCRIPTOR_RANGE range { };
     range.BaseShaderRegister = baseRegister;
@@ -68,7 +68,7 @@ std::array<D3D12_STATIC_SAMPLER_DESC, 2> MakeDefaultSamplers(float s0MaxLod) {
     samplers[0].MaxLOD = s0MaxLod;
     samplers[0].ShaderRegister = 0; // s0
     samplers[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-    // s1: シャドウマップ PCF 比較サンプラー
+    // s1: シャドウマップPCF比較サンプラー
     samplers[1].Filter = D3D12_FILTER_COMPARISON_MIN_MAG_LINEAR_MIP_POINT;
     samplers[1].AddressU = D3D12_TEXTURE_ADDRESS_MODE_BORDER;
     samplers[1].AddressV = D3D12_TEXTURE_ADDRESS_MODE_BORDER;
@@ -110,7 +110,7 @@ D3D12_RENDER_TARGET_BLEND_DESC MakeBlendDesc(BlendMode mode) {
         D3D12_BLEND dest;
         D3D12_BLEND_OP op;
     };
-    // BlendMode の並び順
+    // BlendModeの並び順
     static constexpr BlendFactors kBlendFactors[static_cast<size_t>(BlendMode::kCount)] = {
         { FALSE, D3D12_BLEND_ONE, D3D12_BLEND_ZERO, D3D12_BLEND_OP_ADD }, // None
         { TRUE, D3D12_BLEND_SRC_ALPHA, D3D12_BLEND_INV_SRC_ALPHA, D3D12_BLEND_OP_ADD }, // Alpha
@@ -165,7 +165,7 @@ D3D12_GRAPHICS_PIPELINE_STATE_DESC MakeFullscreenPsoDesc() {
     return desc;
 }
 
-/** @brief 呼び出し側で確定した設定からPSOを生成し、失敗を検出する（保存した物があれば取り出す） */
+/** @brief 呼び出し側で確定した設定からPSOを生成して失敗を検出する（保存した物があれば取り出す） */
 Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateGraphicsPipeline(
     ID3D12Device* device, const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc) {
     Microsoft::WRL::ComPtr<ID3D12PipelineState> pipeline = PipelineCache::GetInstance()->CreateGraphics(device, desc);
@@ -203,7 +203,7 @@ D3D12_STATIC_SAMPLER_DESC MakePixelSampler(D3D12_FILTER filter,
     return sampler;
 }
 
-/** @brief 全画面パスでよく使う、リニア補間・端を伸ばす（クランプ）ピクセル用サンプラー s0 を作る */
+/** @brief 全画面パスでよく使う、リニア補間・端を伸ばす（クランプ）ピクセル用サンプラーs0を作る */
 D3D12_STATIC_SAMPLER_DESC MakeLinearClampSampler() {
     return MakePixelSampler(D3D12_FILTER_MIN_MAG_MIP_LINEAR,
         D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_TEXTURE_ADDRESS_MODE_CLAMP);
@@ -231,7 +231,7 @@ void SetViewportAndScissor(ID3D12GraphicsCommandList* cmd,
     cmd->RSSetScissorRects(1, &scissor);
 }
 
-/** @brief 今のバックバッファを深度なしの描画先にし、ビューポートとシザーもバックバッファに合わせる */
+/** @brief 今のバックバッファを深度なしの描画先にしてビューポートとシザーもバックバッファに合わせる */
 void BindBackBufferTarget(DirectXCommon* dxCommon, ID3D12GraphicsCommandList* cmd) {
     // 固定解像度の深度は使わず、リサイズ後のバックバッファの大きさで描く
     const D3D12_CPU_DESCRIPTOR_HANDLE rtv = dxCommon->GetCurrentBackBufferHandle();
@@ -247,7 +247,7 @@ void SetClientViewportAndScissor(ID3D12GraphicsCommandList* cmd) {
     SetViewportAndScissor(cmd, viewport, scissor);
 }
 
-/** @brief バックバッファと同じ形式・大きさの、画面を写し取るためのテクスチャと SRV を作る */
+/** @brief バックバッファと同じ形式・大きさの、画面を写し取るためのテクスチャとSRVを作る */
 Microsoft::WRL::ComPtr<ID3D12Resource> CreateBackBufferCopyTexture(DirectXCommon* dxCommon,
     SrvManager* srvManager, uint32_t& outSrvIndex) {
     // 形式はバックバッファに合わせ、大きさはクライアント領域にする
@@ -262,7 +262,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> CreateBackBufferCopyTexture(DirectXCommon
         D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, nullptr, IID_PPV_ARGS(&texture));
     ENGINE_ASSERT(SUCCEEDED(hr));
 
-    // シェーダーから読めるよう SRV を作る
+    // シェーダーから読めるようSRVを作る
     outSrvIndex = srvManager->Allocate();
     srvManager->CreateSrvForTexture2D(outSrvIndex, texture.Get(), format, 1);
     return texture;
@@ -277,7 +277,7 @@ void CaptureRenderTarget(ID3D12GraphicsCommandList* cmd,
         DirectXCommon::MakeTransitionBarrier(destination, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_COPY_DEST),
     };
     cmd->ResourceBarrier(kBarrierCount, toCopy);
-    // ウィンドウの大きさを変えるとバックバッファだけ大きさが変わるので、違う時は重なる範囲だけ写す（丸ごと写すと D3D12 のエラーで落ちる）
+    // ウィンドウの大きさを変えるとバックバッファだけ大きさが変わるので、違う時は重なる範囲だけ写す（丸ごと写すとD3D12のエラーで落ちる）
     const D3D12_RESOURCE_DESC sourceDesc = source->GetDesc();
     const D3D12_RESOURCE_DESC destinationDesc = destination->GetDesc();
     if (sourceDesc.Width == destinationDesc.Width && sourceDesc.Height == destinationDesc.Height) {
@@ -301,7 +301,7 @@ void CaptureRenderTarget(ID3D12GraphicsCommandList* cmd,
     cmd->ResourceBarrier(kBarrierCount, toRestore);
 }
 
-/** @brief シェーダーの実体をPSO生成まで保持し、バイトコードを設定する */
+/** @brief シェーダーの実体をPSO生成まで保持してバイトコードを設定する */
 Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateGraphicsPipeline(
     DirectXCommon* dxCommon, const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc,
     const wchar_t* vertexShaderPath, const wchar_t* pixelShaderPath) {
@@ -313,13 +313,13 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateGraphicsPipeline(
     return CreateGraphicsPipeline(dxCommon->GetDevice(), shaderDesc);
 }
 
-/** @brief コンピュートシェーダーが書き込むバッファ（DEFAULT ヒープ・UAV 可）を COMMON 状態で確保する */
+/** @brief コンピュートシェーダーが書き込むバッファ（DEFAULTヒープ・UAV可）をCOMMON状態で確保する */
 Microsoft::WRL::ComPtr<ID3D12Resource> CreateUnorderedAccessBuffer(ID3D12Device* device, UINT64 size) {
     D3D12_HEAP_PROPERTIES heap { D3D12_HEAP_TYPE_DEFAULT };
     D3D12_RESOURCE_DESC desc = MakeBufferDesc(size);
     desc.Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
     Microsoft::WRL::ComPtr<ID3D12Resource> resource;
-    // バッファは常に COMMON で作られる（別の状態を指定すると警告 #1328 になる）
+    // バッファは常にCOMMONで作られる（別の状態を指定すると警告#1328になる）
     const HRESULT hr = device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc,
         D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&resource));
     ENGINE_ASSERT(SUCCEEDED(hr));
@@ -341,14 +341,14 @@ Microsoft::WRL::ComPtr<ID3D12Resource> CreateUploadBuffer(ID3D12Device* device, 
 std::array<D3D12_ROOT_PARAMETER, kModelRootParameterCount> MakeModelRootParameters(
     const std::array<D3D12_DESCRIPTOR_RANGE, kModelTextureRangeCount>& ranges) {
     return {
-        MakeCbvParam(0, D3D12_SHADER_VISIBILITY_PIXEL), // 0: マテリアル (PS, b0)
-        MakeCbvParam(0, D3D12_SHADER_VISIBILITY_VERTEX), // 1: 変換行列 (VS, b0)
-        MakeSrvTableParam(&ranges[0], D3D12_SHADER_VISIBILITY_PIXEL), // 2: テクスチャ (PS, t0)
-        MakeCbvParam(1, D3D12_SHADER_VISIBILITY_PIXEL), // 3: 平行光源 (PS, b1)
-        MakeSrvTableParam(&ranges[1], D3D12_SHADER_VISIBILITY_PIXEL), // 4: シャドウマップ (PS, t1)
-        MakeSrvTableParam(&ranges[2], D3D12_SHADER_VISIBILITY_PIXEL), // 5: キューブマップ (PS, t2)
-        MakeCbvParam(2, D3D12_SHADER_VISIBILITY_PIXEL), // 6: 点光源の配列 (PS, b2)
-        MakeSrvTableParam(&ranges[3], D3D12_SHADER_VISIBILITY_PIXEL), // 7: 法線マップ (PS, t3)
+        MakeCbvParam(0, D3D12_SHADER_VISIBILITY_PIXEL), // 0: マテリアル(PS, b0)
+        MakeCbvParam(0, D3D12_SHADER_VISIBILITY_VERTEX), // 1: 変換行列(VS, b0)
+        MakeSrvTableParam(&ranges[0], D3D12_SHADER_VISIBILITY_PIXEL), // 2: テクスチャ(PS, t0)
+        MakeCbvParam(1, D3D12_SHADER_VISIBILITY_PIXEL), // 3: 平行光源(PS, b1)
+        MakeSrvTableParam(&ranges[1], D3D12_SHADER_VISIBILITY_PIXEL), // 4: シャドウマップ(PS, t1)
+        MakeSrvTableParam(&ranges[2], D3D12_SHADER_VISIBILITY_PIXEL), // 5: キューブマップ(PS, t2)
+        MakeCbvParam(2, D3D12_SHADER_VISIBILITY_PIXEL), // 6: 点光源の配列(PS, b2)
+        MakeSrvTableParam(&ranges[3], D3D12_SHADER_VISIBILITY_PIXEL), // 7: 法線マップ(PS, t3)
     };
 }
 
@@ -366,7 +366,7 @@ D3D12_RESOURCE_DESC MakeRenderTextureDesc(UINT width, UINT height, DXGI_FORMAT f
     return desc;
 }
 
-/** @brief 描画先テクスチャを作り、RTV と SRV を1つずつ作る */
+/** @brief 描画先テクスチャを作り、RTVとSRVを1つずつ作る */
 void CreateRenderTarget(ID3D12Device* device, SrvManager* srvManager, UINT width, UINT height,
     const RenderTargetFormats& formats, const float (&clearColor)[4], const RenderTargetViews& out,
     D3D12_RESOURCE_STATES initialState) {
@@ -383,7 +383,7 @@ void CreateRenderTarget(ID3D12Device* device, SrvManager* srvManager, UINT width
         &clearValue, IID_PPV_ARGS(&out.texture));
     ENGINE_ASSERT(SUCCEEDED(hr));
 
-    // RTV 1つぶんのヒープを作り、そこに RTV を作る
+    // RTV 1つぶんのヒープを作り、そこにRTVを作る
     out.rtvHeap = DirectXCommon::CreateDescriptorHeap(device, D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 1);
     out.rtvHandle = out.rtvHeap->GetCPUDescriptorHandleForHeapStart();
     D3D12_RENDER_TARGET_VIEW_DESC rtvDesc = { };
@@ -391,7 +391,7 @@ void CreateRenderTarget(ID3D12Device* device, SrvManager* srvManager, UINT width
     rtvDesc.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D;
     device->CreateRenderTargetView(out.texture.Get(), &rtvDesc, out.rtvHandle);
 
-    // シェーダーから読むための SRV を SrvManager で確保する
+    // シェーダーから読むためのSRVをSrvManagerで確保する
     out.srvIndex = srvManager->Allocate();
     srvManager->CreateSrvForTexture2D(out.srvIndex, out.texture.Get(), formats.srv, 1);
 }
@@ -419,7 +419,7 @@ D3D12_GRAPHICS_PIPELINE_STATE_DESC MakeEffectMeshPsoDesc(
     return desc;
 }
 
-/** @brief CreateVertexColorEffectPipeline で作ったパイプラインで、頂点色の三角形の並びを描く */
+/** @brief CreateVertexColorEffectPipelineで作ったパイプラインで、頂点色の三角形の並びを描く */
 void DrawVertexColorEffect(ID3D12GraphicsCommandList* cmd, ID3D12RootSignature* rootSignature,
     ID3D12PipelineState* pipelineState, const D3D12_VERTEX_BUFFER_VIEW& vertexBuffer,
     D3D12_GPU_VIRTUAL_ADDRESS sceneConstants, UINT vertexCount) {
@@ -478,7 +478,7 @@ Microsoft::WRL::ComPtr<ID3D12RootSignature> CreateCapturedFullscreenSignature(ID
         MakeLinearClampSampler(), D3D12_ROOT_SIGNATURE_FLAG_NONE);
 }
 
-/** @brief 定数とテクスチャのスロット契約を共有し、用途ごとのサンプラーとフラグを適用する */
+/** @brief 定数とテクスチャのスロット契約を共有して用途ごとのサンプラーとフラグを適用する */
 Microsoft::WRL::ComPtr<ID3D12RootSignature> CreateConstantTextureSignature(ID3D12Device* device,
     D3D12_SHADER_VISIBILITY constantVisibility, const D3D12_STATIC_SAMPLER_DESC& sampler,
     D3D12_ROOT_SIGNATURE_FLAGS flags) {
@@ -536,7 +536,7 @@ void CaptureGameArea(DirectXCommon* dxCommon, ID3D12Resource* destination) {
         DirectXCommon::MakeTransitionBarrier(destination, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_COPY_DEST),
     };
     cmd->ResourceBarrier(kBarrierCount, toCopy);
-    // 写す範囲は、バックバッファと写し取り先のどちらからもはみ出さないようにする（はみ出すと D3D12 のエラーで落ちる）
+    // 写す範囲は、バックバッファと写し取り先のどちらからもはみ出さないようにする（はみ出すとD3D12のエラーで落ちる）
     const D3D12_RESOURCE_DESC sourceDesc = source->GetDesc();
     const D3D12_RESOURCE_DESC destinationDesc = destination->GetDesc();
     const D3D12_RECT area = dxCommon->GetBackBufferScissorRect();
@@ -562,10 +562,10 @@ void CaptureGameArea(DirectXCommon* dxCommon, ID3D12Resource* destination) {
     cmd->ResourceBarrier(kBarrierCount, toRestore);
 }
 
-/** @brief 現在の画面のゲームの絵がある範囲をコピーし、指定した全画面エフェクトで同じ範囲へ描き戻す */
+/** @brief 現在の画面のゲームの絵がある範囲をコピーして指定した全画面エフェクトで同じ範囲へ描き戻す */
 void CaptureAndDrawFullscreen(bool active, DirectXCommon* dxCommon, SrvManager* srvManager,
     Microsoft::WRL::ComPtr<ID3D12Resource>& captureTexture, ID3D12RootSignature* signature, ID3D12PipelineState* pipeline,
-    ID3D12Resource* constantsResource, uint32_t textureSrvIndex) {
+    D3D12_GPU_VIRTUAL_ADDRESS constants, uint32_t textureSrvIndex) {
     if (!active || !captureTexture) {
         return;
     }
@@ -573,8 +573,7 @@ void CaptureAndDrawFullscreen(bool active, DirectXCommon* dxCommon, SrvManager* 
     // （左上の内部解像度ぶんだけを写して画面全体へ戻すと、演出の間だけ世界が拡大されて粗く見え、中心もずれる）
     MatchCaptureTextureToGameArea(dxCommon, srvManager, captureTexture, textureSrvIndex);
     CaptureGameArea(dxCommon, captureTexture.Get());
-    DrawCapturedFullscreen(dxCommon, srvManager, signature, pipeline,
-        constantsResource->GetGPUVirtualAddress(), textureSrvIndex);
+    DrawCapturedFullscreen(dxCommon, srvManager, signature, pipeline, constants, textureSrvIndex);
 }
 
 /** @brief シェーダーと描画設定を保ち、合成方式だけを変えたPSO一式を作る */

@@ -32,7 +32,7 @@ void BloomEffect::CreateRenderTexture(ID3D12Device* device,
     uint32_t& outSrvIndex,
     DXGI_FORMAT rtvFmt,
     DXGI_FORMAT srvFmt) {
-    // 途中結果は透明な黒で消去する、本体・RTV は同じ形式で作る
+    // 途中結果は透明な黒で消去する、本体・RTVは同じ形式で作る
     constexpr float kTransparentBlack[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
     pipelineHelper::CreateRenderTarget(device, srvManager, width, height, { rtvFmt, rtvFmt, srvFmt }, kTransparentBlack,
         { outRes, outRtvHeap, outRtvHandle, outSrvIndex });
@@ -48,7 +48,7 @@ ComPtr<ID3D12RootSignature> BloomEffect::CreateRS_CB_SRV(ID3D12Device* device) c
 
 /** @brief SRVを2つ使うルートシグネチャを生成する */
 ComPtr<ID3D12RootSignature> BloomEffect::CreateRS_SRV2(ID3D12Device* device) const {
-    // t0 と t1 を別々のルートパラメータとして定義
+    // t0とt1を別々のルートパラメータとして定義
     const D3D12_DESCRIPTOR_RANGE srvRange0 = pipelineHelper::MakeSrvRange(0); // t0
 
     const D3D12_DESCRIPTOR_RANGE srvRange1 = pipelineHelper::MakeSrvRange(1); // t1
@@ -92,11 +92,11 @@ void BloomEffect::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager) {
     const UINT width = WinApp::kClientWidth;
     const UINT height = WinApp::kClientHeight;
 
-    // シーンキャプチャ RT（シーンをそのまま描き込むので、シーンの色バッファと同じ形式）
+    // シーンキャプチャRT（シーンをそのまま描き込むので、シーンの色バッファと同じ形式）
     pipelineHelper::CreateRenderTarget(device, srvManager, width, height, pipelineHelper::kSceneColorTargetFormats, pipelineHelper::kOffscreenClearColor,
         { sceneTexture_, sceneRtvHeap_, sceneRtvHandle_, sceneSrvIndex_ });
 
-    // Bloom ピンポン RT（1 を超える明るさをにじませるので浮動小数点にする）
+    // BloomピンポンRT（1を超える明るさをにじませるので浮動小数点にする）
     constexpr DXGI_FORMAT kBloomFmt = DirectXCommon::kSceneColorFormat;
     for (size_t i = 0; i < std::size(bloomTex_); ++i) {
         CreateRenderTexture(device, srvManager,
@@ -106,10 +106,10 @@ void BloomEffect::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager) {
             bloomRtvHandle_[i],
             bloomSrvIndex_[i],
             kBloomFmt, kBloomFmt);
-        bloomInSrv_[i] = false; // 初期状態は RTV
+        bloomInSrv_[i] = false; // 初期状態はRTV
     }
 
-    // 描き終わったバックバッファを写し取る先（CaptureAndApply 用）と、使うかどうか（graphics_tuning.json の bloom.enabled、0 で使わない）
+    // 描き終わったバックバッファを写し取る先（CaptureAndApply用）と、使うかどうか（graphics_tuning.jsonのbloom.enabled、0で使わない）
     captureTexture_ = pipelineHelper::CreateBackBufferCopyTexture(dxCommon, srvManager, captureSrvIndex_);
     enabled_ = GraphicsTuning::Int("bloom.enabled", 1, 0, 1) != 0;
 
@@ -130,11 +130,11 @@ void BloomEffect::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager) {
 
     brightPSO_ = CreatePSO(device, brightRS_.Get(), vsBlob.Get(), brightPS.Get(), kBloomFmt);
     blurPSO_ = CreatePSO(device, blurRS_.Get(), vsBlob.Get(), blurPS.Get(), kBloomFmt);
-    // Combine はシーンの色バッファへ書き込む
+    // Combineはシーンの色バッファへ書き込む
     combinePSO_ = CreatePSO(device, combineRS_.Get(), vsBlob.Get(), combPS.Get(),
         DirectXCommon::kSceneColorFormat);
 
-    // 明るさのしきい値と強さは graphics_tuning.json から読む
+    // 明るさのしきい値と強さはgraphics_tuning.jsonから読む
     brightCb_ = dxCommon->CreateBufferResource(kConstantBufferAlignment);
     brightCb_->Map(0, nullptr, reinterpret_cast<void**>(&brightCbData_));
     brightCbData_->threshold = GraphicsTuning::Float("bloom.threshold", kDefaultThreshold);
@@ -202,7 +202,7 @@ void BloomEffect::EndScene() {
         D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 }
 
-/** @brief ブルームの途中結果 bloomTex_[index] へ全画面パスを1回描き、描き終えたらシェーダーから参照できる状態にする */
+/** @brief ブルームの途中結果bloomTex_[index]へ全画面パスを1回描き、描き終えたらシェーダーから参照できる状態にする */
 void BloomEffect::DrawToBloomTexture(ID3D12GraphicsCommandList* cmd, SrvManager* srvManager, int index,
     ID3D12RootSignature* rootSignature, ID3D12PipelineState* pipelineState,
     D3D12_GPU_VIRTUAL_ADDRESS constants, uint32_t sourceSrvIndex) {

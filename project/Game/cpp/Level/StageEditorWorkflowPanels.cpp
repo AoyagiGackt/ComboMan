@@ -133,21 +133,63 @@ void DrawControlsReference() {
         ImGui::EndTable();
     }
 }
+
+/** @brief 点が床や壁のどれかの内側にあるかを調べる */
+bool IsInsideAny(const std::vector<AABB>& floors, const Vector3& point) {
+    return std::any_of(floors.begin(), floors.end(), [&](const AABB& box) {
+        return point.x > box.min.x && point.x < box.max.x && point.y > box.min.y && point.y < box.max.y
+            && point.z > box.min.z && point.z < box.max.z;
+    });
+}
+
+/** @brief 制作の手順と配置物の種類と困った時の確認を出す */
+void DrawStageMakingGuide() {
+    ImGui::SeparatorText("最初のステージを作る手順");
+    ImGui::TextWrapped("この手順では部屋に入ると敵が出現し全滅すると出口が開く場面を作成します");
+    // 手順は見出し行とその下の補足説明を組にして並べる
+    ImGui::BulletText("1  アセットパレットから床と壁を配置する");
+    ImGui::TextWrapped("   配置物を選択し詳細設定の当たり判定を有効にします、床や壁はプレイヤーが通り抜けないsolid配置物にします");
+    ImGui::BulletText("2  イベントパネルの戦闘部屋テンプレートを生成する");
+    ImGui::TextWrapped("   進入トリガー、敵の出現地点、全滅条件、出口、カメラ演出が一括で作られます、初回はここから始めるのが簡単です");
+    ImGui::BulletText("3  中央ビューで各部品を選択して位置を調整する");
+    ImGui::TextWrapped("   入口に水色のトリガー、戦闘場所に敵の出現地点、奥に出口を移動します、右の詳細設定で数値も直接変更できます");
+    // 後半は確認と保存の手順
+    ImGui::BulletText("4  上部のテストを押し実際に入口から通して遊ぶ");
+    ImGui::TextWrapped("   敵が出ない場合はイベントの現在の接続を確認します、出口が開かない場合は敵グループ名と全滅条件のグループ名を揃えます");
+    ImGui::BulletText("5  制作パネルで保存前検証を行い、問題がなければ保存する");
+
+    // 種類・イベントの考え方・困った時の確認は、必要な時だけ開く折りたたみにする
+    if (ImGui::CollapsingHeader("配置物の種類")) {
+        ImGui::BulletText("地形  見た目と当たり判定を持つ床や壁を作る");
+        ImGui::BulletText("敵  ステージ開始時から存在する敵を置く");
+        ImGui::BulletText("出現地点  条件成立後に敵を出現させる");
+        ImGui::BulletText("ギミック  扉、足場、点滅、移動など条件で動く物を作る");
+        ImGui::BulletText("イベント条件  敵グループ全滅などを次の動作へつなぐ");
+        ImGui::BulletText("カメラ地点  条件成立時に指定位置と角度へカメラを移動する");
+        ImGui::BulletText("トリガー  プレイヤーが範囲へ入ったことを条件にする");
+    }
+    // イベントを3つの問いに分けて説明する
+    if (ImGui::CollapsingHeader("イベントの考え方")) {
+        ImGui::TextWrapped("イベントはいつ、何をどうするの3項目で作ります");
+        ImGui::BulletText("いつ  進入トリガー、敵グループ全滅などを選ぶ");
+        ImGui::BulletText("何を  敵の出現地点、扉、カメラ地点を選ぶ");
+        ImGui::BulletText("どうする  有効化または無効化と実行までの秒数を選ぶ");
+        ImGui::TextWrapped("一つの条件から複数の対象へ接続できます、敵を出し扉を閉めカメラを動かす処理を同じ進入トリガーから作れます");
+    }
+    // よくある症状とまず確かめる場所の組
+    if (ImGui::CollapsingHeader("困ったとき")) {
+        ImGui::BulletText("敵が出ない  開始条件と出現地点の接続、対象の有効設定を確認する");
+        ImGui::BulletText("出口が開かない  敵と全滅条件のグループ名を確認する");
+        ImGui::BulletText("選択できない  中央シーンビュー内でクリックしパネル上では操作しない");
+        ImGui::BulletText("カメラが戻らない  カメラ地点の保持時間と次のカメラ演出を確認する");
+        ImGui::BulletText("変更が消えた  未保存表示を確認し Ctrl+Sで保存する");
+        ImGui::BulletText("原因が分からない  制作パネルの保存前検証とステージ解析を実行する");
+    }
+}
 } // namespace
 
-/** @brief プレハブ、検証、自動保存、編集とテストの切り替えをまとめて表示する */
-void StageEditorWorkflowPanel::Render(StageEditor& editor) {
-    // 補助パネル領域のタブとして出す
-    if (!ImGui::BeginTabItem("編集ワークフロー", &editor.showWorkflowPanel_)) {
-        return;
-    }
-
-    // 編集とテストプレイの切り替えと、今どちらの状態かの表示
-    if (ImGui::Button(editor.playTestMode_ ? "編集モードへ戻る" : "現在の配置でテスト", ImVec2(-1.0f, 0.0f))) {
-        editor.SetPlayTestMode(!editor.playTestMode_);
-    }
-    ImGui::TextDisabled(editor.playTestMode_ ? "ゲーム更新中  F2で終了" : "ゲーム停止中  配置を安全に編集できます");
-
+/** @brief テストを始める位置のボタンと、カメラとグリッド線の補助を出す */
+void StageEditorWorkflowPanel::RenderTestControls(StageEditor& editor) {
     // 画面中央・選択位置からのテスト開始と、カメラ・グリッドの補助
     ImGui::SeparatorText("テスト");
     stagePlaytest::Controls(editor);
@@ -168,17 +210,10 @@ void StageEditorWorkflowPanel::Render(StageEditor& editor) {
     ImGui::SameLine();
     ImGui::Checkbox("グリッド線", &editor.showGrid_);
     editorUI::HelpMarker("スナップON中、スナップ間隔のグリッド線を表示します、矢印キーで選択物をスナップ間隔ぶん動かせます（Shift+上下で奥行き）");
+}
 
-    // ドラッグで動かす時の軸の制限
-    ImGui::SeparatorText("移動ギズモ");
-    ImGui::RadioButton("自由", &editor.viewDrag_.gizmoAxis, stageEditorUiStyle::kGizmoAxisFree);
-    ImGui::SameLine();
-    ImGui::RadioButton("X", &editor.viewDrag_.gizmoAxis, stageEditorUiStyle::kGizmoAxisX);
-    ImGui::SameLine();
-    ImGui::RadioButton("Y", &editor.viewDrag_.gizmoAxis, stageEditorUiStyle::kGizmoAxisY);
-    ImGui::SameLine();
-    ImGui::RadioButton("Z", &editor.viewDrag_.gizmoAxis, stageEditorUiStyle::kGizmoAxisZ);
-
+/** @brief 選択中の配置物をプレハブとして保存する欄と、画面中央へ置くボタンを出す */
+void StageEditorWorkflowPanel::RenderPrefabControls(StageEditor& editor) {
     // 選択物をプレハブとして保存・画面中央へ配置
     ImGui::SeparatorText("プレハブ");
     ImGui::SetNextItemWidth(-1.0f);
@@ -193,20 +228,10 @@ void StageEditorWorkflowPanel::Render(StageEditor& editor) {
     if (ImGui::Button("配置", kWideButtonSize)) {
         editor.InstantiatePrefab();
     }
+}
 
-    // 自動保存の切り替えと、解析・差分・ヘルプの各パネルを開くボタン
-    ImGui::Checkbox("30秒ごとに自動保存", &editor.autoSaveEnabled_);
-    if (ImGui::Button("ステージ解析")) {
-        editor.showStageAnalysis_ = true;
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("保存差分")) {
-        editor.showSavedDiff_ = true;
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("ヘルプ")) {
-        editor.showEditorHelp_ = true;
-    }
+/** @brief 保存前検証を実行するボタンを出して見つかった問題には対象の配置物へ移動するボタンを付けて並べる */
+void StageEditorWorkflowPanel::RenderValidation(StageEditor& editor) {
     // 保存前検証を実行し問題の数を知らせる
     if (ImGui::Button("保存前検証", ImVec2(-1.0f, 0.0f))) {
         // 結果は下の一覧で見られるよう残しておく
@@ -245,7 +270,10 @@ void StageEditorWorkflowPanel::Render(StageEditor& editor) {
         }
         ImGui::TreePop();
     }
+}
 
+/** @brief 通常保存より新しい自動保存があれば復旧するかを1度だけ聞く、復旧した内容は未保存として扱う */
+void StageEditorWorkflowPanel::RenderAutoSaveRecovery(StageEditor& editor) {
     // 通常保存より新しい自動保存が見つかったら、復旧するかを1度だけ聞く
     if (editor.recoveryAvailable_) {
         ImGui::OpenPopup("自動保存の復旧");
@@ -277,30 +305,56 @@ void StageEditorWorkflowPanel::Render(StageEditor& editor) {
         }
         ImGui::EndPopup();
     }
+}
+
+/** @brief プレハブ、検証、自動保存、編集とテストの切り替えをまとめて表示する */
+void StageEditorWorkflowPanel::Render(StageEditor& editor) {
+    // 補助パネル領域のタブとして出す
+    if (!ImGui::BeginTabItem("編集ワークフロー", &editor.showWorkflowPanel_)) {
+        return;
+    }
+
+    // 編集とテストプレイの切り替えと、今どちらの状態かの表示
+    if (ImGui::Button(editor.playTestMode_ ? "編集モードへ戻る" : "現在の配置でテスト", ImVec2(-1.0f, 0.0f))) {
+        editor.SetPlayTestMode(!editor.playTestMode_);
+    }
+    ImGui::TextDisabled(editor.playTestMode_ ? "ゲーム更新中  F2で終了" : "ゲーム停止中  配置を安全に編集できます");
+
+    RenderTestControls(editor);
+
+    // ドラッグで動かす時の軸の制限
+    ImGui::SeparatorText("移動ギズモ");
+    ImGui::RadioButton("自由", &editor.viewDrag_.gizmoAxis, stageEditorUiStyle::kGizmoAxisFree);
+    ImGui::SameLine();
+    ImGui::RadioButton("X", &editor.viewDrag_.gizmoAxis, stageEditorUiStyle::kGizmoAxisX);
+    ImGui::SameLine();
+    ImGui::RadioButton("Y", &editor.viewDrag_.gizmoAxis, stageEditorUiStyle::kGizmoAxisY);
+    ImGui::SameLine();
+    ImGui::RadioButton("Z", &editor.viewDrag_.gizmoAxis, stageEditorUiStyle::kGizmoAxisZ);
+
+    RenderPrefabControls(editor);
+
+    // 自動保存の切り替えと、解析・差分・ヘルプの各パネルを開くボタン
+    ImGui::Checkbox("30秒ごとに自動保存", &editor.autoSaveEnabled_);
+    if (ImGui::Button("ステージ解析")) {
+        editor.showStageAnalysis_ = true;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("保存差分")) {
+        editor.showSavedDiff_ = true;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("ヘルプ")) {
+        editor.showEditorHelp_ = true;
+    }
+    RenderValidation(editor);
+
+    RenderAutoSaveRecovery(editor);
     ImGui::EndTabItem();
 }
 
-/** @brief 右クリックメニューを描く（RenderEditorPanelsから毎フレーム呼ぶ） */
-void StageEditor::RenderViewportContextMenu() {
-    // ビューで右クリックされたフレームだけメニューを開く
-    if (contextMenuRequested_) {
-        ImGui::OpenPopup("SceneContextMenu");
-        contextMenuRequested_ = false;
-    }
-    if (!ImGui::BeginPopup("SceneContextMenu")) {
-        return;
-    }
-
-    // 配置物やトリガーの上なら、その種類のメニュー（複製・削除など）を出して終わる
-    if (SelectionKindOf(contextKind_).DrawContextMenu(*this, contextIndex_)) {
-        ImGui::EndPopup();
-        return;
-    }
-
-    // 何も無い場所: ここに置く
-    const Vector3 at = contextWorldPos_;
-    ImGui::TextDisabled("ここに置く (%.1f, %.1f)", at.x, at.y);
-    ImGui::Separator();
+/** @brief 右クリックのメニューに置ける物を並べ、選ばれた種類をatに置く */
+void StageEditor::RenderPlacementMenu(const Vector3& at) {
     /** @brief 右クリックの位置に置ける配置物（メニューの表示名と種類名） */
     struct PlaceMenuItem {
         const char* label;
@@ -342,6 +396,10 @@ void StageEditor::RenderViewportContextMenu() {
         }
         ImGui::EndMenu();
     }
+}
+
+/** @brief 右クリックのメニューにひな形を並べ、選ばれた配置物の組をatに作る */
+void StageEditor::RenderTemplateMenu(const Vector3& at) {
     // まとめて生成するテンプレート（元に戻せるよう先に履歴を取る）
     if (ImGui::BeginMenu("テンプレート")) {
         if (ImGui::MenuItem("スライド扉")) {
@@ -362,6 +420,31 @@ void StageEditor::RenderViewportContextMenu() {
         }
         ImGui::EndMenu();
     }
+}
+
+/** @brief 右クリックメニューを描く（RenderEditorPanelsから毎フレーム呼ぶ） */
+void StageEditor::RenderViewportContextMenu() {
+    // ビューで右クリックされたフレームだけメニューを開く
+    if (contextMenuRequested_) {
+        ImGui::OpenPopup("SceneContextMenu");
+        contextMenuRequested_ = false;
+    }
+    if (!ImGui::BeginPopup("SceneContextMenu")) {
+        return;
+    }
+
+    // 配置物やトリガーの上なら、その種類のメニュー（複製・削除など）を出して終わる
+    if (SelectionKindOf(contextKind_).DrawContextMenu(*this, contextIndex_)) {
+        ImGui::EndPopup();
+        return;
+    }
+
+    // 何も無い場所: ここに置く
+    const Vector3 at = contextWorldPos_;
+    ImGui::TextDisabled("ここに置く (%.1f, %.1f)", at.x, at.y);
+    ImGui::Separator();
+    RenderPlacementMenu(at);
+    RenderTemplateMenu(at);
     ImGui::Separator();
     // その場所からのテスト開始とカメラ移動
     if (ImGui::MenuItem("ここからテスト")) {
@@ -373,16 +456,8 @@ void StageEditor::RenderViewportContextMenu() {
     ImGui::EndPopup();
 }
 
-/** @brief 配置・接続・到達性の問題を解析して一覧表示する */
-void StageEditorWorkflowPanel::RenderStageAnalysisPanel(StageEditor& editor) {
-    if (!editor.showStageAnalysis_) {
-        return;
-    }
-    if (!ImGui::BeginTabItem("ステージ解析", &editor.showStageAnalysis_)) {
-        return;
-    }
-    std::vector<std::string> findings = editor.ValidateLevel();
-
+/** @brief 敵グループと全滅条件の食い違いと、重なった配置物を調べてfindingsの後ろへ足す */
+void StageEditorWorkflowPanel::CollectLayoutFindings(const StageEditor& editor, std::vector<std::string>& findings) {
     // 敵グループごとに、敵の数と、そのグループの全滅を待つ条件の数を数える
     std::map<std::string, int> groupEnemyCounts;
     std::map<std::string, int> groupConditionCounts;
@@ -417,26 +492,13 @@ void StageEditorWorkflowPanel::RenderStageAnalysisPanel(StageEditor& editor) {
             }
         }
     }
+}
 
-    // 見つかった項目を一覧で出す
-    if (findings.empty()) {
-        ImGui::TextColored(editorUi::kOkColor, "配置と接続の問題は見つかりませんでした");
-    } else {
-        ImGui::Text("%d件の確認項目", static_cast<int>(findings.size()));
-        for (const std::string& finding : findings) {
-            ImGui::BulletText("%s", finding.c_str());
-        }
-    }
-    // 遊ぶ場所とイベントを点検し、名前を検索せず対象の位置へ直接移動する
+/** @brief 出現位置の埋まりと合図のつながりとクリアの条件を点検して問題があれば対象へ移動するボタンと並べる */
+void StageEditorWorkflowPanel::RenderLocationCheck(StageEditor& editor) {
+    // 遊ぶ場所とイベントを点検して名前を検索せず対象の位置へ直接移動する
     ImGui::SeparatorText("遊ぶ場所の点検");
     const auto floors = editor.CollectSolidColliders(false, true, nullptr, false);
-    /** @brief 点が床や壁の内側にあるかを調べる */
-    const auto embedded = [&](const Vector3& point) {
-        return std::any_of(floors.begin(), floors.end(), [&](const AABB& box) {
-            return point.x > box.min.x && point.x < box.max.x && point.y > box.min.y && point.y < box.max.y
-                && point.z > box.min.z && point.z < box.max.z;
-        });
-    };
     /** @brief 点検結果に対象を選んでカメラを寄せるボタンを付ける */
     const auto showWarning = [&](const std::string& message, StageEditor::SelKind kind, int index, const Vector3& target) {
         ImGui::PushID(static_cast<int>(kind));
@@ -456,7 +518,7 @@ void StageEditorWorkflowPanel::RenderStageAnalysisPanel(StageEditor& editor) {
         ImGui::PopID();
     };
     bool locationWarning = false;
-    if (embedded(editor.playerSpawn_)) {
+    if (IsInsideAny(floors, editor.playerSpawn_)) {
         locationWarning = true;
         showWarning("プレイヤーの出現位置が壁や床の中にあります", StageEditor::SelKind::kNone, -1, editor.playerSpawn_);
     }
@@ -471,7 +533,7 @@ void StageEditorWorkflowPanel::RenderStageAnalysisPanel(StageEditor& editor) {
         const auto& kind = ObjectKind::Of(desc.kind);
         watchedFlags.insert(desc.activationFlag);
         const Vector3 world = editor.WorldPositionOf(desc);
-        if (kind.PlacesEnemy() && embedded(world)) {
+        if (kind.PlacesEnemy() && IsInsideAny(floors, world)) {
             locationWarning = true;
             showWarning("敵の出現位置が壁や床の中にあります: " + desc.name, StageEditor::SelKind::kObject, index, world);
         }
@@ -497,6 +559,30 @@ void StageEditorWorkflowPanel::RenderStageAnalysisPanel(StageEditor& editor) {
     if (!locationWarning) {
         ImGui::TextDisabled("遊ぶ場所の点検で警告はありません");
     }
+}
+
+/** @brief 配置・接続・到達性の問題を解析して一覧表示する */
+void StageEditorWorkflowPanel::RenderStageAnalysisPanel(StageEditor& editor) {
+    if (!editor.showStageAnalysis_) {
+        return;
+    }
+    if (!ImGui::BeginTabItem("ステージ解析", &editor.showStageAnalysis_)) {
+        return;
+    }
+    std::vector<std::string> findings = editor.ValidateLevel();
+
+    CollectLayoutFindings(editor, findings);
+
+    // 見つかった項目を一覧で出す
+    if (findings.empty()) {
+        ImGui::TextColored(editorUi::kOkColor, "配置と接続の問題は見つかりませんでした");
+    } else {
+        ImGui::Text("%d件の確認項目", static_cast<int>(findings.size()));
+        for (const std::string& finding : findings) {
+            ImGui::BulletText("%s", finding.c_str());
+        }
+    }
+    RenderLocationCheck(editor);
     ImGui::Separator();
     // 選択中の配置物の位置からテストを始める
     ImGui::BeginDisabled(editor.selKind_ != StageEditor::SelKind::kObject || editor.selIndex_ < 0);
@@ -558,7 +644,7 @@ void StageEditorWorkflowPanel::RenderEditorHelpPanel(StageEditor& editor) {
     if (!editor.showEditorHelp_) {
         return;
     }
-    // 補助パネル領域のタブとして出し、その中にさらにタブを並べる
+    // 補助パネル領域のタブとして出してその中にさらにタブを並べる
     if (!ImGui::BeginTabItem("ステージ制作ヘルプ", &editor.showEditorHelp_)) {
         return;
     }
@@ -578,47 +664,7 @@ void StageEditorWorkflowPanel::RenderEditorHelpPanel(StageEditor& editor) {
         ImGui::EndTabItem();
         return;
     }
-    ImGui::SeparatorText("最初のステージを作る手順");
-    ImGui::TextWrapped("この手順では部屋に入ると敵が出現し全滅すると出口が開く場面を作成します");
-    // 手順は見出し行とその下の補足説明を組にして並べる
-    ImGui::BulletText("1  アセットパレットから床と壁を配置する");
-    ImGui::TextWrapped("   配置物を選択し詳細設定の当たり判定を有効にします、床や壁はプレイヤーが通り抜けないsolid配置物にします");
-    ImGui::BulletText("2  イベントパネルの戦闘部屋テンプレートを生成する");
-    ImGui::TextWrapped("   進入トリガー、敵の出現地点、全滅条件、出口、カメラ演出が一括で作られます、初回はここから始めるのが簡単です");
-    ImGui::BulletText("3  中央ビューで各部品を選択して位置を調整する");
-    ImGui::TextWrapped("   入口に水色のトリガー、戦闘場所に敵の出現地点、奥に出口を移動します、右の詳細設定で数値も直接変更できます");
-    // 後半は確認と保存の手順
-    ImGui::BulletText("4  上部のテストを押し実際に入口から通して遊ぶ");
-    ImGui::TextWrapped("   敵が出ない場合はイベントの現在の接続を確認します、出口が開かない場合は敵グループ名と全滅条件のグループ名を揃えます");
-    ImGui::BulletText("5  制作パネルで保存前検証を行い、問題がなければ保存する");
-
-    // 種類・イベントの考え方・困った時の確認は、必要な時だけ開く折りたたみにする
-    if (ImGui::CollapsingHeader("配置物の種類")) {
-        ImGui::BulletText("地形  見た目と当たり判定を持つ床や壁を作る");
-        ImGui::BulletText("敵  ステージ開始時から存在する敵を置く");
-        ImGui::BulletText("出現地点  条件成立後に敵を出現させる");
-        ImGui::BulletText("ギミック  扉、足場、点滅、移動など条件で動く物を作る");
-        ImGui::BulletText("イベント条件  敵グループ全滅などを次の動作へつなぐ");
-        ImGui::BulletText("カメラ地点  条件成立時に指定位置と角度へカメラを移動する");
-        ImGui::BulletText("トリガー  プレイヤーが範囲へ入ったことを条件にする");
-    }
-    // イベントを3つの問いに分けて説明する
-    if (ImGui::CollapsingHeader("イベントの考え方")) {
-        ImGui::TextWrapped("イベントはいつ、何をどうするの3項目で作ります");
-        ImGui::BulletText("いつ  進入トリガー、敵グループ全滅などを選ぶ");
-        ImGui::BulletText("何を  敵の出現地点、扉、カメラ地点を選ぶ");
-        ImGui::BulletText("どうする  有効化または無効化と実行までの秒数を選ぶ");
-        ImGui::TextWrapped("一つの条件から複数の対象へ接続できます、敵を出し扉を閉めカメラを動かす処理を同じ進入トリガーから作れます");
-    }
-    // よくある症状とまず確かめる場所の組
-    if (ImGui::CollapsingHeader("困ったとき")) {
-        ImGui::BulletText("敵が出ない  開始条件と出現地点の接続、対象の有効設定を確認する");
-        ImGui::BulletText("出口が開かない  敵と全滅条件のグループ名を確認する");
-        ImGui::BulletText("選択できない  中央シーンビュー内でクリックしパネル上では操作しない");
-        ImGui::BulletText("カメラが戻らない  カメラ地点の保持時間と次のカメラ演出を確認する");
-        ImGui::BulletText("変更が消えた  未保存表示を確認し Ctrl+Sで保存する");
-        ImGui::BulletText("原因が分からない  制作パネルの保存前検証とステージ解析を実行する");
-    }
+    DrawStageMakingGuide();
     ImGui::SeparatorText("制作チェックリスト");
     // 保存前に目で確かめる項目（チェック状態はエディタを開いている間だけ覚える）
     static constexpr const char* kChecklistLabels[] = {
@@ -669,7 +715,7 @@ void StageEditorWorkflowPanel::RenderWavePanel(StageEditor& editor) {
         triggerPreview = editor.triggers_[editor.waveStartTrigger_].GetDesc().name.c_str();
     }
     if (ImGui::BeginCombo("開始条件", triggerPreview)) {
-        // 開始直後は番号 -1 で表す
+        // 開始直後は番号-1で表す
         if (ImGui::Selectable("開始直後", editor.waveStartTrigger_ < 0)) {
             editor.waveStartTrigger_ = -1;
         }

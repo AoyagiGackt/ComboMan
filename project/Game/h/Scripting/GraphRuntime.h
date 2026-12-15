@@ -4,7 +4,7 @@
  * @note 同じGraphDesc（ノード定義）を複数のGraphRuntimeで共有して動かせる
  * （定義は共有、変数と実行位置はインスタンスごと）
  * 実行ピンを次々辿り、Waitノードに当たったらそこで一旦Updateを抜けて
- * 次回以降のUpdate(dt)で残り時間を減らし、0になったら再開する
+ * 次回以降のUpdate(dt)で残り時間を減らして0になったら再開する
  */
 #pragma once
 #include "GraphTypes.h"
@@ -22,7 +22,7 @@ public:
     /** @brief startNodeIdから実行を開始する（即座に実行ピンを辿れるところまで進む） */
     void Start(const GraphDesc* graph);
 
-    /** @brief 毎フレーム呼ぶWait中なら残り時間を減らし、0以下になったら実行を再開する */
+    /** @brief 毎フレーム呼ぶWait中なら残り時間を減らして0以下になったら実行を再開する */
     void Update(float dt);
 
     /** @brief 実行中（Wait中を含む、Haltしていない）かどうか */
@@ -54,8 +54,8 @@ public:
     }
 
     /**
-     * @brief 実行チェーンの最深部（サブグラフ実行中ならその子孫）にある GraphRuntime を返す
-     * @param outPath 返した GraphRuntime がサブグラフなら読み込み元パス、トップレベルなら空文字のまま
+     * @brief 実行チェーンの最深部（サブグラフ実行中ならその子孫）にあるGraphRuntimeを返す
+     * @param outPath 返したGraphRuntimeがサブグラフなら読み込み元パス、トップレベルなら空文字のまま
      * @note GraphEditorが今開いているグラフと実際に実行中のグラフが一致するかを
      * パスで突き合わせ、サブグラフを開いて見ている最中でもハイライトを追従させるために使う
      */
@@ -70,14 +70,14 @@ public:
     /**
      * @brief Waitを開始する（Waitノードから呼ぶ）
      * @param seconds 待つ秒数
-     * @note 待機完了後に再開するノードIDは、Executorが返す outNextId から
-     * RunUntilSuspendOrHalt() が自動的に受け取るここでは指定不要
+     * @note 待機完了後に再開するノードIDは、Executorが返すoutNextIdから
+     * RunUntilSuspendOrHalt()が自動的に受け取るここでは指定不要
      */
     void BeginWait(float seconds);
 
     /**
      * @brief サブグラフの実行を開始する（Subgraphノードから呼ぶ）
-     * @return 開始できたら true読み込み失敗やネスト上限超過なら false
+     * @return 開始できたらtrue読み込み失敗やネスト上限超過ならfalse
      * @note 子グラフがHaltするまで、親はWaitと同じ仕組みで待機する
      */
     bool BeginSubgraph(const std::string& path);
@@ -87,7 +87,7 @@ public:
         nodeOutputs_[nodeId] = std::move(value);
     }
 
-    /** @brief ノードの出力（または内部の状態）を読む、まだ無ければ nullptr */
+    /** @brief ノードの出力（または内部の状態）を読む、まだ無ければnullptr */
     const GraphValue* GetNodeOutput(const std::string& nodeId) const {
         const auto it = nodeOutputs_.find(nodeId);
         return it != nodeOutputs_.end() ? &it->second : nullptr;
@@ -100,16 +100,16 @@ public:
 
     /**
      * @brief パラメータの値を解決する
-     * @note データ配線（paramLinks）があれば供給元ノードの出力値を優先し、
+     * @note データ配線（paramLinks）があれば供給元ノードの出力値を優先して
      * 供給元が未実行の場合とリンクが無い場合はリテラル値、それも無ければfallbackを返す
      */
     GraphValue ResolveParam(const GraphNode& node, const std::string& key, GraphValue fallback) const;
 
 private:
-    /** @brief 待機先が無ければ停止し、あればそのノードから実行を再開する */
+    /** @brief 待機先が無ければ停止してあればそのノードから実行を再開する */
     void ResumeFromWait();
 
-    /** @brief currentNodeId_ から、SuspendかHaltになるまで実行ピンを辿り続ける */
+    /** @brief currentNodeId_から、SuspendかHaltになるまで実行ピンを辿り続ける */
     void RunUntilSuspendOrHalt();
 
     const GraphDesc* graph_ = nullptr;
@@ -125,9 +125,9 @@ private:
     // サブグラフ実行（Subgraphノード）
     static constexpr int kMaxSubgraphDepth = 8; // 自己参照などによる無限ネストの安全弁
     int depth_ = 0;
-    std::unique_ptr<GraphDesc> childDesc_; // 子グラフ定義（child_ が参照し続けるため所有する）
+    std::unique_ptr<GraphDesc> childDesc_; // 子グラフ定義（child_が参照し続けるため所有する）
     std::unique_ptr<GraphRuntime> child_;
-    std::string activeChildPath_; // child_ をBeginSubgraph()したときの読み込み元パス（GetActiveLeaf用）
+    std::string activeChildPath_; // child_をBeginSubgraph()したときの読み込み元パス（GetActiveLeaf用）
 };
 
 } // namespace engine::game

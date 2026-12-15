@@ -18,7 +18,7 @@ constexpr ImU32 kModifiedBarColor = IM_COL32(255, 190, 70, 255); ///< 変えた�
 constexpr ImU32 kStripeColor = IM_COL32(255, 255, 255, 12); ///< 1行おきに敷く背景の色
 constexpr float kModifiedBarWidth = 3.0f; ///< 変えた項目の左端の線の太さ
 
-/** @brief 保存時の内容のうち、オブジェクトの子の値（無ければ nullptr） */
+/** @brief 保存時の内容のうち、オブジェクトの子の値（無ければnullptr） */
 inline const nlohmann::json* SavedChild(const nlohmann::json* saved, const std::string& key) {
     if (saved == nullptr || !saved->is_object()) {
         return nullptr;
@@ -27,7 +27,7 @@ inline const nlohmann::json* SavedChild(const nlohmann::json* saved, const std::
     return found != saved->end() ? &*found : nullptr;
 }
 
-/** @brief 保存時の内容のうち、配列の要素（無ければ nullptr） */
+/** @brief 保存時の内容のうち、配列の要素（無ければnullptr） */
 inline const nlohmann::json* SavedElement(const nlohmann::json* saved, size_t index) {
     return saved != nullptr && saved->is_array() && index < saved->size() ? &(*saved)[index] : nullptr;
 }

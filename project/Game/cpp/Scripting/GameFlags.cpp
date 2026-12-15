@@ -16,7 +16,7 @@ void GameFlags::SetFlag(const std::string& name, bool value) {
     flags_[name] = value;
 }
 
-/** @brief フラグの値を取得する未設定なら false を返す */
+/** @brief フラグの値を取得する未設定ならfalseを返す */
 bool GameFlags::GetFlag(const std::string& name) const {
     auto it = flags_.find(name);
     return (it != flags_.end()) ? it->second : false;

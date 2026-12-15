@@ -1,7 +1,7 @@
 /**
  * @file ComboTrial.h
  * @brief 決めた手順のコンボを順に出せたかを見て、手順の札を並べて見せるコンボ練習を定義するファイル
- * @note 練習するコンボの名前と手順は Resources/Config/combo_trials.json で決める
+ * @note 練習するコンボの名前と手順はResources/Config/combo_trials.jsonで決める
  */
 #pragma once
 #include "Sprite.h"
@@ -28,7 +28,6 @@ public:
         kLaunch, ///< 打ち上げる
         kJump, ///< ジャンプする
         kAirAttack, ///< 空中で攻撃を当てる
-        kShoot, ///< 銃を撃つ
         kSkill, ///< 武器の固有技を当てる
         kDodge, ///< 回避する
         kCount
@@ -40,13 +39,13 @@ public:
         std::vector<Action> steps; ///< 出す順の行動
     };
 
-    /** @brief 手順の札のスプライトを用意し、combo_trials.json を読む（シーンの Initialize で1回） */
+    /** @brief 手順の札のスプライトを用意してcombo_trials.jsonを読む（シーンのInitializeで1回） */
     void Initialize(engine::graphics::SpriteCommon* spriteCommon);
     /** @brief 練習できるコンボの一覧 */
     const std::vector<Trial>& Trials() const {
         return trials_;
     }
-    /** @brief index 番目のコンボの練習を始める（範囲外なら何もしない） */
+    /** @brief index番目のコンボの練習を始める（範囲外なら何もしない） */
     void Start(size_t index);
     /** @brief 練習をやめる */
     void Stop();
@@ -61,7 +60,7 @@ public:
     void Observe(const Player& player);
     /** @brief 練習中のコンボ名・手順の札の文字・成功の文字を積む */
     void QueueText(FontRenderer& font, const engine::Input* input) const;
-    /** @brief 手順の札を描く（SpriteCommon の共通設定を済ませた後、文字の Draw より前に呼ぶ） */
+    /** @brief 手順の札を描く（SpriteCommonの共通設定を済ませた後、文字のDrawより前に呼ぶ） */
     void Draw();
 
 private:

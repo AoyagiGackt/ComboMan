@@ -2,7 +2,7 @@
  * @file UiTheme.h
  * @brief 画面UI全体で共有する色・文字の大きさ・板の形（Resources/Config/ui_theme.json）と、それを使う描き方
  * @note 色は役割で選ぶ（体力=good、危険=danger、見出しやゲージ=accent、案内=info）
- *       各画面の UILayout の既定値もここから取るので、ここを変えると全画面の見た目がそろって変わる
+ *       各画面のUILayoutの既定値もここから取るので、ここを変えると全画面の見た目がそろって変わる
  */
 #pragma once
 #include "Vector2.h"
@@ -53,7 +53,7 @@ struct UiTheme {
     float lowHpRatio = 0.3f; ///< 体力がこの割合以下で赤くする
 };
 
-/** @brief ui_theme.json の値を返す（初めて呼んだ時に読む、無い項目は UiTheme の既定値） */
+/** @brief ui_theme.jsonの値を返す（初めて呼んだ時に読む、無い項目はUiThemeの既定値） */
 const UiTheme& Theme();
 
 /** @brief テーマを使った共通の描き方 */
@@ -61,15 +61,15 @@ namespace uiDraw {
 
 /** @brief 文字を置き場所のどこにそろえるか */
 enum class Align {
-    kLeft, ///< x が文字の左端
-    kCenter, ///< x が文字の中央
-    kRight, ///< x が文字の右端
+    kLeft, ///< xが文字の左端
+    kCenter, ///< xが文字の中央
+    kRight, ///< xが文字の右端
 };
 
-/** @brief 色の不透明度に alpha を掛けた色を返す */
+/** @brief 色の不透明度にalphaを掛けた色を返す */
 Vector4 Faded(const Vector4& color, float alpha);
 
-/** @brief 2色を t（0〜1）で混ぜた色を返す */
+/** @brief 2色をt（0〜1）で混ぜた色を返す */
 Vector4 Mix(const Vector4& from, const Vector4& to, float t);
 
 /** @brief 影を付けた文字を積む（影の色と量はテーマから） */
@@ -90,7 +90,7 @@ Vector2 Label(FontRenderer& font, const std::wstring& text, float x, float y, fl
 
 /**
  * @brief 板に乗っていない所に置く文字を、文字の形に沿った太い暗い縁取りを付けて積む（四角い下敷きは敷かない）
- * @note 明るい空や床の上でも読めるように、頭上の印・画面端の矢印・ゲージの見出しなどに使う（x, y は文字の左上）
+ * @note 明るい空や床の上でも読めるように、頭上の印・画面端の矢印・ゲージの見出しなどに使う（x, yは文字の左上）
  */
 void BackedText(FontRenderer& font, const std::wstring& text, float x, float y, float scale, const Vector4& color);
 
@@ -101,7 +101,7 @@ void BackedText(FontRenderer& font, const std::wstring& text, float x, float y, 
 void LayoutGauge(graphics::Sprite& back, graphics::Sprite& fill, const Vector2& position, const Vector2& size, float ratio,
     const Vector4& fillColor);
 
-/** @brief 体力の割合に合わせた色（多い時は good、少ない時は danger） */
+/** @brief 体力の割合に合わせた色（多い時はgood、少ない時はdanger） */
 Vector4 HealthColor(float ratio);
 
 } // namespace uiDraw

@@ -90,7 +90,7 @@ public:
     }
 
 private:
-    /** @brief 移動元から直前の状態を取り出し、現在状態を反対側の履歴へ所有権移動する */
+    /** @brief 移動元から直前の状態を取り出して現在状態を反対側の履歴へ所有権移動する */
     std::optional<Snapshot> Transfer(std::vector<Snapshot>& source,
         std::vector<Snapshot>& destination, Snapshot current) {
         if (source.empty()) {

@@ -39,12 +39,12 @@ namespace {
 const GraphValue kDefaultVariable = Text("var");
 const GraphValue kDefaultObjectTarget = Text("obj_0");
 const GraphValue kDefaultSoundPath = Text("Resources/sound/se.wav");
-/** @brief target の名前の敵や配置物が見つからなかったことをエラーログに出す */
+/** @brief targetの名前の敵や配置物が見つからなかったことをエラーログに出す */
 void LogUnknownTarget(const GraphNode& node, const std::string& target) {
     Logger::LogError("[Graph] " + node.type + " node '" + node.id + "' unknown target '" + target + "'");
 }
 
-/** @brief target の敵を探す（登録されていなければエラーログを出して nullptr） */
+/** @brief targetの敵を探す（登録されていなければエラーログを出してnullptr） */
 EnemyEntity* FindEnemyOrLog(const GraphNode& node, const std::string& target) {
     EnemyEntity* enemy = EnemyRegistry::GetInstance()->Find(target);
     if (enemy == nullptr) {
@@ -53,7 +53,7 @@ EnemyEntity* FindEnemyOrLog(const GraphNode& node, const std::string& target) {
     return enemy;
 }
 
-/** @brief SetVariable ノード: name の変数に value を代入して次のノードへ進む */
+/** @brief SetVariableノード: nameの変数にvalueを代入して次のノードへ進む */
 NodeResult ExecSetVariable(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     std::string name = AsString(rt.ResolveParam(node, "name", std::string { }));
     if (name.empty()) {
@@ -67,7 +67,7 @@ NodeResult ExecSetVariable(GraphRuntime& rt, const GraphNode& node, std::string&
     return NodeResult::kContinue;
 }
 
-/** @brief If ノード: 条件に応じて次に進むノードを選ぶ */
+/** @brief Ifノード: 条件に応じて次に進むノードを選ぶ */
 NodeResult ExecIf(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     std::string varName = AsString(rt.ResolveParam(node, "var", std::string { }));
     CompareOp op = ParseCompareOp(AsString(rt.ResolveParam(node, "op", std::string("=="))));
@@ -83,7 +83,7 @@ NodeResult ExecIf(GraphRuntime& rt, const GraphNode& node, std::string& outNextI
     return NodeResult::kContinue;
 }
 
-/** @brief Wait ノード: 指定秒数たつまで待つ */
+/** @brief Waitノード: 指定秒数たつまで待つ */
 NodeResult ExecWait(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     float seconds = AsFloat(rt.ResolveParam(node, "seconds", GraphValue { 0.0f }));
     rt.BeginWait(seconds);
@@ -91,7 +91,7 @@ NodeResult ExecWait(GraphRuntime& rt, const GraphNode& node, std::string& outNex
     return NodeResult::kSuspend;
 }
 
-/** @brief EmitEvent ノード: イベントを発行する */
+/** @brief EmitEventノード: イベントを発行する */
 NodeResult ExecEmitEvent(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     std::string eventName = AsString(rt.ResolveParam(node, "event", std::string { }));
     if (eventName.empty()) {
@@ -147,7 +147,7 @@ NodeResult ExecSubgraph(GraphRuntime& rt, const GraphNode& node, std::string& ou
     return NodeResult::kSuspend;
 }
 
-// a op b を計算して出力データピンに流す（op  "+" "-" "*" "/"）
+// a op bを計算して出力データピンに流す（op  "+" "-" "*" "/"）
 NodeResult ExecMath(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     float a = AsFloat(rt.ResolveParam(node, "a", GraphValue { 0.0f }));
     float b = AsFloat(rt.ResolveParam(node, "b", GraphValue { 0.0f }));
@@ -168,7 +168,7 @@ NodeResult ExecCompare(GraphRuntime& rt, const GraphNode& node, std::string& out
     return NodeResult::kContinue;
 }
 
-// [min, max] のFloat乱数を出力データピンに流す
+// [min, max]のFloat乱数を出力データピンに流す
 NodeResult ExecRandom(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     float mn = AsFloat(rt.ResolveParam(node, "min", GraphValue { 0.0f }));
     float mx = AsFloat(rt.ResolveParam(node, "max", GraphValue { 1.0f }));
@@ -182,7 +182,7 @@ NodeResult ExecRandom(GraphRuntime& rt, const GraphNode& node, std::string& outN
     return NodeResult::kContinue;
 }
 
-/** @brief DamagePlayer ノード: プレイヤーにダメージを与える */
+/** @brief DamagePlayerノード: プレイヤーにダメージを与える */
 NodeResult ExecDamagePlayer(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     int amount = static_cast<int>(AsFloat(rt.ResolveParam(node, "amount", GraphValue { 1.0f })));
     RunData::GetInstance()->TakeDamage(amount);
@@ -190,7 +190,7 @@ NodeResult ExecDamagePlayer(GraphRuntime& rt, const GraphNode& node, std::string
     return NodeResult::kContinue;
 }
 
-/** @brief HealPlayer ノード: プレイヤーを回復する */
+/** @brief HealPlayerノード: プレイヤーを回復する */
 NodeResult ExecHealPlayer(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     int amount = static_cast<int>(AsFloat(rt.ResolveParam(node, "amount", GraphValue { 1.0f })));
     RunData::GetInstance()->Heal(amount);
@@ -199,7 +199,7 @@ NodeResult ExecHealPlayer(GraphRuntime& rt, const GraphNode& node, std::string& 
 }
 
 /**
- * @brief ノードの target（EnemyRegistry に登録された id）の敵へ、amount を使った操作を行う
+ * @brief ノードのtarget（EnemyRegistryに登録されたid）の敵へ、amountを使った操作を行う
  * @param nodeName エラー表示に使うノードの種類名
  * @param apply 敵と量を受け取って敵の状態を変える処理
  */
@@ -208,7 +208,7 @@ NodeResult ApplyToTargetEnemy(GraphRuntime& rt, const GraphNode& node, const cha
     const std::string target = ResolveTarget(rt, node);
     int amount = static_cast<int>(AsFloat(rt.ResolveParam(node, "amount", GraphValue { 1.0f })));
     EnemyEntity* enemy = EnemyRegistry::GetInstance()->Find(target);
-    // 登録されていない id ならエラーを出して何もしない（Scene 側で Register 済みであること）
+    // 登録されていないidならエラーを出して何もしない（Scene側でRegister済みであること）
     if (!enemy) {
         Logger::LogError(std::string("[Graph] ") + nodeName + " node '" + node.id + "' unknown target '" + target + "'");
     } else {
@@ -218,14 +218,14 @@ NodeResult ApplyToTargetEnemy(GraphRuntime& rt, const GraphNode& node, const cha
     return NodeResult::kContinue;
 }
 
-/** @brief DamageEnemy ノード: 指定した敵にダメージを与える */
+/** @brief DamageEnemyノード: 指定した敵にダメージを与える */
 NodeResult ExecDamageEnemy(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     return ApplyToTargetEnemy(rt, node, "DamageEnemy", outNextId, [](EnemyEntity& enemy, int amount) {
         enemy.TakeDamage(amount);
     });
 }
 
-/** @brief HealEnemy ノード: 指定した敵を回復する */
+/** @brief HealEnemyノード: 指定した敵を回復する */
 NodeResult ExecHealEnemy(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     return ApplyToTargetEnemy(rt, node, "HealEnemy", outNextId, [](EnemyEntity& enemy, int amount) {
         enemy.Heal(amount);
@@ -245,7 +245,7 @@ NodeResult ExecPlaySE(GraphRuntime& rt, const GraphNode& node, std::string& outN
     return NodeResult::kContinue;
 }
 
-/** @brief PlayBGM ノード: BGMを再生する */
+/** @brief PlayBGMノード: BGMを再生する */
 NodeResult ExecPlayBGM(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     std::string path = AsString(rt.ResolveParam(node, "path", std::string { }));
     bool loop = AsBool(rt.ResolveParam(node, "loop", GraphValue { true }));
@@ -258,7 +258,7 @@ NodeResult ExecPlayBGM(GraphRuntime& rt, const GraphNode& node, std::string& out
     return NodeResult::kContinue;
 }
 
-/** @brief StopBGM ノード: BGMを止める */
+/** @brief StopBGMノード: BGMを止める */
 NodeResult ExecStopBGM(GraphRuntime&, const GraphNode& node, std::string& outNextId) {
     AudioBridge::GetInstance()->StopBGM();
     outNextId = node.next;
@@ -286,7 +286,7 @@ NodeResult ExecHitStop(GraphRuntime& rt, const GraphNode& node, std::string& out
     return NodeResult::kContinue;
 }
 
-// targetはEnemyRegistryに登録されたid（EnemyEntity 限定、KnightEnemy には可視切り替えのAPIが無い）
+// targetはEnemyRegistryに登録されたid（EnemyEntity限定、KnightEnemyには可視切り替えのAPIが無い）
 NodeResult ExecSetEnemyVisible(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     const std::string target = ResolveTarget(rt, node);
     bool visible = AsBool(rt.ResolveParam(node, "visible", GraphValue { true }));
@@ -322,7 +322,7 @@ NodeResult ExecTeleportPlayer(GraphRuntime& rt, const GraphNode& node, std::stri
     return NodeResult::kContinue;
 }
 
-/** @brief And ノード: 2つの入力がどちらも真かを出力する */
+/** @brief Andノード: 2つの入力がどちらも真かを出力する */
 NodeResult ExecAnd(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     bool a = AsBool(rt.ResolveParam(node, "a", GraphValue { false }));
     bool b = AsBool(rt.ResolveParam(node, "b", GraphValue { false }));
@@ -331,7 +331,7 @@ NodeResult ExecAnd(GraphRuntime& rt, const GraphNode& node, std::string& outNext
     return NodeResult::kContinue;
 }
 
-/** @brief Or ノード: 2つの入力のどちらかが真かを出力する */
+/** @brief Orノード: 2つの入力のどちらかが真かを出力する */
 NodeResult ExecOr(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     bool a = AsBool(rt.ResolveParam(node, "a", GraphValue { false }));
     bool b = AsBool(rt.ResolveParam(node, "b", GraphValue { false }));
@@ -340,7 +340,7 @@ NodeResult ExecOr(GraphRuntime& rt, const GraphNode& node, std::string& outNextI
     return NodeResult::kContinue;
 }
 
-/** @brief Not ノード: 入力の真偽を反転して出力する */
+/** @brief Notノード: 入力の真偽を反転して出力する */
 NodeResult ExecNot(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     bool a = AsBool(rt.ResolveParam(node, "a", GraphValue { false }));
     rt.SetNodeOutput(node.id, GraphValue { !a });
@@ -351,7 +351,7 @@ NodeResult ExecNot(GraphRuntime& rt, const GraphNode& node, std::string& outNext
 // ── 配置物（StageEditorが開いているレベルの配置物を名前で操作する）──
 // 対象はレベルJSONのname、StageEditor::GetActive()が無い（レベル未読込）場合はログを出して何もしない
 
-/** @brief 開いているレベルの StageEditor を返す（無ければエラーログを出して nullptr） */
+/** @brief 開いているレベルのStageEditorを返す（無ければエラーログを出してnullptr） */
 StageEditor* ActiveStageEditorOrLog(const GraphNode& node) {
     StageEditor* editor = StageEditor::GetActive();
     if (!editor) {
@@ -361,8 +361,8 @@ StageEditor* ActiveStageEditorOrLog(const GraphNode& node) {
 }
 
 /**
- * @brief 開いているステージの配置物 target に apply を行う（ステージが無い時と、名前が見つからない時はエラーログ）
- * @param apply StageEditor を受け取り、対象が見つかれば true を返す処理
+ * @brief 開いているステージの配置物targetにapplyを行う（ステージが無い時と、名前が見つからない時はエラーログ）
+ * @param apply StageEditorを受け取り、対象が見つかればtrueを返す処理
  */
 template <class Apply>
 void ApplyToTargetObject(const GraphNode& node, const std::string& target, const Apply& apply) {
@@ -373,7 +373,7 @@ void ApplyToTargetObject(const GraphNode& node, const std::string& target, const
     }
 }
 
-/** @brief SetObjectVisible ノード: 配置物の表示・非表示を切り替える */
+/** @brief SetObjectVisibleノード: 配置物の表示・非表示を切り替える */
 NodeResult ExecSetObjectVisible(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     const std::string target = ResolveTarget(rt, node);
     bool visible = AsBool(rt.ResolveParam(node, "visible", GraphValue { true }));
@@ -384,7 +384,7 @@ NodeResult ExecSetObjectVisible(GraphRuntime& rt, const GraphNode& node, std::st
     return NodeResult::kContinue;
 }
 
-/** @brief SetObjectEnabled ノード: 配置物の有効・無効を切り替える */
+/** @brief SetObjectEnabledノード: 配置物の有効・無効を切り替える */
 NodeResult ExecSetObjectEnabled(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     const std::string target = ResolveTarget(rt, node);
     bool enabled = AsBool(rt.ResolveParam(node, "enabled", GraphValue { true }));
@@ -395,7 +395,7 @@ NodeResult ExecSetObjectEnabled(GraphRuntime& rt, const GraphNode& node, std::st
     return NodeResult::kContinue;
 }
 
-/** @brief TeleportObject ノード: 配置物を指定の位置へ移す */
+/** @brief TeleportObjectノード: 配置物を指定の位置へ移す */
 NodeResult ExecTeleportObject(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     const std::string target = ResolveTarget(rt, node);
     const Vector3 position = ResolvePosition(rt, node);
@@ -420,7 +420,7 @@ NodeResult ExecMoveObject(GraphRuntime& rt, const GraphNode& node, std::string& 
 
 // ── 進行（シーン遷移とステージクリア）──
 
-// sceneはSceneFactoryの登録名（"TITLE" "MAP" "GAMEPLAY" 等）、フェード秒数は省略可
+// sceneはSceneFactoryの登録名（"TITLE" "MAP" "GAMEPLAY"等）、フェード秒数は省略可
 NodeResult ExecChangeScene(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     constexpr float kDefaultFadeSeconds = graphNodeDefaults::kSceneFadeSeconds;
     std::string scene = AsString(rt.ResolveParam(node, "scene", std::string { }));
@@ -454,7 +454,7 @@ NodeResult ExecSpawnEnemy(GraphRuntime& rt, const GraphNode& node, std::string& 
 
 // ── 演出（シーンのカメラシェイク、パーティクル）──
 
-/** @brief ShakeCamera ノード: 指定の強さと秒数でカメラシェイクを要求して次のノードへ進む */
+/** @brief ShakeCameraノード: 指定の強さと秒数でカメラシェイクを要求して次のノードへ進む */
 NodeResult ExecShakeCamera(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     constexpr float kDefaultShakeAmount = 0.25f;
     constexpr float kDefaultShakeSeconds = 0.2f;
@@ -465,7 +465,7 @@ NodeResult ExecShakeCamera(GraphRuntime& rt, const GraphNode& node, std::string&
     return NodeResult::kContinue;
 }
 
-// groupはparticles/*.jsonで定義したパーティクルグループ名（"hit_ring" "awaken_aura" 等）
+// groupはparticles/*.jsonで定義したパーティクルグループ名（"hit_ring" "awaken_aura"等）
 NodeResult ExecEmitRing(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     constexpr float kDefaultRadius = 3.0f;
     constexpr int kRingParticleCount = 16;
@@ -488,7 +488,7 @@ NodeResult ExecEmitRing(GraphRuntime& rt, const GraphNode& node, std::string& ou
 /** @brief 唯一のNodeRegistryインスタンスを取得する（初めて呼ばれた時にゲームのノードを登録する） */
 NodeRegistry* NodeRegistry::GetInstance() {
     static NodeRegistry sInstance;
-    // 登録は最初の1回だけ（関数内の static の初期化はスレッドをまたいでも1回だけ走る）
+    // 登録は最初の1回だけ（関数内のstaticの初期化はスレッドをまたいでも1回だけ走る）
     static const bool kRegistered = [] {
         sInstance.RegisterBuiltins();
         return true;
@@ -496,6 +496,43 @@ NodeRegistry* NodeRegistry::GetInstance() {
     static_cast<void>(kRegistered);
     return &sInstance;
 }
+/** @brief 演出・音声・配置物・進行のノードを登録する */
+void NodeRegistry::RegisterStageNodes() {
+    using VT = GraphValueType;
+    // ── 演出・音声（SE/BGM、画面フラッシュ、ヒットストップ）──
+    Register("PlaySE", ExecPlaySE);
+    RegisterSpec("PlaySE", { { { "path", VT::kString, kDefaultSoundPath }, { "volume", VT::kFloat, kOne } }, false, VT::kAny, "効果音を再生する（複数同時再生可、pathは音声ファイルのパス）", "演出・音声" });
+    Register("PlayBGM", ExecPlayBGM);
+    RegisterSpec("PlayBGM", { { { "path", VT::kString, kDefaultSoundPath }, { "loop", VT::kBool, true } }, false, VT::kAny, "BGMを再生する（前のBGMは自動停止、loopでループ有無を指定）", "演出・音声" });
+    Register("StopBGM", ExecStopBGM);
+    RegisterSpec("StopBGM", { { }, false, VT::kAny, "再生中のBGMを止める", "演出・音声" });
+    Register("ScreenFlash", ExecScreenFlash);
+    RegisterSpec("ScreenFlash", { { { "r", VT::kFloat, kOne }, { "g", VT::kFloat, kOne }, { "b", VT::kFloat, kOne }, { "a", VT::kFloat, graphNodeDefaults::kFlashAlpha }, { "duration", VT::kFloat, graphNodeDefaults::kFlashDuration } }, false, VT::kAny, "画面全体を指定色(r,g,b,a)でフラッシュさせ duration秒かけて元に戻す", "演出・音声" });
+    Register("HitStop", ExecHitStop);
+    RegisterSpec("HitStop", { { { "frames", VT::kFloat, graphNodeDefaults::kHitStopFrames } }, false, VT::kAny, "framesフレームぶんゲームを一瞬止める演出用のヒットストップ", "演出・音声" });
+    // ── 配置物（ステージエディタで置いた配置物をnameで操作、敵・ギミック・ブロック等すべて対象）──
+    Register("SetObjectVisible", ExecSetObjectVisible);
+    RegisterSpec("SetObjectVisible", { { { "target", VT::kString, kDefaultObjectTarget }, { "visible", VT::kBool, true } }, false, VT::kAny, "レベルの配置物targetの表示/非表示を切り替える（当たり判定も一緒に消える）", "配置物" });
+    Register("SetObjectEnabled", ExecSetObjectEnabled);
+    RegisterSpec("SetObjectEnabled", { { { "target", VT::kString, kDefaultObjectTarget }, { "enabled", VT::kBool, true } }, false, VT::kAny, "レベルの配置物targetを有効/無効にする（有効化フラグより優先、敵なら生成/消滅、ギミックなら動作停止）", "配置物" });
+    Register("TeleportObject", ExecTeleportObject);
+    RegisterSpec("TeleportObject", { { { "target", VT::kString, kDefaultObjectTarget }, { "x", VT::kFloat }, { "y", VT::kFloat }, { "z", VT::kFloat } }, false, VT::kAny, "レベルの配置物targetを座標(x,y,z)へ瞬間移動させる（親がいる場合は親からの相対位置）", "配置物" });
+    Register("MoveObject", ExecMoveObject);
+    RegisterSpec("MoveObject", { { { "target", VT::kString, kDefaultObjectTarget }, { "x", VT::kFloat }, { "y", VT::kFloat }, { "z", VT::kFloat }, { "seconds", VT::kFloat, kOne } }, false, VT::kAny, "レベルの配置物targetをseconds秒かけて座標(x,y,z)へ滑らかに移動させる（扉の開閉や足場の移動に）", "配置物" });
+    // ── 進行（シーン遷移・ステージクリア）──
+    Register("ChangeScene", ExecChangeScene);
+    RegisterSpec("ChangeScene", { { { "scene", VT::kString, Text("MAP") }, { "fadeOut", VT::kFloat, graphNodeDefaults::kSceneFadeSeconds }, { "fadeIn", VT::kFloat, graphNodeDefaults::kSceneFadeSeconds } }, false, VT::kAny, "指定シーン（TITLE / MAP / GAMEPLAY / CLEAR / GAMEOVER 等）へ切り替える", "進行" });
+    Register("RequestStageClear", ExecRequestStageClear);
+    RegisterSpec("RequestStageClear", { { }, false, VT::kAny, "本編ステージのクリア条件を成立させる（game_rules.jsonのclearFlagを立てる）", "進行" });
+    Register("SpawnEnemy", ExecSpawnEnemy);
+    RegisterSpec("SpawnEnemy", { { { "target", VT::kString, Text("spawn_0") } }, false, VT::kAny, "名前で指定したspawn_pointを起動して敵を出す（有効化フラグを待たない）", "配置物" });
+    // ── 演出（カメラシェイク・パーティクル）──
+    Register("ShakeCamera", ExecShakeCamera);
+    RegisterSpec("ShakeCamera", { { { "amount", VT::kFloat, graphNodeDefaults::kShakeAmount }, { "seconds", VT::kFloat, graphNodeDefaults::kShakeSeconds } }, false, VT::kAny, "カメラをamountの強さでseconds秒揺らす", "演出・音声" });
+    Register("EmitRing", ExecEmitRing);
+    RegisterSpec("EmitRing", { { { "group", VT::kString, Text("hit_ring") }, { "x", VT::kFloat }, { "y", VT::kFloat }, { "z", VT::kFloat }, { "radius", VT::kFloat, graphNodeDefaults::kRingRadius }, { "r", VT::kFloat, kOne }, { "g", VT::kFloat, kOne }, { "b", VT::kFloat, kOne } }, false, VT::kAny, "座標(x,y,z)に色(r,g,b)のリング状パーティクルを出す（groupはparticles JSONのグループ名）", "演出・音声" });
+}
+
 /** @brief 組み込みノードの定義と実行関数を登録する */
 void NodeRegistry::RegisterBuiltins() {
     using VT = GraphValueType;
@@ -544,38 +581,8 @@ void NodeRegistry::RegisterBuiltins() {
     RegisterSpec("SetEnemyVisible", { { { "target", VT::kString, kDefaultEnemyTarget }, { "visible", VT::kBool, true } }, false, VT::kAny, "targetという名前で登録された敵の表示/非表示を切り替える（EnemyEntity限定）", "敵" });
     Register("TeleportEnemy", ExecTeleportEnemy);
     RegisterSpec("TeleportEnemy", { { { "target", VT::kString, kDefaultEnemyTarget }, { "x", VT::kFloat }, { "y", VT::kFloat }, { "z", VT::kFloat } }, false, VT::kAny, "targetという名前で登録された敵を座標(x,y,z)へ瞬間移動させる（EnemyEntity限定）", "敵" });
-    // ── 演出・音声（SE/BGM、画面フラッシュ、ヒットストップ）──
-    Register("PlaySE", ExecPlaySE);
-    RegisterSpec("PlaySE", { { { "path", VT::kString, kDefaultSoundPath }, { "volume", VT::kFloat, kOne } }, false, VT::kAny, "効果音を再生する（複数同時再生可、pathは音声ファイルのパス）", "演出・音声" });
-    Register("PlayBGM", ExecPlayBGM);
-    RegisterSpec("PlayBGM", { { { "path", VT::kString, kDefaultSoundPath }, { "loop", VT::kBool, true } }, false, VT::kAny, "BGMを再生する（前のBGMは自動停止、loopでループ有無を指定）", "演出・音声" });
-    Register("StopBGM", ExecStopBGM);
-    RegisterSpec("StopBGM", { { }, false, VT::kAny, "再生中のBGMを止める", "演出・音声" });
-    Register("ScreenFlash", ExecScreenFlash);
-    RegisterSpec("ScreenFlash", { { { "r", VT::kFloat, kOne }, { "g", VT::kFloat, kOne }, { "b", VT::kFloat, kOne }, { "a", VT::kFloat, graphNodeDefaults::kFlashAlpha }, { "duration", VT::kFloat, graphNodeDefaults::kFlashDuration } }, false, VT::kAny, "画面全体を指定色(r,g,b,a)でフラッシュさせ duration秒かけて元に戻す", "演出・音声" });
-    Register("HitStop", ExecHitStop);
-    RegisterSpec("HitStop", { { { "frames", VT::kFloat, graphNodeDefaults::kHitStopFrames } }, false, VT::kAny, "framesフレームぶんゲームを一瞬止める演出用のヒットストップ", "演出・音声" });
-    // ── 配置物（ステージエディタで置いた配置物をnameで操作、敵・ギミック・ブロック等すべて対象）──
-    Register("SetObjectVisible", ExecSetObjectVisible);
-    RegisterSpec("SetObjectVisible", { { { "target", VT::kString, kDefaultObjectTarget }, { "visible", VT::kBool, true } }, false, VT::kAny, "レベルの配置物targetの表示/非表示を切り替える（当たり判定も一緒に消える）", "配置物" });
-    Register("SetObjectEnabled", ExecSetObjectEnabled);
-    RegisterSpec("SetObjectEnabled", { { { "target", VT::kString, kDefaultObjectTarget }, { "enabled", VT::kBool, true } }, false, VT::kAny, "レベルの配置物targetを有効/無効にする（有効化フラグより優先、敵なら生成/消滅、ギミックなら動作停止）", "配置物" });
-    Register("TeleportObject", ExecTeleportObject);
-    RegisterSpec("TeleportObject", { { { "target", VT::kString, kDefaultObjectTarget }, { "x", VT::kFloat }, { "y", VT::kFloat }, { "z", VT::kFloat } }, false, VT::kAny, "レベルの配置物targetを座標(x,y,z)へ瞬間移動させる（親がいる場合は親からの相対位置）", "配置物" });
-    Register("MoveObject", ExecMoveObject);
-    RegisterSpec("MoveObject", { { { "target", VT::kString, kDefaultObjectTarget }, { "x", VT::kFloat }, { "y", VT::kFloat }, { "z", VT::kFloat }, { "seconds", VT::kFloat, kOne } }, false, VT::kAny, "レベルの配置物targetをseconds秒かけて座標(x,y,z)へ滑らかに移動させる（扉の開閉や足場の移動に）", "配置物" });
-    // ── 進行（シーン遷移・ステージクリア）──
-    Register("ChangeScene", ExecChangeScene);
-    RegisterSpec("ChangeScene", { { { "scene", VT::kString, Text("MAP") }, { "fadeOut", VT::kFloat, graphNodeDefaults::kSceneFadeSeconds }, { "fadeIn", VT::kFloat, graphNodeDefaults::kSceneFadeSeconds } }, false, VT::kAny, "指定シーン（TITLE / MAP / GAMEPLAY / CLEAR / GAMEOVER 等）へ切り替える", "進行" });
-    Register("RequestStageClear", ExecRequestStageClear);
-    RegisterSpec("RequestStageClear", { { }, false, VT::kAny, "本編ステージのクリア条件を成立させる（game_rules.jsonのclearFlagを立てる）", "進行" });
-    Register("SpawnEnemy", ExecSpawnEnemy);
-    RegisterSpec("SpawnEnemy", { { { "target", VT::kString, Text("spawn_0") } }, false, VT::kAny, "名前で指定したspawn_pointを起動して敵を出す（有効化フラグを待たない）", "配置物" });
-    // ── 演出（カメラシェイク・パーティクル）──
-    Register("ShakeCamera", ExecShakeCamera);
-    RegisterSpec("ShakeCamera", { { { "amount", VT::kFloat, graphNodeDefaults::kShakeAmount }, { "seconds", VT::kFloat, graphNodeDefaults::kShakeSeconds } }, false, VT::kAny, "カメラをamountの強さでseconds秒揺らす", "演出・音声" });
-    Register("EmitRing", ExecEmitRing);
-    RegisterSpec("EmitRing", { { { "group", VT::kString, Text("hit_ring") }, { "x", VT::kFloat }, { "y", VT::kFloat }, { "z", VT::kFloat }, { "radius", VT::kFloat, graphNodeDefaults::kRingRadius }, { "r", VT::kFloat, kOne }, { "g", VT::kFloat, kOne }, { "b", VT::kFloat, kOne } }, false, VT::kAny, "座標(x,y,z)に色(r,g,b)のリング状パーティクルを出す（groupはparticles JSONのグループ名）", "演出・音声" });
+    // 演出・音声・配置物・進行のノード
+    RegisterStageNodes();
     // 進行の流れ・演出の追加・プレイヤーの状態を扱うノードは別のファイルで登録する
     RegisterProgressNodes();
     // 勝ち負けの条件（ゴール・点数・ゲームオーバー）のノード

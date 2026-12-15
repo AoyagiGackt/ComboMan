@@ -11,12 +11,12 @@ using namespace engine::graphics;
 
 namespace engine::game {
 namespace {
-constexpr const char* kPlaneModel = "Resources/plane/plane.obj"; ///< XY 面に置いた -1〜1 の板（表は +Z）
+constexpr const char* kPlaneModel = "Resources/plane/plane.obj"; ///< XY面に置いた-1〜1の板（表は +Z）
 constexpr const char* kCircleTexture = "Resources/Effects/circle2.png";
 constexpr const char* kLineTexture = "Resources/white.png";
 constexpr size_t kCircleCount = 6; ///< 同時に出せる円の数（範囲斬り3つ・跳び斬り・撃ち出す剣の狙い）
 constexpr float kFloorLift = 0.03f; ///< 床と重なってちらつかないよう浮かせる高さ
-constexpr float kLayFlat = -gameConstants::kHalfPi; ///< 板を X 軸回りに倒して表を上へ向ける角度
+constexpr float kLayFlat = -gameConstants::kHalfPi; ///< 板をX軸回りに倒して表を上へ向ける角度
 
 /** @brief 板の実体を作る（光を当てず色と画像だけで見せる） */
 std::unique_ptr<Object3d> CreateMark(ModelCommon* modelCommon, const char* texture) {
@@ -61,7 +61,7 @@ void FinalBossTelegraph::Line(float fromX, float toX, float floorY, float width,
     Place(line_, { (fromX + toX) * 0.5f, floorY + kFloorLift, 0.0f }, halfLength, width * 0.5f, color);
 }
 
-/** @brief 床に寝かせた印を置く（板は -1〜1 なので、半分の幅をそのまま倍率にする） */
+/** @brief 床に寝かせた印を置く（板は-1〜1なので、半分の幅をそのまま倍率にする） */
 void FinalBossTelegraph::Place(Mark& mark, const Vector3& center, float halfWidth, float halfDepth, const Vector4& color) {
     mark.active = true;
     mark.object->SetPosition(center);

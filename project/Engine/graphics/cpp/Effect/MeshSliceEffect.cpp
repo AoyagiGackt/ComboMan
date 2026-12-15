@@ -139,7 +139,7 @@ MeshSliceEffect::SliceVertex MeshSliceEffect::LerpVertex(const SliceVertex& a, c
     return v;
 }
 
-/** @brief 平面をまたぐ三角形を片側だけ切り出す交点は outCutPoints に追加される */
+/** @brief 平面をまたぐ三角形を片側だけ切り出す交点はoutCutPointsに追加される */
 void MeshSliceEffect::ClipTriangle(const SliceVertex tri[3], const float dist[3], bool keepPositive,
     std::vector<SliceVertex>& outTris, std::vector<Vector3>* outCutPoints) {
     SliceVertex poly[kClippedPolygonCapacity];
@@ -173,7 +173,7 @@ void MeshSliceEffect::ClipTriangle(const SliceVertex tri[3], const float dist[3]
     }
 }
 
-/** @brief 破片を平面（法線n・通過点p0）で表裏に分割し、切断面のフタも生成する */
+/** @brief 破片を平面（法線n・通過点p0）で表裏に分割して切断面のフタも生成する */
 void MeshSliceEffect::SplitPiece(const PieceBuild& src, const Vector3& n, const Vector3& p0,
     PieceBuild& outFront, PieceBuild& outBack) {
     std::vector<Vector3> cutPoints; // 交線上の点（2個で1辺）
@@ -224,19 +224,8 @@ void MeshSliceEffect::SplitPiece(const PieceBuild& src, const Vector3& n, const 
     }
 }
 
-/** @brief モデルを平面群で切断し、破片リストと頂点列を構築する */
-void MeshSliceEffect::BuildPieces(const Model* model, std::mt19937& rng, std::vector<SliceVertex>& outVertices) {
-    // 分割と飛び散り方の調整値は GraphicsTuning から読む
-    const float slideRatio = GraphicsTuning::Float("meshSlice.slideRadiusRatio", kSlideRadiusRatio);
-    const float planeTilt = GraphicsTuning::Float("meshSlice.planeTilt", kPlaneTilt);
-    const float planeOffset = GraphicsTuning::Float("meshSlice.planeOffsetRatio", kPlaneOffsetRatio);
-    const float jitter = GraphicsTuning::Float("meshSlice.directionJitter", kDirectionJitter);
-    const float speedMin = GraphicsTuning::Float("meshSlice.burstSpeedMin", kBurstSpeedMin);
-    const float speedMax = (std::max)(speedMin, GraphicsTuning::Float("meshSlice.burstSpeedMax", kBurstSpeedMax));
-    const float upSpeedMax = GraphicsTuning::Float("meshSlice.upSpeedMax", kUpSpeedMax, 1.0f);
-    const float spinSpeed = GraphicsTuning::Float("meshSlice.spinSpeed", kSpinSpeed);
-    const int planeCount = GraphicsTuning::Int("meshSlice.planeCount", kPlaneCount, 1, kPlaneCount);
-    // 元メッシュを1つの破片として取り込む
+/** @brief 元メッシュを1つの破片として取り込む */
+MeshSliceEffect::PieceBuild MeshSliceEffect::BuildWholePiece(const Model* model) {
     PieceBuild whole;
     const auto& srcVerts = model->GetVertices();
     const auto& srcIdx = model->GetIndices();
@@ -252,29 +241,24 @@ void MeshSliceEffect::BuildPieces(const Model* model, std::mt19937& rng, std::ve
             pushVert(v);
         }
     }
+    return whole;
+}
 
-    // 頂点の平均位置（破片の重心）
-    auto centroidOf = [](const PieceBuild& piece) {
-        Vector3 sum = { };
-        for (const auto& v : piece.tris) {
-            sum = sum + Vector3 { v.position.x, v.position.y, v.position.z };
-        }
-        return sum * (1.0f / static_cast<float>(piece.tris.size()));
-    };
-
-    // メッシュ全体の重心と半径（切断位置と運動量のスケール基準）
-    const Vector3 meshCenter = centroidOf(whole);
-
-    float radius = 0.0f;
-    for (const auto& v : whole.tris) {
-        radius = (std::max)(radius, Distance(meshCenter, { v.position.x, v.position.y, v.position.z }));
+/** @brief 頂点の平均位置（破片の重心）を返す */
+Vector3 MeshSliceEffect::CentroidOf(const PieceBuild& piece) {
+    Vector3 sum = { };
+    for (const auto& v : piece.tris) {
+        sum = sum + Vector3 { v.position.x, v.position.y, v.position.z };
     }
-    if (radius <= 0.0f) {
-        radius = 1.0f;
-    }
-    meshRadius_ = radius;
-    slideDist_ = radius * slideRatio;
+    return sum * (1.0f / static_cast<float>(piece.tris.size()));
+}
 
+/** @brief 破片を中心付近のランダムな平面群で割っていく（planesには法線と通過点を足す） */
+std::vector<MeshSliceEffect::PieceBuild> MeshSliceEffect::SplitByPlanes(PieceBuild whole, const Vector3& meshCenter, float radius,
+    std::mt19937& rng, std::vector<std::pair<Vector3, Vector3>>& planes) {
+    const float planeTilt = GraphicsTuning::Float("meshSlice.planeTilt", kPlaneTilt);
+    const float planeOffset = GraphicsTuning::Float("meshSlice.planeOffsetRatio", kPlaneOffsetRatio);
+    const int planeCount = GraphicsTuning::Int("meshSlice.planeCount", kPlaneCount, 1, kPlaneCount);
     // 中心付近を通るランダムな平面群で分割していく
     // 法線はほぼXY面内に寄せて、横視点から切り口が見えやすい向きにする
     std::uniform_real_distribution<float> angDist(0.0f, kFullTurn);
@@ -283,7 +267,6 @@ void MeshSliceEffect::BuildPieces(const Model* model, std::mt19937& rng, std::ve
 
     std::vector<PieceBuild> built;
     built.push_back(std::move(whole));
-    std::vector<std::pair<Vector3, Vector3>> planes; // 法線・通過点
 
     for (int i = 0; i < planeCount; ++i) {
         const float ang = angDist(rng);
@@ -309,6 +292,36 @@ void MeshSliceEffect::BuildPieces(const Model* model, std::mt19937& rng, std::ve
         }
         built = std::move(next);
     }
+    return built;
+}
+
+/** @brief モデルを平面群で切断して破片リストと頂点列を構築する */
+void MeshSliceEffect::BuildPieces(const Model* model, std::mt19937& rng, std::vector<SliceVertex>& outVertices) {
+    // 分割と飛び散り方の調整値はGraphicsTuningから読む
+    const float slideRatio = GraphicsTuning::Float("meshSlice.slideRadiusRatio", kSlideRadiusRatio);
+    const float jitter = GraphicsTuning::Float("meshSlice.directionJitter", kDirectionJitter);
+    const float speedMin = GraphicsTuning::Float("meshSlice.burstSpeedMin", kBurstSpeedMin);
+    const float speedMax = (std::max)(speedMin, GraphicsTuning::Float("meshSlice.burstSpeedMax", kBurstSpeedMax));
+    const float upSpeedMax = GraphicsTuning::Float("meshSlice.upSpeedMax", kUpSpeedMax, 1.0f);
+    const float spinSpeed = GraphicsTuning::Float("meshSlice.spinSpeed", kSpinSpeed);
+    // 元メッシュを1つの破片として取り込む
+    PieceBuild whole = BuildWholePiece(model);
+
+    // メッシュ全体の重心と半径（切断位置と運動量のスケール基準）
+    const Vector3 meshCenter = CentroidOf(whole);
+
+    float radius = 0.0f;
+    for (const auto& v : whole.tris) {
+        radius = (std::max)(radius, Distance(meshCenter, { v.position.x, v.position.y, v.position.z }));
+    }
+    if (radius <= 0.0f) {
+        radius = 1.0f;
+    }
+    meshRadius_ = radius;
+    slideDist_ = radius * slideRatio;
+
+    std::vector<std::pair<Vector3, Vector3>> planes; // 法線・通過点
+    std::vector<PieceBuild> built = SplitByPlanes(std::move(whole), meshCenter, radius, rng, planes);
 
     // 破片ごとの頂点範囲と運動パラメータを確定する
     std::uniform_real_distribution<float> jitterDist(-jitter, jitter);
@@ -325,7 +338,7 @@ void MeshSliceEffect::BuildPieces(const Model* model, std::mt19937& rng, std::ve
         pc.vertexCount = static_cast<uint32_t>(pb.tris.size());
         outVertices.insert(outVertices.end(), pb.tris.begin(), pb.tris.end());
 
-        pc.centroid = centroidOf(pb);
+        pc.centroid = CentroidOf(pb);
 
         // ずれる方向 = 各切断面のどちら側にいるかを合成したもの
         Vector3 dir = { };
@@ -370,7 +383,7 @@ void MeshSliceEffect::Update(float dt, Camera* camera) {
         return;
     }
 
-    // 止まる・ずれる・飛び散る の各時間と光り方は GraphicsTuning から読む
+    // 止まる・ずれる・飛び散る の各時間と光り方はGraphicsTuningから読む
     const float holdTime = GraphicsTuning::Float("meshSlice.holdTime", kHoldTime);
     const float slideTime = GraphicsTuning::Positive("meshSlice.slideTime", kSlideTime);
     const float burstTime = GraphicsTuning::Positive("meshSlice.burstTime", kBurstTime);
@@ -392,7 +405,7 @@ void MeshSliceEffect::Update(float dt, Camera* camera) {
     const float slideEase = 1.0f - (1.0f - slideT) * (1.0f - slideT) * (1.0f - slideT);
     const float alpha = 1.0f - burstT * burstT;
 
-    // 飛び散り中は重力で落としながら回し、それまでは切断面に沿ってずらすだけ
+    // 飛び散り中は重力で落としながら回してそれまでは切断面に沿ってずらすだけ
     if (timer_ >= burstStart) {
         for (auto& pc : pieces_) {
             pc.velocity.y -= meshRadius_ * gravityScale * dt;
@@ -417,7 +430,7 @@ void MeshSliceEffect::Update(float dt, Camera* camera) {
         const Piece& pc = pieces_[i];
         const Vector3 negC = { -pc.centroid.x, -pc.centroid.y, -pc.centroid.z };
 
-        // 重心を支点に回転させてからずらし、モデルのワールド変換を掛ける
+        // 重心を支点に回転させてからずらしてモデルのワールド変換を掛ける
         const Matrix4x4 local = Multiply(MakeTranslateMatrix(negC),
             MakeAffineMatrix({ 1.0f, 1.0f, 1.0f }, pc.rotation, pc.centroid + pc.offset));
         const Matrix4x4 world = Multiply(local, modelMat);

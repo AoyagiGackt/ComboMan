@@ -1,5 +1,5 @@
 {
-  "_comment": "ステージ3（持ち替え）。A(導入) → B(混成部隊の戦闘部屋) → C(上段に槍の壁と鎚の壁が続く宝物庫、下段は素通り可) → D(2波の連戦) → E(短剣のボス)。武器が無いと進めない壁は寄り道側だけに置く",
+  "_comment": "ステージ3（持ち替え）、A(導入) → B(混成部隊の戦闘部屋) → C(上段に槍の壁と鎚の壁が続く宝物庫、下段は素通り可) → D(2波の連戦) → E(短剣のボス)、武器が無いと進めない壁は寄り道側だけに置く",
   "playerSpawn": [
     4,
     0.4,
@@ -337,7 +337,7 @@
       "texture": "Resources/block/gimmick/gimmick_palette.png",
       "position": [
         7,
-        -0.35,
+        -0.03,
         0
       ],
       "scale": [
@@ -454,8 +454,8 @@
       "model": "Resources/block/gimmick/gimmick_barrel.obj",
       "texture": "Resources/block/gimmick/gimmick_palette.png",
       "position": [
-        24,
-        -0.35,
+        26.0,
+        -0.03,
         0
       ],
       "scale": [
@@ -988,7 +988,7 @@
       "texture": "Resources/block/gimmick/gimmick_palette.png",
       "position": [
         62.5,
-        -0.35,
+        -0.03,
         0
       ],
       "scale": [

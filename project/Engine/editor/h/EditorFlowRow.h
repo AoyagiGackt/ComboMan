@@ -10,7 +10,7 @@ namespace engine::editor {
 
 /**
  * @brief 1つの並びの右端を覚えておき、次の部品が入るかで同じ行に置くかを決める
- * @note 並べ始める所で作り、部品の前に Next(幅) を呼ぶ、ボタンなら Button を使えば幅も測る
+ * @note 並べ始める所で作り、部品の前にNext(幅)を呼ぶ、ボタンならButtonを使えば幅も測る
  */
 class FlowRow {
 public:
@@ -19,7 +19,7 @@ public:
         : right_(ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x) {
     }
 
-    /** @brief 幅 width の部品を置く前に呼ぶ（入るなら前の部品と同じ行にする） */
+    /** @brief 幅widthの部品を置く前に呼ぶ（入るなら前の部品と同じ行にする） */
     void Next(float width) {
         if (!first_) {
             const float spacing = ImGui::GetStyle().ItemSpacing.x;

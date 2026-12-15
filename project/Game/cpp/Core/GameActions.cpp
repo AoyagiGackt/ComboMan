@@ -16,11 +16,9 @@ constexpr Input::ActionDef kActionDefs[] = {
     { "Jump", DIK_W, DIK_UP, XINPUT_GAMEPAD_A, StickDirection::kNone, Input::kUseDeadzone },
     { "Down", DIK_S, DIK_DOWN, kNoButton, StickDirection::kDown, kStickDownThreshold },
     { "Attack", DIK_L, kNoKey, XINPUT_GAMEPAD_X, StickDirection::kNone, Input::kUseDeadzone },
-    { "Shoot", DIK_K, kNoKey, XINPUT_GAMEPAD_Y, StickDirection::kNone, Input::kUseDeadzone },
     { "Skill", DIK_SPACE, kNoKey, XINPUT_GAMEPAD_RIGHT_SHOULDER, StickDirection::kNone, Input::kUseDeadzone },
     { "Awaken", DIK_R, kNoKey, XINPUT_GAMEPAD_LEFT_SHOULDER, StickDirection::kNone, Input::kUseDeadzone },
-    { "Finisher", DIK_F, kNoKey, XINPUT_GAMEPAD_LEFT_SHOULDER, StickDirection::kNone, Input::kUseDeadzone },
-    { "GunSwitch", DIK_G, kNoKey, XINPUT_GAMEPAD_DPAD_LEFT, StickDirection::kNone, Input::kUseDeadzone },
+    { "Finisher", DIK_F, kNoKey, XINPUT_GAMEPAD_RIGHT_THUMB, StickDirection::kNone, Input::kUseDeadzone },
     { "Dodge", DIK_I, kNoKey, XINPUT_GAMEPAD_B, StickDirection::kNone, Input::kUseDeadzone },
     { "Warp", DIK_C, kNoKey, kNoButton, StickDirection::kNone, Input::kUseDeadzone },
     { "Steal", DIK_J, kNoKey, Input::kGamepadLeftTrigger, StickDirection::kNone, Input::kUseDeadzone },
@@ -33,6 +31,7 @@ constexpr Input::ActionDef kActionDefs[] = {
     { "ArenaRight", DIK_D, DIK_RIGHT, kNoButton, StickDirection::kRight, Input::kUseDeadzone },
     { "ArenaJump", DIK_U, kNoKey, XINPUT_GAMEPAD_A, StickDirection::kNone, Input::kUseDeadzone },
     { "ThrowWeapon", DIK_LSHIFT, kNoKey, kNoButton, StickDirection::kNone, Input::kUseDeadzone },
+    { "HitboxView", DIK_H, kNoKey, XINPUT_GAMEPAD_BACK, StickDirection::kNone, Input::kUseDeadzone },
 };
 static_assert(std::size(kActionDefs) == static_cast<size_t>(GameAction::kCount));
 } // namespace

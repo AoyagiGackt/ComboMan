@@ -23,7 +23,7 @@
 //   Hammer     … 溜めて2段、頭上から縦に叩きつけ、体ごと回って振り抜く、空中は叩き落とし
 //   Spear      … リーチの4段、突き2つ→一回転の薙ぎ払い→連続突きから飛び込んで貫く
 //   Greatsword … 縦の超重量3段、全部に長いヒットストップ、締めは背中から叩き割る
-//   Scythe     … 広範囲3段、刈る段は敵を手前へ引き寄せ、締めは二回転で刈り払う（打ち上げ技を使うかは weapon_finishers.json）
+//   Scythe     … 広範囲3段、刈る段は敵を手前へ引き寄せ、締めは二回転で刈り払う（打ち上げ技を使うかはweapon_finishers.json）
 //   Axe        … 荒々しい3段、斜めに二度叩き割り、二回転の大車輪で前へ進みながら薙ぎ倒す
 namespace engine::game {
 namespace {
@@ -31,10 +31,10 @@ namespace {
 constexpr float kDeg = gameConstants::kDegToRad;
 constexpr float kMinAttackDuration = 0.05f; // JSONで0以下を書かれても段が進むようにする下限
 constexpr float kMinAnimSpeed = 0.05f;
-// bodyLeanFrom/To の付け方（体=rig_->objectの傾き、武器スイングとは独立した軸で同じ動きの繰り返し感を消す）
+// bodyLeanFrom/Toの付け方（体=rig_->objectの傾き、武器スイングとは独立した軸で同じ動きの繰り返し感を消す）
 //   ・横振り(武器スイングがZ軸)   → 体もZ軸で振りと同方向に、振りの約1/4の角度で追従して傾く
 //   ・突き/縦振り(武器スイングがX軸) → 体はX軸で振りかぶりで後ろに反る→ヒットで前に踏み込む
-//   ・打ち上げ技(launcher)        → 体はX軸で後ろに溜め→上へすくい上げる（他ステップと被らないよう常にX軸に統一）
+//   ・打ち上げ技                    → 体はX軸で後ろに溜め→上へすくい上げる（他ステップと被らないよう常にX軸に統一）
 //   ・空中の叩き落とし/急降下斬り  → 体はX軸で前傾のまま突入（後ろに反らない）
 //   ・締めの大技                  → 通常段より一回り大きい角度で強調
 
@@ -62,7 +62,7 @@ constexpr MeleeAttackDef kDaggerGround[] = {
 constexpr MeleeAttackDef kDaggerAir[] = {
     { "dag_a1", 1.0f, 0.20f, 0.06f, 0.11f, 0.0f, 1.0f, 0.05f, 0.10f, false, FeelTier::kLight, 2.3f, true, { 0, 0, 70 * kDeg }, { 0, 0, -60 * kDeg }, { 0, 0, 14 * kDeg }, { 0, 0, -11 * kDeg }, 1.0f },
     { "dag_a2", 1.0f, 0.20f, 0.06f, 0.11f, 0.0f, 1.0f, 0.05f, 0.10f, false, FeelTier::kLight, 2.3f, true, { 0, 0, -70 * kDeg }, { 0, 0, 60 * kDeg }, { 0, 0, -14 * kDeg }, { 0, 0, 11 * kDeg }, -1.0f },
-    // 急降下の突き刺し  knockY が負 → 真下へ突き落とす
+    // 急降下の突き刺しknockYが負 → 真下へ突き落とす
     { "dag_a3", 1.4f, 0.30f, 0.09f, 0.20f, 0.0f, 1.0f, 0.10f, -0.22f, false, FeelTier::kMedium, 2.1f, true, { -90 * kDeg, 0, 0 }, { 70 * kDeg, 0, 0 }, { 10 * kDeg, 0, 0 }, { 30 * kDeg, 0, 0 } },
 };
 constexpr MeleeAttackDef kDaggerLauncher = { "dag_lau", 1.1f, 0.36f, 0.11f, 0.24f, 0.40f, 1.0f, 0.03f, 0.27f, true, FeelTier::kHeavy, 2.0f, true, { 70 * kDeg, 0, 0 }, { -110 * kDeg, 0, 0 }, { -18 * kDeg, 0, 0 }, { 22 * kDeg, 0, 0 } };
@@ -73,7 +73,7 @@ constexpr MeleeAttackDef kHammerGround[] = {
     { "ham2", 1.65f, 0.86f, 0.36f, 0.58f, 0.68f, 1.25f, 0.65f, 0.30f, false, FeelTier::kClimax, 0.95f, false, { 0, 0, 150 * kDeg }, { 0, 0, -150 * kDeg }, { -10 * kDeg, 0, 24 * kDeg }, { 18 * kDeg, 0, -28 * kDeg }, 1.0f },
 };
 constexpr MeleeAttackDef kHammerAir[] = {
-    // 隕石落とし  knockY が負 → 浮いた敵を地面へ叩きつける
+    // 隕石落としknockYが負 → 浮いた敵を地面へ叩きつける
     { "ham_a1", 1.3f, 0.55f, 0.22f, 0.40f, 0.0f, 1.0f, 0.12f, -0.30f, false, FeelTier::kHeavy, 1.1f, false, { -170 * kDeg, 0, 0 }, { 90 * kDeg, 0, 0 }, { -15 * kDeg, 0, 0 }, { 30 * kDeg, 0, 0 } },
 };
 constexpr MeleeAttackDef kHammerLauncher = { "ham_lau", 1.2f, 0.75f, 0.34f, 0.55f, 0.45f, 1.0f, 0.08f, 0.40f, true, FeelTier::kHeavy, 1.0f, false, { 90 * kDeg, 0, 0 }, { -140 * kDeg, 0, 0 }, { -25 * kDeg, 0, 0 }, { 30 * kDeg, 0, 0 } };
@@ -87,7 +87,7 @@ constexpr MeleeAttackDef kSpearGround[] = {
 };
 constexpr MeleeAttackDef kSpearAir[] = {
     { "spr_a1", 1.0f, 0.30f, 0.10f, 0.19f, 0.0f, 1.15f, 0.08f, 0.10f, false, FeelTier::kMedium, 1.9f, true, { 0, 0, 140 * kDeg }, { 0, 0, -140 * kDeg }, { 0, 0, 18 * kDeg }, { 0, 0, -18 * kDeg } },
-    // 降り突き  knockY が負 → 斜め下へ突き落とす
+    // 降り突きknockYが負 → 斜め下へ突き落とす
     { "spr_a2", 1.3f, 0.40f, 0.13f, 0.28f, 0.0f, 1.25f, 0.18f, -0.25f, false, FeelTier::kStrong, 1.7f, true, { -40 * kDeg, 0, 0 }, { 110 * kDeg, 0, 0 }, { 10 * kDeg, 0, 0 }, { 34 * kDeg, 0, 0 } },
 };
 constexpr MeleeAttackDef kSpearLauncher = { "spr_lau", 1.2f, 0.48f, 0.15f, 0.32f, 0.55f, 1.15f, 0.04f, 0.30f, true, FeelTier::kHeavy, 1.6f, true, { 60 * kDeg, 0, 0 }, { -110 * kDeg, 0, 0 }, { -20 * kDeg, 0, 0 }, { 28 * kDeg, 0, 0 } };
@@ -105,7 +105,7 @@ constexpr MeleeAttackDef kGreatswordAir[] = {
 constexpr MeleeAttackDef kGreatswordLauncher = { "gsw_lau", 1.4f, 0.70f, 0.32f, 0.52f, 0.50f, 1.15f, 0.10f, 0.36f, true, FeelTier::kHeavy, 0.95f, true, { 80 * kDeg, 0, 0 }, { -140 * kDeg, 0, 0 }, { -24 * kDeg, 0, 0 }, { 30 * kDeg, 0, 0 } };
 
 // ── Scythe（鎌）  刈る段は敵を手前へ引き寄せ、締めは二回転して周りをまとめて刈り払う ──────
-// knockX が負の段は、当てた敵をプレイヤーの方へ引き寄せる
+// knockXが負の段は、当てた敵をプレイヤーの方へ引き寄せる
 constexpr MeleeAttackDef kScytheGround[] = {
     { "scy1", 1.0f, 0.45f, 0.16f, 0.21f, 0.50f, 1.35f, -0.10f, 0.06f, false, FeelTier::kMedium, 1.5f, true, { -40 * kDeg, 0, 130 * kDeg }, { 50 * kDeg, 0, -110 * kDeg }, { 0, 0, 26 * kDeg }, { 10 * kDeg, 0, -22 * kDeg } },
     { "scy2", 1.0f, 0.45f, 0.15f, 0.22f, 0.40f, 1.35f, -0.10f, 0.06f, false, FeelTier::kMedium, 1.5f, true, { 40 * kDeg, 0, -130 * kDeg }, { -30 * kDeg, 0, 110 * kDeg }, { 0, 0, -26 * kDeg }, { -6 * kDeg, 0, 22 * kDeg } },
@@ -115,7 +115,7 @@ constexpr MeleeAttackDef kScytheAir[] = {
     { "scy_a1", 1.0f, 0.38f, 0.13f, 0.22f, 0.0f, 1.35f, -0.06f, 0.11f, false, FeelTier::kMedium, 1.6f, true, { 0, 0, 120 * kDeg }, { 0, 0, -100 * kDeg }, { 0, 0, 24 * kDeg }, { 0, 0, -20 * kDeg }, 1.0f },
     // 車輪  宙で縦に一回転させる
     { "scy_a2", 1.0f, 0.38f, 0.13f, 0.22f, 0.0f, 1.35f, 0.08f, 0.11f, false, FeelTier::kMedium, 1.6f, true, { 160 * kDeg, 0, 0 }, { -160 * kDeg, 0, 0 }, { -10 * kDeg, 0, 0 }, { 14 * kDeg, 0, 0 } },
-    // 落下刈り  knockY が負 → 頭上から真下へ刈り落とす
+    // 落下刈りknockYが負 → 頭上から真下へ刈り落とす
     { "scy_a3", 1.5f, 0.55f, 0.18f, 0.38f, 0.0f, 1.45f, 0.16f, -0.20f, false, FeelTier::kStrong, 1.4f, true, { -150 * kDeg, 0, 0 }, { 100 * kDeg, 0, 0 }, { -14 * kDeg, 0, 0 }, { 30 * kDeg, 0, 0 } },
 };
 constexpr MeleeAttackDef kScytheLauncher = { "scy_lau", 1.1f, 0.42f, 0.13f, 0.28f, 0.50f, 1.30f, 0.02f, 0.42f, true, FeelTier::kHeavy, 1.6f, true, { 170 * kDeg, 0, 0 }, { -170 * kDeg, 0, 0 }, { -22 * kDeg, 0, 0 }, { 28 * kDeg, 0, 0 } };
@@ -129,13 +129,13 @@ constexpr MeleeAttackDef kAxeGround[] = {
 constexpr MeleeAttackDef kAxeAir[] = {
     // 兜割り  宙で背まで反ってから真下へ
     { "axe_a1", 1.1f, 0.42f, 0.15f, 0.28f, 0.0f, 1.0f, 0.12f, 0.10f, false, FeelTier::kStrong, 1.4f, true, { -160 * kDeg, 0, 0 }, { 80 * kDeg, 0, 0 }, { -16 * kDeg, 0, 0 }, { 26 * kDeg, 0, 0 } },
-    // 二段割り  knockY が負 → 本命の一撃で叩き落とす
+    // 二段割りknockYが負 → 本命の一撃で叩き落とす
     { "axe_a2", 1.5f, 0.55f, 0.20f, 0.40f, 0.0f, 1.1f, 0.25f, -0.16f, false, FeelTier::kHeavy, 1.2f, true, { -140 * kDeg, 0, 0 }, { 100 * kDeg, 0, 0 }, { -16 * kDeg, 0, 0 }, { 28 * kDeg, 0, 0 } },
 };
 constexpr MeleeAttackDef kAxeLauncher = { "axe_lau", 1.2f, 0.55f, 0.20f, 0.38f, 0.55f, 1.0f, 0.06f, 0.32f, true, FeelTier::kHeavy, 1.2f, true, { 80 * kDeg, 0, 0 }, { -140 * kDeg, 0, 0 }, { -20 * kDeg, 0, 0 }, { 26 * kDeg, 0, 0 } };
 
 // ── 剣舞（刀の固有技）  回転を織り交ぜた十連撃を自動で出し切り、溜めた一太刀で締める ──
-// 末尾2項目は bodyTurns（体のその場回転数）と finisher（締め扱い）、cancelTime は使わないので duration と同じにする
+// 末尾2項目はbodyTurns（体のその場回転数）とfinisher（締め扱い）、cancelTimeは使わないのでdurationと同じにする
 constexpr MeleeAttackDef kBladeDance[] = {
     // 回転斬り
     { "dnc1", 0.7f, 0.24f, 0.09f, 0.24f, 0.35f, 1.1f, 0.10f, 0.02f, false, FeelTier::kLight, 2.2f, true, { 0, 0, 120 * kDeg }, { 0, 0, -100 * kDeg }, { 0, 0, 20 * kDeg }, { 0, 0, -18 * kDeg }, 1.0f, false },
@@ -211,7 +211,7 @@ constexpr MeleeComboSet kGreatswordSet = MakeSet(kGreatswordGround, kGreatswordA
 constexpr MeleeComboSet kScytheSet = MakeSet(kScytheGround, kScytheAir, kScytheLauncher);
 constexpr MeleeComboSet kAxeSet = MakeSet(kAxeGround, kAxeAir, kAxeLauncher);
 
-// WeaponType の並び順に、各武器が使うコンボの元データを持つ（Ball は専用の型を持たず剣と同じ型を使う）
+// WeaponTypeの並び順に、各武器が使うコンボの元データを持つ（Ballは専用の型を持たず剣と同じ型を使う）
 constexpr std::array<const MeleeComboSet*, kWeaponTypeCount> kSourceSets = {
     &kSwordSet, // Sword
     &kSpearSet, // Spear
@@ -231,7 +231,7 @@ struct RuntimeComboSet {
     MeleeComboSet view { };
 };
 
-/** @brief 近接のコンボ定義を写し、写した側を指すように参照を作り直す */
+/** @brief 近接のコンボ定義を写して写した側を指すように参照を作り直す */
 RuntimeComboSet CopyComboSet(const MeleeComboSet& source) {
     RuntimeComboSet result;
     result.ground.assign(source.ground.data, source.ground.data + source.ground.count);
@@ -251,7 +251,7 @@ void RefreshView(RuntimeComboSet& set) {
     set.view.launcher = &set.launcher;
 }
 
-// combos.json の "attacks" で上書きできる項目
+// combos.jsonの"attacks"で上書きできる項目
 constexpr JsonField<MeleeAttackDef> kAttackOverrideFields[] = {
     { nullptr, "damageMult", &MeleeAttackDef::damageMult },
     { nullptr, "duration", &MeleeAttackDef::duration },
@@ -288,7 +288,7 @@ void ApplyAttackOverride(MeleeAttackDef& attack, const nlohmann::json& data) {
     attack.cancelTime = std::clamp(attack.cancelTime, attack.hitTime, attack.duration);
     attack.rangeMult = (std::max)(attack.rangeMult, 0.0f);
     attack.animSpeed = (std::max)(attack.animSpeed, kMinAnimSpeed);
-    // 手応えは止めのフレーム数ではなく段の名前（feel_tiers.json の段）で上書きする
+    // 手応えは止めのフレーム数ではなく段の名前（feel_tiers.jsonの段）で上書きする
     const auto feel = data.find("feel");
     if (feel != data.end() && feel->is_string()) {
         feelTier::Parse(feel->get<std::string>(), attack.hitFeel);
@@ -297,10 +297,10 @@ void ApplyAttackOverride(MeleeAttackDef& attack, const nlohmann::json& data) {
 
 /** @brief 実行時に使う近接のコンボの表を返す（JSONの上書きを当てられるよう書き換え可能） */
 std::array<RuntimeComboSet, kWeaponTypeCount>& GetRuntimeComboSets() {
-    // view は各要素の配列と launcher を指すので、最終的な置き場所（この static）の上で直接組み立てる
-    // （一時変数で作ってから返すと、移動した後の launcher を指さなくなる）
+    // viewは各要素の配列とlauncherを指すので、最終的な置き場所（このstatic）の上で直接組み立てる
+    // （一時変数で作ってから返すと、移動した後のlauncherを指さなくなる）
     static std::array<RuntimeComboSet, kWeaponTypeCount> sSets;
-    // 初回だけ、元の表を武器ごとにコピーし、combos.json の上書きを当てて表示用の見方を作る
+    // 初回だけ、元の表を武器ごとにコピーしてcombos.jsonの上書きを当てて表示用の見方を作る
     static const bool kBuilt = [] {
         std::array<RuntimeComboSet, kWeaponTypeCount>& result = sSets;
         for (size_t i = 0; i < kWeaponTypeCount; ++i) {
@@ -319,7 +319,7 @@ std::array<RuntimeComboSet, kWeaponTypeCount>& GetRuntimeComboSets() {
             attacks[set.launcher.id].push_back(&set.launcher);
         }
 
-        // 技IDごとに JSON の値で上書きする（知らないIDは警告だけ出す）
+        // 技IDごとにJSONの値で上書きする（知らないIDは警告だけ出す）
         const nlohmann::json root = JsonHelper::Load("Resources/Config/combos.json");
         JsonHelper::VisitNamedOverrides(root, "attacks", attacks,
             [](const std::vector<MeleeAttackDef*>& matches, const nlohmann::json& data) {
@@ -335,7 +335,7 @@ std::array<RuntimeComboSet, kWeaponTypeCount>& GetRuntimeComboSets() {
         for (RuntimeComboSet& set : result) {
             RefreshView(set);
         }
-        // 打ち上げて空中へ行かない武器（weapon_finishers.json の launcher=false）は、打ち上げ技を持たないことにする
+        // 打ち上げて空中へ行かない武器（weapon_finishers.jsonの、launcher=false）は、打ち上げ技を持たないことにする
         // （打ち上げ技が無ければ、下＋攻撃は普通の段になり、オートコンボも打ち上げを選ばない）
         for (size_t i = 0; i < kWeaponTypeCount; ++i) {
             if (!WeaponFinisherTuning::Get(static_cast<WeaponType>(i)).launcher) {
@@ -378,7 +378,7 @@ bool engine::game::IsMeleeFinisher(WeaponType type, const MeleeAttackDef* attack
     if (attack == nullptr) {
         return false;
     }
-    // 合体中は、増えた素材の締めの段（finisher の印付き）と打ち上げだけを締めにし、土台の最後の段は途中の段として扱う
+    // 合体中は、増えた素材の締めの段（finisherの印付き）と打ち上げだけを締めにして土台の最後の段は途中の段として扱う
     if (fused || attack->launcher || attack->finisher) {
         return attack->launcher || attack->finisher;
     }
@@ -397,7 +397,7 @@ const ComboArray<MeleeAttackDef>& engine::game::GetSkillSequence(WeaponType type
     static constexpr ComboArray<MeleeAttackDef> kDaggerSequence = MakeComboArray(kDaggerFlurry);
     static constexpr ComboArray<MeleeAttackDef> kHammerSequence = MakeComboArray(kHammerWheel);
     static constexpr ComboArray<MeleeAttackDef> kNoSequence { };
-    // WeaponType の並び順、固有技が連撃でない武器は空の列
+    // WeaponTypeの並び順、固有技が連撃でない武器は空の列
     static constexpr std::array<const ComboArray<MeleeAttackDef>*, kWeaponTypeCount> kSequences = {
         &kSwordSequence, // Sword
         &kSpearSequence, // Spear
@@ -443,7 +443,7 @@ const MeleeAttackDef* MeleeComboController::NextStep(bool launcherInput, bool ai
     return outIdx < count ? &table[outIdx] : fusionFinisher;
 }
 
-/** @brief 合体中にコンボの最後へ足す、素材の武器の締めの段を返す（合体していないか、素材に締めが無ければ nullptr） */
+/** @brief 合体中にコンボの最後へ足す、素材の武器の締めの段を返す（合体していないか、素材に締めが無ければnullptr） */
 const MeleeAttackDef* MeleeComboController::FusionFinisherStep(bool airborne) const {
     if (fusionPartnerType_ < 0 || static_cast<size_t>(fusionPartnerType_) >= kWeaponTypeCount) {
         return nullptr;
@@ -453,7 +453,7 @@ const MeleeAttackDef* MeleeComboController::FusionFinisherStep(bool airborne) co
     if (partnerCombo.count <= 0) {
         return nullptr;
     }
-    // 素材の締めを写し、締めの印を付けて出す（技の ID は素材のままなので、動きも素材の締めになる）
+    // 素材の締めを写して締めの印を付けて出す（技のIDは素材のままなので、動きも素材の締めになる）
     // 写しは武器の種類と地上か空中かごとに1つずつ持ち、段を出している間も同じ場所を指し続けられるようにする
     static std::array<std::array<MeleeAttackDef, kWeaponTypeCount>, 2> sCopies {};
     MeleeAttackDef& copy = sCopies[airborne ? 1 : 0][static_cast<size_t>(fusionPartnerType_)];
@@ -479,7 +479,7 @@ bool MeleeComboController::TryAttack(WeaponType type, bool launcherInput, bool a
             // キャンセル可能時間を過ぎていれば即座に次の段へ
             return StartNextStep(launcherInput, airborne);
         } else {
-            // まだ振っている最中 → 先行入力としてバッファし、cancelTime に自動発動
+            // まだ振っている最中 → 先行入力としてバッファしてcancelTimeに自動発動
             buffered_ = true;
             bufferedLauncher_ = launcherInput;
             bufferedAir_ = airborne;
@@ -491,7 +491,7 @@ bool MeleeComboController::TryAttack(WeaponType type, bool launcherInput, bool a
     return StartNextStep(launcherInput, airborne);
 }
 
-/** @brief 次に出すべき段をすぐ始める（出せる段が無ければ false） */
+/** @brief 次に出すべき段をすぐ始める（出せる段が無ければfalse） */
 bool MeleeComboController::StartNextStep(bool launcherInput, bool airborne) {
     int idx = 0;
     bool launcher = false;
@@ -503,7 +503,7 @@ bool MeleeComboController::StartNextStep(bool launcherInput, bool airborne) {
     return true;
 }
 
-/** @brief 指定した段を新しい攻撃としてセットアップし、進行タイマー・段番号・各種状態フラグをリセットする */
+/** @brief 指定した段を新しい攻撃としてセットアップして進行タイマー・段番号・各種状態フラグをリセットする */
 void MeleeComboController::StartStep(const MeleeAttackDef* def, int tableIdx, bool airMode, bool isLauncher) {
     // 開始した段を記録する
     if (testCoverage::IsEnabled() && def != nullptr) {
@@ -556,7 +556,7 @@ void MeleeComboController::AdvanceStep(float dt, bool grounded) {
     }
     const float prev = *previousTime;
     airMotionEnded_ = airMotionEnded_ || grounded;
-    // 溜めを終えた姿勢で降下し、床に触れた更新で本ヒットの時刻へ進む
+    // 溜めを終えた姿勢で降下して床に触れた更新で本ヒットの時刻へ進む
     if (WaitingForLanding()) {
         if (!grounded) {
             timer_ = (std::min)(timer_, active_->airRelease);
@@ -565,7 +565,7 @@ void MeleeComboController::AdvanceStep(float dt, bool grounded) {
         timer_ = (std::max)(timer_, active_->hitTime);
     }
 
-    // 前進（hitTime までに lungeDist を移動し切る、空中は制御を残すため前進しない）
+    // 前進（hitTimeまでにlungeDistを移動し切る、空中は制御を残すため前進しない）
     // 連続突きの段は突きを重ねる間はその場に留まり、最後の当たりの直前の振りかぶり分だけで飛び込む
     const float lungeFrom = active_->flurryHits > 0 ? active_->hitTime * kFlurryEndRatio : 0.0f;
     if (!airMode_ && prev < active_->hitTime && timer_ > lungeFrom && active_->lungeDist > 0.0f) {
@@ -603,7 +603,7 @@ void MeleeComboController::AdvanceStep(float dt, bool grounded) {
         buffered_ = false;
     }
 
-    // 連撃表を自動で進めている間は、段が終わるたびに次の段を出し、最後まで出し切ったら終える
+    // 連撃表を自動で進めている間は、段が終わるたびに次の段を出して最後まで出し切ったら終える
     if (sequence_.data != nullptr && timer_ >= active_->duration) {
         const int next = stepIdx_ + 1;
         if (next < sequence_.count) {
@@ -617,7 +617,7 @@ void MeleeComboController::AdvanceStep(float dt, bool grounded) {
 
     // モーション終了
     if (timer_ >= active_->duration) {
-        // 打ち上げ技の後は仕切り直し、通常段は猶予内なら次の段へ繋がる
+        // 打ち上げ技の後は仕切り直して通常段は猶予内なら次の段へ繋がる
         chainGraceTimer_ = launcherMode_ ? 0.0f : kChainGrace;
         active_ = nullptr;
     }
@@ -658,7 +658,7 @@ void MeleeComboController::SetPreviewPose(const MeleeAttackDef* def, float norma
     if (def == nullptr) {
         return;
     }
-    // 見た目の計算（スイング・体の傾き・その場回転）は active_ と timer_ だけを読むので、それだけ合わせる
+    // 見た目の計算（スイング・体の傾き・その場回転）はactive_とtimer_だけを読むので、それだけ合わせる
     active_ = def;
     timer_ = std::clamp(normalizedTime, 0.0f, 1.0f) * def->duration;
     hitDone_ = true; // プレビュー中にヒット扱いの処理が走らないようにする

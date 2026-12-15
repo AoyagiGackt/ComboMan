@@ -1,6 +1,6 @@
 /**
  * @file ToneMapEffect.h
- * @brief 1 を超える明るさを持つシーンの色を、画面に出せる 0〜1 へ丸めるトーンマップを定義するファイル
+ * @brief 1を超える明るさを持つシーンの色を、画面に出せる0〜1へ丸めるトーンマップを定義するファイル
  */
 #pragma once
 #include "DirectXCommon.h"
@@ -11,10 +11,10 @@
 namespace engine::graphics {
 
 /**
- * @brief 描き終えた 3D の絵を写し取り、明るすぎる所をなめらかに丸めて描き戻すトーンマップのシングルトンクラス
- * @note シーンは浮動小数点の色バッファへ描くので、加算で重ねた光は 1 を超えたまま残っている
- *       3D とブルームの後・UI の前に CaptureAndApply を呼ぶと、UI の色は変えずに 3D の光だけを丸められる
- *       呼ばない場面では、フレームの最後にスワップチェーンへ写す時に 1 で切り捨てる（今までと同じ見た目）
+ * @brief 描き終えた3Dの絵を写し取り、明るすぎる所をなめらかに丸めて描き戻すトーンマップのシングルトンクラス
+ * @note シーンは浮動小数点の色バッファへ描くので、加算で重ねた光は1を超えたまま残っている
+ *       3Dとブルームの後・UIの前にCaptureAndApplyを呼ぶと、UIの色は変えずに3Dの光だけを丸められる
+ *       呼ばない場面では、フレームの最後にスワップチェーンへ写す時に1で切り捨てる（今までと同じ見た目）
  *       丸め方は、肩だけ丸める曲線（暗い所と中間はそのまま）と、映画風の曲線を混ぜる割合で選ぶ
  */
 class ToneMapEffect {
@@ -26,7 +26,7 @@ public:
     }
 
     /**
-     * @brief 写し取り先・パイプライン・定数を作り、graphics_tuning.json の tonemap の値を読む
+     * @brief 写し取り先・パイプライン・定数を作り、graphics_tuning.jsonのtonemapの値を読む
      * @param dxCommon DirectX共通基盤
      * @param srvManager SRVディスクリプタヒープ管理
      */
@@ -50,12 +50,12 @@ public:
     }
 
 private:
-    /** @brief TonemapPS.hlsl の TonemapParams と同じ並びの定数 */
+    /** @brief TonemapPS.hlslのTonemapParamsと同じ並びの定数 */
     struct Parameters {
         float exposure = 1.0f; ///< 丸める前に掛ける明るさの倍率
-        float filmicBlend = 0.0f; ///< 映画風の曲線を混ぜる割合（0 で肩だけ丸める曲線、1 で映画風の曲線）
+        float filmicBlend = 0.0f; ///< 映画風の曲線を混ぜる割合（0で肩だけ丸める曲線、1で映画風の曲線）
         float shoulderStart = 0.8f; ///< 肩だけ丸める曲線で、丸め始める明るさ（これ以下はそのまま）
-        float padding = 0.0f; ///< 16 バイトにそろえる詰め物
+        float padding = 0.0f; ///< 16バイトにそろえる詰め物
     };
 
     /** @brief 資源が未確保の状態を作る */
@@ -70,7 +70,7 @@ private:
 
     Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState_;
-    Microsoft::WRL::ComPtr<ID3D12Resource> constants_; ///< Parameters を置く定数バッファ（初期化の時に1回だけ書く）
+    Microsoft::WRL::ComPtr<ID3D12Resource> constants_; ///< Parametersを置く定数バッファ（初期化の時に1回だけ書く）
     Microsoft::WRL::ComPtr<ID3D12Resource> captureTexture_; ///< 描き終えた絵を写し取る先
     uint32_t captureSrvIndex_ = UINT32_MAX;
     bool enabled_ = true;

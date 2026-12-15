@@ -1,5 +1,5 @@
 {
-  "_comment": "クリアの決め演出。ボスへのとどめが爆弾なら bomb（画面のあちこちで blasts の小さな爆発が続き、静止の後に真ん中で大爆発。size は広がり切った大きさ、seconds は広がって消えるまで）、最後の一撃が銃なら gun（画面に弾を浴びせる）、それ以外なら blade（画面を斬り刻む）。どちらも、細かい印を次々に入れる → silenceSeconds だけ静止 → 決めの一撃 → その画面が割れて散り、破片がガラスになって集まり直すと結果画面になる（shatter.seconds が割れてから集まり切るまでの長さ。前半で割れて散り、後半で集まる）、の順。cuts は剣の細かい斬線（count 本を interval ± intervalJitter 秒ごとに、画面の中心から spreadU / spreadV の範囲を通る向き自由な線で入れる。割れる時はすべての斬線に沿って割れる。割れに使える線は決めの一太刀と合わせて32本まで）。blade.slashes は決めの一太刀（画面の中心を通る傾き angleDegrees、静止明けからの delay、複数書けば何本も斬る）。spray は銃の弾の雨（画面の端から margin 離した範囲に count 発、弾痕の大きさは決めの一発の holeScale 倍）。gun.holeSize はひびの広がりも含めた弾痕の画像の大きさ（穴そのものはその1割ほど）。sparkScale / sparkSeconds / sparkColor は着弾の瞬間に弾痕の上へ重ねる火花。gun.shots は決めの一発の位置 [横, 縦]（画面に対する0〜1、最後の弾痕からひびが広がる）。毎回違う割れ方にするため、cuts.countJitter / spray.countJitter は本数を毎回 0〜その数だけ減らし（count が最大）、blade.angleJitter は決めの一太刀の傾きを ±度、blade.offsetJitter は通る点を画面の中心から ±（画面に対する割合）、gun.shotJitter は決めの一発の位置を ± ずらす。flash / impact が空なら出さない。sound に音のパスを書くと鳴る。揺れとフラッシュは hit_effects.json の clear_ レシピ",
+  "_comment": "クリアの決め演出、ボスへのとどめが爆弾ならbomb（画面のあちこちでblastsの小さな爆発が続き、静止の後に真ん中で大爆発、sizeは広がり切った大きさ、secondsは広がって消えるまで）、それ以外ならblade（画面を斬り刻む）、ここに書いた値は既定で、武器ごとの違いはweaponsに書く、どちらも、細かい印を次々に入れる → silenceSecondsだけ静止 → 決めの一撃 → その画面が割れて散り、破片がガラスになって集まり直すと結果画面になる（shatter.secondsが割れてから集まり切るまでの長さ、前半で割れて散り、後半で集まる）、の順、cutsは剣の細かい斬線（count本をinterval ± intervalJitter秒ごとに、画面の中心からspreadU / spreadVの範囲を通る向き自由な線で入れる、割れる時はすべての斬線に沿って割れる、割れに使える線は決めの一太刀と合わせて32本まで）、blade.slashesは決めの一太刀（画面の中心を通る傾きangleDegrees、静止明けからのdelay、複数書けば何本も斬る）、毎回違う割れ方にするため、cuts.countJitterは本数を毎回0〜その数だけ減らし（countが最大）、blade.angleJitterは決めの一太刀の傾きを ±度、blade.offsetJitterは通る点を画面の中心から ±（画面に対する割合）ずらす、flash / impactが空なら出さない、soundに音のパスを書くと鳴る、揺れとフラッシュはhit_effects.jsonのclear_レシピ",
   "blasts": { "count": 7, "countJitter": 2, "interval": 0.11, "intervalJitter": 0.05, "margin": 0.15, "size": 260, "seconds": 0.4, "coreScale": 0.45, "color": [1.0, 0.55, 0.15, 0.9], "coreColor": [1.0, 0.95, 0.8, 1.0], "flash": "", "impact": "clear_spray", "sound": "" },
   "bomb": { "silenceSeconds": 0.4, "size": 1100, "seconds": 0.6, "holdSeconds": 0.3, "flash": "explosion", "impact": "explosion", "sound": "" },
   "dimColor": [0.02, 0.03, 0.1, 0.55],
@@ -38,33 +38,41 @@
     "impact": "clear_slash",
     "sound": "Resources/SE/Attack/superSlash.mp3"
   },
-  "spray": {
-    "count": 14,
-    "countJitter": 4,
-    "interval": 0.05,
-    "intervalJitter": 0.02,
-    "margin": 0.1,
-    "holeScale": 0.6,
-    "flash": "",
-    "impact": "clear_spray",
-    "sound": "Resources/SE/Attack/shoot.mp3"
-  },
-  "gun": {
-    "silenceSeconds": 0.4,
-    "shots": [[0.5, 0.48]],
-    "interval": 0.12,
-    "holeSize": 220.0,
-    "popScale": 1.15,
-    "popSeconds": 0.08,
-    "holeColor": [1.0, 1.0, 1.0, 1.0],
-    "sparkScale": 0.6,
-    "sparkSeconds": 0.1,
-    "sparkColor": [1.0, 0.9, 0.6, 1.0],
-    "holdSeconds": 0.35,
-    "shotJitter": 0.18,
-    "flash": "clear_shot",
-    "impact": "clear_shot",
-    "sound": "Resources/SE/Attack/shoot.mp3"
+  "weapons": {
+    "_comment": "倒し方ごとの決め方、名前は武器の種別名（Sword Spear Hammer Dagger Greatsword Scythe Axe）と爆弾のとどめのBomb、ルートと同じ形で既定と違う項目だけを書く、styleがimpactなら衝撃を入れて割れ始めの点から割り、それ以外は斬線に沿って割る、cuts.layoutはscatter（散らす）、radial（1点から放射）、parallel（angleDegreesの傾きの線を平行に並べる）、ring（ringRadiusの輪に接する線で丸く抜く）、cross（angleDegreesとそれに直角な線を交互）、angleJitterは傾きをずらす幅（±度）、blasts.layoutはscatter、bounce（上下の端で跳ねながら横切る、今は使っていない）、row（rowVの高さに横一列）、blasts.flameがfalseなら炎の色にせず破片も吹き飛ばさない、細かい斬線と決めの一太刀は合わせて32本まで",
+    "Sword": { "_comment": "既定のまま、散らした斬線と斜めの一太刀" },
+    "Spear": {
+      "cuts": { "layout": "radial", "count": 18, "countJitter": 3, "interval": 0.04, "spreadU": 0.2, "spreadV": 0.15, "angleJitter": 4.0, "thickness": 3.0, "remainThickness": 1.0 },
+      "blade": { "slashes": [ { "angleDegrees": 0.0, "delay": 0.0 } ], "angleJitter": 8.0, "offsetJitter": 0.05, "thickness": 8.0, "glowColor": [0.55, 1.0, 0.8, 0.35] },
+      "shatter": { "crackWidth": 0.004, "shardSpeed": 1.0 }
+    },
+    "Dagger": {
+      "cuts": { "count": 28, "countJitter": 4, "interval": 0.018, "intervalJitter": 0.008, "seconds": 0.03, "thickness": 2.5, "remainThickness": 1.0 },
+      "blade": { "slashes": [ { "angleDegrees": -35.0, "delay": 0.0 }, { "angleDegrees": 35.0, "delay": 0.08 } ], "slashSeconds": 0.07, "thickness": 7.0, "silenceSeconds": 0.3, "glowColor": [1.0, 0.85, 0.4, 0.3] },
+      "shatter": { "seconds": 2.8, "crackWidth": 0.003, "shardSpeed": 1.2 }
+    },
+    "Greatsword": {
+      "cuts": { "layout": "cross", "count": 6, "countJitter": 1, "interval": 0.11, "intervalJitter": 0.03, "angleDegrees": 30.0, "angleJitter": 10.0, "spreadU": 0.25, "spreadV": 0.22, "seconds": 0.08, "thickness": 9.0, "remainThickness": 3.5 },
+      "blade": { "silenceSeconds": 0.6, "slashes": [ { "angleDegrees": -10.0, "delay": 0.0 } ], "slashSeconds": 0.18, "thickness": 22.0, "remainThickness": 6.0, "glowScale": 5.0, "glowColor": [1.0, 0.5, 0.25, 0.4] },
+      "shatter": { "seconds": 3.6, "crackWidth": 0.009, "shardSpeed": 0.6 }
+    },
+    "Scythe": {
+      "cuts": { "layout": "ring", "count": 16, "countJitter": 3, "interval": 0.035, "ringRadius": 0.24, "thickness": 3.5, "remainThickness": 1.2 },
+      "blade": { "slashes": [ { "angleDegrees": -30.0, "delay": 0.0 } ], "glowColor": [0.75, 0.45, 1.0, 0.4] },
+      "shatter": { "shardSpeed": 0.8 }
+    },
+    "Axe": {
+      "cuts": { "layout": "parallel", "count": 8, "countJitter": 2, "interval": 0.09, "intervalJitter": 0.03, "angleDegrees": 90.0, "angleJitter": 12.0, "spreadV": 0.5, "thickness": 7.0, "remainThickness": 2.5 },
+      "blade": { "slashes": [ { "angleDegrees": 80.0, "delay": 0.0 } ], "angleJitter": 8.0, "thickness": 16.0, "glowColor": [1.0, 0.35, 0.2, 0.4] },
+      "shatter": { "crackWidth": 0.007 }
+    },
+    "Hammer": {
+      "style": "impact",
+      "blasts": { "layout": "row", "rowV": 0.7, "flame": false, "count": 6, "countJitter": 1, "interval": 0.13, "size": 340, "color": [0.7, 0.85, 1.0, 0.8], "coreColor": [1.0, 1.0, 1.0, 1.0] },
+      "bomb": { "size": 1300, "flash": "clear_slash" },
+      "shatter": { "crackWidth": 0.007, "shardSpeed": 0.7 }
+    },
+    "Bomb": { "style": "impact" }
   },
   "shatter": {
     "seconds": 3.2,

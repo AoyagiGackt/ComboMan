@@ -1,7 +1,7 @@
 /**
  * @file GamePlaySceneActionFeel.cpp
- * @brief GamePlayScene のうち、アクションの手応え（吹き飛んだ敵どうしの衝突・壁と床の跳ね返りの演出・部屋の最後の1体・ジャスト回避の後の遅さ）
- * @note 調整値は Resources/Config/action_feel.json（ActionFeelTuning）、演出の名前は hit_effects.json、音の名前は sounds.json
+ * @brief GamePlaySceneのうち、アクションの手応え（吹き飛んだ敵どうしの衝突・壁と床の跳ね返りの演出・部屋の最後の1体・ジャスト回避の後の遅さ）
+ * @note 調整値はResources/Config/action_feel.json（ActionFeelTuning）、演出の名前はhit_effects.json、音の名前はsounds.json
  */
 #include "GamePlayScene.h"
 #include "BossExecution.h"
@@ -124,7 +124,7 @@ void GamePlayScene::UpdateFlyingEnemyCollisions() {
                 // 倒れた敵は回りながら同じ向きへ打ち飛ばす（生きたまま部屋の外へ出て、残りの敵に数えられないように）
                 target->ApplyHomeRun(dirX);
             } else {
-                // 連鎖できる深さなら大きく吹き飛ばし、当てられた敵もさらに別の敵へ当たれるようにする
+                // 連鎖できる深さなら大きく吹き飛ばして当てられた敵もさらに別の敵へ当たれるようにする
                 const bool chains = chain < feel.collideMaxChain;
                 target->ApplyComboReaction(dirX, feel.collideKnockY, false, playerX, chains);
                 target->ApplyHitstun(kCollideHitstunSeconds, true);

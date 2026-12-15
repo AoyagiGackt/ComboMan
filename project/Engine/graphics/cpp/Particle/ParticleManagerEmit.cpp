@@ -1,7 +1,7 @@
 /**
  * @file ParticleManagerEmit.cpp
  * @brief ParticleManagerの各種パーティクル生成関数（Emit系）を実装するファイル
- * @note ParticleManager の粒の発生だけを ParticleManager.cpp から分けて置いている（クラスは ParticleManager のまま）
+ * @note ParticleManagerの粒の発生だけをParticleManager.cppから分けて置いている（クラスはParticleManagerのまま）
  */
 #include "ParticleManager.h"
 #include "PoolOverflowCounter.h"
@@ -45,7 +45,7 @@ constexpr float kSlashShardWidth = 0.05f;
 
 // 一斉配置のばらまき範囲
 constexpr float kBurstSpreadXZ = 20.0f;
-// 寿命の見込みに足す余裕（GPU が寿命を判定して枠を返し終えるまで更新を続ける）
+// 寿命の見込みに足す余裕（GPUが寿命を判定して枠を返し終えるまで更新を続ける）
 constexpr float kAliveUntilMargin = 0.1f;
 
 // ヒット時の星形: ランダムな向き・長さの細い光片
@@ -58,7 +58,7 @@ constexpr float kHitStarSpeedMax = 2.5f;
 constexpr float kHitStarLifeMin = 0.2f;
 constexpr float kHitStarLifeMax = 0.5f;
 
-/** @brief 斬線の層の設定（graphics_tuning.json の slash.～、既定値は上の定数） */
+/** @brief 斬線の層の設定（graphics_tuning.jsonのslash.～、既定値は上の定数） */
 struct SlashPreset {
     float glowLifeTime, glowAlpha, glowLength, glowWidth;
     float coreLifeTime, coreWhiten, coreLength, coreWidth;
@@ -92,7 +92,7 @@ const SlashPreset& LoadedSlashPreset() {
     return kPreset;
 }
 
-/** @brief 命中のきらめきの設定（graphics_tuning.json の hitStar.～、既定値は上の定数） */
+/** @brief 命中のきらめきの設定（graphics_tuning.jsonのhitStar.～、既定値は上の定数） */
 struct HitStarPreset {
     int count;
     float width, lengthMin, lengthMax, speedMin, speedMax, lifeMin, lifeMax;
@@ -121,15 +121,15 @@ const HitStarPreset& LoadedHitStarPreset() {
     return kPreset;
 }
 
-/** @brief 3要素すべてが scale のベクトルを返す */
+/** @brief 3要素すべてがscaleのベクトルを返す */
 Vector3 Uniform(float scale) {
     return { scale, scale, scale };
 }
 } // namespace
 
-/** @brief 出してほしい粒の一覧へ1粒足す（1フレームに頼める数を超えたら何もせず false） */
+/** @brief 出してほしい粒の一覧へ1粒足す（1フレームに頼める数を超えたら何もせずfalse） */
 bool ParticleManager::SpawnParticle(ParticleGroup& group, const ParticleSpawn& spawn) {
-    // 枠を取るのは GPU（空き一覧）、CPU はグループの枠の数までしか頼まない
+    // 枠を取るのはGPU（空き一覧）、CPUはグループの枠の数までしか頼まない
     if (group.pendingSpawns.size() >= ParticleGroup::kNumMaxInstance) {
         // 発生依頼の上限超過を数える
         engine::poolOverflowCounter::Count("particle_spawn_requests");
@@ -146,7 +146,7 @@ bool ParticleManager::SpawnParticle(ParticleGroup& group, const ParticleSpawn& s
     p.alive = 1;
     p.curveFlag = static_cast<uint32_t>(spawn.motion);
     group.pendingSpawns.push_back(p);
-    // 描く・更新するかは、最後の粒が消える時刻の見込みで決める（GPU から読み戻さない）
+    // 描く・更新するかは、最後の粒が消える時刻の見込みで決める（GPUから読み戻さない）
     group.aliveUntil = (std::max)(group.aliveUntil, group.groupTime + (spawn.lifeTime - spawn.currentTime) + kAliveUntilMargin);
     return true;
 }
@@ -245,7 +245,7 @@ void ParticleManager::EmitSlash(const std::string& name,
     }
 }
 
-/** @brief 指定半径・高さにランダム配置し、寿命が尽きると自動再配置するループエフェクトを開始する */
+/** @brief 指定半径・高さにランダム配置して寿命が尽きると自動再配置するループエフェクトを開始する */
 void ParticleManager::EmitScatterLoop(const std::string& name,
     const Vector3& center, float radius,
     uint32_t count, const Vector4& color,
@@ -274,7 +274,7 @@ void ParticleManager::EmitScatterLoop(const std::string& name,
             .lifeTime = lifeTime, .currentTime = timeDist(sRng) });
     }
 
-    // 寿命が尽きた粒は、GPU が同じ設定でその場に出し直す（CPU は寿命を見ない）
+    // 寿命が尽きた粒は、GPUが同じ設定でその場に出し直す（CPUは寿命を見ない）
     ParticleLoopConfig& loop = group.loop;
     loop.center = center;
     loop.radius = radius;

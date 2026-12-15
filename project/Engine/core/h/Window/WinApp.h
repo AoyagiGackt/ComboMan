@@ -20,7 +20,7 @@ public:
      * @param uMsg メッセージ番号
      * @param wParam パラメータ1
      * @param lParam パラメータ2
-     * @return LRESULT 処理結果
+     * @return LRESULT処理結果
      * @note Windows OSからのイベント通知（リサイズ、破棄など）を処理するためのコールバック関数です
      */
     static LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
@@ -29,24 +29,24 @@ public: // メンバ関数
     /**
      * @brief 描画対象を既定のクライアントサイズで生成し表示の有無を起動用途に合わせる
      * @note ウィンドウクラスの登録を行い、指定された解像度でウィンドウを表示します
-     * @param visible false ならウィンドウを作るだけで画面には出さない（素材のpak化を裏で行う時）
+     * @param visible falseならウィンドウを作るだけで画面には出さない（素材のpak化を裏で行う時）
      */
     void Initialize(bool visible = true);
 
     /**
-     * @brief フレーム更新用の空のフック、メッセージの取得は ProcessMessage が担う
-     * @note 本エンジンではメッセージ処理を ProcessMessage() で行っているため、
+     * @brief フレーム更新用の空のフック、メッセージの取得はProcessMessageが担う
+     * @note 本エンジンではメッセージ処理をProcessMessage()で行っているため、
      * 拡張用の空関数として用意されています
      */
     void Update();
 
     /**
-     * @brief 起動時に要求したタイマー分解能を戻し COM の利用を終了する
-     * @note Initialize を呼んだスレッドで COM の初期化と対にする
+     * @brief 起動時に要求したタイマー分解能を戻しCOMの利用を終了する
+     * @note Initializeを呼んだスレッドでCOMの初期化と対にする
      */
     void Finalize();
 
-    /** @brief 描画対象の HWND を借用する、生成前は nullptr */
+    /** @brief 描画対象のHWNDを借用する、生成前はnullptr */
     HWND GetHwnd() const {
         return hwnd_;
     }
@@ -58,8 +58,8 @@ public: // メンバ関数
 
     /**
      * @brief メインループを止めずにキューから最大1件を処理する
-     * @return bool 終了メッセージ(WM_QUIT)を受け取った場合は true を返す
-     * @note メインループの継続判定に使用します内部で PeekMessage を呼び出します
+     * @return bool終了メッセージ(WM_QUIT)を受け取った場合はtrueを返す
+     * @note メインループの継続判定に使用します内部でPeekMessageを呼び出します
      */
     bool ProcessMessage();
 

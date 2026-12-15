@@ -16,7 +16,7 @@ namespace engine {
  *   Sphere  × Capsule
  *   Capsule × Capsule
  *   Capsule × AABB
- *   Collider × Collider （形状を自動ディスパッチ）
+ *   Collider × Collider（形状を自動ディスパッチ）
  */
 class Collision {
 public:
@@ -55,34 +55,34 @@ public:
     // レイキャスト
 
     /**
-     * @brief レイ vs AABB（スラブ法）
+     * @brief レイvs AABB（スラブ法）
      * @param[out] result ヒット情報（法線は入射面の外向き軸法線）
-     * @return ヒットした場合 true
+     * @return ヒットした場合true
      */
     static bool Raycast(const Ray& ray, const AABB& aabb, RaycastResult& result);
 
     /**
-     * @brief レイ vs 球体（二次方程式）
+     * @brief レイvs球体（二次方程式）
      * @param[out] result ヒット情報（法線は球面の外向き法線）
      */
     static bool Raycast(const Ray& ray, const Sphere& sphere, RaycastResult& result);
 
     /**
-     * @brief レイ vs カプセル（無限円柱 + 端球）
+     * @brief レイvsカプセル（無限円柱 + 端球）
      * @param[out] result ヒット情報（最近傍のヒット）
      */
     static bool Raycast(const Ray& ray, const Capsule& capsule, RaycastResult& result);
 
     /**
-     * @brief レイ vs Collider（形状を自動ディスパッチ）
+     * @brief レイvs Collider（形状を自動ディスパッチ）
      */
     static bool Raycast(const Ray& ray, const Collider& collider, RaycastResult& result);
 
     /**
-     * @brief fromX から toX へ横に動く時、途中にある壁の手前 clearance の位置で止めたX座標を返す
+     * @brief fromXからtoXへ横に動く時、途中にある壁の手前clearanceの位置で止めたX座標を返す
      * @param bandBottom 壁とみなす高さの下端（上面がこれ以下のブロックは床として無視する）
      * @param bandTop 壁とみなす高さの上端（下面がこれ以上のブロックは頭上として無視する）
-     * @note 壁がすぐ近くにある時は、壁から clearance 離れるまで動く向きと逆へ戻した位置になる
+     * @note 壁がすぐ近くにある時は、壁からclearance離れるまで動く向きと逆へ戻した位置になる
      */
     static float LimitHorizontalMove(const std::vector<AABB>& solids, float fromX, float toX,
         float bandBottom, float bandTop, float clearance);
@@ -90,22 +90,22 @@ public:
 private:
     // 内部ユーティリティ
 
-    /// 点 p に最も近い線分上の点を返す
+    /// 点pに最も近い線分上の点を返す
     static Vector3 ClosestPointOnSegment(const Vector3& p,
         const Vector3& segStart,
         const Vector3& segEnd);
 
     /**
-     * @brief 線分 [p0,p1] と線分 [q0,q1] の最近傍点間の距離² を返す
-     * @param[out] outS p 側のパラメータ（0〜1）
-     * @param[out] outT q 側のパラメータ（0〜1）
-     * Christer Ericson "Real-Time Collision Detection" に基づく実装
+     * @brief 線分[p0,p1]と線分[q0,q1]の最近傍点間の距離² を返す
+     * @param[out] outS p側のパラメータ（0〜1）
+     * @param[out] outT q側のパラメータ（0〜1）
+     * Christer Ericson "Real-Time Collision Detection"に基づく実装
      */
     static float SegmentToSegmentDistSq(const Vector3& p0, const Vector3& p1,
         const Vector3& q0, const Vector3& q1,
         float& outS, float& outT);
 
-    /// AABB 上で点 p に最も近い点を返す
+    /// AABB上で点pに最も近い点を返す
     static Vector3 ClosestPointOnAABB(const Vector3& p, const AABB& b);
 };
 

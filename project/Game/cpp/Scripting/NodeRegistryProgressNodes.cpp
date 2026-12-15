@@ -52,7 +52,7 @@ NodeResult RetryNextFrame(GraphRuntime& rt, const GraphNode& node, std::string& 
     return NodeResult::kSuspend;
 }
 
-/** @brief ShowMessage ノード: 画面中央に文字を seconds 秒出す */
+/** @brief ShowMessageノード: 画面中央に文字をseconds秒出す */
 NodeResult ExecShowMessage(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     const std::string text = AsString(rt.ResolveParam(node, "text", std::string { }));
     const float seconds = AsFloat(rt.ResolveParam(node, "seconds", GraphValue { kDefaultMessageSeconds }));
@@ -61,7 +61,7 @@ NodeResult ExecShowMessage(GraphRuntime& rt, const GraphNode& node, std::string&
     return NodeResult::kContinue;
 }
 
-/** @brief SlowMotion ノード: seconds 秒のあいだゲームを scale 倍の速さにする */
+/** @brief SlowMotionノード: seconds秒のあいだゲームをscale倍の速さにする */
 NodeResult ExecSlowMotion(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     const float scale = AsFloat(rt.ResolveParam(node, "scale", GraphValue { kDefaultSlowScale }));
     const float seconds = AsFloat(rt.ResolveParam(node, "seconds", GraphValue { kDefaultSlowSeconds }));
@@ -70,7 +70,7 @@ NodeResult ExecSlowMotion(GraphRuntime& rt, const GraphNode& node, std::string& 
     return NodeResult::kContinue;
 }
 
-/** @brief FocusCamera ノード: seconds 秒のあいだカメラを (x,y) へ向ける */
+/** @brief FocusCameraノード: seconds秒のあいだカメラを(x,y)へ向ける */
 NodeResult ExecFocusCamera(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     const Vector3 position = ResolvePosition(rt, node);
     const float seconds = AsFloat(rt.ResolveParam(node, "seconds", GraphValue { kDefaultFocusSeconds }));
@@ -80,8 +80,8 @@ NodeResult ExecFocusCamera(GraphRuntime& rt, const GraphNode& node, std::string&
 }
 
 /**
- * @brief Repeat ノード: interval 秒ごとに nextTrue（繰り返す処理）へ進み、count 回終えたら nextFalse へ進む
- * @note 繰り返す処理の最後をこのノードへつなぎ直すと次の回になる、count が0以下ならずっと繰り返す
+ * @brief Repeatノード: interval秒ごとにnextTrue（繰り返す処理）へ進み、count回終えたらnextFalseへ進む
+ * @note 繰り返す処理の最後をこのノードへつなぎ直すと次の回になる、countが0以下ならずっと繰り返す
  * 出力は今が何回目か（1から）、1回ごとに必ず1フレーム以上待つので、間隔0でも固まらない
  */
 NodeResult ExecRepeat(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
@@ -103,7 +103,7 @@ NodeResult ExecRepeat(GraphRuntime& rt, const GraphNode& node, std::string& outN
     return NodeResult::kSuspend;
 }
 
-/** @brief WaitAllEnemiesDefeated ノード: 出ている敵が全員倒されるまで待つ */
+/** @brief WaitAllEnemiesDefeatedノード: 出ている敵が全員倒されるまで待つ */
 NodeResult ExecWaitAllEnemiesDefeated(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     if (EnemyRegistry::GetInstance()->AnyAlive()) {
         return RetryNextFrame(rt, node, outNextId);
@@ -112,7 +112,7 @@ NodeResult ExecWaitAllEnemiesDefeated(GraphRuntime& rt, const GraphNode& node, s
     return NodeResult::kContinue;
 }
 
-/** @brief WaitEnemyDefeated ノード: target の敵が倒されるまで待つ（見つからない敵は倒された扱い） */
+/** @brief WaitEnemyDefeatedノード: targetの敵が倒されるまで待つ（見つからない敵は倒された扱い） */
 NodeResult ExecWaitEnemyDefeated(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     const EnemyEntity* enemy = EnemyRegistry::GetInstance()->Find(ResolveTarget(rt, node));
     if (enemy != nullptr && !enemy->IsDefeated()) {
@@ -122,7 +122,7 @@ NodeResult ExecWaitEnemyDefeated(GraphRuntime& rt, const GraphNode& node, std::s
     return NodeResult::kContinue;
 }
 
-/** @brief WaitForFlag ノード: flag が value になるまで待つ（トリガーやほかのグラフが立てるのを待つ） */
+/** @brief WaitForFlagノード: flagがvalueになるまで待つ（トリガーやほかのグラフが立てるのを待つ） */
 NodeResult ExecWaitForFlag(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     const std::string flag = AsString(rt.ResolveParam(node, "flag", std::string { }));
     const bool value = AsBool(rt.ResolveParam(node, "value", GraphValue { true }));
@@ -135,11 +135,11 @@ NodeResult ExecWaitForFlag(GraphRuntime& rt, const GraphNode& node, std::string&
     return NodeResult::kContinue;
 }
 
-/** @brief GiveWeapon ノード: weapon の武器を解放して装備させる */
+/** @brief GiveWeaponノード: weaponの武器を解放して装備させる */
 NodeResult ExecGiveWeapon(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     const std::string weapon = AsString(rt.ResolveParam(node, "weapon", std::string { }));
     const WeaponType type = ParseWeaponTypeName(weapon);
-    // 知らない名前は Sword に読み替わるので、打ち間違いに気づけるよう知らせる
+    // 知らない名前はSwordに読み替わるので、打ち間違いに気づけるよう知らせる
     if (type == WeaponType::kSword && weapon != "Sword") {
         Logger::LogError("[Graph] GiveWeapon node '" + node.id + "' has unknown weapon '" + weapon + "' (Sword is used)");
     }
@@ -152,7 +152,7 @@ NodeResult ExecGiveWeapon(GraphRuntime& rt, const GraphNode& node, std::string& 
     return NodeResult::kContinue;
 }
 
-/** @brief ChargeAwaken ノード: プレイヤーの覚醒ゲージを amount 増やす */
+/** @brief ChargeAwakenノード: プレイヤーの覚醒ゲージをamount増やす */
 NodeResult ExecChargeAwaken(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     const float amount = AsFloat(rt.ResolveParam(node, "amount", GraphValue { kDefaultAwakenAmount }));
     if (Player* player = PlayerBridge::GetInstance()->Get()) {
@@ -162,7 +162,7 @@ NodeResult ExecChargeAwaken(GraphRuntime& rt, const GraphNode& node, std::string
     return NodeResult::kContinue;
 }
 
-/** @brief LockPlayerControl ノード: プレイヤーの操作を止める／戻す（演出の間に勝手に動かれないように） */
+/** @brief LockPlayerControlノード: プレイヤーの操作を止める／戻す（演出の間に勝手に動かれないように） */
 NodeResult ExecLockPlayerControl(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     const bool locked = AsBool(rt.ResolveParam(node, "locked", GraphValue { true }));
     SceneEffectBridge::GetInstance()->RequestControlLock(locked);
@@ -170,7 +170,7 @@ NodeResult ExecLockPlayerControl(GraphRuntime& rt, const GraphNode& node, std::s
     return NodeResult::kContinue;
 }
 
-/** @brief IfPlayerInArea ノード: プレイヤーが中心(x,y)・幅width・高さheightの範囲にいれば nextTrue、いなければ nextFalse */
+/** @brief IfPlayerInAreaノード: プレイヤーが中心(x,y)・幅width・高さheightの範囲にいればnextTrue、いなければnextFalse */
 NodeResult ExecIfPlayerInArea(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     const Vector3 center = ResolvePosition(rt, node);
     const float halfWidth = AsFloat(rt.ResolveParam(node, "width", GraphValue { kDefaultAreaSize })) * kHalf;
@@ -185,7 +185,7 @@ NodeResult ExecIfPlayerInArea(GraphRuntime& rt, const GraphNode& node, std::stri
     return NodeResult::kContinue;
 }
 
-/** @brief IfPlayerHp ノード: プレイヤーの今のHPを op で value と比べ、真なら nextTrue、偽なら nextFalse */
+/** @brief IfPlayerHpノード: プレイヤーの今のHPをopでvalueと比べ、真ならnextTrue、偽ならnextFalse */
 NodeResult ExecIfPlayerHp(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     const CompareOp op = ParseCompareOp(AsString(rt.ResolveParam(node, "op", std::string("<="))));
     const GraphValue value = rt.ResolveParam(node, "value", GraphValue { kOne });
@@ -196,14 +196,14 @@ NodeResult ExecIfPlayerHp(GraphRuntime& rt, const GraphNode& node, std::string& 
     return NodeResult::kContinue;
 }
 
-/** @brief GetPlayerHp ノード: プレイヤーの今のHPを出力する */
+/** @brief GetPlayerHpノード: プレイヤーの今のHPを出力する */
 NodeResult ExecGetPlayerHp(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     rt.SetNodeOutput(node.id, GraphValue { static_cast<float>(RunData::GetInstance()->GetHp()) });
     outNextId = node.next;
     return NodeResult::kContinue;
 }
 
-/** @brief Branch ノード: condition（Compare や And の出力をつなぐ）が真なら nextTrue、偽なら nextFalse */
+/** @brief Branchノード: condition（CompareやAndの出力をつなぐ）が真ならnextTrue、偽ならnextFalse */
 NodeResult ExecBranch(GraphRuntime& rt, const GraphNode& node, std::string& outNextId) {
     const bool condition = AsBool(rt.ResolveParam(node, "condition", GraphValue { false }));
     outNextId = condition ? node.nextTrue : node.nextFalse;

@@ -19,9 +19,10 @@ struct EnemyVisualTuning {
     float bodyHalfWidth = 0.0f; ///< 壁と当たる体の横幅の半分（0なら共通の値）
     float bodyHeight = 0.0f; ///< 壁と当たる体の高さ（0なら共通の値）
     float depthOffset = 0.0f; ///< 見た目だけを奥へずらす量（大きい体にプレイヤーが隠れないように、当たり判定は変えない）
+    std::string body; ///< 骨付きの体の名前（enemy_bodies.jsonのbodies、書けば静止モデルの代わりにアニメで動く体で描く）
 };
 
-/** @brief 汎用敵(EnemyEntity)の調整値 */
+/** @brief EnemyEntityの汎用敵の調整値 */
 struct BasicEnemyTuning {
     float attackInterval = 2.5f; ///< 攻撃と攻撃の間隔（秒）
     float attackTelegraph = 0.5f; ///< 予備動作の長さ（秒）
@@ -65,7 +66,7 @@ struct BasicEnemyTuning {
     float blownAwaySettleSeconds = 0.3f; ///< 吹き飛びが止まってから、止まった場所を調べるまで待つ秒数
 };
 
-/** @brief ナイト型敵(KnightEnemy)の調整値 */
+/** @brief KnightEnemyのナイト型敵の調整値 */
 struct KnightEnemyTuning {
     int maxHp = 3;
     float idleDuration = 1.2f;
@@ -100,15 +101,15 @@ struct EnemySeparationTuning {
     float wallBandBottom = 0.2f; ///< 位置からこの高さより上に掛かるブロックだけを壁とみなす（足元の床で横へ弾かれないように）
     float wallBandTop = 1.0f; ///< 位置からこの高さまでを体とみなす（これより上の足場の下はくぐれる）
     float wallContactMargin = 0.02f; ///< 壁にこの距離まで近い敵は押されても動かない側として扱う
-    float playerMinDistanceX = 0.7f; ///< 敵が自分から食い込んできた時に、プレイヤーの中心からこれだけ離す（プレイヤー側の minEnemyDistanceX より小さくし、プレイヤーが歩いて敵を押せないようにする）
-    float playerMinDistanceY = 0.75f; ///< プレイヤーとの高さの差がこれ以上なら離さない（プレイヤー側の minEnemyDistanceY と揃える）
+    float playerMinDistanceX = 0.7f; ///< 敵が自分から食い込んできた時に、プレイヤーの中心からこれだけ離す（プレイヤー側のminEnemyDistanceXより小さくしてプレイヤーが歩いて敵を押せないようにする）
+    float playerMinDistanceY = 0.75f; ///< プレイヤーとの高さの差がこれ以上なら離さない（プレイヤー側のminEnemyDistanceYと揃える）
     float playerPushRate = 1.0f; ///< 1フレームで解消するプレイヤーとの重なりの割合（1で即座に離す）
 };
 
 /**
  * @brief enemy_params.jsonを読み込んで保持するシングルトン
- * @note 起動時に Resources/Config/enemy_params.json を一度読み、敵の生成や更新はここから強さと見た目の値を引く
- *       調整値エディタで保存した時と敵を作る画面で種類を足した時に Reload で読み直す
+ * @note 起動時にResources/Config/enemy_params.jsonを一度読み、敵の生成や更新はここから強さと見た目の値を引く
+ *       調整値エディタで保存した時と敵を作る画面で種類を足した時にReloadで読み直す
  */
 class EnemyTuning {
 public:
@@ -121,7 +122,7 @@ public:
     /** @brief JSONを読み直す */
     void Reload();
 
-    /** @brief 名前に対応する敵の見た目を返し、未知の名前ではnullptrを返す */
+    /** @brief 名前に対応する敵の見た目を返して未知の名前ではnullptrを返す */
     const EnemyVisualTuning* FindVisual(const std::string& kind) const;
     /** @brief 登録されている見た目の名前を一覧で返す（エディタの選択肢に使う） */
     std::vector<std::string> VisualNames() const;

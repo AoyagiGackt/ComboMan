@@ -56,7 +56,7 @@ Vector3 CameraShaker::Update(float dt) {
     float t = (duration_ > 0.0f) ? (timer_ / duration_) : 0.0f;
     float mag = intensity_ * t;
 
-    // sin 重ね合わせによる擬似ランダム揺れ
+    // sin重ね合わせによる擬似ランダム揺れ
     const CameraShakeSettings& settings = ShakeSettings();
     float s = static_cast<float>(seed_) * settings.seedPhaseScale;
     float phase = timer_ * settings.phaseSpeed;

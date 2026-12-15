@@ -16,7 +16,10 @@
 #include "AudioBridge.h"
 #include "BattleTestSceneRenderer.h"
 #include "Collision.h"
-#include "DiagnosticsDraw.h"
+#include "HitboxOverlay.h"
+#include "CombatRanges.h"
+#include "MeleeBladeSweep.h"
+#include "SwingGrab.h"
 #include "GameConstants.h"
 #include "GrayscaleEffect.h"
 #include "HsvFilter.h"
@@ -24,6 +27,7 @@
 #include "ModelManager.h"
 #include "PipelineStateGuard.h"
 #include "PlayerBridge.h"
+#include "PlayerTuning.h"
 #include "PostEffectRenderTarget.h"
 #include "SceneFlow.h"
 #include "SceneManager.h"
@@ -45,9 +49,10 @@ namespace engine::game {
 
 
 // トレーニングへ戻るポータル
-static constexpr Vector2 kWarpLabelOffset = { 110.0f, 36.0f };
+static constexpr float kWarpLabelRaise = 36.0f; // ポータルの上の点から文字の上端までを持ち上げる高さ
+static constexpr float kWarpLabelScale = 1.0f; // ポータルの文字の大きさ（敵の見本のエリアのポータルの文字と同じ）
 
-// 見出しの下に出すコンボ練習の案内（UI/battletest.json の combo_trial_hint.* で上書きできる）
+// 見出しの下に出すコンボ練習の案内（UI/battletest.jsonのcombo_trial_hint.* で上書きできる）
 static constexpr Vector4 kComboTrialHintColor = { 0.88f, 0.9f, 0.96f, 1.0f };
 static constexpr Vector4 kComboTrialActiveColor = { 1.0f, 0.95f, 0.35f, 1.0f }; // 練習中は明るい黄
 static constexpr Vector4 kComboTrialHintShadow = { 0.0f, 0.0f, 0.0f, 0.9f };
@@ -60,20 +65,25 @@ static constexpr float kComboTrialHintShadowOffset = 1.5f;
 // 水しぶき
 
 
-// HUD（既定の配置、F2のエディタで動かした値は Resources/Config/UI/battletest.json に保存される）
+// HUD（既定の配置、F2のエディタで動かした値はResources/Config/UI/battletest.jsonに保存される）
 static constexpr const char* kLayoutName = "battletest";
 static constexpr Vector2 kBattleControlsAnchor = { 1020.0f, 12.0f };
-static constexpr Vector2 kColliderLabelPosition = { 12.0f, 84.0f };
 
 // ══════════════════════════════════════════════════════
 // シーン初期化
 // ══════════════════════════════════════════════════════
+
+BattleTestScene::BattleTestScene() = default;
+BattleTestScene::~BattleTestScene() = default;
 
 /** @brief 訓練用のステージ・ダミー敵・プレイヤー・HUD・演出を初期化する */
 void BattleTestScene::Initialize(DirectXCommon* dxCommon, Input* input, Audio* audio) {
     spriteCommon_ = InitializeCommonResources(dxCommon, input, audio, dxCommon_, input_, audio_);
     audio_->PlaySceneBGM(bgmKey::kBattleTest);
 
+    bladeSweep_ = std::make_unique<MeleeBladeSweep>();
+    swingGrab_ = std::make_unique<SwingGrab>();
+    hitboxOverlay_ = std::make_unique<HitboxOverlay>(spriteCommon_.get());
     InitializeCoreSystems();
     InitializeStageModels();
     InitializeDummyEnemies();
@@ -112,12 +122,11 @@ void BattleTestScene::InitializeStageModels() {
     // 背景の街並みはbattletest.json側のkind="background"配置物として管理する
     // （エディタのHierarchy/Inspectorから通常の配置物と同じく選択・移動・削除・保存ができる）
 
-    // 境界ブロック・トリガーは本番ステージと同じ level01.json から読み込む
+    // 境界ブロック・トリガーは本番ステージと同じlevel01.jsonから読み込む
     // （GetEditorLevelPath()経由でBaseScene::Init()が自動でOpen()する、F2でその場編集も可能）
 
-    sceneShared::CreateWarpPortalBlocks(modelCommon_.get(), modelBlock_,
-        { BattleTestTune().warpReturnX, BattleTestTune().dummyGroundY, 0.0f }, SceneVisualTuning::Battle().warpPortalBlockCount,
-        SceneVisualTuning::Battle().warpPortalBlockSpacing, SceneVisualTuning::Battle().warpPortalColor, warpPortalBlocks_);
+    warpPortal_.Initialize(modelCommon_.get(), { BattleTestTune().warpReturnX, BattleTestTune().dummyGroundY, 0.0f },
+        SceneVisualTuning::Battle().warpPortalColor);
 
     modelDummy_ = engine::Services().models->GetOrLoad(modelCommon_.get(),
         "Resources/AnimatedMonsterPackby@Quaternius/OBJ/Slime.obj",
@@ -158,7 +167,7 @@ void BattleTestScene::InitializePlayerAndBullets() {
     sceneShared::InitializePlayerAndBullets(player_, bulletPool_, modelCommon_.get(), modelBlock_, audio_);
 }
 
-/** @brief Initialize()の下請け HUD（覚醒ゲージ・武器スロット・スタイルメーター・フォント等）を初期化する */
+/** @brief Initialize()の下請けHUD（覚醒ゲージ・武器スロット・スタイルメーター・フォント等）を初期化する */
 void BattleTestScene::InitializeHud() {
 
     InitializeWeaponSlotHud();
@@ -175,6 +184,15 @@ void BattleTestScene::InitializeHud() {
     pauseMenu_.InitializeCommandPreview(modelCommon_.get());
     comboTrial_.Initialize(spriteCommon_.get());
     pauseMenu_.EnableComboTrial(&comboTrial_);
+    pauseMenu_.EnableHitboxOptions(showColliders_, {
+        { "プレイヤーの体", &hitboxParts_.body },
+        { "敵", &hitboxParts_.targets },
+        { "武器の届く範囲", &hitboxParts_.reach },
+        { "刃の通り道", &hitboxParts_.blade },
+        { "最終的な当たり", &hitboxParts_.result },
+        { "固有技・乱舞", &hitboxParts_.attacks },
+        { "ブランコと足元", &hitboxParts_.swing },
+    });
     SlashMark::GetInstance()->Initialize(spriteCommon_.get());
 
     finisherOverlay_ = sceneShared::CreateFinisherOverlay(spriteCommon_.get());
@@ -192,7 +210,7 @@ void BattleTestScene::InitializeEffects() {
     bladeFlash_.Initialize(dxCommon_);
     comboFeel_.Initialize(dxCommon_, srvManager_);
     spaceWarp_.Initialize(dxCommon_, srvManager_);
-    // 3D の後・UI の前に掛ける画面全体のエフェクト（順番は post_process.json の training）
+    // 3Dの後・UIの前に掛ける画面全体のエフェクト（順番はpost_process.jsonのtraining）
     sceneShared::SetupScenePostProcess(postProcess_, "training", "訓練場", srvManager_, spaceWarp_, comboFeel_);
     dummySlice_.Initialize(dxCommon_);
     finisherShatter_.Initialize(dxCommon_, srvManager_);
@@ -219,7 +237,7 @@ void BattleTestScene::SpawnHitEffect(const Vector3& pos) {
     }
 }
 
-/** @brief 指定座標に水しぶきエフェクト（パーティクル）を生成する StageEditorのトリガー(spawnsWaterSplash)から呼ばれる */
+/** @brief 指定座標に水しぶきエフェクト（パーティクル）を生成するStageEditorのspawnsWaterSplashのトリガーから呼ばれる */
 void BattleTestScene::SpawnWaterSplashEffect(const Vector3& pos) {
     static std::mt19937 sRng { engine::RandomSeed::Next() };
     WaterPool::EmitSplashParticles(pm_, "bt_water_splash", pos, sRng);
@@ -255,9 +273,8 @@ void BattleTestScene::Update() {
     }
 
     // 一時停止中はゲームを止め、文字コマンドの破棄だけ行う（HUDは描画側で隠す）
-    pauseMenu_.SetPreviewActor(player_.get()); // コマンド表の技の見本はこのプレイヤーが演じる
     const bool paused = pauseMenu_.Update(input_);
-    // 配置物と敵は BaseScene が Update の後に更新するので、ポーズ中はそちらも止める
+    // 配置物と敵はBaseSceneがUpdateの後に更新するので、ポーズ中はそちらも止める
     GetStageEditor().SetGameplayHeld(paused);
     if (paused) {
         fontRenderer_.Reset();
@@ -281,34 +298,42 @@ void BattleTestScene::UpdateSceneFlow() {
     // StageEditor::Update()（F2トグル・パネル・トリガー判定）と、エディタ表示中の一時停止分岐は
     // BaseScene::Tick()が面倒を見る（表示中はこのUpdate()自体が呼ばれずRefreshVisualTransformsForEditor()が代わりに呼ばれる）
 
-    if (input_->TriggerKey(DIK_F3)) {
-        showColliders_ = !showColliders_;
-    }
     if (input_->TriggerKey(DIK_F4)) {
         showHud_ = !showHud_;
     }
-    if (showColliders_) {
-        DrawColliderOverlay();
-    }
-
     sceneShared::UpdateWeaponCycle(input_, weaponManager_, weaponCycleTimer_, true);
-    UpdateTargetLock();
-    UpdatePlayerAndCamera();
+    const bool gameAdvanced = !engine::Services().time->IsHitStopped();
+    if (gameAdvanced) {
+        UpdateTargetLock();
+        UpdatePlayerAndCamera();
+    }
     {
         // 刃の位置はプレイヤー更新後・当たり判定前に積む（斬撃線の向きにこのフレームの振りを使うため）
         const WeaponData& weapon = weaponManager_->GetCurrent();
         const Vector4 weaponColor = ColorFromArray(weapon.effectColor);
         comboFeel_.SetAwakened(player_->IsAwakened());
-        comboFeel_.Update(*player_, weaponColor, camera_.get(), true);
+        comboFeel_.Update(*player_, weaponColor, camera_.get(), gameAdvanced);
         comboFeel_.UpdateDebugPanel(input_);
+        combatRanges::RecordBladeSweep(*player_, comboFeel_, *bladeSweep_, gameAdvanced);
     }
     UpdateEnvironment();
 
-    UpdateCombat();
+    if (gameAdvanced) {
+        if (const Dummy* locked = LockedDummy()) {
+            player_->FaceTarget(locked->pos);
+        }
+        UpdateCombat();
+        UpdateThrownWeaponHit();
+    }
     UpdateFinisherSlash();
     styleMeter_.Update(gameConstants::kFrameDeltaTime);
-    UpdateDummies();
-    UpdatePlacedKnights();
+    if (gameAdvanced) {
+        UpdateDummies();
+        UpdatePlacedKnights();
+    }
+    if (input_->TriggerAction(GameAction::kHitboxView)) {
+        showColliders_ = !showColliders_;
+    }
     UpdateWeaponSlotHud();
 
     dummySlice_.Update(gameConstants::kFrameDeltaTime, camera_.get());
@@ -351,14 +376,12 @@ void BattleTestScene::RefreshVisualTransformsForEditor() {
     for (auto& d : dummies_) {
         d.object->Update();
     }
-    for (auto& p : warpPortalBlocks_) {
-        p->Update();
-    }
+    warpPortal_.RefreshTransforms();
     // 武器スロットの3Dアイコン（カメラ相対配置のHUD）とHPバー（WorldToScreen配置）はカメラ移動に追従させる
     UpdateWeaponSlotHud();
     UpdateHpBars();
-    if (showColliders_) {
-        DrawColliderOverlay();
+    if (input_->TriggerAction(GameAction::kHitboxView)) {
+        showColliders_ = !showColliders_;
     }
     if (showHud_) {
         DrawHud(false);
@@ -367,14 +390,16 @@ void BattleTestScene::RefreshVisualTransformsForEditor() {
 /** @brief プレイヤーを更新しカメラをプレイヤーに追従させる */
 void BattleTestScene::UpdatePlayerAndCamera() {
     const auto stageColliders = GetStageEditor().GetSolidColliders();
-    // 乱舞のターゲット ロック中ならその対象、そうでなければ最も近いダミー
+    const auto terrain = GetStageEditor().GetTerrainColliders();
+    const Vector3 positionBeforeUpdate = player_->GetPosition();
+    // 通常の踏み込みで参照する相手はロック中の的を優先する
     {
         const Vector3& pp = player_->GetPosition();
-        Vector3 rampTarget = { pp.x + player_->GetLastDirX() * BattleTestTune().rampageDefaultTargetDistance, pp.y, 0.0f };
+        Vector3 approachTarget = { pp.x + player_->GetLastDirX() * BattleTestTune().rampageDefaultTargetDistance, pp.y, 0.0f };
         bool targetSolid = false;
         const Dummy* locked = LockedDummy();
         if (locked != nullptr && locked->hp > 0.0f) {
-            rampTarget = locked->pos;
+            approachTarget = locked->pos;
             targetSolid = true;
         } else {
             float minDist = FLT_MAX;
@@ -385,7 +410,7 @@ void BattleTestScene::UpdatePlayerAndCamera() {
                 float dist = std::abs(d.pos.x - pp.x);
                 if (dist < minDist) {
                     minDist = dist;
-                    rampTarget = d.pos;
+                    approachTarget = d.pos;
                     targetSolid = true;
                 }
             }
@@ -393,19 +418,9 @@ void BattleTestScene::UpdatePlayerAndCamera() {
         // コンボ練習の間は自分の入力で出せたかを見るので、オートコンボを設定に関係なく止める
         player_->SetAutoComboSuppressed(comboTrial_.IsActive());
         // 投げた武器は敵の体では止めず、地形だけで止める
-        player_->UpdateWeaponThrow(input_, GetStageEditor().GetTerrainColliders());
-        if (player_->HasWeaponInFlight()) {
-            for (auto& dummy : dummies_) {
-                if (dummy.hp > 0.0f && player_->ConsumeWeaponThrowHit(DummyBounds(dummy)) > 0.0f) {
-                    dummy.hitFlash = BattleTestTune().bulletHitFlash;
-                    dummy.hpDisplay = 0.0f;
-                    dummy.returnTimer = BattleTestTune().dummyReturnDelay;
-                    SpawnHitEffect(DummyHitEffectPosition(dummy));
-                    break;
-                }
-            }
-        }
-        player_->Update(input_, rampTarget, targetSolid, !stageColliders.empty());
+        player_->UpdateWeaponThrow(input_, terrain);
+        player_->SetRampageTarget(UpdateRampageTarget(terrain));
+        player_->Update(input_, approachTarget, targetSolid, !stageColliders.empty());
         gameSounds::PlayPlayerActions(*player_);
         comboTrial_.Observe(*player_);
     }
@@ -413,18 +428,107 @@ void BattleTestScene::UpdatePlayerAndCamera() {
     // カメラ追従・見た目反映より前に解決しないと、重力計算のブロック非考慮ぶん（1フレーム分の
     // 突き抜け）がそのままカメラとモデルに映り、次フレームで正しい高さへ戻る様子が
     // 高速で降りて後からカメラが付いてくるように見えてしまう
+    std::vector<Vector3> enemies;
+    for (const auto& dummy : dummies_) {
+        if (dummy.hp > 0.0f) {
+            enemies.push_back(dummy.pos);
+        }
+    }
+    for (auto* knight : GetStageEditor().GetKnights()) {
+        if (knight->IsAlive()) {
+            enemies.push_back(knight->GetPosition());
+        }
+    }
+    player_->ResolveEnemyOverlaps(enemies);
+    sceneShared::RestorePlayerAtWall(*player_, positionBeforeUpdate, terrain);
     player_->ResolveBlockCollision(stageColliders);
-    // ロック中は移動入力に関係なく対象の方を向かせ、カメラも少しだけ対象側へ寄せて気付きやすくする
+    sceneShared::RestorePlayerAtWall(*player_, positionBeforeUpdate, terrain);
+    swingGrab_->Update(*player_, input_, GetStageEditor().GetSwingStates());
+    GetStageEditor().SetEnemiesAvoidPlayer(!player_->IsRampaging());
+    // ロック中の相手も見えるようカメラを少し寄せる
     const Vector3* lockTargetPos = nullptr;
     if (const Dummy* locked = LockedDummy()) {
         lockTargetPos = &locked->pos;
-        player_->FaceTarget(*lockTargetPos);
     }
     sceneShared::UpdateCameraFollow(camera_.get(), player_->GetPosition(), GetStageEditor().GetSolidColliders(), lockTargetPos);
     comboFeel_.ApplyCameraZoom(camera_.get());
     skydome_->Update(camera_.get());
     player_->RefreshVisualTransforms();
 }
+/** @brief 本編の探索距離と壁の条件で選び、連撃が終わるまで同じ対象を追う */
+Vector3 BattleTestScene::UpdateRampageTarget(const std::vector<AABB>& terrain) {
+    constexpr float kWallBandTop = 1.0f;
+    constexpr float kSightThickness = 0.1f;
+    constexpr float kStageHalfDepth = 0.5f;
+    const Vector3 playerPos = player_->GetPosition();
+    const auto& tuning = PlayerTuning::Get();
+    float nearestDistance = tuning.rampageSearchRange;
+    const void* selected = nullptr;
+    Vector3 targetPos = playerPos;
+    bool fixed = false;
+    const auto consider = [&](const void* identity, const Vector3& pos, bool locked) {
+        if (identity == rampageTarget_ && player_->IsRampaging()) {
+            selected = identity;
+            targetPos = pos;
+            fixed = true;
+            return;
+        }
+        if (fixed) {
+            return;
+        }
+        const float sightY = pos.y + kWallBandTop;
+        const AABB sight = { { (std::min)(pos.x, playerPos.x), sightY, -kStageHalfDepth },
+            { (std::max)(pos.x, playerPos.x), sightY + kSightThickness, kStageHalfDepth } };
+        if (std::any_of(terrain.begin(), terrain.end(), [&](const AABB& box) { return Collision::CheckCollision(sight, box); })) {
+            return;
+        }
+        const float distance = std::abs(pos.x - playerPos.x);
+        if (locked || (distance <= nearestDistance && std::abs(pos.y - playerPos.y) <= tuning.rampageSearchHeight)) {
+            nearestDistance = distance;
+            selected = identity;
+            targetPos = pos;
+            fixed = locked;
+        }
+    };
+    for (const auto& dummy : dummies_) {
+        if (dummy.hp > 0.0f) {
+            consider(&dummy, dummy.pos, &dummy == LockedDummy());
+        }
+    }
+    for (auto* knight : GetStageEditor().GetKnights()) {
+        if (knight->IsAlive()) {
+            consider(knight, knight->GetPosition(), false);
+        }
+    }
+    rampageTarget_ = selected;
+    return targetPos;
+}
+
+/** @brief 投げた武器の飛行と命中回数は本編と同じプレイヤーの判定に任せる */
+void BattleTestScene::UpdateThrownWeaponHit() {
+    if (!player_->HasWeaponInFlight()) {
+        return;
+    }
+    for (auto& dummy : dummies_) {
+        if (dummy.hp > 0.0f && player_->ConsumeWeaponThrowHit(DummyBounds(dummy)) > 0.0f) {
+            dummy.hitFlash = BattleTestTune().bulletHitFlash;
+            dummy.hpDisplay = 0.0f;
+            dummy.returnTimer = BattleTestTune().dummyReturnDelay;
+            SpawnHitEffect(DummyHitEffectPosition(dummy));
+            return;
+        }
+    }
+    for (auto* knight : GetStageEditor().GetKnights()) {
+        if (knight->IsAlive() && player_->ConsumeWeaponThrowHit(combatRanges::EnemyHitBoxAt(knight->GetPosition())) > 0.0f) {
+            constexpr int kThrowDamage = 1;
+            constexpr float kNoLift = 0.0f;
+            knight->TakeDamage(kThrowDamage, player_->GetLastDirX(), kNoLift);
+            SpawnHitEffect(knight->GetPosition());
+            return;
+        }
+    }
+}
+
 /** @brief 影・境界ブロック・ワープポータルの演出を更新する */
 void BattleTestScene::UpdateEnvironment() {
     shadowManager_->Update(objectCommon_->GetLightDirection());
@@ -432,14 +536,12 @@ void BattleTestScene::UpdateEnvironment() {
     // GetStageEditor().UpdateObjects()はBaseScene::Tick()がUpdate()の後に一括して呼ぶ
     warpPulseTimer_ += gameConstants::kFrameDeltaTime;
     float pulse = SceneVisualTuning::Battle().warpPulseBase + SceneVisualTuning::Battle().warpPulseAmplitude * std::sin(warpPulseTimer_ * SceneVisualTuning::Battle().warpPulseSpeed);
-    for (auto& p : warpPortalBlocks_) {
-        p->SetColor({ SceneVisualTuning::Battle().warpPortalColor.x * pulse, SceneVisualTuning::Battle().warpPortalColor.y * pulse, SceneVisualTuning::Battle().warpPortalColor.z * pulse, SceneVisualTuning::Battle().warpPortalColor.w });
-        p->Update();
-    }
+    const Vector4& portalColor = SceneVisualTuning::Battle().warpPortalColor;
+    warpPortal_.Update(gameConstants::kFrameDeltaTime, { portalColor.x * pulse, portalColor.y * pulse, portalColor.z * pulse, portalColor.w });
 }
 /** @brief Shiftキーでのロックオン対象の選択・切り替え・自動解除を処理する */
 void BattleTestScene::UpdateTargetLock() {
-    // Shiftを押している間だけロックオンし、その間は常に一番近いダミーを対象にし続ける
+    // Shiftを押している間だけロックオンしてその間は常に一番近いダミーを対象にし続ける
     // （押した瞬間の対象に固定するのではなく、離れたら別の敵が近くなるような場面でも自然に切り替わる）
     if (!input_->PushAction(GameAction::kLockOn)) {
         lockedDummyIndex_.reset();
@@ -478,7 +580,7 @@ void BattleTestScene::DrawHud(bool nearReturnPortal) {
     const float lockMarkerHalfWidth = layout.Float("lock_marker.half_width", SceneVisualTuning::Battle().lockMarkerHalfWidth);
     DrawWeaponHud(nearReturnPortal);
     sceneShared::DrawControlsHud(fontRenderer_,
-        layout.Pos("controls.pos", kBattleControlsAnchor), L": トレーニングへ戻る");
+        layout.Pos("controls.pos", kBattleControlsAnchor), L": トレーニングへ戻る", L"-- 操作説明 --", true);
     styleMeter_.UpdateHud(fontRenderer_); // 右上のスタイリッシュランク
     hud_.QueueText(fontRenderer_);
     // ── ロックオン中の対象にマーカーを出す ────────────────────────
@@ -494,12 +596,12 @@ void BattleTestScene::DrawHud(bool nearReturnPortal) {
 /** @brief 左上の見出しと戻りポータルのラベルを描画する */
 void BattleTestScene::DrawWeaponHud(bool nearReturnPortal) {
     UILayout& layout = UILayout::Get(kLayoutName);
-    const Vector2 warpLabelOffset = layout.Vec2("portal.label_offset", kWarpLabelOffset);
+    const float warpLabelRaise = layout.Float("portal.label_raise", kWarpLabelRaise);
     // ポータルとコライダー表示の文字サイズを取得する
     const float hintScale = layout.Float("weapon_list.hint_scale", SceneVisualTuning::Battle().hintScale);
     // 左上にはステージ名の見出しと、コンボ練習の案内を出す（武器は左下の武器スロットHUDで分かる）
     const Vector2 weaponHudAnchor = layout.Pos("weapon_list.pos", kDefaultHudWeaponAnchor);
-    const float hintY = sceneShared::DrawHudHeader(fontRenderer_, L"テストステージ", weaponHudAnchor);
+    const float hintY = sceneShared::DrawHudHeader(fontRenderer_, L"実戦トレーニング", weaponHudAnchor);
     const bool practicing = comboTrial_.IsActive();
     const std::wstring trialHint = input_->ExpandPrompts(practicing
             ? L"コンボ練習中（オートコンボは自動でOFF）"
@@ -515,38 +617,13 @@ void BattleTestScene::DrawWeaponHud(bool nearReturnPortal) {
         const Vector3& cam = camera_->GetTranslate();
         float sx, sy;
         sceneShared::WorldToScreen(BattleTestTune().warpReturnX, SceneVisualTuning::Battle().warpLabelWorldY, cam.x, cam.y, sx, sy);
-        fontRenderer_.DrawStringW(input_->ExpandPrompts(L"[ {Interact} ] トレーニングへ"), sx - warpLabelOffset.x, sy - warpLabelOffset.y,
-            hintScale, layout.Color("portal.label_color", SceneVisualTuning::Battle().returnLabelColor));
-    }
-    if (showColliders_) {
-        const Vector2 colliderLabelPosition = layout.Pos("collider_label.pos", kColliderLabelPosition);
-        fontRenderer_.DrawString("[ F3 ] Colliders: ON", colliderLabelPosition.x, colliderLabelPosition.y,
-            hintScale, layout.Color("collider_label.color", SceneVisualTuning::Battle().colliderLabelColor));
+        // 後ろに板を敷き、ポータルの真上に中央そろえで出す
+        uiDraw::Label(fontRenderer_, input_->ExpandPrompts(L"[ {Interact} ] トレーニングへ"), sx, sy - warpLabelRaise,
+            layout.Float("portal.label_scale", kWarpLabelScale), layout.Color("portal.label_color", SceneVisualTuning::Battle().returnLabelColor),
+            uiDraw::Align::kCenter);
     }
 }
-/** @brief F3で表示切替、プレイヤー/ダミー/ナイト/solidブロックの当たり判定をワイヤーフレームで描く */
-void BattleTestScene::DrawColliderOverlay() {
-    diagnosticsDraw::SetCamera(camera_->GetViewProjectionMatrix(),
-        static_cast<float>(WinApp::kClientWidth), static_cast<float>(WinApp::kClientHeight));
-    // プレイヤー（緑）
-    diagnosticsDraw::DrawCollider(player_->GetCollider(), diagnosticsDraw::kColorGreen);
-    // 訓練マネキン（生存中のみシアン）
-    for (const auto& d : dummies_) {
-        if (d.hp > 0.0f) {
-            diagnosticsDraw::DrawAABB(DummyBounds(d), diagnosticsDraw::kColorCyan);
-        }
-    }
-    // StageEditorで配置したナイト（生存中のみ、赤）
-    for (KnightEnemy* placedKnight : GetStageEditor().GetKnights()) {
-        if (placedKnight->IsAlive()) {
-            diagnosticsDraw::DrawAABB(placedKnight->GetAABB(), diagnosticsDraw::kColorRed);
-        }
-    }
-    // ステージエディタでsolidにしたブロック（オレンジ、エディタを開いていなくても見える）
-    for (const auto& b : GetStageEditor().GetSolidColliders()) {
-        diagnosticsDraw::DrawAABB(b, diagnosticsDraw::kColorOrange);
-    }
-}
+
 // ══════════════════════════════════════════════════════
 // シーン描画と終了処理
 // ══════════════════════════════════════════════════════
@@ -561,5 +638,6 @@ void BattleTestScene::Finalize() {
     finisherEffects::FinalizeAll(glassShatter_, finisherShatter_, spaceWarp_, bladeFlash_);
     comboFeel_.Finalize();
     motionEditor_.Close(*player_);
+    PlayerBridge::GetInstance()->ReleasePlayer(player_.get());
 }
 } // namespace engine::game

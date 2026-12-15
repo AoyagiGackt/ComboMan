@@ -1,6 +1,6 @@
 /**
  * @file FinisherPatternTuning.h
- * @brief F の技（覚醒ゲージを使い切る斬り刻み）で、武器ごとに斬撃線をどう刻むかの調整値（finisher_patterns.json）
+ * @brief Fの技（覚醒ゲージを使い切る斬り刻み）で、武器ごとに斬撃線をどう刻むかの調整値（finisher_patterns.json）
  */
 #pragma once
 #include "Weapon.h"
@@ -25,17 +25,23 @@ struct FinisherPatternData {
     FinisherPattern pattern = FinisherPattern::kScatter; ///< 刻み方
     float lengthScale = 1.0f; ///< 線の長さの倍率
     float thicknessScale = 1.0f; ///< 線の太さの倍率
-    float tint = 0.0f; ///< 線の色を武器の色へ寄せる割合（0 で既定の色、1 で武器の色）
+    float tint = 0.0f; ///< 線の色を武器の色へ寄せる割合（0で既定の色、1で武器の色）
     float radius = 3.0f; ///< 敵のまわりに集める形で使う広さ
     float jitterDegrees = 6.0f; ///< 線の向きのぶれ（度）
 };
 
-/** @brief 武器ごとの刻み方の置き場（初回に読み、Reload で読み直す） */
+/**
+ * @brief その刻み方が狙った敵の位置を中心にするか
+ * @return 敵のまわりに刻む型ならtrue（敵が打ち上がって動いたら斬撃線も追わせる）、画面全体を斬る型ならfalse
+ */
+bool IsEnemyCenteredPattern(FinisherPattern pattern);
+
+/** @brief 武器ごとの刻み方の置き場（初回に読み、Reloadで読み直す） */
 class FinisherPatternTuning {
 public:
     /** @brief その武器の刻み方を返す */
     static const FinisherPatternData& Get(WeaponType type);
-    /** @brief finisher_patterns.json を読み直す */
+    /** @brief finisher_patterns.jsonを読み直す */
     static void Reload();
 
 private:

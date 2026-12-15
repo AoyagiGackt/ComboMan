@@ -34,19 +34,19 @@ public:
      * @brief 指定したファイルパスのモデルを読み込み、メモリに保持する
      * @param filePath 読み込むOBJファイルのパス（例: "Resources/model.obj"）
      * @param textureFilePath モデルに適用するテクスチャのパス（例: "Resources/texture.png"）
-     * @note すでに同じ filePath のモデルが読み込まれている場合は、新規ロードをスキップします
+     * @note すでに同じfilePathのモデルが読み込まれている場合は、新規ロードをスキップします
      */
     void LoadModel(const std::string& filePath, const std::string& textureFilePath);
 
     /**
      * @brief 読み込み済みのモデルを検索して取得する
      * @param filePath 取得したいモデルのファイルパス
-     * @return Model* 見つかったモデルのポインタ（未ロードの場合は nullptr を返す）
+     * @return Model* 見つかったモデルのポインタ（未ロードの場合はnullptrを返す）
      */
     Model* FindModel(const std::string& filePath);
 
     /**
-     * @brief モデル+テクスチャの組み合わせで読み込み済みなら共有し、無ければ読み込んで登録する
+     * @brief モデル+テクスチャの組み合わせで読み込み済みなら共有して無ければ読み込んで登録する
      * @param modelCommon モデル生成に使う共通描画設定
      * @param modelFilePath 読み込むモデルファイルのパス（OBJ/glTF）
      * @param textureFilePath 貼り付けるテクスチャのパス

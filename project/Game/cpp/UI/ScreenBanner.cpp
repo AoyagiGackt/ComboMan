@@ -54,7 +54,7 @@ void ScreenBanner::Draw(FontRenderer& font, const char* layoutName) const {
     const float scale = baseScale * (1.0f + kBannerPopScale * pop);
     // 最後の時間で薄く消す
     const float alpha = std::clamp(timer_ / kBannerFadeSeconds, 0.0f, 1.0f);
-    // 文字の中心が置き場所に来るようにずらし、ほかの知らせと同じ板と影を付ける（板も一緒に薄く消す）
+    // 文字の中心が置き場所に来るようにずらしてほかの知らせと同じ板と影を付ける（板も一緒に薄く消す）
     const Vector2 size = FontRenderer::MeasureStringW(text_, scale);
     const float x = center.x - size.x * kCenterFactor;
     const float y = center.y + offsetY_ - size.y * kCenterFactor;

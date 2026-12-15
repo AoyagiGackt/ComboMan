@@ -23,7 +23,7 @@ constexpr float kMaxCheckpointRadius = 20.0f;
 
 /** @brief GameFlagsの現在値一覧とチェックポイントの追加/一覧を表示する */
 void StageEditorWorkflowPanel::RenderFlagsPanel(StageEditor& editor) {
-    // 補助パネル領域のタブとして出し、今立っているフラグを色分けで一覧表示する
+    // 補助パネル領域のタブとして出して今立っているフラグを色分けで一覧表示する
     if (!ImGui::BeginTabItem("フラグとチェックポイント", &editor.showFlagsPanel_)) {
         return;
     }
@@ -37,7 +37,7 @@ void StageEditorWorkflowPanel::RenderFlagsPanel(StageEditor& editor) {
     ImGui::SeparatorText("チェックポイント");
     if (ImGui::Button("現在の開始位置へ追加", ImVec2(-1.0f, 0.0f))) {
         editor.RecordUndoSnapshotNow();
-        // 名前は 1 から始まる通し番号にする
+        // 名前は1から始まる通し番号にする
         CheckpointDesc checkpoint;
         checkpoint.name = "checkpoint_" + std::to_string(editor.checkpoints_.size() + 1);
         checkpoint.position = editor.playerSpawn_;

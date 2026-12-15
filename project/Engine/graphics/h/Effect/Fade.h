@@ -12,6 +12,7 @@ namespace engine::graphics {
  */
 class Fade {
 public:
+    /** @brief 画面の明るさを変える向き */
     enum class Status {
         kNone, ///< 待機中
         kFadeIn, ///< 暗い状態から明るくなる
@@ -36,7 +37,7 @@ public:
 
     /**
      * @brief 指定した秒数で帯を開閉する状態に切り替える
-     * @param status フェードの種類（In または Out）
+     * @param status フェードの種類（InまたはOut）
      * @param duration かける時間（秒）
      */
     void Start(Status status, float duration);

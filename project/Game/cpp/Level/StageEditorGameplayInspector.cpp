@@ -109,7 +109,7 @@ constexpr float kMaxTextScale = 10.0f;
 using namespace engine::graphics;
 
 // screen座標のui_textが編集パネル（ツールバー/左カラム/右インスペクタ）の下に隠れて
-// 3Dビュー上でドラッグできない場合に警告し、見える位置へ逃がすボタンを出す
+// 3Dビュー上でドラッグできない場合に警告して見える位置へ逃がすボタンを出す
 void StageEditorInspectorPanel::RenderObjectGameplay(StageEditor& editor, bool& structuralDirty) {
     auto& desc = editor.objects_[editor.selIndex_].desc;
     auto captureItemUndo = [&](bool changed) {
@@ -133,7 +133,7 @@ void StageEditorInspectorPanel::RenderObjectGameplay(StageEditor& editor, bool& 
     }
     kind.DrawGameplayInspector(editor, editor.selIndex_, desc, structuralDirty, captureItemUndo);
 
-    // テスト中に今どうなっているかを確認し、必要ならその場で初期状態へ戻す
+    // テスト中に今どうなっているかを確認して必要ならその場で初期状態へ戻す
     if (ImGui::CollapsingHeader("ゲーム中の状態")) {
         auto& entry = editor.objects_[editor.selIndex_];
         ImGui::Text("有効: %s", entry.runtimeActive ? "はい" : "いいえ");
@@ -201,7 +201,7 @@ void StageEditorInspectorPanel::RenderObjectText(StageEditor& editor) {
     }
     captureItemUndo(ImGui::DragFloat("大きさ", &desc.textScale, editorUi::kDragStepFine, editorUi::kMinRadius, kMaxTextScale));
 
-    // TextSpace の並び順と一致させる
+    // TextSpaceの並び順と一致させる
     const char* spaceLabels[] = { "画面座標(px)", "ワールド座標" };
     int spaceIndex = static_cast<int>(desc.textSpace);
     if (ImGui::Combo("座標基準", &spaceIndex, spaceLabels, static_cast<int>(std::size(spaceLabels)))) {

@@ -1,0 +1,33 @@
+{
+  "_comment": "連撃のhitsは初撃を含む攻撃回数、gapTelegraphSecondsは次段の予備動作の秒数、突進のstartRangeは開始距離、telegraphScaleは予備動作の時間倍率、dashDistanceは踏み込む距離、dashSecondsは踏み込みの秒数、フェイントのeveryNthは発動する攻撃の周期、cancelRatioは予備動作を中断する経過割合、backstepDistanceは後退距離、backstepSecondsは後退の秒数、cooldownSecondsは再攻撃までの待機秒数、回り込みのeveryNthは発動する攻撃の周期、overshootDistanceは相手の背後まで抜ける距離、dashSecondsは移動の秒数、telegraphSecondsは振り向いた後の予備動作の秒数、間合い取りのholdDistanceは基準距離、swayAmplitudeは距離の揺れ幅、swayPeriodSecondsは揺れの周期秒数、holdSecondsは間合いを保つ秒数、dashSecondsは接近の秒数",
+  "combo": {
+    "hits": 3,
+    "gapTelegraphSeconds": 0.18
+  },
+  "charge": {
+    "startRange": 6,
+    "telegraphScale": 1.6,
+    "dashDistance": 4,
+    "dashSeconds": 0.2
+  },
+  "feint": {
+    "everyNth": 3,
+    "cancelRatio": 0.6,
+    "backstepDistance": 1.5,
+    "backstepSeconds": 0.2,
+    "cooldownSeconds": 0.5
+  },
+  "crossUp": {
+    "everyNth": 3,
+    "overshootDistance": 1.5,
+    "dashSeconds": 0.3,
+    "telegraphSeconds": 0.2
+  },
+  "strafe": {
+    "holdDistance": 4,
+    "swayAmplitude": 0.6,
+    "swayPeriodSeconds": 1.2,
+    "holdSeconds": 1.5,
+    "dashSeconds": 0.25
+  }
+}

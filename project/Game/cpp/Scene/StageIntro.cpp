@@ -1,6 +1,6 @@
 /**
  * @file StageIntro.cpp
- * @brief ステージ開始演出（StageIntro）の段階ごとの処理と、stage_intro.json の読み込み
+ * @brief ステージ開始演出（StageIntro）の段階ごとの処理と、stage_intro.jsonの読み込み
  */
 #include "StageIntro.h"
 #include "UiTheme.h"
@@ -15,6 +15,7 @@
 #include "Logger.h"
 #include "Player.h"
 #include "RunData.h"
+#include "SceneManager.h"
 #include "StringUtility.h"
 #include "UILayout.h"
 #include <algorithm>
@@ -26,7 +27,7 @@ namespace engine::game {
 namespace {
 constexpr const char* kConfigPath = "Resources/Config/stage_intro.json";
 
-// 文字の既定の配置（F2のエディタで動かした値は Resources/Config/UI/gameplay.json の intro グループに保存される）
+// 文字の既定の配置（F2のエディタで動かした値はResources/Config/UI/gameplay.jsonのintroグループに保存される）
 constexpr const char* kLayoutName = "gameplay";
 constexpr float kBossLabelY = 200.0f;
 constexpr float kBossLabelScale = 2.0f;
@@ -35,7 +36,7 @@ constexpr float kWeaponNameScale = 4.0f;
 constexpr float kHalfWidthRatio = 0.5f; // 画面の幅から文字の幅を引いた残りの半分で真ん中に置く
 constexpr float kGoY = 300.0f;
 constexpr float kGoScale = 8.0f;
-constexpr float kGoHidden = -1.0f; // goTimer_ がこの値なら GO! の文字を出していない
+constexpr float kGoHidden = -1.0f; // goTimer_がこの値ならGO! の文字を出していない
 // 演出中に右下へ出すスキップの案内（右端からの余白と、画面下からの高さ）
 constexpr float kSkipHintRightMargin = 24.0f;
 constexpr float kSkipHintY = 650.0f;
@@ -54,13 +55,13 @@ struct IntroTuning {
     float slashAngle = -0.12f; ///< 斬線の傾き（ラジアン）
     Vector4 slashColor = { 1.0f, 1.0f, 1.0f, 1.0f };
     Vector4 curtainColor = { 0.02f, 0.02f, 0.04f, 1.0f };
-    std::string slashFlash = "intro_slash"; ///< 斬った瞬間の画面フラッシュ（hit_effects.json の flashes）
+    std::string slashFlash = "intro_slash"; ///< 斬った瞬間の画面フラッシュ（hit_effects.jsonのflashes）
     // ステージ全体の見渡し（ステージの上下が収まる引きで、端から端へ横に流す）
     float overviewHoldSeconds = 0.4f; ///< 流し始める前に止めて見せる長さ
     float overviewPanSeconds = 2.2f; ///< ステージの端から寄る先まで流す長さ
     float overviewZoomSeconds = 0.6f; ///< 流し終えてからふだんの距離まで寄る長さ
     float overviewMaxZoom = 3.6f; ///< 引きの上限（ふだんの距離の何倍まで引くか）、空の球の半径が約95・遠くを切る距離が100なので、距離24の3.6倍=約86までにする
-    // 奪う武器の紹介（firstVisitOnly に入れるとそのステージの初回だけになる）
+    // 奪う武器の紹介（firstVisitOnlyに入れるとそのステージの初回だけになる）
     float bossHoldSeconds = 1.6f; ///< ボスを映したまま文字を見せる長さ
     float bossPanSeconds = 0.5f; ///< ボスから開始位置へカメラを戻す長さ
     float textFadeSeconds = 0.2f;
@@ -69,12 +70,12 @@ struct IntroTuning {
     float dropHeight = 9.0f; ///< 着地位置のどれだけ上から落ちてくるか
     float dropSeconds = 0.45f;
     float hideHeight = 80.0f; ///< 降下するまでプレイヤーを置いておく高さ（引いた画にも映らない所）
-    float goSeconds = 0.8f; ///< GO の文字を出しておく長さ
-    float goPopSeconds = 0.25f; ///< GO の文字が弾んで大きさが落ち着くまでの長さ
-    std::string landImpact = "intro_land"; ///< 着地のヒットストップとカメラ揺れ、impacts の項目の名前
-    std::string landRing = "intro_land"; ///< 着地の衝撃リング、rings の項目の名前
-    std::string landSparks = "land_dust"; ///< 着地の砂ぼこり、sparks の項目の名前
-    std::string goFlash = "intro_go"; ///< GO の瞬間の画面フラッシュ、flashes の項目の名前
+    float goSeconds = 0.8f; ///< GOの文字を出しておく長さ
+    float goPopSeconds = 0.25f; ///< GOの文字が弾んで大きさが落ち着くまでの長さ
+    std::string landImpact = "intro_land"; ///< 着地のヒットストップとカメラ揺れ、impactsの項目の名前
+    std::string landRing = "intro_land"; ///< 着地の衝撃リング、ringsの項目の名前
+    std::string landSparks = "land_dust"; ///< 着地の砂ぼこり、sparksの項目の名前
+    std::string goFlash = "intro_go"; ///< GOの瞬間の画面フラッシュ、flashesの項目の名前
     float skipLockSeconds = 0.2f; ///< 開始直後のこの間はボタンで飛ばせない（前の画面の決定ボタンを拾わないように）
 };
 
@@ -107,13 +108,13 @@ constexpr JsonField<IntroTuning> kIntroFields[] = {
     { nullptr, "skipLockSeconds", &IntroTuning::skipLockSeconds },
 };
 
-/** @brief 演出の段階の並び sequence と、そのステージの初回だけ出す段階 firstVisitOnly */
+/** @brief 演出の段階の並びsequenceと、そのステージの初回だけ出す段階firstVisitOnly */
 struct IntroSequence {
     std::vector<std::string> phases = { "slash", "overview", "boss", "drop", "land" };
     std::set<std::string> firstVisitOnly;
 };
 
-/** @brief JSON配列から文字列の一覧を読む（無ければ fallback を返す） */
+/** @brief JSON配列から文字列の一覧を読む（無ければfallbackを返す） */
 std::vector<std::string> StringList(const nlohmann::json& root, const char* key, const std::vector<std::string>& fallback) {
     const auto it = root.find(key);
     if (it == root.end() || !it->is_array()) {
@@ -134,7 +135,7 @@ struct IntroConfig {
     IntroSequence sequence;
 };
 
-/** @brief stage_intro.json から開始演出の設定を読み込む */
+/** @brief stage_intro.jsonから開始演出の設定を読み込む */
 IntroConfig LoadConfig() {
     IntroConfig config;
     const nlohmann::json root = JsonHelper::Load(kConfigPath);
@@ -161,7 +162,7 @@ const IntroTuning& Tune() {
     return Config().tuning;
 }
 
-/** @brief 2つのベクトルを要素ごとに割合 t で補間する */
+/** @brief 2つのベクトルを要素ごとに割合tで補間する */
 Vector3 LerpVector(const Vector3& a, const Vector3& b, float t) {
     return { a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t };
 }
@@ -178,7 +179,7 @@ public:
     virtual ~IPhase() = default;
     /** @brief この状態へ入る際の初期設定を適用する */
     virtual void Enter(StageIntro&) const { }
-    /** @return この段階を終えたら true */
+    /** @return この段階を終えたらtrue */
     virtual bool Update(StageIntro& intro) const = 0;
     /** @brief 文字を出さない段階では何もしない */
     virtual void QueueText(const StageIntro&, FontRenderer&) const { }
@@ -196,7 +197,7 @@ public:
         intro.slashAlpha_ = 1.0f;
         intro.slashFlashed_ = false;
     }
-    /** @brief 画面を斬り開く演出を進める（終わったら true） */
+    /** @brief 画面を斬り開く演出を進める（終わったらtrue） */
     bool Update(StageIntro& intro) const override {
         const IntroTuning& tune = Tune();
         const float sinceClosed = intro.phaseTimer_ - tune.closedSeconds;
@@ -221,7 +222,7 @@ public:
 };
 
 /**
- * @brief カメラを少し引いてステージを端から端へ横に流し、次に映す場所（ボスか開始位置）で寄る
+ * @brief カメラを少し引いてステージを端から端へ横に流して次に映す場所（ボスか開始位置）で寄る
  * @note 引きはステージの上下がちょうど収まるまでにとどめ、カメラ側の範囲制限と合わせてステージの外を映さない
  */
 class StageIntro::OverviewPhase final : public StageIntro::IPhase {
@@ -247,7 +248,7 @@ public:
         intro.cameraFocus_ = intro.overviewFocus_;
         intro.cameraZoom_ = intro.overviewZoom_;
     }
-    /** @brief ステージ全体を見渡すカメラの動きを進める（終わったら true） */
+    /** @brief ステージ全体を見渡すカメラの動きを進める（終わったらtrue） */
     bool Update(StageIntro& intro) const override {
         const IntroTuning& tune = Tune();
         const float sinceHold = intro.phaseTimer_ - tune.overviewHoldSeconds;
@@ -279,7 +280,7 @@ public:
             intro.cameraFocus_ = intro.setup_.bossFocus;
         }
     }
-    /** @brief ボスと奪える武器の紹介を進める（終わったら true） */
+    /** @brief ボスと奪える武器の紹介を進める（終わったらtrue） */
     bool Update(StageIntro& intro) const override {
         if (!intro.setup_.hasBoss) {
             return true;
@@ -332,7 +333,7 @@ public:
         intro.cameraFocus_ = intro.setup_.landing;
         intro.cameraZoom_ = 1.0f;
     }
-    /** @brief プレイヤーの降下を進め、着地したら衝撃の演出を出す（終わったら true） */
+    /** @brief プレイヤーの降下を進め、着地したら衝撃の演出を出す（終わったらtrue） */
     bool Update(StageIntro& intro) const override {
         const IntroTuning& tune = Tune();
         const float fall = easing::EaseInQuad(easing::Progress(intro.phaseTimer_, tune.dropSeconds));
@@ -343,7 +344,7 @@ public:
     }
 };
 
-/** @brief 着地の衝撃を出して GO を見せる */
+/** @brief 着地の衝撃を出してGOを見せる */
 class StageIntro::LandPhase final : public StageIntro::IPhase {
 public:
     /** @brief この状態へ入る際の初期設定を適用する */
@@ -358,14 +359,14 @@ public:
         fx.Sparks(tune.landSparks, intro.setup_.landing);
         fx.Flash(tune.goFlash);
     }
-    /** @brief GO! を出した時点で段階を終え、すぐ操作できるようにする（文字は StageIntro が演出の後も出し続ける） */
+    /** @brief GO! を出した時点で段階を終え、すぐ操作できるようにする（文字はStageIntroが演出の後も出し続ける） */
     bool Update(StageIntro&) const override {
         return true;
     }
 };
 
 namespace {
-/** @brief stage_intro.json の sequence に書く段階名と段階の対応 */
+/** @brief stage_intro.jsonのsequenceに書く段階名と段階の対応 */
 const StageIntro::IPhase* PhaseNamed(const std::string& name) {
     static const StageIntro::SlashPhase kSlash;
     static const StageIntro::OverviewPhase kOverview;
@@ -399,10 +400,10 @@ const StageIntro::IPhase* PhaseNamed(const std::string& name) {
 // ══════════════════════════════════════════════════════
 
 StageIntro::StageIntro() = default;
-/** @brief unique_ptr で持つ不完全型のメンバを破棄するため、定義を cpp に置く */
+/** @brief unique_ptrで持つ不完全型のメンバを破棄するため、定義をcppに置く */
 StageIntro::~StageIntro() = default;
 
-/** @brief 幕と斬線のスプライトを作る（シーンの Initialize で1回） */
+/** @brief 幕と斬線のスプライトを作る（シーンのInitializeで1回） */
 void StageIntro::Initialize(SpriteCommon* spriteCommon) {
     auto create = [spriteCommon] {
         auto sprite = std::make_unique<Sprite>();
@@ -421,8 +422,9 @@ void StageIntro::Start(const Setup& setup, const Services& services) {
     setup_ = setup;
     services_ = services;
     phases_.clear();
-    // 2回目以降のステージでは初回だけの段階を外す
-    const bool firstVisit = RunData::GetInstance()->MarkStageVisited(setup.stageKey);
+    // 2回目以降のステージでは初回だけの段階を外す、素材を集めるために開いただけなら訪れたことにしない
+    const bool firstVisit = SceneManager::GetInstance()->IsCollectingAssets()
+        || RunData::GetInstance()->MarkStageVisited(setup.stageKey);
     const IntroSequence& sequence = Config().sequence;
     for (const std::string& name : sequence.phases) {
         if (!firstVisit && sequence.firstVisitOnly.contains(name)) {
@@ -466,7 +468,7 @@ void StageIntro::Start(const Setup& setup, const Services& services) {
     phases_[phaseIndex_]->Enter(*this);
 }
 
-/** @brief 1フレーム進める（決定・攻撃ボタンで最後まで飛ばせる、演出の後も GO! の文字の時間は進める） */
+/** @brief 1フレーム進める（決定・攻撃ボタンで最後まで飛ばせる、演出の後もGO! の文字の時間は進める） */
 void StageIntro::Update(const Input* input) {
     AdvanceGoText();
     if (!playing_) {
@@ -475,7 +477,7 @@ void StageIntro::Update(const Input* input) {
     totalTimer_ += gameConstants::kFrameDeltaTime;
     const bool skipPressed = input != nullptr && TriggerCinematicSkip(*input);
     if (skipPressed && totalTimer_ >= Tune().skipLockSeconds) {
-        // 飛ばした時は GO! も出さずにそのまま始める
+        // 飛ばした時はGO! も出さずにそのまま始める
         Finish();
         goTimer_ = kGoHidden;
         return;
@@ -509,7 +511,7 @@ void StageIntro::AdvanceGoText() {
     }
 }
 
-/** @brief 残りを飛ばして、操作できる状態にする（出ている GO! の文字は残す） */
+/** @brief 残りを飛ばして、操作できる状態にする（出ているGO! の文字は残す） */
 void StageIntro::Finish() {
     playing_ = false;
     curtainOpen_ = 1.0f;
@@ -539,7 +541,7 @@ void StageIntro::UpdatePlayerPose() {
     services_.player->UpdateCinematicPose(airborne);
 }
 
-/** @brief 演出の文字を積む（シーンの Update 中、fontRenderer.Reset() の後に呼ぶ、演出の後も GO! が残っていれば積む） */
+/** @brief 演出の文字を積む（シーンのUpdate中、fontRenderer.Reset()の後に呼ぶ、演出の後もGO! が残っていれば積む） */
 void StageIntro::QueueText(FontRenderer& font) const {
     if (playing_ && phaseIndex_ < phases_.size()) {
         phases_[phaseIndex_]->QueueText(*this, font);
@@ -573,7 +575,7 @@ void StageIntro::QueueGoText(FontRenderer& font) const {
     font.DrawStringCenteredW(L"GO!", layout.Float("intro.go_y", kGoY), layout.Float("intro.go_scale", kGoScale) * pop, color);
 }
 
-/** @brief 幕と斬線を描く（SpriteCommon の共通設定を済ませた後に呼ぶ） */
+/** @brief 幕と斬線を描く（SpriteCommonの共通設定を済ませた後に呼ぶ） */
 void StageIntro::Draw() {
     if (!playing_) {
         return;
@@ -594,7 +596,7 @@ void StageIntro::Draw() {
         drawCurtain(*curtainBottom_, halfHeight + offset);
     }
     if (slashAlpha_ > 0.0f && slashProgress_ > 0.0f) {
-        // 画面の対角より長く伸ばし、傾けても端が見えないようにする
+        // 画面の対角より長く伸ばして傾けても端が見えないようにする
         const float fullLength = std::hypot(gameConstants::kScreenWidth, gameConstants::kScreenHeight);
         Vector4 color = tune.slashColor;
         color.w *= slashAlpha_;

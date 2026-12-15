@@ -1,12 +1,13 @@
 /**
  * @file JsonConfigEditor.h
- * @brief 設定フォルダのJSONを一覧し、スライダーや色の選択で直して保存できる汎用の調整値エディタ
- * @note ゲームに依存しないエンジン層の部品、ゲーム側は「保存したら何を読み直すか」と日本語の名前の表を渡すだけでよい
+ * @brief 設定フォルダのJSONを一覧してスライダーや色の選択で直して保存できる汎用の調整値エディタ
+ * @note ゲームに依存しないエンジン層の部品、ゲーム側は保存したら何を読み直すかと日本語の名前の表を渡すだけでよい
  */
 #pragma once
 #ifdef USE_IMGUI
 #include "json.hpp"
 #include <functional>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -26,7 +27,7 @@ public:
 
     /**
      * @brief 対象フォルダと名前の表を設定する
-     * @param configDirectory 一覧に出すJSONのフォルダ（直下の *.json だけを対象にする）
+     * @param configDirectory 一覧に出すJSONのフォルダ（直下の *.jsonだけを対象にする）
      * @param labelsPath      日本語の名前の表（無ければキーをそのまま表示）
      * @param assetDirectory  ファイルの場所のプルダウンで候補を探すフォルダ（サブフォルダも含める）
      */
@@ -35,16 +36,16 @@ public:
     /** @brief 指定ファイルを保存した直後に呼ぶ処理を登録する（登録が無いファイルは次回起動時の反映になる） */
     void SetReloadCallback(const std::string& fileName, std::function<void()> onSaved);
 
-    /** @brief ReloadAll で読み直した数 */
+    /** @brief ReloadAllで読み直した数 */
     struct ReloadAllResult {
-        int gameReloaded = 0; ///< ゲームへ読み直させたファイルの数（SetReloadCallback で登録した物）
+        int gameReloaded = 0; ///< ゲームへ読み直させたファイルの数（SetReloadCallbackで登録した物）
         int editorRefreshed = 0; ///< このエディタで開いていて、ファイルの中身に合わせ直したファイルの数
         int keptUnsaved = 0; ///< このエディタで保存していない変更があるので、そのまま残したファイルの数
     };
 
     /**
      * @brief 登録してある設定ファイルを全部ゲームへ読み直させ、このエディタの表示もファイルに合わせ直す
-     * @note ゲームへ読み直させるのは SetReloadCallback で登録した物だけ（途中で読み直すと数が合わなくなる物は登録しない決まり）
+     * @note ゲームへ読み直させるのはSetReloadCallbackで登録した物だけ（途中で読み直すと数が合わなくなる物は登録しない決まり）
      *       このエディタで保存していない変更があるファイルは、変更を消さないよう表示を合わせ直さない
      */
     ReloadAllResult ReloadAll();
@@ -107,31 +108,37 @@ private:
     void DrawFileContents(FileEntry& entry);
     /**
      * @brief JSONの1つの値を編集部品として描く
-     * @param path   名前の表を引くための "グループ.キー"（配列の番号は含めない）
+     * @param path   名前の表を引くための"グループ.キー"（配列の番号は含めない）
      * @param key    この値のキー（配列の要素なら空）
      * @param depth  入れ子の深さ（0がファイルの直下）
-     * @param saved  保存時の同じ場所の値（無ければ nullptr、違えば変更した項目として目立たせる）
-     * @return 値を変えたら true
+     * @param saved  保存時の同じ場所の値（無ければnullptr、違えば変更した項目として目立たせる）
+     * @return 値を変えたらtrue
      */
     bool DrawValue(nlohmann::json& value, const std::string& path, const std::string& key, const std::string& label, int depth,
         const nlohmann::json* saved);
     /** @brief 数値を編集する（名前の表に範囲があればスライダー、無ければドラッグ、単位を数値の横に出す） */
     bool DrawNumber(nlohmann::json& value, const std::string& path, const std::string& key);
-    /** @brief 文字列を編集する（名前の表に choices があればその候補、ファイルの場所なら素材の候補のプルダウン） */
+    /** @brief 文字列を編集する（名前の表にchoicesがあればその候補、ファイルの場所なら素材の候補のプルダウン） */
     bool DrawString(nlohmann::json& value, const std::string& path, const std::string& key);
+    /** @brief 色・ベクトルの配列を1行で編集する（変えたか、どちらでもない配列なら何も返さない） */
+    std::optional<bool> DrawArrayAsRow(nlohmann::json& value, const std::string& path, const std::string& key, const std::string& label,
+        const nlohmann::json* saved);
+    /** @brief 配列のi番目の要素を編集する（変えたらtrue、消すボタンが押されたらremoveIndexに番号を入れる） */
+    bool DrawArrayElement(nlohmann::json& element, size_t i, const std::string& path, const std::string& key, int depth,
+        const nlohmann::json* saved, bool filtering, int& removeIndex);
     /** @brief 配列を編集する（3つの数値=ベクトル、色=カラーピッカー、それ以外は要素の一覧と追加・削除） */
     bool DrawArray(nlohmann::json& value, const std::string& path, const std::string& key, const std::string& label, int depth,
         const nlohmann::json* saved);
 
     // ── 見た目の補助（JsonConfigEditorVisuals.cpp） ──
     /**
-     * @brief 項目名を左側に出し、続く編集部品を右側に置く準備をする（1行おきに薄い背景、変更した項目は色と印と戻すボタン）
-     * @return 戻すボタンが押されたら true（呼び出し側で保存時の値に戻す）
+     * @brief 項目名を左側に出して続く編集部品を右側に置く準備をする（1行おきに薄い背景、変更した項目は色と印と戻すボタン）
+     * @return 戻すボタンが押されたらtrue（呼び出し側で保存時の値に戻す）
      */
     bool BeginRow(const std::string& label, const std::string& path, const nlohmann::json& value, const nlohmann::json* saved);
     /**
      * @brief グループの見出しを色分けして描く（中の項目数と、保存時から変えた数を添える）
-     * @return 開いていれば true
+     * @return 開いていればtrue
      */
     bool DrawSectionHeader(const std::string& label, const std::string& path, const nlohmann::json& value,
         const nlohmann::json* saved, int depth);
@@ -142,9 +149,9 @@ private:
     /** @brief 左側のファイル一覧の1行（すぐ反映されるかの印・未保存の色） */
     void DrawFileListRow(int index);
 
-    /** @brief 名前の表から単位を引く（無ければキーの終わり方から決める、例: ～Seconds は 秒） */
+    /** @brief 名前の表から単位を引く（無ければキーの終わり方から決める、例: ～Secondsは 秒） */
     std::string UnitFor(const std::string& path, const std::string& key) const;
-    /** @brief 名前の表からスライダーの範囲を引く（無ければキーと値から 0〜1 の割合かを判断する） */
+    /** @brief 名前の表からスライダーの範囲を引く（無ければキーと値から0〜1の割合かを判断する） */
     bool RangeFor(const std::string& path, const std::string& key, float value, float& outMin, float& outMax) const;
 
     /** @brief 項目自身の名前かキーが検索語に当てはまるか */
@@ -157,7 +164,7 @@ private:
     std::string HelpFor(const std::string& path) const;
     /** @brief 名前の表から型（"int" / "float"）を引く */
     std::string TypeFor(const std::string& path, const std::string& key) const;
-    /** @brief 名前の表の choices に書いた文字列の候補を引く（無ければ空） */
+    /** @brief 名前の表のchoicesに書いた文字列の候補を引く（無ければ空） */
     std::vector<std::string> ChoicesFor(const std::string& path, const std::string& key) const;
 
     std::string configDirectory_;
@@ -166,7 +173,7 @@ private:
     nlohmann::json labels_;
     std::vector<FileEntry> files_;
     std::unordered_map<std::string, std::function<void()>> reloadCallbacks_;
-    std::unordered_map<std::string, std::vector<std::string>> assetsByCategory_; ///< "image" / "model" / "sound" ごとのファイルの場所
+    std::unordered_map<std::string, std::vector<std::string>> assetsByCategory_; ///< "image" / "model" / "sound"ごとのファイルの場所
     double lastAssetScanTime_ = -1.0;
     std::string currentFile_; ///< 編集中のファイル名（名前の表を引くのに使う）
     int selected_ = 0;

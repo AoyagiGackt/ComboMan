@@ -15,14 +15,14 @@ class SpaceDistortionEffect;
 }
 
 namespace engine::game {
-enum class WeaponType; // Weapon.h で定義
+enum class WeaponType; // Weapon.hで定義
 }
 
 namespace engine::game::finisherEffects {
 
 /** @brief 斬り刻みで出した斬撃線1本の位置と向き（演出をそろえて出すのに使う） */
 struct BeatSlash {
-    Vector2 center; ///< 斬撃線の中心（ワールド座標の XY）
+    Vector2 center; ///< 斬撃線の中心（ワールド座標のXY）
     float angle; ///< 斬撃線の向き（ラジアン）
     float length; ///< 中心から片側の長さ
 };
@@ -32,7 +32,7 @@ struct BeatSlashRequest {
     Vector3 cameraPos; ///< カメラの位置
     Vector3 focus; ///< 狙う所（ボスの位置、いなければプレイヤー）
     int lineIndex = 0; ///< 何本目の斬撃線か（後の線ほど残す時間が短い）
-    WeaponType weapon {}; ///< 持っている武器（刻み方を finisher_patterns.json から選ぶ）
+    WeaponType weapon {}; ///< 持っている武器（刻み方をfinisher_patterns.jsonから選ぶ）
     Vector4 weaponColor = { 1.0f, 1.0f, 1.0f, 1.0f }; ///< 武器の色（線の色を寄せる先）
 };
 
@@ -51,18 +51,18 @@ void EmitReleaseBlades(engine::graphics::BladeFlashEffect& blades, engine::graph
     const Vector3& center);
 
 /**
- * @brief 溜めた斬撃線を白く光らせてから消し、center を通る太く短い斬撃線を重ねる
- * @param released nullptr でなければ、引いた斬撃線を後ろへ足す（画面を割る線に使う）
+ * @brief 溜めた斬撃線を白く光らせてから消してcenterを通る太く短い斬撃線を重ねる
+ * @param released nullptrでなければ、引いた斬撃線を後ろへ足す（画面を割る線に使う）
  */
 void SpawnReleaseSlashes(std::mt19937& rng, const Vector3& center, const Vector3& cameraPos,
     std::vector<BeatSlash>* released = nullptr);
 
-/** @brief world を画面の UV へ投影し、そこから画面が割れる演出を始める（カメラの後ろなら中心は前回のまま） */
+/** @brief worldを画面のUVへ投影してそこから画面が割れる演出を始める（カメラの後ろなら中心は前回のまま） */
 void StartShatterAt(engine::graphics::GlassShatterEffect& shatter, const engine::graphics::Camera& camera,
     const Vector3& world);
 
 /**
- * @brief 斬撃線に沿って画面を割り、破片が落ちて素の世界を見せる演出を始める（線が無ければ world から放射状に割る）
+ * @brief 斬撃線に沿って画面を割り、破片が落ちて素の世界を見せる演出を始める（線が無ければworldから放射状に割る）
  * @param slashes 割る線にする斬撃線（ワールド座標、カメラの後ろの線は使わない）
  */
 void StartSlashShatterAt(engine::graphics::GlassShatterEffect& shatter, const engine::graphics::Camera& camera,

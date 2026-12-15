@@ -1,7 +1,7 @@
 /**
  * @file FinalBossBattle.cpp
  * @brief ラスボス戦の共通部分（入力の置き換えと回り込み・闘技場の回転・カメラ・分身・武器の退避・描画）
- * @note 段階は FinalBossPhases.cpp、ボスの技は FinalBossMoves.cpp に置く
+ * @note 段階はFinalBossPhases.cpp、ボスの技はFinalBossMoves.cppに置く
  */
 #include "FinalBossBattle.h"
 #include "EngineContext.h"
@@ -44,7 +44,7 @@ const FinalBossTuning& Tune() {
     return FinalBossTuningStore::Get();
 }
 
-/** @brief 角度を -π〜π に収める */
+/** @brief 角度を-π〜π に収める */
 float WrapAngle(float angle) {
     while (angle > gameConstants::kPi) {
         angle -= gameConstants::kTwoPi;
@@ -55,12 +55,12 @@ float WrapAngle(float angle) {
     return angle;
 }
 
-/** @brief 角度 from を to へ近い回り方で rate の割合だけ寄せる */
+/** @brief 角度fromをtoへ近い回り方でrateの割合だけ寄せる */
 float ApproachAngle(float from, float to, float rate) {
     return from + WrapAngle(to - from) * std::clamp(rate, 0.0f, 1.0f);
 }
 
-/** @brief XZ 平面で点を Y 軸回りに回す（MakeRotateYMatrix と同じ向き） */
+/** @brief XZ平面で点をY軸回りに回す（MakeRotateYMatrixと同じ向き） */
 Vector3 RotateY(const Vector3& v, float angle) {
     const float c = std::cos(angle);
     const float s = std::sin(angle);
@@ -88,17 +88,16 @@ std::unique_ptr<Object3d> CreateWeaponObject(ModelCommon* modelCommon, WeaponTyp
     return object;
 }
 
-/** @brief モデル・分身・闘技場・HUD を用意する */
+/** @brief モデル・分身・闘技場・HUDを用意する */
 void FinalBossBattle::Initialize(const Links& links) {
     links_ = links;
     arena_.Initialize({ links_.modelCommon, links_.particles });
     hud_.Initialize(links_.spriteCommon, links_.font);
     telegraph_.Initialize(links_.modelCommon);
 
-    // ボスの見た目はプレイヤーと同じモデルの分身（銃は持たせない）
+    // ボスの見た目はプレイヤーと同じモデルの分身
     shadow_ = std::make_unique<Player>();
     shadow_->Initialize(links_.modelCommon);
-    shadow_->SetGunHidden(true);
 
     // 撃ち出す剣と、生まれる刀は最初に全部作っておく（ゲーム中に作り直さない）
     const int phantomPool = Tune().phantomCount + kPhantomPoolExtra;
@@ -122,7 +121,7 @@ void FinalBossBattle::Finalize() {
 // 闘技場の回転と立てる範囲
 // ══════════════════════════════════════════════════════
 
-/** @brief 闘技場の回転の中心を pivotX にして、角度 angle だけ回す */
+/** @brief 闘技場の回転の中心をpivotXにして、角度angleだけ回す */
 void FinalBossBattle::RotateArenaAbout(float pivotX, float angle) {
     // 闘技場は剛体として回すので、中心の位置も向きも同じ角度だけ回る
     const Vector3 pivot = { pivotX, 0.0f, 0.0f };
@@ -132,9 +131,9 @@ void FinalBossBattle::RotateArenaAbout(float pivotX, float angle) {
     arenaYaw_ += angle;
 }
 
-/** @brief 闘技場の中で X 軸の上に立てる範囲（左右の端） */
+/** @brief 闘技場の中でX軸の上に立てる範囲（左右の端） */
 void FinalBossBattle::ArenaLimits(float& outMinX, float& outMaxX) const {
-    // X 軸（z=0）と縁から内側の円が交わる区間
+    // X軸（z=0）と縁から内側の円が交わる区間
     const float limit = (std::max)(arena_.GetRadius() - Tune().edgeMargin, 0.0f);
     const float halfChord = std::sqrt((std::max)(limit * limit - arenaCenter_.z * arenaCenter_.z, 0.0f));
     outMinX = arenaCenter_.x - halfChord;
@@ -233,7 +232,7 @@ void FinalBossBattle::UpdatePlayerFacing(float deltaTime) {
 // カメラ
 // ══════════════════════════════════════════════════════
 
-/** @brief 戦闘中のプレイヤーの後ろのカメラ（cameraYaw_ の向き） */
+/** @brief 戦闘中のプレイヤーの後ろのカメラ（cameraYaw_の向き） */
 FinalBossBattle::CameraShot FinalBossBattle::FightShot() const {
     const Vector3 player = links_.player->GetPosition();
     const Vector3 forward = { std::sin(cameraYaw_), 0.0f, std::cos(cameraYaw_) };
@@ -267,7 +266,7 @@ void FinalBossBattle::ApplyCamera(Camera& camera) {
     cameraShot_.eye = Lerp(cameraShot_.eye, desired.eye, follow);
     cameraShot_.target = Lerp(cameraShot_.target, desired.target, follow);
 
-    // 目から注視点への向きを、縦軸回り（yaw）と見下ろし（x 正で下向き）の回転にする
+    // 目から注視点への向きを、縦軸回り（yaw）と見下ろし（x正で下向き）の回転にする
     const float dx = cameraShot_.target.x - cameraShot_.eye.x;
     const float dy = cameraShot_.target.y - cameraShot_.eye.y;
     const float dz = cameraShot_.target.z - cameraShot_.eye.z;
@@ -326,7 +325,7 @@ void FinalBossBattle::SyncBossEntity() {
     boss_->SetScriptedFacing(bossFacing_);
 }
 
-/** @brief 体力バー・名乗り・台詞・操作説明を HUD へ渡す */
+/** @brief 体力バー・名乗り・台詞・操作説明をHUDへ渡す */
 void FinalBossBattle::UpdateHud(float deltaTime) {
     if (line_.empty()) {
         lineAlpha_ = 0.0f;
@@ -356,11 +355,11 @@ void FinalBossBattle::UpdateHud(float deltaTime) {
         state.guideAlpha = guideAlpha_;
     }
     hud_.Update(state, deltaTime);
-    // 台詞は出し続ける段階が毎フレーム 1 に戻し、戻されなくなったら薄くして消す
+    // 台詞は出し続ける段階が毎フレーム1に戻して戻されなくなったら薄くして消す
     lineAlpha_ -= kLineFadeRate * deltaTime;
 }
 
-/** @brief 案内文の {操作名} を今の機器の表記にする（ラスボス戦の間は本編の操作名を闘技場の操作へ読み替えてから） */
+/** @brief 案内文の{操作名}を今の機器の表記にする（ラスボス戦の間は本編の操作名を闘技場の操作へ読み替えてから） */
 std::wstring FinalBossBattle::ExpandPrompts(const std::wstring& text) const {
     std::wstring result = text;
     if (IsActive()) {
@@ -402,7 +401,7 @@ std::wstring FinalBossBattle::ControlsTitle() const {
 // 武器の退避
 // ══════════════════════════════════════════════════════
 
-/** @brief 武器を退避して刀だけにする（銃はそのまま） */
+/** @brief 武器を退避して刀だけにする */
 void FinalBossBattle::EquipKatanaOnly() {
     if (weaponsSwapped_) {
         return;
@@ -481,7 +480,7 @@ bool FinalBossBattle::GetSliceSource(SliceSource& out) const {
     return out.model != nullptr;
 }
 
-/** @brief ボス戦の HUD を描く */
+/** @brief ボス戦のHUDを描く */
 void FinalBossBattle::DrawHud() {
     if (IsActive()) {
         hud_.Draw();

@@ -2,12 +2,12 @@
  * @file Audio.cpp
  * @brief BGM・効果音（SE）の読み込みと再生を管理するクラス
  *
- * XAudio2 を使って音声を再生する
- * Media Foundation（MF）で音声ファイルをデコードし（MP3・WAV など対応）、
- * XAudio2 の SourceVoice に渡して再生する
+ * XAudio2を使って音声を再生する
+ * Media Foundation（MF）で音声ファイルをデコードし（MP3・WAVなど対応）、
+ * XAudio2のSourceVoiceに渡して再生する
  *
- * 【BGM】: 1曲だけ再生ループ可能Stop で停止、別のを再生するときは自動で前の曲を停止する
- * 【SE】 : 複数同時再生可能1つのSEが複数の SourceVoice を持てる再生終了したものは自動削除する
+ * 【BGM】: 1曲だけ再生ループ可能Stopで停止、別のを再生するときは自動で前の曲を停止する
+ * 【SE】 : 複数同時再生可能1つのSEが複数のSourceVoiceを持てる再生終了したものは自動削除する
  */
 #include "Audio.h"
 #include "LoadTrace.h"
@@ -34,7 +34,7 @@ namespace engine {
 namespace {
 /** @brief キーから曲を引く表と、その表のファイル、今鳴らしている曲のキーを保持する */
 struct SceneBgmConfig {
-    std::string path; ///< 表の JSON ファイル（ゲームが SetBgmTablePath で決める）
+    std::string path; ///< 表のJSONファイル（ゲームがSetBgmTablePathで決める）
     nlohmann::json table = nlohmann::json::object();
     Audio* audio = nullptr;
     std::string key;
@@ -49,16 +49,16 @@ SceneBgmConfig& BgmConfig() {
 
 /**
  * @brief 音声データ全体を1つのバッファとして積み、再生を始める
- * @param voice 再生する SourceVoice
- * @param soundData 再生する PCM データ
- * @param loop true なら終わりまで来たら頭から繰り返す
+ * @param voice 再生するSourceVoice
+ * @param soundData 再生するPCMデータ
+ * @param loop trueなら終わりまで来たら頭から繰り返す
  */
 void SubmitAndStart(IXAudio2SourceVoice* voice, const SoundData& soundData, bool loop) {
     XAUDIO2_BUFFER buffer = { };
-    buffer.pAudioData = soundData.pBuffer.data(); // PCM データの先頭ポインタ
+    buffer.pAudioData = soundData.pBuffer.data(); // PCMデータの先頭ポインタ
     buffer.AudioBytes = soundData.bufferSize; // データのバイト数
     buffer.Flags = XAUDIO2_END_OF_STREAM; // これがバッファの終端であることを示す
-    buffer.LoopCount = loop ? XAUDIO2_LOOP_INFINITE : 0; // ループ回数（無限 or 0 = ループなし）
+    buffer.LoopCount = loop ? XAUDIO2_LOOP_INFINITE : 0; // ループ回数（無限or 0 = ループなし）
     const HRESULT hr = voice->SubmitSourceBuffer(&buffer);
     ENGINE_ASSERT(SUCCEEDED(hr));
     voice->Start(0);
@@ -69,12 +69,12 @@ void SubmitAndStart(IXAudio2SourceVoice* voice, const SoundData& soundData, bool
 void Audio::Initialize() {
     HRESULT hr;
 
-    // Media Foundation を初期化する（音声・動画のデコードに必要な Windows の仕組み）
+    // Media Foundationを初期化する（音声・動画のデコードに必要なWindowsの仕組み）
     // MFSTARTUP_NOSOCKET = ソケット通信機能なしで起動（軽量化）
     hr = MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET);
     ENGINE_ASSERT(SUCCEEDED(hr));
 
-    // XAudio2 エンジンを作成する（音声の生成・加工・出力を担う中核）
+    // XAudio2エンジンを作成する（音声の生成・加工・出力を担う中核）
     hr = XAudio2Create(&xAudio2_, 0, XAUDIO2_DEFAULT_PROCESSOR);
     ENGINE_ASSERT(SUCCEEDED(hr));
 
@@ -86,7 +86,7 @@ void Audio::Initialize() {
     Logger::Log("Audio System Initialized.");
 }
 
-/** @brief メニューの選択移動音と決定音に使う音声ファイルを設定し、先に読み込んでおく */
+/** @brief メニューの選択移動音と決定音に使う音声ファイルを設定して先に読み込んでおく */
 void Audio::SetMenuSounds(const std::string& choicePath, const std::string& selectPath) {
     menuChoicePath_ = choicePath;
     menuSelectPath_ = selectPath;
@@ -122,17 +122,17 @@ void Audio::Finalize() {
         masteringVoice_ = nullptr;
     }
 
-    // XAudio2 エンジンを解放する
+    // XAudio2エンジンを解放する
     xAudio2_.Reset();
 
-    // Media Foundation を終了する
+    // Media Foundationを終了する
     MFShutdown();
 }
 
 // ロード
 
-// 音声ファイル（MP3・WAV など）を読み込んでメモリに展開する
-// 戻り値の SoundData を PlayBGM / PlaySE に渡して再生する
+// 音声ファイル（MP3・WAVなど）を読み込んでメモリに展開する
+// 戻り値のSoundDataをPlayBGM / PlaySEに渡して再生する
 /** @brief 読み込み済みの音を再利用する */
 const SoundData& Audio::GetCachedSound(const std::string& filename) {
     auto it = soundCache_.find(filename);
@@ -174,7 +174,7 @@ void Audio::PreloadSceneBGM(const std::string& sceneKey) {
 
 /** @brief 表でキーに割り当てた曲を再生する（同じ曲が鳴っていれば続きから流す） */
 void Audio::PlaySceneBGM(const std::string& sceneKey, bool loop) {
-    // キーと曲の対応は SetBgmTablePath で読み、調整用の画面で保存した時に ReloadBGMConfig() で読み直す
+    // キーと曲の対応はSetBgmTablePathで読み、調整用の画面で保存した時にReloadBGMConfig()で読み直す
     auto& config = BgmConfig();
     const auto& table = config.table;
     const std::string path = table.is_object() ? table.value(sceneKey, std::string { }) : std::string { };
@@ -203,14 +203,14 @@ void Audio::PlaySceneBGM(const std::string& sceneKey, bool loop) {
     config.loop = loop;
 }
 
-/** @brief キーから曲を引く表の JSON ファイルを設定して読み込む */
+/** @brief キーから曲を引く表のJSONファイルを設定して読み込む */
 void Audio::SetBgmTablePath(const std::string& path) {
     auto& config = BgmConfig();
     config.path = path;
     config.table = path.empty() ? nlohmann::json::object() : JsonHelper::Load(path);
 }
 
-/** @brief BGM の割り当てを読み直し、再生中のシーンにも反映する */
+/** @brief BGMの割り当てを読み直して再生中のシーンにも反映する */
 void Audio::ReloadBGMConfig() {
     auto& config = BgmConfig();
     config.table = config.path.empty() ? nlohmann::json::object() : JsonHelper::Load(config.path);
@@ -242,7 +242,7 @@ static HRESULT CreateSourceReaderFromMemory(const std::vector<uint8_t>& bytes, c
     return MFCreateSourceReaderFromByteStream(byteStream.Get(), nullptr, &outReader);
 }
 
-/** @brief ディスクまたはパックから音声を開き、共通の PCM 形式を選ぶ */
+/** @brief ディスクまたはパックから音声を開き、共通のPCM形式を選ぶ */
 HRESULT Audio::OpenReader(const std::string& path, ComPtr<IMFSourceReader>& reader, WAVEFORMATEX& format) {
     const std::wstring name = StringUtility::ConvertString(path);
     std::vector<uint8_t> packed;
@@ -272,7 +272,7 @@ HRESULT Audio::OpenReader(const std::string& path, ComPtr<IMFSourceReader>& read
         hr = MFCreateWaveFormatExFromMFMediaType(actual.Get(), &decoded, &size);
     }
     if (SUCCEEDED(hr)) {
-        // 交渉済みの整数 PCM を固定長の波形形式として渡す
+        // 交渉済みの整数PCMを固定長の波形形式として渡す
         format = *decoded;
         format.wFormatTag = WAVE_FORMAT_PCM;
         format.cbSize = 0;
@@ -281,7 +281,7 @@ HRESULT Audio::OpenReader(const std::string& path, ComPtr<IMFSourceReader>& read
     return hr;
 }
 
-/** @brief 次のサンプルを読み、連続した PCM バイト列へ追加する */
+/** @brief 次のサンプルを読み、連続したPCMバイト列へ追加する */
 HRESULT Audio::AppendSample(IMFSourceReader* reader, std::vector<byte>& bytes, bool& ended) {
     DWORD flags = 0;
     ComPtr<IMFSample> sample;
@@ -343,7 +343,7 @@ SoundData Audio::LoadAudio(const std::string& filename) {
 
 /** @brief 前の曲を止めて展開済みの曲を再生する */
 void Audio::PlayBGM(const SoundData& soundData, bool loop) {
-    // 前の BGM を停止してから新しいものを再生する
+    // 前のBGMを停止してから新しいものを再生する
     StopBGM();
 
     bgmVoice_ = CreateSourceVoice(soundData.wfex, AudioBus::kBgm);
@@ -357,7 +357,7 @@ void Audio::PlayBGM(const SoundData& soundData, bool loop) {
     SubmitAndStart(bgmVoice_, soundData, loop);
 }
 
-// BGM を停止して SourceVoice を解放する
+// BGMを停止してSourceVoiceを解放する
 /** @brief 曲を止めて音声と読み込み先を解放する */
 void Audio::StopBGM() {
     if (BgmConfig().audio == this) {
@@ -372,8 +372,8 @@ void Audio::StopBGM() {
     stream_.reset();
 }
 
-// BGM の音量を変更する（0.0f = 無音、1.0f = 標準、それ以上 = 増幅）
-/** @brief 進行中のフェードを終了し指定音量を 0〜1 に収めて再生中の曲に反映する */
+// BGMの音量を変更する（0.0f = 無音、1.0f = 標準、それ以上 = 増幅）
+/** @brief 進行中のフェードを終了し指定音量を0〜1に収めて再生中の曲に反映する */
 void Audio::SetBGMVolume(float volume) {
     bgmCurrentVolume_ = std::clamp(volume, 0.0f, 1.0f);
     bgmTargetVolume_ = bgmCurrentVolume_;
@@ -383,12 +383,12 @@ void Audio::SetBGMVolume(float volume) {
     }
 }
 
-/** @brief 以後の効果音再生に掛ける音量倍率を 0〜1 に収めて保持する */
+/** @brief 以後の効果音再生に掛ける音量倍率を0〜1に収めて保持する */
 void Audio::SetSEVolume(float volume) {
     seVolume_ = std::clamp(volume, 0.0f, 1.0f);
 }
 
-// BGM の再生速度を変更する（1.0f = 等速、0.5f = 半速、2.0f = 倍速）
+// BGMの再生速度を変更する（1.0f = 等速、0.5f = 半速、2.0f = 倍速）
 /** @brief 曲の再生速度を変更する */
 void Audio::SetBGMSpeed(float speed) {
     if (bgmVoice_) {
@@ -396,9 +396,9 @@ void Audio::SetBGMSpeed(float speed) {
     }
 }
 
-// BGM フェード
+// BGMフェード
 
-/** @brief BGM の音量を現在値から targetVolume へ duration 秒かけて変えるフェードを開始する */
+/** @brief BGMの音量を現在値からtargetVolumeへduration秒かけて変えるフェードを開始する */
 void Audio::FadeVolumeTo(float targetVolume, float duration) {
     if (!bgmVoice_) {
         return;
@@ -409,7 +409,7 @@ void Audio::FadeVolumeTo(float targetVolume, float duration) {
     bgmFadeTimer_ = 0.0f;
 }
 
-/** @brief フェードアニメーションを進めるdt = 経過秒数（1/60 など） */
+/** @brief フェードアニメーションを進めるdt = 経過秒数（1/60など） */
 void Audio::Update(float dt) {
     FillStream();
     ReleaseVoices(seVoices_, false);
@@ -501,7 +501,7 @@ void Audio::SetListener(const Vector3& position, const Vector3& forward, const V
     listenerRight_ = Normalize(Cross(up, forward));
 }
 
-/** @brief 点音源の全入力を合成し、左右の前方スピーカーへ振り分ける */
+/** @brief 点音源の全入力を合成して左右の前方スピーカーへ振り分ける */
 float Audio::ApplyPosition(IXAudio2SourceVoice* voice, UINT32 channels, const Vector3& position) const {
     const Vector3 offset = Subtract(position, listenerPosition_);
     const float distance = Length(offset);

@@ -82,7 +82,7 @@ nlohmann::json& NodeLabelTable() {
     return sTable;
 }
 
-/** @brief ノード種別の項目を返す（無ければ null） */
+/** @brief ノード種別の項目を返す（無ければnull） */
 const nlohmann::json* FindTypeLabels(const std::string& type) {
     const nlohmann::json& table = NodeLabelTable();
     if (!table.is_object() || !table.contains("types") || !table["types"].is_object()) {
@@ -93,7 +93,7 @@ const nlohmann::json* FindTypeLabels(const std::string& type) {
 }
 } // namespace
 
-/** @brief ノード種別の表示名を返す（表に無ければ type 名のまま） */
+/** @brief ノード種別の表示名を返す（表に無ければtype名のまま） */
 std::string GraphNodeLabels::TypeName(const std::string& type) {
     const nlohmann::json* labels = FindTypeLabels(type);
     if (labels == nullptr) {
@@ -131,7 +131,7 @@ std::string GraphNodeLabels::SummaryTemplate(const std::string& type) {
     return found != summary->end() && found->is_string() ? found->get<std::string>() : std::string();
 }
 
-/** @brief パラメーターの説明を返す（種類ごとの表、共通の表の順に探し、無ければ汎用の説明） */
+/** @brief パラメーターの説明を返す（種類ごとの表、共通の表の順に探して無ければ汎用の説明） */
 std::string GraphNodeLabels::ParamHelp(const std::string& type, const std::string& param) {
     const nlohmann::json& table = NodeLabelTable();
     // 表の中の文字列を1つ引く（無ければ空）
@@ -180,7 +180,7 @@ GraphValueEditResult DrawGraphValueInput(const char* label, const GraphValue& va
 
 /** @brief 値型に対応するピン色を返す */
 ImU32 GraphEditorDrawingStyle::ColorForType(GraphValueType type) {
-    // GraphValueType の並び順
+    // GraphValueTypeの並び順
     static constexpr std::array<ImU32, 4> kTypeColors = {
         IM_COL32(110, 220, 110, 255), // Float
         IM_COL32(220, 100, 100, 255), // Bool
@@ -191,11 +191,11 @@ ImU32 GraphEditorDrawingStyle::ColorForType(GraphValueType type) {
     return index < kTypeColors.size() ? kTypeColors[index] : kTypeColors.back();
 }
 
-/** @brief F1 でエディタの表示を切り替え、開いている間はゲームの時間を止める（表示中は true） */
+/** @brief F1でエディタの表示を切り替え、開いている間はゲームの時間を止める（表示中はtrue） */
 bool GraphEditorInteraction::PrepareFrame(GraphEditor& editor, engine::Input* input, float& realDeltaTime) {
 
     bool wasVisible = editor.visible_;
-    // F1 か F8 のエディタ一覧のボタンで開閉する
+    // F1かF8のエディタ一覧のボタンで開閉する
     const bool hubToggle = engine::editor::EditorHub::GetInstance()->Offer("graph", "ノードグラフ", "F1",
         "敵を全部倒したら扉が開くのような仕掛けをノードを線でつないで作ります", editor.visible_);
     if ((input && input->TriggerKey(DIK_F1)) || hubToggle) {
@@ -205,9 +205,9 @@ bool GraphEditorInteraction::PrepareFrame(GraphEditor& editor, engine::Input* in
         if (editor.visible_) {
             // 今のレベルが変わっていたら、そのレベルのグラフを開く（毎回ファイルを選ばなくてよいように）
             editor.AutoOpenLevelGraph();
-            // 開くたびに日本語の表示名を読み直す（node_labels.json の書き換えを再起動せずに見られる）
+            // 開くたびに日本語の表示名を読み直す（node_labels.jsonの書き換えを再起動せずに見られる）
             GraphNodeLabels::Reload();
-            // 開いている間は背後のゲームを止める（TimeManager のタイムスケールを流用する）
+            // 開いている間は背後のゲームを止める（TimeManagerのタイムスケールを流用する）
             editor.savedTimeScale_ = engine::Services().time->GetTimeScale();
             engine::Services().time->SetTimeScale(0.0f);
         } else {
@@ -280,7 +280,7 @@ void GraphEditorInteraction::DrawGuidance(GraphEditor& editor) {
     editor.DrawFlowSummary();
     // ノードを選んでいる時は、その種類の説明とパラメーターごとの意味を出す
     if (editor.selectedNodeIds_.size() == 1) {
-        // 選択中の id のノードが消えていたり、種類が未登録なら説明は出さない
+        // 選択中のidのノードが消えていたり、種類が未登録なら説明は出さない
         const GraphNode* selected = editor.graph_.FindNode(editor.selectedNodeId_);
         const NodeTypeSpec* selectedSpec = selected
             ? NodeRegistry::GetInstance()->FindSpec(selected->type)
@@ -290,7 +290,7 @@ void GraphEditorInteraction::DrawGuidance(GraphEditor& editor) {
             ImGui::TextWrapped("%s (%s)  %s", GraphNodeLabels::TypeName(selected->type).c_str(), selected->type.c_str(),
                 selectedSpec->category.c_str());
             ImGui::TextWrapped("%s", selectedSpec->description.c_str());
-            // パラメーター名から説明文を引く（表は node_labels.json の _paramHelp）
+            // パラメーター名から説明文を引く（表はnode_labels.jsonの_paramHelp）
             auto parameterHelp = [selected](const std::string& key) {
                 return GraphNodeLabels::ParamHelp(selected->type, key);
             };
@@ -350,8 +350,8 @@ void GraphEditorInteraction::DrawGuidance(GraphEditor& editor) {
     }
 }
 
-/** @brief ツールバーを出す */
-void GraphEditorInteraction::DrawToolbar(GraphEditor& editor) {
+/** @brief 編集中のグラフの名前と、開く・保存のボタンと確認を出す */
+void GraphEditorInteraction::DrawFileControls(GraphEditor& editor) {
     // 今どのグラフを編集しているか（保存はここへ書く）
     graphics::editorUI::TextDisabledWrapped("編集中: %s", editor.graphPath_.c_str());
     // 開くグラフのパス（入力しただけでは保存先は変わらない、開くボタンで読み込んだ時に切り替わる）
@@ -392,6 +392,11 @@ void GraphEditorInteraction::DrawToolbar(GraphEditor& editor) {
         == graphics::editorUI::ConfirmResult::kOk) {
         editor.Open(editor.pendingConfirmOpenPath_);
     }
+}
+
+/** @brief ツールバーを出す */
+void GraphEditorInteraction::DrawToolbar(GraphEditor& editor) {
+    DrawFileControls(editor);
 
     ImGui::SameLine();
     ImGui::TextDisabled("|");
@@ -515,63 +520,11 @@ void GraphEditorInteraction::Update(GraphEditor& editor, engine::Input* input) {
     FinishFrame(editor, realDeltaTime);
 }
 
-/** @brief ノード一件の表示と操作を処理する */
-void GraphNodeRenderer::Draw(GraphEditor& editor, ImDrawList* dl, const ImVec2& origin,
-    const std::string& id, GraphNode& node, void* opaqueState) {
-    // ノードの大きさとピンの位置はズームに合わせる
+/** @brief ノードの背景と枠と開始のラベルを描く */
+void GraphNodeRenderer::DrawBox(GraphEditor& editor, ImDrawList* dl, const std::string& id,
+    const ImVec2& nodeMin, const ImVec2& nodeMax, void* opaqueState) {
     auto& state = *static_cast<GraphEditor::CanvasFrameState*>(opaqueState);
-    const float nodeW = GraphEditorDrawingStyle::kBaseNodeWidth * editor.zoom_;
-    const float pinR = GraphEditorDrawingStyle::kBasePinRadius * editor.zoom_;
-    const float pinPad = GraphEditorDrawingStyle::kBasePinPad * editor.zoom_;
     const float boxPad = GraphEditorDrawingStyle::kNodeBoxPadding * editor.zoom_;
-
-    ImGui::PushID(id.c_str());
-    dl->ChannelsSetCurrent(GraphEditorDrawingStyle::kNodeFrontChannel);
-
-    ImVec2 nodeScreenPos(origin.x + (editor.panOffsetX_ + node.editorX) * editor.zoom_, origin.y + (editor.panOffsetY_ + node.editorY) * editor.zoom_);
-    ImGui::SetCursorScreenPos(nodeScreenPos);
-    ImGui::BeginGroup();
-
-    const NodeTypeSpec* spec = NodeRegistry::GetInstance()->FindSpec(node.type);
-
-    // タイトル（このボタン自体がドラッグハンドル兼用）
-    // 表示は日本語名、マウスを乗せるとグラフJSONに書く type 名と説明を出す
-    const std::string title = GraphNodeLabels::TypeName(node.type) + "##title";
-    ImGui::PushStyleColor(ImGuiCol_Button, TitleColor(spec));
-    ImGui::Button(title.c_str(), ImVec2(nodeW, 0));
-    ImGui::PopStyleColor();
-    if (ImGui::IsItemHovered()) {
-        ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
-        // 点検対象では枠の判定で説明と理由をまとめて出す
-        if (!editor.warnings_.contains(id)) {
-            graphics::editorUI::TooltipWrapped("%s\n%s", node.type.c_str(), spec ? spec->description.c_str() : "");
-        }
-    }
-    // タイトルを掴んだら選択して移動の準備をする（移動は全ノードを描いた後に UpdateNodeDrag で進める）
-    if (ImGui::IsItemActivated() && !editor.panning_) {
-        editor.BeginNodePress(id);
-        state.nodePressedThisFrame = true;
-    }
-    ImGui::TextDisabled("%s", id.c_str());
-
-    // パラメータの入力欄とデータ入力ピン
-    editor.DrawNodeParams(dl, id, node, nodeScreenPos, state);
-
-    // 別グラフを参照するノードは中身をワンクリックで開けるようにする（editor.Open()はループ後に遅延実行）
-    if (spec && !spec->openPathParam.empty()) {
-        if (ImGui::SmallButton("サブグラフを開く")) {
-            auto it = node.params.find(spec->openPathParam);
-            if (it != node.params.end()) {
-                editor.pendingOpenPath_ = AsString(it->second);
-            }
-        }
-    }
-
-    ImGui::EndGroup();
-    ImVec2 nodeMin = ImGui::GetItemRectMin();
-    ImVec2 nodeMax = ImGui::GetItemRectMax();
-    editor.nodeRects_[id] = { nodeMin, nodeMax };
-
     // ノードの外枠（パラメータまで含む矩形に余白を足したもの）
     const ImVec2 interactionMin(nodeMin.x - boxPad, nodeMin.y - boxPad * GraphEditorDrawingStyle::kNodeTopPaddingRatio);
     const ImVec2 interactionMax(nodeMax.x + boxPad, nodeMax.y + boxPad);
@@ -596,9 +549,14 @@ void GraphNodeRenderer::Draw(GraphEditor& editor, ImDrawList* dl, const ImVec2& 
         ImVec2 labelPos(nodeMin.x - boxPad, nodeMin.y - boxPad * GraphEditorDrawingStyle::kNodeTopPaddingRatio - ImGui::GetFontSize() - GraphEditorDrawingStyle::kNodeLabelGap * editor.zoom_);
         dl->AddText(labelPos, GraphEditorDrawingStyle::kStartColor, "開始");
     }
+}
 
-    dl->ChannelsSetCurrent(GraphEditorDrawingStyle::kNodeFrontChannel);
-
+/** @brief ノードのピンを描いて、つなぐ判定のために記録する */
+void GraphNodeRenderer::DrawPins(GraphEditor& editor, ImDrawList* dl, const std::string& id, const NodeTypeSpec* spec,
+    const ImVec2& nodeMin, const ImVec2& nodeMax, void* opaqueState) {
+    auto& state = *static_cast<GraphEditor::CanvasFrameState*>(opaqueState);
+    const float pinR = GraphEditorDrawingStyle::kBasePinRadius * editor.zoom_;
+    const float pinPad = GraphEditorDrawingStyle::kBasePinPad * editor.zoom_;
     // ピンは描いて記録するだけにする（掴む・つなぐ判定は全ピンが出そろった後に近い物を選ぶ）
     // 実行入力ピン（左上、タイトル行の高さに合わせる）
     ImVec2 inPin(nodeMin.x - pinPad, nodeMin.y + GraphEditorDrawingStyle::kPinRowOffset * editor.zoom_);
@@ -626,6 +584,67 @@ void GraphNodeRenderer::Draw(GraphEditor& editor, ImDrawList* dl, const ImVec2& 
         dl->AddCircleFilled(outPin, dataPinR, GraphEditorDrawingStyle::ColorForType(spec->outputType));
         state.pins.push_back({ GraphPinKind::kDataOut, id, "", outPin, dataPinR, spec->outputType });
     }
+}
+
+/** @brief ノード一件の表示と操作を処理する */
+void GraphNodeRenderer::Draw(GraphEditor& editor, ImDrawList* dl, const ImVec2& origin,
+    const std::string& id, GraphNode& node, void* opaqueState) {
+    // ノードの大きさとピンの位置はズームに合わせる
+    auto& state = *static_cast<GraphEditor::CanvasFrameState*>(opaqueState);
+    const float nodeW = GraphEditorDrawingStyle::kBaseNodeWidth * editor.zoom_;
+
+    ImGui::PushID(id.c_str());
+    dl->ChannelsSetCurrent(GraphEditorDrawingStyle::kNodeFrontChannel);
+
+    ImVec2 nodeScreenPos(origin.x + (editor.panOffsetX_ + node.editorX) * editor.zoom_, origin.y + (editor.panOffsetY_ + node.editorY) * editor.zoom_);
+    ImGui::SetCursorScreenPos(nodeScreenPos);
+    ImGui::BeginGroup();
+
+    const NodeTypeSpec* spec = NodeRegistry::GetInstance()->FindSpec(node.type);
+
+    // タイトル（このボタン自体がドラッグハンドル兼用）
+    // 表示は日本語名、マウスを乗せるとグラフJSONに書くtype名と説明を出す
+    const std::string title = GraphNodeLabels::TypeName(node.type) + "##title";
+    ImGui::PushStyleColor(ImGuiCol_Button, TitleColor(spec));
+    ImGui::Button(title.c_str(), ImVec2(nodeW, 0));
+    ImGui::PopStyleColor();
+    if (ImGui::IsItemHovered()) {
+        ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
+        // 点検対象では枠の判定で説明と理由をまとめて出す
+        if (!editor.warnings_.contains(id)) {
+            graphics::editorUI::TooltipWrapped("%s\n%s", node.type.c_str(), spec ? spec->description.c_str() : "");
+        }
+    }
+    // タイトルを掴んだら選択して移動の準備をする（移動は全ノードを描いた後にUpdateNodeDragで進める）
+    if (ImGui::IsItemActivated() && !editor.panning_) {
+        editor.BeginNodePress(id);
+        state.nodePressedThisFrame = true;
+    }
+    ImGui::TextDisabled("%s", id.c_str());
+
+    // パラメータの入力欄とデータ入力ピン
+    editor.DrawNodeParams(dl, id, node, nodeScreenPos, state);
+
+    // 別グラフを参照するノードは中身をワンクリックで開けるようにする（editor.Open()はループ後に遅延実行）
+    if (spec && !spec->openPathParam.empty()) {
+        if (ImGui::SmallButton("サブグラフを開く")) {
+            auto it = node.params.find(spec->openPathParam);
+            if (it != node.params.end()) {
+                editor.pendingOpenPath_ = AsString(it->second);
+            }
+        }
+    }
+
+    ImGui::EndGroup();
+    ImVec2 nodeMin = ImGui::GetItemRectMin();
+    ImVec2 nodeMax = ImGui::GetItemRectMax();
+    editor.nodeRects_[id] = { nodeMin, nodeMax };
+
+    DrawBox(editor, dl, id, nodeMin, nodeMax, opaqueState);
+
+    dl->ChannelsSetCurrent(GraphEditorDrawingStyle::kNodeFrontChannel);
+
+    DrawPins(editor, dl, id, spec, nodeMin, nodeMax, opaqueState);
 
     ImGui::PopID();
 }

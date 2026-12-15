@@ -14,7 +14,7 @@ class Skeleton;
 
 /** @brief レイヤーが1ボーンへ重ねる回転（ボーンのローカル空間での差分） */
 struct PoseLayerRotation {
-    int32_t jointIndex; ///< Skeleton::GetJoint() に渡すジョイント番号
+    int32_t jointIndex; ///< Skeleton::GetJoint()に渡すジョイント番号
     Quaternion delta; ///< ベースの回転より先に掛ける差分回転
 };
 
@@ -26,8 +26,8 @@ struct PoseLayerTranslation {
 
 /**
  * @brief ポーズレイヤー
- * @note SkinnedObject3d::Update() がベースアニメを各ボーンへ書き込んだ後、階層行列を組む前に呼ぶ
- *       レイヤーは回転と位置の差分を列挙するだけで、ジョイントへの適用と次の評価前の巻き戻しは SkinnedObject3d が行う
+ * @note SkinnedObject3d::Update()がベースアニメを各ボーンへ書き込んだ後、階層行列を組む前に呼ぶ
+ *       レイヤーは回転と位置の差分を列挙するだけで、ジョイントへの適用と次の評価前の巻き戻しはSkinnedObject3dが行う
  *       （同じフレームに何度評価しても差分が積み重ならないようにするため）
  */
 class IPoseLayer {

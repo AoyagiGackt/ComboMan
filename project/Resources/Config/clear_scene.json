@@ -1,5 +1,5 @@
 {
-  "_comment": "全ステージを終えた後のエンディング画面の時間の調整。単位は秒（slideDistanceはピクセル、blinkSpeedは1秒あたりのラジアン）。配置はF2のエディタで動かすと Resources/Config/UI/clear.json に保存される。背景は result_backdrop.json を共用する",
+  "_comment": "全ステージを終えた後のエンディング画面の時間の調整、単位は秒（slideDistanceはピクセル、blinkSpeedは1秒あたりのラジアン）、配置はF2のエディタで動かすとResources/Config/UI/clear.jsonに保存される、背景はresult_backdrop.jsonを共用する",
   "title": {
     "delay": 0.3,
     "seconds": 0.9

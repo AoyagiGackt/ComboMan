@@ -63,7 +63,7 @@ public:
     /** @brief マップノードと現在選択状態を描画する */
     void Draw() override;
 
-    // 床と背景のビルは Resources/Levels/map.json に置き、F2のステージエディタで編集する
+    // 床と背景のビルはResources/Levels/map.jsonに置き、F2のステージエディタで編集する
     std::string GetEditorLevelPath() const override {
         return "Resources/Levels/map.json";
     }
@@ -84,7 +84,7 @@ public:
     static void BeginTutorial();
 
 private:
-    static constexpr const char* kLayoutName = "map"; ///< 配置を保存する UILayout の名前（F2 で動かした値は Resources/Config/UI/map.json）
+    static constexpr const char* kLayoutName = "map"; ///< 配置を保存するUILayoutの名前（F2で動かした値はResources/Config/UI/map.json）
 
     /** @brief Initialize()の下請け フォントと解放演出とポーズ画面を初期化する */
     void InitializeUiSprites();
@@ -99,10 +99,14 @@ private:
     /** @brief クリアした入口の番号を渡して解放演出を始める（次の入口が無ければ光るだけ） */
     void StartLiberation(int clearedIndex);
 
-    /** @brief Update()の下請け 入力でプレイヤーを動かし、通路の端で止めた位置を返す */
+    /** @brief Update()の下請け 入力でプレイヤーを動かして通路の端で止めた位置を返す */
     Vector3 MovePlayer();
     /** @brief Update()の下請け 解放演出を進め、その間はプレイヤーをその場で待機させた位置を返す */
     Vector3 HoldPlayerForLiberation();
+    /** @brief プレイヤーに一番近い入口を選択中にして選択が変わったら音を鳴らす */
+    void SelectNearestPortal(const Vector3& playerPos);
+    /** @brief 選択中の入口の前で決定したらそのマスへ進む（まだ届いていないマスなら何もしない） */
+    void EnterSelectedStage(int curFloor);
     /** @brief Update()の下請け 入口の位置・大きさ・色を更新する（選択中・クリア済み・まだ行けない入口、解放演出の光） */
     void UpdatePortals(int curFloor);
 
@@ -125,13 +129,13 @@ private:
      */
     void DrawInfoPanel(const std::wstring& title, const std::wstring& desc);
 
-    /** @brief チュートリアルの入口があるか（game_rules.json の tutorialLevelPath が空なら無い） */
+    /** @brief チュートリアルの入口があるか（game_rules.jsonのtutorialLevelPathが空なら無い） */
     bool HasTutorialPortal() const {
         return tutorialPortal_ != nullptr;
     }
     /** @brief Initialize()の下請け チュートリアルの入口を作る */
     void InitializeTutorialPortal();
-    /** @brief Initialize()の下請け チュートリアルから戻ってきた時に、持ち物と体力を入る前に戻し、入口から出る */
+    /** @brief Initialize()の下請け チュートリアルから戻ってきた時に、持ち物と体力を入る前に戻して入口から出る */
     void ReturnFromTutorialIfNeeded();
     /** @brief チュートリアルへ入る（入る前の持ち物を覚えておき、戻った時に戻す） */
     void EnterTutorial();
@@ -139,7 +143,7 @@ private:
     void UpdateTutorialPortal();
     /** @brief チュートリアルの入口の上に名前と決定の案内、選んでいる時は説明を出す */
     void DrawTutorialPortalLabel();
-    /** @brief 入口の番号から位置を返す（kTutorialPortalIndex ならチュートリアルの入口） */
+    /** @brief 入口の番号から位置を返す（kTutorialPortalIndexならチュートリアルの入口） */
     float PortalX(int index) const;
     static constexpr int kTutorialPortalIndex = -2; ///< 入口の出入りの演出でチュートリアルの入口を指す番号
 
@@ -147,6 +151,7 @@ private:
     void StartPortalMotion(int index, bool entering);
     /** @brief 入口の出入りを入力なしで進める */
     Vector3 UpdatePortalMotion();
+    /** @brief 入口の出入りの演出の段階（演出の間は操作を受けない） */
     enum class PortalMotion { kNone, kExiting, kEntering, kTransitioning };
     PortalMotion portalMotion_ = PortalMotion::kNone;
     int motionPortalIndex_ = -1;
@@ -169,14 +174,14 @@ private:
     std::unique_ptr<Player> player_;
     Model* blockModel_ = nullptr; // 入口ポータルの見た目（実体はModelManagerが所有・共有する）
     std::vector<std::unique_ptr<Object3d>> portalObjects_;
-    std::unique_ptr<Object3d> tutorialPortal_; ///< チュートリアルの入口（無ければ nullptr）
+    std::unique_ptr<Object3d> tutorialPortal_; ///< チュートリアルの入口（無ければnullptr）
     bool tutorialSelected_ = false; ///< チュートリアルの入口の前にいるか
 
     FontRenderer fontRenderer_;
     StageLiberation liberation_; ///< クリアして戻ってきた時の解放演出
-    PauseMenu pauseMenu_; ///< Pause キーで開く一時停止画面（音量・全画面の切り替えの案内・コマンド表、退出項目はタイトルへ戻る）
+    PauseMenu pauseMenu_; ///< Pauseキーで開く一時停止画面（音量・全画面の切り替えの案内・コマンド表、退出項目はタイトルへ戻る）
 
-    // マップ定義  floors_[floor][col] = NodeType
+    // マップ定義floors_[floor][col] = NodeType
     std::vector<std::vector<RunData::NodeType>> floors_;
     // このマップを開いた時点の入口配置を保持する
     std::vector<float> stageWorldX_;

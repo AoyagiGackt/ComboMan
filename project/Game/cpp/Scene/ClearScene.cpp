@@ -5,7 +5,6 @@
 #include "ClearScene.h"
 #include "EngineContext.h"
 #include "GameAudio.h"
-#include "AssetPack.h"
 #include "GameConstants.h"
 #include "ImGuiManager.h"
 #include "JsonFieldTable.h"
@@ -23,7 +22,7 @@
 #include <string>
 using namespace engine::graphics;
 
-// 既定の配置（F2のエディタで動かした値は Resources/Config/UI/clear.json に保存される）
+// 既定の配置（F2のエディタで動かした値はResources/Config/UI/clear.jsonに保存される）
 namespace engine::game {
 namespace {
 constexpr const char* kLayoutName = "clear";
@@ -31,7 +30,7 @@ constexpr const char* kConfigPath = "Resources/Config/clear_scene.json";
 constexpr float kHalf = 0.5f;
 constexpr float kScreenCenterX = gameConstants::kScreenWidth * kHalf;
 
-// 見出し（色は UiTheme: 見出し=ふつうの文字、線・合計・自分の順位=金、列名・補足=控えめ、新記録=注意、板=板）
+// 見出し（色はUiTheme: 見出し=ふつうの文字、線・合計・自分の順位=金、列名・補足=控えめ、新記録=注意、板=板）
 constexpr Vector2 kTitlePosition = { kScreenCenterX, 42.0f }; // 文字の中央上
 constexpr float kTitleScale = 4.5f;
 constexpr Vector2 kSubtitlePosition = { kScreenCenterX, 136.0f };
@@ -117,7 +116,7 @@ constexpr JsonField<ClearSceneTuning> kTuningFields[] = {
     { "prompt", "blinkDepth", &ClearSceneTuning::promptBlinkDepth },
 };
 
-/** @brief clear_scene.json から調整値を読む */
+/** @brief clear_scene.jsonから調整値を読む */
 ClearSceneTuning LoadTuning() {
     return ReadJsonFields(JsonHelper::Load(kConfigPath), kTuningFields);
 }
@@ -133,7 +132,7 @@ const ClearSceneTuning& Tune() {
     return MutableTune();
 }
 
-/** @brief start から seconds かけて 0 から 1 へ進み、終わり際をなめらかにした値を返す */
+/** @brief startからsecondsかけて0から1へ進み、終わり際をなめらかにした値を返す */
 float RevealAmount(float time, float start, float seconds) {
     if (seconds <= 0.0f) {
         return time >= start ? 1.0f : 0.0f;
@@ -142,7 +141,7 @@ float RevealAmount(float time, float start, float seconds) {
     return 1.0f - remaining * remaining * remaining;
 }
 
-/** @brief 色の不透明度に amount を掛けた色を返す */
+/** @brief 色の不透明度にamountを掛けた色を返す */
 Vector4 Faded(const Vector4& color, float amount) {
     return { color.x, color.y, color.z, color.w * amount };
 }
@@ -154,7 +153,7 @@ std::wstring FormatTime(int seconds) {
         + (remainder < kTwoDigitMin ? L"0" : L"") + std::to_wstring(remainder);
 }
 
-/** @brief 文字列の中央が centerX に来るように、影付きで積む */
+/** @brief 文字列の中央がcenterXに来るように、影付きで積む */
 void QueueCentered(FontRenderer& font, const std::wstring& text, float centerX, float y, float scale, const Vector4& color) {
     const float width = FontRenderer::MeasureStringW(text, scale).x;
     uiDraw::ShadowText(font, text, centerX - width * kHalf, y, scale, color);
@@ -163,7 +162,7 @@ void QueueCentered(FontRenderer& font, const std::wstring& text, float centerX, 
 
 // 初期化
 
-/** @brief 背景・文字を初期化し、このランの戦績をランキングと通算記録へ反映する */
+/** @brief 背景・文字を初期化してこのランの戦績をランキングと通算記録へ反映する */
 void ClearScene::Initialize(DirectXCommon* dxCommon, Input* input, Audio* audio) {
     spriteCommon_ = InitializeCommonResources(dxCommon, input, audio, dxCommon_, input_, audio_);
     fontRenderer_.Initialize(spriteCommon_.get());
@@ -192,8 +191,8 @@ void ClearScene::Initialize(DirectXCommon* dxCommon, Input* input, Audio* audio)
 
     ranking_ = ScoreManager::GetInstance()->GetRankingSnapshot();
 
-    // cook中（素材をpakへ記録するために画面を開いているだけ）はスコアや通算記録を書き換えない
-    if (engine::Services().assetPack->IsCooking()) {
+    // 素材をpakへ集めるために画面を開いているだけの間はスコアや通算記録を書き換えない
+    if (SceneManager::GetInstance()->IsCollectingAssets()) {
         return;
     }
 
@@ -208,13 +207,13 @@ void ClearScene::Initialize(DirectXCommon* dxCommon, Input* input, Audio* audio)
 
 // 終了
 
-/** @brief 終了処理（所有する資源は unique_ptr が解放するので何もしない） */
+/** @brief 終了処理（所有する資源はunique_ptrが解放するので何もしない） */
 void ClearScene::Finalize() {
 }
 
 // 更新
 
-/** @brief 演出を進める、決定キーで演出を飛ばし、すべて出ていればタイトルへ戻る */
+/** @brief 演出を進める、決定キーで演出を飛ばしてすべて出ていればタイトルへ戻る */
 void ClearScene::Update() {
     time_ += gameConstants::kFrameDeltaTime;
     backdrop_.Update(gameConstants::kFrameDeltaTime);
@@ -460,9 +459,9 @@ void ClearScene::ReloadTuning() {
     MutableTune() = LoadTuning();
 }
 
-// デバッグ UI（ImGui）
+// デバッグUI（ImGui）
 
-/** @brief このシーンのスコアを ImGui のウィンドウに表示する（画面を隠さないよう最初は畳んでおく） */
+/** @brief このシーンのスコアをImGuiのウィンドウに表示する（画面を隠さないよう最初は畳んでおく） */
 void ClearScene::DrawScoreUI() {
 #ifdef USE_IMGUI
     if (!imguiManager_) {

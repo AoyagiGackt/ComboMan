@@ -16,7 +16,7 @@ namespace engine::poolOverflowCounter {
  */
 void Count(const char* poolName);
 /**
- * @brief 数えた回数をプールごとに fn へ渡す
+ * @brief 数えた回数をプールごとにfnへ渡す
  * @param fn プールの名前と、捨てた回数を受け取る
  */
 void ForEach(const std::function<void(const std::string& poolName, uint64_t count)>& fn);

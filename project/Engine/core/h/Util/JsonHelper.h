@@ -10,13 +10,13 @@
 #include <cmath>
 #include <limits>
 
-// JSON ファイルの読み書きユーティリティ
+// JSONファイルの読み書きユーティリティ
 namespace engine {
 /** @brief JSONファイルの読み込みと書き込みを提供する */
 class JsonHelper {
 public:
     /**
-     * @brief 指定節のレコードを記載順にIDで検索し、一致した値または未知IDをコールバックへ渡す
+     * @brief 指定節のレコードを記載順にIDで検索して一致した値または未知IDをコールバックへ渡す
      * @note 対応表は変更せず、同じIDの複数レコードも順番どおり渡す、複数対象への適用は呼び出し側が行う
      */
     template<class Targets, class Apply, class Unknown>
@@ -54,7 +54,7 @@ public:
         return { channels[0], channels[1], channels[2], channels[3] };
     }
 
-    // ファイルから JSON を読み込む（ファイルが存在しない・破損の場合は空オブジェクトを返す）
+    // ファイルからJSONを読み込む（ファイルが存在しない・破損の場合は空オブジェクトを返す）
     /**
      * @brief JSONファイルを読み込んでパースする
      * @param path 読み込むファイルのパス
@@ -62,7 +62,7 @@ public:
      */
     static nlohmann::json Load(const std::string& path);
 
-    // JSON をファイルへ保存する（親ディレクトリがなければ作成する）
+    // JSONをファイルへ保存する（親ディレクトリがなければ作成する）
     /**
      * @brief JSONをファイルへ書き出す（親ディレクトリが無ければ作成する）
      * @param path 書き出し先のファイルパス

@@ -7,7 +7,7 @@
 
 namespace engine::graphics {
 namespace {
-/** @brief 登録済み実体を再利用し、未登録なら生成してキャッシュへ所有権を移す */
+/** @brief 登録済み実体を再利用して未登録なら生成してキャッシュへ所有権を移す */
 template<class Cache, class Create>
 auto FindOrLoadSharedModel(Cache& cache, const std::string& key, const Create& create) {
     const auto found = cache.find(key);
@@ -52,7 +52,7 @@ Model* ModelManager::FindModel(const std::string& filePath) {
     return nullptr;
 }
 
-/** @brief モデル+テクスチャの組み合わせで読み込み済みなら共有し、無ければ読み込んで登録する */
+/** @brief モデル+テクスチャの組み合わせで読み込み済みなら共有して無ければ読み込んで登録する */
 Model* ModelManager::GetOrLoad(ModelCommon* modelCommon, const std::string& modelFilePath, const std::string& textureFilePath) {
     const std::string key = modelFilePath + '|' + textureFilePath;
     return FindOrLoadSharedModel(sharedModels_, key, [&] {

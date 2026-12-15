@@ -1,6 +1,6 @@
 /**
  * @file ImGuiManager.cpp
- * @brief ImGui の初期化・フレームの開始と終了・描画（ImGuiManager）の実装
+ * @brief ImGuiの初期化・フレームの開始と終了・描画（ImGuiManager）の実装
  */
 #include "ImGuiManager.h"
 #include <SrvManager.h>
@@ -12,7 +12,7 @@ namespace {
 constexpr float kJapaneseFontSize = 16.0f;
 
 #ifdef USE_IMGUI
-// 日本語の範囲に入っていない記号（矢印・数学記号・罫線・図形・その他の記号）、0 で終える
+// 日本語の範囲に入っていない記号（矢印・数学記号・罫線・図形・その他の記号）、0で終える
 constexpr ImWchar kSymbolGlyphRanges[] = {
     0x2000, 0x206F, // 句読点の仲間（… ※ など）
     0x2100, 0x218F, // 文字のような記号と数の形（℃ Ⅰ など）
@@ -30,7 +30,7 @@ constexpr const char* kExtraKanji = "掴閾";
 
 /**
  * @brief 日本語と記号の文字の範囲をまとめて返す（フォントの画像を作り終えるまで残すので、作った範囲は覚えておく）
- * @note DX12 を古い形の ImGui_ImplDX12_Init で初期化しているので、ImGui は使う文字をその場で読み込まず、
+ * @note DX12を古い形のImGui_ImplDX12_Initで初期化しているので、ImGuiは使う文字をその場で読み込まず、
  *       ここで決めた範囲の文字だけを最初に読み込む、範囲に無い文字は ? になる
  */
 const ImWchar* JapaneseAndSymbolGlyphRanges(ImFontAtlas* atlas) {
@@ -59,8 +59,8 @@ void ImGuiManager::Initialize([[maybe_unused]] WinApp* winApp, [[maybe_unused]] 
     // ウィンドウはタイトルバーをつかんだ時だけ動かす（中身のクリックやドラッグでずれないように）
     ImGui::GetIO().ConfigWindowsMoveFromTitleBarOnly = true;
 
-    // 日本語フォント読み込み（Windows 標準の游ゴシック）
-    // ※ Win32Init より前に登録しないとアトラスに反映されない
+    // 日本語フォント読み込み（Windows標準の游ゴシック）
+    // ※ Win32Initより前に登録しないとアトラスに反映されない
     ImGuiIO& io = ImGui::GetIO();
     io.Fonts->AddFontFromFileTTF(
         "C:/Windows/Fonts/YuGothM.ttc",
@@ -111,7 +111,7 @@ void ImGuiManager::End() {
 #endif
 }
 
-/** @brief 描かずにImGuiのフレームを閉じる（次の Begin の前に呼ぶ） */
+/** @brief 描かずにImGuiのフレームを閉じる（次のBeginの前に呼ぶ） */
 void ImGuiManager::EndFrameWithoutRender() {
 #ifdef USE_IMGUI
 

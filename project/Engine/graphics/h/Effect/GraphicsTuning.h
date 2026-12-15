@@ -1,6 +1,6 @@
 /**
  * @file GraphicsTuning.h
- * @brief 描画演出の調整値を Resources/Config/graphics_tuning.json から読む仕組みを定義するファイル
+ * @brief 描画演出の調整値をResources/Config/graphics_tuning.jsonから読む仕組みを定義するファイル
  */
 #pragma once
 #include "JsonHelper.h"

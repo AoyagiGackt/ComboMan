@@ -1,6 +1,6 @@
 /**
  * @file KnightEnemy.h
- * @brief 剣を持つナイト型の敵撃破後は灰色に凍結し、専用キー入力で武器を吸収できる
+ * @brief 剣を持つナイト型の敵撃破後は灰色に凍結して専用キー入力で武器を吸収できる
  */
 #pragma once
 #include "Animation.h"
@@ -32,7 +32,7 @@ using engine::graphics::SkinnedObject3d;
 
 /**
  * @brief 剣を持つナイト型の敵
- * @note ボーンなしの静的メッシュ（剣も剛体アタッチ）、KnightCharacter.fbx はボーン付きだが
+ * @note ボーンなしの静的メッシュ（剣も剛体アタッチ）、KnightCharacter.fbxはボーン付きだが
  *       エンジンのAssimpビルドがFBXインポーターを含まないため、色付けのみ済んだOBJ版を使う
  *       派手なテレポート斬りではなく、抑制的で静かな立ち回りを意識した動き
  */
@@ -78,20 +78,20 @@ public:
     void FollowFloor(const std::vector<AABB>& blocks);
 
     /**
-     * @brief ダメージを与える生存中のみ有効撃破すると凍結状態(Defeated)へ遷移する
+     * @brief ダメージを与える、生存中のみ有効で、撃破すると凍結状態へ遷移する
      * @param knockDirX ノックバックの方向（+1/-1想定、プレイヤーの向き等）
      * @param knockY    垂直ノックバック初速（MeleeAttackDef::knockY等、打ち上げ技ほど大きい値を渡す）
-     * @note 与えた分は毎フレーム重力で減衰し、足元の床（groundY_）で自然に着地する（Update()参照）
+     * @note 与えた分は毎フレーム重力で減衰して足元の床（groundY_）で自然に着地する（Update()参照）
      */
     void TakeDamage(int damage, float knockDirX = 0.0f, float knockY = kDefaultKnockY);
 
     /** @brief 通常行動中（攻撃で倒せる状態）か */
     bool IsAlive() const;
-    /** @brief 今の体力、0 で撃破になり武器を奪われる待ちへ移る */
+    /** @brief 今の体力、0で撃破になり武器を奪われる待ちへ移る */
     int GetHp() const override {
         return hp_;
     }
-    /** @brief 最大の体力、knight の調整値から初期化の時に決まる */
+    /** @brief 最大の体力、knightの調整値から初期化の時に決まる */
     int GetMaxHp() const override {
         return maxHp_;
     }
@@ -99,12 +99,12 @@ public:
     bool IsAwaitingSteal() const;
 
     /**
-     * @brief 武器の吸収を開始する、IsAwaitingSteal() が true の時だけ受け付ける
-     * @return 受理して開始したら true（呼び出し側はここでプレイヤーの刺突モーション等を再生する）
+     * @brief 武器の吸収を開始する、IsAwaitingSteal()がtrueの時だけ受け付ける
+     * @return 受理して開始したらtrue（呼び出し側はここでプレイヤーの刺突モーション等を再生する）
      */
     bool TryBeginAbsorb();
 
-    /** @brief ワールド座標、当たり判定の箱はここから上に kHitBoxAbove 下に kHitBoxBelow 広がる */
+    /** @brief ワールド座標、当たり判定の箱はここから上にkHitBoxAbove下にkHitBoxBelow広がる */
     Vector3 GetPosition() const override {
         return pos_;
     }
@@ -120,7 +120,7 @@ public:
     }
 
 private:
-    // State パターン
+    // Stateパターン
     // 行動フェーズ（待機/予備動作/突進/硬直）と撃破後（凍結/吸収/消滅）を状態クラスに分け、
     // 毎フレームの処理・見た目の更新・外から見た性質を状態ごとに切り替える
     /** @brief ナイトの状態を抽象化する基底（状態はステートレスで、全ナイトが同じインスタンスを共有する） */

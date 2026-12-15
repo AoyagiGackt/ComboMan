@@ -4,6 +4,7 @@
  */
 #include "EnemyBodyTuning.h"
 #include "EngineContext.h"
+#include "JsonFieldTable.h"
 #include "JsonHelper.h"
 #include "Logger.h"
 #include "ModelCommon.h"
@@ -28,7 +29,7 @@ constexpr const char* kKnightAttack = "Run_swordAttack"; // 騎士の攻撃の�
 struct BodyTable {
     std::unordered_map<std::string, EnemyBodyDef> bodies; ///< 体の名前 → 体
     std::unordered_map<std::string, EnemyBodyDef> weapons; ///< 武器の名前 → アニメを武器に合わせた体
-    EnemyBodyDef boss; ///< ステージのボスの体（id が空なら武器の体をそのまま使う）
+    EnemyBodyDef boss; ///< ステージのボスの体（idが空なら武器の体をそのまま使う）
     std::unordered_map<std::string, std::string> motionAnimations; ///< 騎士のアニメの名前 → 騎士でない体のアニメの名前
 };
 
@@ -47,21 +48,27 @@ EnemyBodyDef KnightFallback() {
     return body;
 }
 
-/** @brief 体の欄を読む（書いていない所は base のまま） */
+/** @brief 体の欄の項目 */
+constexpr JsonField<EnemyBodyDef> kBodyFields[] = {
+    { nullptr, "directory", &EnemyBodyDef::directory },
+    { nullptr, "file", &EnemyBodyDef::file },
+    { nullptr, "texture", &EnemyBodyDef::texture },
+    { nullptr, "shape", &EnemyBodyDef::shape },
+    { nullptr, "scale", &EnemyBodyDef::scale },
+    { nullptr, "weaponScale", &EnemyBodyDef::weaponScale },
+    { nullptr, "knightMotions", &EnemyBodyDef::knightMotions },
+    { nullptr, "idle", &EnemyBodyDef::idle },
+    { nullptr, "run", &EnemyBodyDef::run },
+    { nullptr, "attack", &EnemyBodyDef::attack },
+};
+
+/** @brief 体の欄を読む（書いていない所はbaseのまま） */
 EnemyBodyDef ReadBody(const nlohmann::json& entry, EnemyBodyDef base) {
-    base.directory = entry.value("directory", base.directory);
-    base.file = entry.value("file", base.file);
-    base.texture = entry.value("texture", base.texture);
-    base.shape = entry.value("shape", base.shape);
-    base.scale = entry.value("scale", base.scale);
-    base.knightMotions = entry.value("knightMotions", base.knightMotions);
-    base.idle = entry.value("idle", base.idle);
-    base.run = entry.value("run", base.run);
-    base.attack = entry.value("attack", base.attack);
+    ReadJsonFields(entry, kBodyFields, base);
     return base;
 }
 
-/** @brief 武器やボスの欄を読む（body で体を選び、アニメだけ上書きできる） */
+/** @brief 武器やボスの欄を読む（bodyで体を選び、アニメだけ上書きできる） */
 EnemyBodyDef ReadUse(const nlohmann::json& entry, const BodyTable& table) {
     const std::string bodyId = entry.value("body", std::string(kKnightId));
     const auto found = table.bodies.find(bodyId);
@@ -132,6 +139,13 @@ const EnemyBodyDef& Choose(WeaponType weapon, bool stageBoss) {
     return table.bodies.at(kKnightId);
 }
 
+/** @brief 名前の体の設定を返す（表に無ければnullptr） */
+const EnemyBodyDef* Find(const std::string& id) {
+    const BodyTable& table = Table();
+    const auto found = table.bodies.find(id);
+    return found != table.bodies.end() ? &found->second : nullptr;
+}
+
 /** @brief 体のアニメを名前で読み込む（一度読んだものは使い回す） */
 const engine::graphics::Animation& LoadAnimation(const EnemyBodyDef& body, const std::string& name) {
     const std::string key = body.ModelPath() + "|" + name;
@@ -143,7 +157,7 @@ const engine::graphics::Animation& LoadAnimation(const EnemyBodyDef& body, const
     return cache.emplace(key, engine::graphics::LoadAnimationFile(body.directory, body.file, name)).first->second;
 }
 
-/** @brief ボスの技の動きが指定した騎士のアニメの名前を、その体のアニメで探す（無ければ nullptr） */
+/** @brief ボスの技の動きが指定した騎士のアニメの名前を、その体のアニメで探す（無ければnullptr） */
 const engine::graphics::Animation* FindMotionAnimation(const EnemyBodyDef& body, const std::string& knightName) {
     if (body.knightMotions) {
         return nullptr;

@@ -19,37 +19,38 @@ namespace engine::graphics::editorUI {
  */
 std::string OpenFileDialog(const char* filter, const char* initialDirectory);
 
-/** @brief 絶対パスを Resources/ から始まるプロジェクト内の相対パスへ変換する（Resources/ を含まなければそのまま） */
+/** @brief 絶対パスをResources/ から始まるプロジェクト内の相対パスへ変換する（Resources/ を含まなければそのまま） */
 std::string ToProjectRelativePath(const std::string& absolutePath);
 
-/** @brief 直前のウィジェットの右に (?) を表示し、ホバーで説明ツールチップを出す */
+/** @brief 直前のウィジェットの右に(?)を表示してホバーで説明ツールチップを出す */
 void HelpMarker(const char* desc);
 
-/** @brief 箇条書きの1行を、窓の幅で折り返して出す（ImGui::BulletText は折り返さないため） */
+/** @brief 箇条書きの1行を、窓の幅で折り返して出す（ImGui::BulletTextは折り返さないため） */
 void BulletWrapped(const char* format, ...) IM_FMTARGS(1);
 
-/** @brief 薄い色の文字を、窓の幅で折り返して出す（ImGui::TextDisabled は折り返さないため） */
+/** @brief 薄い色の文字を、窓の幅で折り返して出す（ImGui::TextDisabledは折り返さないため） */
 void TextDisabledWrapped(const char* format, ...) IM_FMTARGS(1);
 
-/** @brief 幅を決めて折り返すツールチップを出す（ImGui::SetTooltip は長い説明で画面の端まで伸びるため） */
+/** @brief 幅を決めて折り返すツールチップを出す（ImGui::SetTooltipは長い説明で画面の端まで伸びるため） */
 void TooltipWrapped(const char* format, ...) IM_FMTARGS(1);
 
+/** @brief 確認の小窓で選ばれた答え */
 enum class ConfirmResult {
-    kNone, ///< モーダル表示中 or 未表示（何も確定していない）
+    kNone, ///< モーダル表示中or未表示（何も確定していない）
     kOk,
     kCancel,
 };
 
 /**
  * @brief 確認モーダル（破棄・上書きなど取り返しのつかない操作の前に挟む）
- * @note 開くのは呼び出し側の ImGui::OpenPopup(popupId)
+ * @note 開くのは呼び出し側のImGui::OpenPopup(popupId)
  * 同じウィンドウスコープ内で毎フレーム呼び、戻り値がOkのフレームだけ処理を実行する
  */
 ConfirmResult ConfirmModal(const char* popupId, const char* message,
     const char* okLabel = "はい", const char* cancelLabel = "キャンセル");
 
 /**
- * @brief ボタンを押すと確認モーダルを挟み、はいを選んだフレームだけ true を返す
+ * @brief ボタンを押すと確認モーダルを挟み、はいを選んだフレームだけtrueを返す
  * @param label ボタンの文字（同じIDスコープ内で重複させない）
  * @param message 確認モーダルの本文
  * @param okLabel 実行側のボタンの文字
@@ -63,11 +64,11 @@ void DrawUnsavedMark();
 /** @brief 英字の大文字小文字を無視して部分一致を調べる（検索語が空なら常に一致） */
 bool ContainsIgnoreCase(const std::string& text, const std::string& query);
 
-/** @brief コンボの先頭に置く絞り込み欄を出す（開いた直後にフォーカスし、前回の文字を消す） */
+/** @brief コンボの先頭に置く絞り込み欄を出す（開いた直後にフォーカスして前回の文字を消す） */
 void ComboFilterInput(char* buffer, size_t bufferSize);
 
 /**
- * @brief 今のウィンドウにフォーカスがある時の Ctrl+キーを判定する
+ * @brief 今のウィンドウにフォーカスがある時のCtrl+キーを判定する
  * @param key 判定するキー
  * @param allowWhileTyping 文字入力中も反応させるか（保存など入力欄の編集と競合しない操作用）
  */
@@ -79,7 +80,7 @@ bool CtrlShortcut(ImGuiKey key, bool allowWhileTyping = false);
  * @param values 編集する数値の先頭
  * @param components 数値の個数（ベクトルなら3など）
  * @param format 表示の書式
- * @return 値が変わったら true
+ * @return 値が変わったらtrue
  */
 bool AutoDragFloat(const char* label, float* values, int components = 1, const char* format = "%.4g");
 
@@ -90,7 +91,7 @@ bool AutoDragInt(const char* label, int* value);
  * @brief 直前の一覧の行をドラッグした時の並べ替え方向を返す
  * @param index この行の番号
  * @param count 一覧の行数
- * @return 上へ動かすなら -1、下へ動かすなら 1、動かさないなら 0
+ * @return 上へ動かすなら-1、下へ動かすなら1、動かさないなら0
  */
 int ListReorderStep(int index, int count);
 
@@ -98,7 +99,7 @@ int ListReorderStep(int index, int count);
  * @brief 一覧の行の左に上下の並べ替えボタンを出す（端の行は外へ動かせない）
  * @param index この行の番号
  * @param count 一覧の行数
- * @return 上を押したら -1、下を押したら 1、押されなければ 0
+ * @return 上を押したら-1、下を押したら1、押されなければ0
  */
 int ListMoveButtons(int index, int count);
 

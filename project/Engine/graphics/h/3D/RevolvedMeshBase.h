@@ -22,7 +22,7 @@ namespace engine::graphics {
  */
 class RevolvedMeshBase {
 public:
-    /** @brief 未初期化の回転体メッシュを作る（Initialize で中身を用意する） */
+    /** @brief 未初期化の回転体メッシュを作る（Initializeで中身を用意する） */
     RevolvedMeshBase() = default;
     /** @brief 派生クラスを基底クラスから正しく破棄できるようにする仮想デストラクタ */
     virtual ~RevolvedMeshBase() = default;
@@ -54,14 +54,14 @@ public:
     }
 
 protected:
-    /** @brief 1区間の始まりと終わりの角度の sin / cos と、横方向の UV */
+    /** @brief 1区間の始まりと終わりの角度のsin / cosと、横方向のUV */
     struct SegmentAngles {
-        float s; ///< 区間の始まりの角度の sin
-        float c; ///< 区間の始まりの角度の cos
-        float sNext; ///< 区間の終わりの角度の sin
-        float cNext; ///< 区間の終わりの角度の cos
-        float u; ///< 区間の始まりの横方向の UV（0〜1）
-        float uNext; ///< 区間の終わりの横方向の UV（0〜1）
+        float s; ///< 区間の始まりの角度のsin
+        float c; ///< 区間の始まりの角度のcos
+        float sNext; ///< 区間の終わりの角度のsin
+        float cNext; ///< 区間の終わりの角度のcos
+        float u; ///< 区間の始まりの横方向のUV（0〜1）
+        float uNext; ///< 区間の終わりの横方向のUV（0〜1）
     };
 
     /** @brief 派生クラスが保持するマテリアル定数バッファへWVP行列を書き込む */
@@ -69,27 +69,27 @@ protected:
 
     /**
      * @brief 円周を何区間に分けて頂点を作るか
-     * @note 派生クラスはこの数だけ WriteSegmentQuad を呼んで形を作る
+     * @note 派生クラスはこの数だけWriteSegmentQuadを呼んで形を作る
      */
     int GetDivisions() const {
         return divisions_;
     }
     /**
      * @brief 頂点を書き込む先が用意できているか
-     * @note Initialize の前に形の設定を変えられた時、派生クラスは頂点の作り直しを見送る
+     * @note Initializeの前に形の設定を変えられた時、派生クラスは頂点の作り直しを見送る
      */
     bool HasVertexStorage() const {
         return vertexData_ != nullptr;
     }
 
-    /** @brief index 番目の区間の角度と UV を返す（円周を divisions_ 等分する） */
+    /** @brief index番目の区間の角度とUVを返す（円周をdivisions_等分する） */
     SegmentAngles SegmentAt(int index) const;
 
     /**
-     * @brief index 番目の区間の四角形を、三角形2枚として頂点バッファへ書き込む
-     * @param upperCur / upperNext UV の V=0 側の2点（区間の始まりと終わり）
-     * @param lowerCur / lowerNext UV の V=1 側の2点
-     * @param normalCur / normalNext 区間の始まりと終わりの法線
+     * @brief index番目の区間の四角形を、三角形2枚として頂点バッファへ書き込む
+     * @param upperCur / upperNext UVの、V=0側の2点（区間の始まりと終わり）
+     * @param lowerCur / lowerNext UVの、V=1側の2点
+     * @param normalCur / normalNext区間の始まりと終わりの法線
      */
     void WriteSegmentQuad(int index, const SegmentAngles& segment,
         const Vector4& upperCur, const Vector4& upperNext, const Vector4& lowerCur, const Vector4& lowerNext,
@@ -97,7 +97,7 @@ protected:
 
     /**
      * @brief 回転体のバッファを確保し共通のマテリアル初期値を設定する
-     * @note Material は wvp と color を持つ派生クラスの定数の型、描画のたびに sizeof(Material) だけ転送する
+     * @note Materialはwvpとcolorを持つ派生クラスの定数の型、描画のたびにsizeof(Material)だけ転送する
      */
     template <typename Material>
     void SetupMaterialBuffers(engine::DirectXCommon* dxCommon, const std::string& textureFilePath,
@@ -125,7 +125,7 @@ private:
 
     /** @brief 1区間（四角形1枚＝三角形2枚）に使う頂点の数 */
     static constexpr int kVerticesPerDivision = 6;
-    /** @brief Initialize で分割数が決まる前の円周の分割数 */
+    /** @brief Initializeで分割数が決まる前の円周の分割数 */
     static constexpr int kDefaultDivisions = 32;
 
     /**
@@ -142,13 +142,13 @@ private:
     engine::DirectXCommon* dxCommon_ = nullptr; ///< 描画と定数の転送に使う共通基盤（所有しない）
     std::string textureFilePath_; ///< 貼るテクスチャの場所
 
-    Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_; ///< CreatePipelineCommon で作るルートシグネチャ
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState_; ///< CreatePipelineCommon で作る PSO
-    std::vector<VertexData> vertices_; ///< 形を変えた時に書き直す CPU 側の頂点配列
-    D3D12_VERTEX_BUFFER_VIEW vbv_ { }; ///< vertices_ を指す頂点バッファビュー
-    VertexData* vertexData_ = nullptr; ///< 頂点の書き込み先（SetupCommonBuffers の後だけ有効）
+    Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_; ///< CreatePipelineCommonで作るルートシグネチャ
+    Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState_; ///< CreatePipelineCommonで作るPSO
+    std::vector<VertexData> vertices_; ///< 形を変えた時に書き直すCPU側の頂点配列
+    D3D12_VERTEX_BUFFER_VIEW vbv_ { }; ///< vertices_を指す頂点バッファビュー
+    VertexData* vertexData_ = nullptr; ///< 頂点の書き込み先（SetupCommonBuffersの後だけ有効）
 
-    const void* materialSource_ = nullptr; ///< 派生クラスが所有する CPU 側の定数データ（描画のたびにここから転送する）
+    const void* materialSource_ = nullptr; ///< 派生クラスが所有するCPU側の定数データ（描画のたびにここから転送する）
     size_t materialBytes_ = 0; ///< 転送する定数データのバイト数
 
     Vector3 position_ = { }; ///< ワールド座標

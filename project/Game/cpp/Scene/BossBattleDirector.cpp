@@ -25,7 +25,7 @@ constexpr const char* kVortexAttack = "vortex";
 constexpr const char* kStanceMotion = "stance"; // 技を出していない間の動きの名前
 constexpr const char* kRoarMotion = "roar"; // 咆哮の動きの名前
 constexpr const char* kStaggerMotion = "stagger"; // ひるみの動きの名前
-constexpr float kLeapArcScale = 4.0f; // 0〜1 の放物線 t(1-t) の頂点を 1 にする倍率
+constexpr float kLeapArcScale = 4.0f; // 0〜1の放物線t(1-t)の頂点を1にする倍率
 
 /** @brief 投げる技1種類ぶんの項目と調整値の対応 */
 constexpr JsonField<BossVolleyData> kVolleyFields[] = {
@@ -42,7 +42,7 @@ constexpr JsonField<BossVolleyData> kVolleyFields[] = {
     { nullptr, "warningRing", &BossVolleyData::warningRing },
 };
 
-/** @brief boss_battle.json の項目と調整値の対応 */
+/** @brief boss_battle.jsonの項目と調整値の対応 */
 constexpr JsonField<BossBattleTuning> kBossFields[] = {
     { "engage", "range", &BossBattleTuning::engageRange },
     { "stagger", "hpRatio", &BossBattleTuning::staggerHpRatio },
@@ -58,6 +58,12 @@ constexpr JsonField<BossBattleTuning> kBossFields[] = {
     { "rage", "impact", &BossBattleTuning::rageImpact },
     { "rage", "flash", &BossBattleTuning::rageFlash },
     { "rage", "ring", &BossBattleTuning::rageRing },
+    { "rage", "warpImpulse", &BossBattleTuning::rageWarpImpulse },
+    { "rage", "pushRadius", &BossBattleTuning::ragePushRadius },
+    { "rage", "pushSpeed", &BossBattleTuning::ragePushSpeed },
+    { "rage", "pushSeconds", &BossBattleTuning::ragePushSeconds },
+    { "rage", "slowSeconds", &BossBattleTuning::rageSlowSeconds },
+    { "rage", "slowScale", &BossBattleTuning::rageSlowScale },
     { "attack", "firstDelay", &BossBattleTuning::firstAttackDelay },
     { "attack", "interval", &BossBattleTuning::attackInterval },
     { "slam", "recoverSeconds", &BossBattleTuning::slamRecoverSeconds },
@@ -104,7 +110,7 @@ constexpr JsonField<BossBattleTuning> kBossFields[] = {
     { "vortex", "debris", &BossBattleTuning::vortexDebris },
 };
 
-/** @brief JSON の文字列の並びを読む（無ければ既定のまま） */
+/** @brief JSONの文字列の並びを読む（無ければ既定のまま） */
 void ReadStringList(const nlohmann::json& object, const char* key, std::vector<std::string>& out) {
     const auto it = object.find(key);
     if (it == object.end() || !it->is_array()) {
@@ -121,7 +127,7 @@ void ReadStringList(const nlohmann::json& object, const char* key, std::vector<s
     }
 }
 
-/** @brief boss_battle.json から調整値とボスの一覧を読み込む */
+/** @brief boss_battle.jsonから調整値とボスの一覧を読み込む */
 BossBattleTuning LoadTuning() {
     BossBattleTuning tuning;
     const nlohmann::json root = JsonHelper::Load(kConfigPath);
@@ -173,7 +179,7 @@ const BossBattleTuning& BossBattleTuningStore::Get() {
     return Mutable();
 }
 
-/** @brief boss_battle.json を読み直す */
+/** @brief boss_battle.jsonを読み直す */
 void BossBattleTuningStore::Reload() {
     Mutable() = LoadTuning();
 }
@@ -284,7 +290,7 @@ void BossBattleDirector::UpdateWaiting(const BossFrameInput& input) {
     poise_ = 0.0f;
 }
 
-/** @brief 受けたダメージをひるみ値にため、たまったらひるませる（ひるんでいる間は true を返す） */
+/** @brief 受けたダメージをひるみ値にため、たまったらひるませる（ひるんでいる間はtrueを返す） */
 bool BossBattleDirector::UpdateStagger(float dt, const BossFrameInput& input, BossFrameOutput& output) {
     const BossBattleTuning& tuning = BossBattleTuningStore::Get();
     // ひるんでいる間は技を出さず、時間が来たら元の硬さへ戻す
@@ -327,7 +333,9 @@ void BossBattleDirector::UpdateFight(float dt, const BossFrameInput& input, Boss
     const float hpRatio = boss_->GetMaxHp() > 0
         ? static_cast<float>(boss_->GetHp()) / static_cast<float>(boss_->GetMaxHp())
         : 1.0f;
-    if (!raging_ && move_ == Move::kNone && hpRatio <= tuning.rageHpRatio) {
+    // 打ち上げられたり吹き飛んだりして宙にいる間は待つ（咆哮の間は位置を止めるので、宙で始めると空中で止まって見える）
+    const bool airborne = boss_->IsLaunched() || boss_->IsBlownAway();
+    if (!raging_ && move_ == Move::kNone && !airborne && hpRatio <= tuning.rageHpRatio) {
         raging_ = true;
         phase_ = Phase::kRage;
         phaseTimer_ = tuning.rageSeconds;
@@ -367,7 +375,7 @@ void BossBattleDirector::StartNextAttack(const BossFrameInput& input, BossFrameO
     strikeLanded_ = false;
     currentAttack_ = attack;
     if (attack == kSlamAttack) {
-        // 予告の円と着弾はシーンが出し、ボスはその間その場で振りかぶる
+        // 予告の円と着弾はシーンが出してボスはその間その場で振りかぶる
         output.slamRequested = true;
         BeginTimedMove(Move::kSlamTelegraph, EnemyTuning::GetInstance()->BossSlam().warningDuration);
         SetScripted(true, input.playerPosition);
@@ -401,7 +409,7 @@ void BossBattleDirector::StartNextAttack(const BossFrameInput& input, BossFrameO
         SetScripted(true, input.playerPosition);
         return;
     }
-    // ほかの名前は投げる技（volleys に書いた名前）
+    // ほかの名前は投げる技（volleysに書いた名前）
     const auto volley = tuning.volleys.find(attack);
     if (volley != tuning.volleys.end()) {
         volley_ = volley->second;
@@ -475,7 +483,67 @@ BossMotionCue BossBattleDirector::CurrentMotionCue() const {
     }
 }
 
-/** @brief 投げ・衝撃波・跳びかかりの身構えと跳んでいる間を進める（扱った時は true） */
+/** @brief 跳びかかりの行き先と高さを決めて跳び始める */
+void BossBattleDirector::BeginLeap(const BossFrameInput& input) {
+    const BossBattleTuning& tuning = BossBattleTuningStore::Get();
+    // プレイヤーの真上へ跳ぶ（そこに立てなければその場で跳ぶ）
+    leapFrom_ = boss_->GetPosition();
+    leapTo_ = leapFrom_;
+    leapTo_.x = input.playerPosition.x;
+    if (!input.canSeePlayer || input.isBlocked(leapTo_)) {
+        leapTo_ = leapFrom_;
+    }
+    // 頭上に天井や足場があれば、頭がめり込まない高さまでしか跳ばない
+    leapHeight_ = tuning.leapHeight;
+    if (input.headroom) {
+        leapHeight_ = std::clamp(input.headroom(leapFrom_.x, leapTo_.x, leapFrom_.y), 0.0f, tuning.leapHeight);
+    }
+    move_ = Move::kLeaping;
+    moveTimer_ = 0.0f;
+}
+
+/** @brief プレイヤーの向こう側を行き先にしてダッシュを始める */
+void BossBattleDirector::BeginDash(const BossFrameInput& input) {
+    const BossBattleTuning& tuning = BossBattleTuningStore::Get();
+    const float side = boss_->GetPosition().x <= input.playerPosition.x ? 1.0f : -1.0f;
+    dashFrom_ = boss_->GetPosition();
+    dashTo_ = dashFrom_;
+    dashTo_.x = input.playerPosition.x + side * tuning.dashOffset;
+    // 行き先が壁の中ならプレイヤーの手前で止める
+    if (input.isBlocked(dashTo_)) {
+        dashTo_.x = input.playerPosition.x - side * tuning.dashOffset;
+    }
+    move_ = Move::kDashing;
+    moveTimer_ = 0.0f;
+    strikeLanded_ = false;
+}
+
+/** @brief ダッシュを1フレーム進める（着くか壁に当たったら次の1回か隙へ移る） */
+void BossBattleDirector::UpdateDash(float dt, const BossFrameInput& input, BossFrameOutput& output) {
+    const BossBattleTuning& tuning = BossBattleTuningStore::Get();
+    moveTimer_ += dt;
+    const float t = tuning.dashSeconds > 0.0f ? std::clamp(moveTimer_ / tuning.dashSeconds, 0.0f, 1.0f) : 1.0f;
+    Vector3 next = dashFrom_;
+    next.x += (dashTo_.x - dashFrom_.x) * EaseOutQuad(t);
+    // 壁や足場の端に当たったら、その手前でこの1回を終える（時間だけ進めて壁の向こうへ抜けないように）
+    const bool blocked = input.isBlocked(next);
+    if (!blocked) {
+        boss_->SetPosition(next);
+    }
+    output.rushing = !strikeLanded_;
+    output.rushDirX = dashTo_.x >= dashFrom_.x ? 1.0f : -1.0f;
+    output.strikeDamage = tuning.dashDamage;
+    if (t >= 1.0f || blocked) {
+        --dashLeft_;
+        if (dashLeft_ > 0) {
+            BeginTimedMove(Move::kDashTelegraph, tuning.dashTelegraphSeconds);
+        } else {
+            BeginRecover(tuning.dashRecoverSeconds);
+        }
+    }
+}
+
+/** @brief 投げ・衝撃波・跳びかかりの身構えと跳んでいる間を進める（扱った時はtrue） */
 bool BossBattleDirector::UpdateRangedMove(float dt, const BossFrameInput& input, BossFrameOutput& output) {
     const BossBattleTuning& tuning = BossBattleTuningStore::Get();
     switch (move_) {
@@ -509,20 +577,7 @@ bool BossBattleDirector::UpdateRangedMove(float dt, const BossFrameInput& input,
         SetScripted(true, input.playerPosition);
         moveTimer_ -= dt;
         if (moveTimer_ <= 0.0f) {
-            // プレイヤーの真上へ跳ぶ（そこに立てなければその場で跳ぶ）
-            leapFrom_ = boss_->GetPosition();
-            leapTo_ = leapFrom_;
-            leapTo_.x = input.playerPosition.x;
-            if (!input.canSeePlayer || input.isBlocked(leapTo_)) {
-                leapTo_ = leapFrom_;
-            }
-            // 頭上に天井や足場があれば、頭がめり込まない高さまでしか跳ばない
-            leapHeight_ = tuning.leapHeight;
-            if (input.headroom) {
-                leapHeight_ = std::clamp(input.headroom(leapFrom_.x, leapTo_.x, leapFrom_.y), 0.0f, tuning.leapHeight);
-            }
-            move_ = Move::kLeaping;
-            moveTimer_ = 0.0f;
+            BeginLeap(input);
         }
         return true;
     case Move::kVortexTelegraph:
@@ -600,42 +655,12 @@ void BossBattleDirector::UpdateMove(float dt, const BossFrameInput& input, BossF
         SetScripted(true, input.playerPosition);
         moveTimer_ -= dt;
         if (moveTimer_ <= 0.0f) {
-            const float side = boss_->GetPosition().x <= input.playerPosition.x ? 1.0f : -1.0f;
-            dashFrom_ = boss_->GetPosition();
-            dashTo_ = dashFrom_;
-            dashTo_.x = input.playerPosition.x + side * tuning.dashOffset;
-            // 行き先が壁の中ならプレイヤーの手前で止める
-            if (input.isBlocked(dashTo_)) {
-                dashTo_.x = input.playerPosition.x - side * tuning.dashOffset;
-            }
-            move_ = Move::kDashing;
-            moveTimer_ = 0.0f;
-            strikeLanded_ = false;
+            BeginDash(input);
         }
         break;
-    case Move::kDashing: {
-        moveTimer_ += dt;
-        const float t = tuning.dashSeconds > 0.0f ? std::clamp(moveTimer_ / tuning.dashSeconds, 0.0f, 1.0f) : 1.0f;
-        Vector3 next = dashFrom_;
-        next.x += (dashTo_.x - dashFrom_.x) * EaseOutQuad(t);
-        // 壁や足場の端に当たったら、その手前でこの1回を終える（時間だけ進めて壁の向こうへ抜けないように）
-        const bool blocked = input.isBlocked(next);
-        if (!blocked) {
-            boss_->SetPosition(next);
-        }
-        output.rushing = !strikeLanded_;
-        output.rushDirX = dashTo_.x >= dashFrom_.x ? 1.0f : -1.0f;
-        output.strikeDamage = tuning.dashDamage;
-        if (t >= 1.0f || blocked) {
-            --dashLeft_;
-            if (dashLeft_ > 0) {
-                BeginTimedMove(Move::kDashTelegraph, tuning.dashTelegraphSeconds);
-            } else {
-                BeginRecover(tuning.dashRecoverSeconds);
-            }
-        }
+    case Move::kDashing:
+        UpdateDash(dt, input, output);
         break;
-    }
     case Move::kRecover:
         // 隙が終わったらふだんの動きへ戻す
         moveTimer_ -= dt;
@@ -645,7 +670,7 @@ void BossBattleDirector::UpdateMove(float dt, const BossFrameInput& input, BossF
         }
         break;
     default:
-        // 何もしていない時と、投げ・衝撃波・跳びかかり（UpdateRangedMove で進める）はここでは扱わない
+        // 何もしていない時と、投げ・衝撃波・跳びかかり（UpdateRangedMoveで進める）はここでは扱わない
         break;
     }
 }

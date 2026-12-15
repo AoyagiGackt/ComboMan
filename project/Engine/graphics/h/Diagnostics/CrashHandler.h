@@ -8,8 +8,8 @@
 namespace engine {
 
 /**
- * @brief 未処理例外発生時にミニダンプファイル(.dmp)を出力し、ログにも記録するクラス
- * @note Install() をアプリ起動直後（他の初期化より前）に1回呼ぶだけで有効になる
+ * @brief 未処理例外発生時にミニダンプファイル(.dmp)を出力してログにも記録するクラス
+ * @note Install()をアプリ起動直後（他の初期化より前）に1回呼ぶだけで有効になる
  */
 class CrashHandler {
 public:

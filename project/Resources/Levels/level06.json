@@ -1,5 +1,5 @@
 {
-  "_comment": "ステージ6（要塞）。A(樽と動く足場の門前) → B(槍の壁の奥に宝、正面は混成部隊) → C(崩れる床と鎚の壁の上段、下段は樽の通路) → D(3波の籠城戦) → E(斧のボス、樽と足場を使う)",
+  "_comment": "ステージ6（要塞）、A(樽と動く足場の門前) → B(槍の壁の奥に宝、正面は混成部隊) → C(崩れる床と鎚の壁の上段、下段は樽の通路) → D(3波の籠城戦) → E(斧のボス、樽と足場を使う)",
   "playerSpawn": [
     4,
     0.4,
@@ -305,7 +305,7 @@
       "texture": "Resources/block/gimmick/gimmick_palette.png",
       "position": [
         8,
-        -0.35,
+        -0.03,
         0
       ],
       "scale": [
@@ -534,7 +534,7 @@
       "texture": "Resources/block/gimmick/gimmick_palette.png",
       "position": [
         18,
-        -0.35,
+        -0.03,
         0
       ],
       "scale": [
@@ -770,7 +770,7 @@
       "texture": "Resources/block/gimmick/gimmick_palette.png",
       "position": [
         32.5,
-        -0.35,
+        -0.03,
         0
       ],
       "scale": [
@@ -793,7 +793,7 @@
       "texture": "Resources/block/gimmick/gimmick_palette.png",
       "position": [
         35,
-        -0.35,
+        -0.03,
         0
       ],
       "scale": [
@@ -939,7 +939,7 @@
       "texture": "Resources/block/gimmick/gimmick_palette.png",
       "position": [
         43.5,
-        -0.35,
+        -0.03,
         0
       ],
       "scale": [
@@ -1172,7 +1172,7 @@
       "texture": "Resources/block/gimmick/gimmick_palette.png",
       "position": [
         57.5,
-        -0.35,
+        -0.03,
         0
       ],
       "scale": [
@@ -1195,7 +1195,7 @@
       "texture": "Resources/block/gimmick/gimmick_palette.png",
       "position": [
         62.5,
-        -0.35,
+        -0.03,
         0
       ],
       "scale": [

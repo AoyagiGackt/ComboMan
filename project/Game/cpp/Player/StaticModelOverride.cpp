@@ -32,7 +32,7 @@ void StaticModelOverride::Set(ModelCommon* modelCommon, const std::string& model
     object_->SetModel(model_);
     object_->SetEnableLighting(true);
 
-    // 差し替えモデルは身長がまちまちなので、当たり判定（1x1x1 の箱）の高さに合わせて大きさをそろえる
+    // 差し替えモデルは身長がまちまちなので、当たり判定（1x1x1の箱）の高さに合わせて大きさをそろえる
     // 原点が中心にあるモデル（足元が0でない）でも、最下点を箱の下端に合わせられるよう足元のずれも求める
     float minY = (std::numeric_limits<float>::max)();
     float maxY = (std::numeric_limits<float>::lowest)();

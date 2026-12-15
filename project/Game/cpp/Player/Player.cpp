@@ -3,6 +3,7 @@
  * @brief プレイヤー（Player）の初期化と1フレームの更新の実装
  */
 #include "Player.h"
+#include "AnimationBlendTuning.h"
 #include "EngineContext.h"
 #include "GameActions.h"
 #include "TestCoverage.h"
@@ -10,7 +11,6 @@
 #include "CharacterVisuals.h"
 #include "Easing.h"
 #include "GameConstants.h"
-#include "GameRules.h"
 #include "GravityBody.h"
 #include "Input.h"
 #include "ModelCommon.h"
@@ -35,59 +35,53 @@ const PlayerTuning& Tuning() {
     return PlayerTuning::Get();
 }
 
+/** @brief 支持判定に使う体の半分の幅、体の幅よりかなり狭くして見た目上ブロックの外（空中）なのに乗れてしまうのを防ぐ */
+constexpr float kSupportHalf = 0.15f;
 }
 
 // ══════════════════════════════════════════════════════
 // 初期化
 // ══════════════════════════════════════════════════════
 
+namespace {
+/** @brief 自動テストの網羅のまとめに、プレイヤーが試せる操作と技と武器を登録する */
+void DeclareTestCoverage() {
+    // 操作の種類を登録する
+    for (const char* action : { "dodge", "just_dodge", "warp", "awaken", "rampage", "finisher", "steal", "ally" }) {
+        testCoverage::Declare("player_action", action);
+    }
+    const auto declareMelee = [](const MeleeComboSet& set) {
+        for (int i = 0; i < set.ground.count; ++i) {
+            testCoverage::Declare("melee_step", set.ground[i].id);
+        }
+        for (int i = 0; i < set.air.count; ++i) {
+            testCoverage::Declare("melee_step", set.air[i].id);
+        }
+        if (set.launcher != nullptr) {
+            testCoverage::Declare("melee_step", set.launcher->id);
+        }
+    };
+    // 本編で手に入る武器（武器の表に読み込んだ種類）の段だけを、試せる物として数える
+    for (const auto& weapon : WeaponManager::GetInstance()->GetList()) {
+        declareMelee(GetMeleeComboSet(weapon.type));
+        if (const auto* boss = GetBossMeleeComboSet(weapon.type)) {
+            declareMelee(*boss);
+        }
+    }
+    // 武器と固有技は、武器の表にある種類の全部を試せる物として数える
+    for (const auto& weapon : WeaponManager::GetInstance()->GetList()) {
+        testCoverage::Declare("weapon", WeaponTypeName(weapon.type));
+        testCoverage::Declare("weapon_skill", WeaponTypeName(weapon.type));
+    }
+}
+} // namespace
+
 /** @brief 描画基盤・アニメーション・手持ち武器とプレイヤー状態を初期化する */
 void Player::Initialize(ModelCommon* modelCommon) {
     weaponThrow_ = {};
     // 利用できる攻撃の段を登録する
     if (testCoverage::IsEnabled()) {
-        // 操作の種類を登録する
-        for (const char* action : { "dodge", "just_dodge", "warp", "awaken", "rampage", "finisher", "steal", "ally" }) {
-            testCoverage::Declare("player_action", action);
-        }
-        const auto declareMelee = [](const MeleeComboSet& set) {
-            for (int i = 0; i < set.ground.count; ++i) {
-                testCoverage::Declare("melee_step", set.ground[i].id);
-            }
-            for (int i = 0; i < set.air.count; ++i) {
-                testCoverage::Declare("melee_step", set.air[i].id);
-            }
-            if (set.launcher != nullptr) {
-                testCoverage::Declare("melee_step", set.launcher->id);
-            }
-        };
-        // 本編で手に入る武器（武器の表に読み込んだ種類）の段だけを、試せる物として数える
-        for (const auto& weapon : WeaponManager::GetInstance()->GetList()) {
-            declareMelee(GetMeleeComboSet(weapon.type));
-            if (const auto* boss = GetBossMeleeComboSet(weapon.type)) {
-                declareMelee(*boss);
-            }
-        }
-        // 武器と固有技は、武器の表にある種類の全部を試せる物として数える
-        for (const auto& weapon : WeaponManager::GetInstance()->GetList()) {
-            testCoverage::Declare("weapon", WeaponTypeName(weapon.type));
-            testCoverage::Declare("weapon_skill", WeaponTypeName(weapon.type));
-        }
-        // 銃の持ち替えを切っている時は最初の銃しか使わないので、その銃と段だけを試せる物として数える
-        const auto declareGun = [](GunType gun) {
-            testCoverage::Declare("gun", GunTypeName(gun));
-            const auto& set = GetGunComboSet(gun);
-            for (int step = 0; step < set.count; ++step) {
-                testCoverage::Declare("gun_shot", set[step].id);
-            }
-        };
-        if (GameRules::GetInstance()->Get().gunSwitchEnabled) {
-            for (size_t i = 0; i < kGunTypeCount; ++i) {
-                declareGun(static_cast<GunType>(i));
-            }
-        } else {
-            declareGun(WeaponManager::GetInstance()->GetRanged().type);
-        }
+        DeclareTestCoverage();
     }
     modelCommon_ = modelCommon;
 
@@ -106,7 +100,6 @@ void Player::Initialize(ModelCommon* modelCommon) {
         rig.modelScale = def.scale;
         rig.modelOffsetY = def.offsetY;
         rig.meleeBoneName = def.meleeBone;
-        rig.gunBoneName = def.gunBone;
         rig.motionRigId = def.file;
 
         rig.idleAnim = LoadAnimationFile(def.dir, def.file, def.idle);
@@ -148,7 +141,7 @@ void Player::Initialize(ModelCommon* modelCommon) {
 
     afterImageRenderer_.Initialize(modelCommon, rig_->staticModel, rig_->modelScale);
 
-    // 右手の近接武器・合体の素材・左手の銃を用意する（表示する物の選択は毎フレームの付け直しが行う）
+    // 右手の近接武器・合体の素材を用意する（表示する物の選択は毎フレームの付け直しが行う）
     weaponVisuals_.Initialize(modelCommon, kRimColor, kRimPower, kRimIntensity);
 }
 
@@ -227,7 +220,7 @@ void Player::HandleDodge(Input* input) {
     const bool dodgeRequested = dodge_.bufferFrames > 0;
     dodge_.bufferFrames = (std::max)(dodge_.bufferFrames - 1, 0);
 
-    // 進行中の回避を進める（イージングで滑らかに移動し、終わったら無敵を解く）
+    // 進行中の回避を進める（イージングで滑らかに移動して終わったら無敵を解く）
     if (dodge_.active) {
         if (AdvanceHorizontalMove(dodge_.timer, Tuning().dodgeDuration, dodge_.startX, dodge_.targetX)) {
             dodge_.active = false;
@@ -298,7 +291,7 @@ bool Player::AdvanceHorizontalMove(float& timer, float duration, float startX, f
 void Player::HandleWarp(Input* input) {
     warp_.cooldown = (std::max)(warp_.cooldown - gameConstants::kFrameDeltaTime, 0.0f);
 
-    // 進行中のワープを進める（イージングで滑らかに移動し、終わったら無敵を解く）
+    // 進行中のワープを進める（イージングで滑らかに移動して終わったら無敵を解く）
     if (warp_.active) {
         if (AdvanceHorizontalMove(warp_.timer, Tuning().warpDuration, warp_.startX, warp_.targetX)) {
             warp_.active = false;
@@ -307,7 +300,7 @@ void Player::HandleWarp(Input* input) {
         return;
     }
 
-    // 専用ボタンか、回避ボタンとの組み合わせ（HandleDodge で受け付け済み）で始める
+    // 専用ボタンか、回避ボタンとの組み合わせ（HandleDodgeで受け付け済み）で始める
     const bool requested = input->TriggerAction(GameAction::kWarp) || warp_.requestedByDodge;
     warp_.requestedByDodge = false;
     if (!requested || !CanStartWarp()) {
@@ -350,18 +343,18 @@ bool Player::IsWarpChordHeld(Input* input) const {
     return heldDirX * lastDirX_ > 0.0f;
 }
 
-/** @brief 攻撃モーションを頭から再生し、再生し切るまで状態遷移をロックする */
+/** @brief 攻撃モーションを頭から再生して再生し切るまで状態遷移をロックする */
 void Player::PlayAttackAnim(const engine::graphics::Animation& anim, float speed) {
-    rig_->object->SetAnimation(anim);
+    rig_->object->SetAnimation(anim, AnimationBlendTuning::Get().attackSeconds);
     rig_->object->SetAnimSpeed(speed);
     animState_ = &AttackAnim();
     attackAnimTimer_ = anim.duration / speed;
 }
 
-/** @brief 近接の段を始める（土台は構えの待機アニメにし、振りの動きは段ごとの加算モーションだけで付ける） */
+/** @brief 近接の段を始める（土台は構えの待機アニメにして振りの動きは段ごとの加算モーションだけで付ける） */
 void Player::PlayMeleeStepAnim(const MeleeAttackDef& attack) {
-    // 加算モーションは combo_motion.json を作る時に、この待機アニメを同じ速さで頭から流した姿勢を基準にしている
-    rig_->object->SetAnimation(rig_->idleHoldAnim);
+    // 加算モーションはcombo_motion.jsonを作る時に、この待機アニメを同じ速さで頭から流した姿勢を基準にしている
+    rig_->object->SetAnimation(rig_->idleHoldAnim, AnimationBlendTuning::Get().attackSeconds);
     rig_->object->SetAnimSpeed(attack.animSpeed);
     animState_ = &AttackAnim();
     attackAnimTimer_ = attack.duration;
@@ -409,7 +402,6 @@ void Player::Update(Input* input, const Vector3& enemyPos, bool enemySolid, bool
     const Vector3 rampageTarget = rampageData_.hasTarget ? rampageData_.target : enemyPos;
     rampageData_.hasTarget = false;
 
-    HandleRangedCombat(input);
     HandleMeleeCombat(input, rampageTarget);
     HandleFinisherSlash(input);
     HandleWeaponSkill(input);
@@ -429,19 +421,9 @@ Vector3 Player::FindStandingPosition(const Vector3& position, const std::vector<
     return floor ? Vector3 { position.x, *floor + kBodyHalfExtent, position.z } : position;
 }
 
-/** @brief ステージ上のsolidブロックとの当たり判定を解決する（Update()の後に毎フレーム呼ぶ） */
-void Player::ResolveBlockCollision(const std::vector<AABB>& blocks) {
-    groundVisualCorrection_ = 0.0f;
-    if (blocks.empty()) {
-        if (pos_.y > Tuning().groundY && velocityY_ <= 0.0f) {
-            onGround_ = false;
-        }
-        return;
-    }
-
-    // プレイヤーの当たり判定はダミー等と同じpos_を中心とした1x1x1規約に合わせる
+/** @brief 上昇中に頭がブロックの下面を横切っていたら、下面の直下へ戻して上昇を止める */
+void Player::StopAtCeiling(const std::vector<AABB>& blocks) {
     constexpr float kHalf = kBodyHalfExtent;
-
     // 上昇中に頭がブロック下面を横切った場合は、下面の直下へ戻して上昇速度を止める
     if (velocityY_ > 0.0f) {
         const float previousHeadY = prevFrameY_ + kHalf;
@@ -450,7 +432,9 @@ void Player::ResolveBlockCollision(const std::vector<AABB>& blocks) {
         for (const auto& b : blocks) {
             const bool overlapXZ = (pos_.x + kHalf) > b.min.x && (pos_.x - kHalf) < b.max.x
                 && (pos_.z + kHalf) > b.min.z && (pos_.z - kHalf) < b.max.z;
-            if (!overlapXZ) {
+            // 壁へ横から入った瞬間に継ぎ目を天井と誤認しないようにする
+            const bool overlapBeforeX = (prevFrameX_ + kHalf) > b.min.x && (prevFrameX_ - kHalf) < b.max.x;
+            if (!overlapXZ || !overlapBeforeX) {
                 continue;
             }
             if (previousHeadY <= b.min.y && currentHeadY >= b.min.y) {
@@ -463,52 +447,54 @@ void Player::ResolveBlockCollision(const std::vector<AABB>& blocks) {
             onGround_ = false;
         }
     }
+}
 
-    // 1フレームの落下量は側面判定の余白より大きくなり得るため、今フレームで上面を
-    // 上から跨いだブロックは着地扱いにする（側面押し出しで横へ弾くと着地できない）
-    // 移動前の高さは、フレームの頭で覚えた値を使う（今の速さから逆算すると、空中攻撃で落下を弱めた分だけ
-    // 実際より低く出て、速く落ちてきたフレームに上面を越えたと分からず床の中へ沈む）
-    const float feetYBeforeResolve = pos_.y - kHalf;
-    const float prevFeetY = prevFrameY_ - kHalf;
+/** @brief このフレームにブロックの上面へ上から着いたか（上がってくる床への浅い食い込みも着地と数える） */
+bool Player::LandsOnTop(const AABB& b, float feetYBeforeResolve) const {
+    const float prevFeetY = prevFrameY_ - kBodyHalfExtent;
     // 上昇する床は1フレームで足元へ少し食い込むことがある
     // その食い込みを側面衝突として横へ押し出さず、上面への着地として扱う
     // 60fps時の移動床の最大移動量を少しだけ上回る値に留める
     // 大きすぎる許容値は、床から離れた後も上面へ吸着して浮いて見える原因になる
     constexpr float kMovingFloorTopTolerance = 0.04f;
-    auto landedOnTop = [&](const AABB& b) {
-        const bool crossedTopWhileFalling = prevFeetY >= b.max.y - kTopCrossTolerance;
-        const bool shallowMovingFloorPenetration = onGround_
-            && feetYBeforeResolve >= b.max.y - kMovingFloorTopTolerance
-            && feetYBeforeResolve <= b.max.y + kMovingFloorTopTolerance;
-        return velocityY_ <= 0.0f && (crossedTopWhileFalling || shallowMovingFloorPenetration);
-    };
+    const bool crossedTopWhileFalling = prevFeetY >= b.max.y - kTopCrossTolerance;
+    const bool shallowMovingFloorPenetration = onGround_
+        && feetYBeforeResolve >= b.max.y - kMovingFloorTopTolerance
+        && feetYBeforeResolve <= b.max.y + kMovingFloorTopTolerance;
+    return velocityY_ <= 0.0f && (crossedTopWhileFalling || shallowMovingFloorPenetration);
+}
+
+/** @brief ブロックの上に立った時に体が収まるすき間があるか（積んだ壁の継ぎ目には乗らないようにする） */
+bool Player::HasClearanceAbove(const AABB& candidate, const std::vector<AABB>& blocks) const {
+    constexpr float kHalf = kBodyHalfExtent;
     // 壁のように同じX/Zに積み重なったブロックの途中の継ぎ目に、ジャンプで壁へ突っ込んだ際に
     // 乗ってしまわないよう、頭上（立った時に体が収まる高さ）に別のブロックが無いことも確認する
-    auto hasClearanceAbove = [&](const AABB& candidate) {
-        // 足元とこの床が実際に重なる範囲だけを見る、隣の壁に肩が入っていても床は足を支えられる
-        const float left = (std::max)(pos_.x - kHalf, candidate.min.x);
-        const float right = (std::min)(pos_.x + kHalf, candidate.max.x);
-        const float nearZ = (std::max)(pos_.z - kHalf, candidate.min.z);
-        const float farZ = (std::min)(pos_.z + kHalf, candidate.max.z);
-        for (const auto& other : blocks) {
-            if (&other == &candidate) {
-                continue;
-            }
-            const bool otherOverlapXZ = left < other.max.x && right > other.min.x
-                && nearZ < other.max.z && farZ > other.min.z;
-            if (!otherOverlapXZ) {
-                continue;
-            }
-            // すぐ上に積まれたブロック（壁の継ぎ目）だけを見る、床から少し浮いた低いブロックの下でも床に立てないと、
-            // 床の中へ沈み、体が床に隠れて透明に見えたり埋まったりする
-            if (other.min.y <= candidate.max.y + kStackedBlockGap && other.max.y > candidate.max.y) {
-                return false;
-            }
+    // 足元とこの床が実際に重なる範囲だけを見る、隣の壁に肩が入っていても床は足を支えられる
+    const float left = (std::max)(pos_.x - kHalf, candidate.min.x);
+    const float right = (std::min)(pos_.x + kHalf, candidate.max.x);
+    const float nearZ = (std::max)(pos_.z - kHalf, candidate.min.z);
+    const float farZ = (std::min)(pos_.z + kHalf, candidate.max.z);
+    for (const auto& other : blocks) {
+        if (&other == &candidate) {
+            continue;
         }
-        return true;
-    };
-    // 支持判定は体の幅よりかなり狭くし、見た目上ブロックの外（空中）なのに乗れてしまうのを防ぐ
-    constexpr float kSupportHalf = 0.15f;
+        const bool otherOverlapXZ = left < other.max.x && right > other.min.x
+            && nearZ < other.max.z && farZ > other.min.z;
+        if (!otherOverlapXZ) {
+            continue;
+        }
+        // すぐ上に積まれたブロック（壁の継ぎ目）だけを見る、床から少し浮いた低いブロックの下でも床に立てないと、
+        // 床の中へ沈み、体が床に隠れて透明に見えたり埋まったりする
+        if (other.min.y <= candidate.max.y + kStackedBlockGap && other.max.y > candidate.max.y) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/** @brief 床の中に沈んでいたら上面へ戻す */
+void Player::RecoverFromSinking(const std::vector<AABB>& blocks) {
+    constexpr float kHalf = kBodyHalfExtent;
     // 床の中に沈んでいたら上面へ戻す（横の押し出しより前に行う、押し出すと床の中を横へずれて戻れなくなる）
     // 戻すのは、移動前も今もそのブロックの真上か中にいて、足が上面から体の高さ以内に沈んでいる時だけ
     // （横から壁へ入った時は戻さない、戻すと壁を登れてしまう）
@@ -521,7 +507,7 @@ void Player::ResolveBlockCollision(const std::vector<AABB>& blocks) {
             const bool overlapBefore = (prevFrameX_ + kSupportHalf) > b.min.x && (prevFrameX_ - kSupportHalf) < b.max.x;
             const bool feetInside = sunkFeetY > b.min.y && sunkFeetY < b.max.y - kGroundStepTolerance;
             const bool shallow = b.max.y - sunkFeetY <= kHalf * 2.0f;
-            if (overlapNow && overlapBefore && feetInside && shallow && b.max.y > recoverTop && hasClearanceAbove(b)) {
+            if (overlapNow && overlapBefore && feetInside && shallow && b.max.y > recoverTop && HasClearanceAbove(b, blocks)) {
                 recoverTop = b.max.y;
             }
         }
@@ -530,7 +516,11 @@ void Player::ResolveBlockCollision(const std::vector<AABB>& blocks) {
             velocityY_ = 0.0f; // 足が上面ちょうどに来るので、この後の着地の判定でそのまま床に立つ
         }
     }
+}
 
+/** @brief 1フレームで壁を丸ごと越えていたら、越えた壁の手前で止める */
+void Player::StopAtPassedWall(const std::vector<AABB>& blocks) {
+    constexpr float kHalf = kBodyHalfExtent;
     // 1フレームで壁を丸ごと越えた時は（速い突進やダッシュ）、越えた壁の手前で止める
     // 移動の前も後も壁と重ならないので、下の押し出しでは戻らず壁の向こうへ抜けてしまう
     const float movedX = pos_.x - prevFrameX_;
@@ -546,7 +536,11 @@ void Player::ResolveBlockCollision(const std::vector<AABB>& blocks) {
             pos_.x = b.max.x + kHalf;
         }
     }
+}
 
+/** @brief 側面から重なっているブロックの外へ横に押し出す */
+void Player::PushOutOfSides(const std::vector<AABB>& blocks, float feetYBeforeResolve) {
+    constexpr float kHalf = kBodyHalfExtent;
     // 水平方向  側面から重なっているブロックがあれば侵入量が小さい側へ押し出す
     for (const auto& b : blocks) {
         bool overlapY = (pos_.y + kHalf) > b.min.y + kSideOverlapMargin && (pos_.y - kHalf) < b.max.y - kSideOverlapMargin;
@@ -560,7 +554,7 @@ void Player::ResolveBlockCollision(const std::vector<AABB>& blocks) {
             continue;
         }
         // 露出した上面は着地で処理する、積んだ壁の継ぎ目は側面として入ってきた側へ押し戻す
-        if (landedOnTop(b) && hasClearanceAbove(b)) {
+        if (LandsOnTop(b, feetYBeforeResolve) && HasClearanceAbove(b, blocks)) {
             continue;
         }
 
@@ -581,7 +575,11 @@ void Player::ResolveBlockCollision(const std::vector<AABB>& blocks) {
             pos_.x += (std::abs(pushLeft) < std::abs(pushRight)) ? pushLeft : pushRight;
         }
     }
+}
 
+/** @brief 足元付近に上面があるブロックのうち一番高い物へ着地させる */
+void Player::LandOnBlocks(const std::vector<AABB>& blocks, float feetYBeforeResolve) {
+    constexpr float kHalf = kBodyHalfExtent;
     // 垂直方向  足元付近に上面があるブロックのうち一番高いものへ着地させる
     float feetY = pos_.y - kHalf;
     float bestTop = useStageFloor_ ? (std::numeric_limits<float>::lowest)() : Tuning().groundY;
@@ -592,11 +590,11 @@ void Player::ResolveBlockCollision(const std::vector<AABB>& blocks) {
             continue;
         }
 
-        // X/Z が重なっている床のうち、足元より上に出ていない一番高い面を採用する
+        // X/Zが重なっている床のうち、足元より上に出ていない一番高い面を採用する
         // 床をエディタで上下させたときも、古い高さに張り付かないようにする
         // 上から跨いで落ちてきたフレームは、めり込み量が段差許容を超えていても着地を成立させる
-        const bool reachable = b.max.y <= feetY + kGroundStepTolerance || landedOnTop(b);
-        if (reachable && (b.max.y + kHalf) > bestTop && hasClearanceAbove(b)) {
+        const bool reachable = b.max.y <= feetY + kGroundStepTolerance || LandsOnTop(b, feetYBeforeResolve);
+        if (reachable && (b.max.y + kHalf) > bestTop && HasClearanceAbove(b, blocks)) {
             bestTop = b.max.y + kHalf;
         }
     }
@@ -610,6 +608,32 @@ void Player::ResolveBlockCollision(const std::vector<AABB>& blocks) {
         onGround_ = false;
         SetFrameEvent(FrameEvent::kLanded, false);
     }
+}
+
+/** @brief ステージ上のsolidブロックとの当たり判定を解決する（Update()の後に毎フレーム呼ぶ） */
+void Player::ResolveBlockCollision(const std::vector<AABB>& blocks) {
+    groundVisualCorrection_ = 0.0f;
+    if (blocks.empty()) {
+        if (pos_.y > Tuning().groundY && velocityY_ <= 0.0f) {
+            onGround_ = false;
+        }
+        return;
+    }
+
+    StopAtCeiling(blocks);
+
+    // 1フレームの落下量は側面判定の余白より大きくなり得るため、今フレームで上面を
+    // 上から跨いだブロックは着地扱いにする（側面押し出しで横へ弾くと着地できない）
+    // 移動前の高さは、フレームの頭で覚えた値を使う（今の速さから逆算すると、空中攻撃で落下を弱めた分だけ
+    // 実際より低く出て、速く落ちてきたフレームに上面を越えたと分からず床の中へ沈む）
+    const float feetYBeforeResolve = pos_.y - kBodyHalfExtent;
+    RecoverFromSinking(blocks);
+
+    StopAtPassedWall(blocks);
+
+    PushOutOfSides(blocks, feetYBeforeResolve);
+
+    LandOnBlocks(blocks, feetYBeforeResolve);
 
     pos_.x = std::clamp(pos_.x, minX_, maxX_);
 }
@@ -618,7 +642,7 @@ void Player::ResolveBlockCollision(const std::vector<AABB>& blocks) {
 // 表示更新と描画
 // ══════════════════════════════════════════════════════
 
-/** @brief 現在位置から worldDeltaX だけ先（移動範囲内に収める）へのダッシュを開始する */
+/** @brief 現在位置からworldDeltaXだけ先（移動範囲内に収める）へのダッシュを開始する */
 void Player::BeginDash(DashMotion& dash, float worldDeltaX) {
     dash.active = true;
     dash.timer = 0.0f;

@@ -22,7 +22,7 @@ namespace engine::game {
 
 /** @brief 味方のボスの調整値（Resources/Config/ally_boss.json） */
 struct AllyBossTuning {
-    bool enabled = false; ///< 分身を使うか（本編では使わない、後でエンドレスのステージなどで入れる時に true にする）
+    bool enabled = false; ///< 分身を使うか（本編では使わない、後でエンドレスのステージなどで入れる時にtrueにする）
     int maxHp = 24; ///< 体力
     float fusedHpMult = 1.5f; ///< ボスの武器どうしを合体させている時に体力へ掛ける倍率
     float fusedDamageMult = 1.6f; ///< ボスの武器どうしを合体させている時にダメージへ掛ける倍率
@@ -30,13 +30,13 @@ struct AllyBossTuning {
     float attackInterval = 0.9f; ///< 自動の時に攻撃する間隔（秒）
     float attackHitTime = 0.18f; ///< 攻撃を始めてから当たるまでの秒数
     float attackDuration = 0.42f; ///< 攻撃1段の長さ（秒）
-    float comboWindow = 0.35f; ///< 2P の攻撃が次の段へつながる受付の秒数
-    int comboSteps = 3; ///< 2P の攻撃が何段まで続くか
+    float comboWindow = 0.35f; ///< 2Pの攻撃が次の段へつながる受付の秒数
+    int comboSteps = 3; ///< 2Pの攻撃が何段まで続くか
     float attackReach = 1.6f; ///< 攻撃が届く前の長さ
     float attackHeight = 1.4f; ///< 攻撃が届く上下の幅
     float hitstunSeconds = 0.25f; ///< 当てた敵ののけぞりの秒数
     float walkSpeed = 0.08f; ///< 1フレームに歩く距離
-    float jumpSpeed = 0.32f; ///< 2P のジャンプの初速（1フレームに上がる距離）
+    float jumpSpeed = 0.32f; ///< 2Pのジャンプの初速（1フレームに上がる距離）
     float gravity = 0.018f; ///< 1フレームに落ちる速さへ足す量
     float maxFallSpeed = 0.45f; ///< 1フレームに落ちる距離の上限
     float dodgeSpeed = 0.22f; ///< 回避で飛びのく速さ（1フレームの距離）
@@ -49,37 +49,37 @@ struct AllyBossTuning {
     float enemyHitHeight = 1.6f; ///< 敵の攻撃が味方に届く上下の距離
     float bulletHitRadius = 0.6f; ///< 敵の弾が味方に当たる半径
     float respawnSeconds = 20.0f; ///< 倒れてから再び呼べるまでの秒数
-    float idleSeconds = 12.0f; ///< 2P がこれだけ操作しなければ自動に戻る
+    float idleSeconds = 12.0f; ///< 2Pがこれだけ操作しなければ自動に戻る
     float footOffset = 0.1f; ///< 床の上面から体の位置までの高さ
-    float screenMargin = 1.0f; ///< 2P の時に画面の端から内側に止める幅
+    float screenMargin = 1.0f; ///< 2Pの時に画面の端から内側に止める幅
     Vector4 color = { 0.3f, 0.5f, 1.0f, 1.0f }; ///< 分身の体と武器に掛ける色（プレイヤーと見分けるため青く染める）
     float cloneScale = 0.85f; ///< 分身の体の大きさ（プレイヤーに対する割合、見分けやすいよう一回り小さくする）
     Vector3 rimColor = { 0.3f, 0.95f, 1.0f }; ///< 体のふちの光の色（敵には付けない味方の目印）
     float rimPower = 2.0f; ///< ふちの光の鋭さ（大きいほど細い）
     float rimIntensity = 2.4f; ///< ふちの光の強さ
     float rimPulseSpeed = 4.0f; ///< ふちの光が強まったり弱まったりする速さ（ラジアン毎秒）
-    float rimPulseDepth = 0.45f; ///< ふちの光が一番弱まった時に減る割合（0 なら点滅しない）
+    float rimPulseDepth = 0.45f; ///< ふちの光が一番弱まった時に減る割合（0なら点滅しない）
     // ラスボス戦の援護（闘技場では味方は出さず、合図で飛び込んで一撃入れて消える）
     float arenaAssistDamage = 2.0f; ///< 援護の一撃のダメージ（敵の体力は1より下げない）
     float arenaAssistCooldown = 6.0f; ///< 援護してから次に援護できるまでの秒数
-    float arenaAutoAssistInterval = 10.0f; ///< 2P がいない時に自動で援護する間隔
+    float arenaAutoAssistInterval = 10.0f; ///< 2Pがいない時に自動で援護する間隔
     float arenaAssistSeconds = 0.6f; ///< 援護で姿を見せている秒数
     float arenaAssistHitTime = 0.25f; ///< 現れてから斬るまでの秒数
     float arenaAssistSide = 1.6f; ///< ボスからプレイヤーの側へ離して現れる距離
-    std::string keyLeft = "Left"; ///< 2P のキーボードの左
-    std::string keyRight = "Right"; ///< 2P のキーボードの右
-    std::string keyJump = "Up"; ///< 2P のキーボードのジャンプ
-    std::string keyAttack = "Period"; ///< 2P のキーボードの攻撃
-    std::string keyDodge = "Slash"; ///< 2P のキーボードの回避
-    std::string keyJoinA = "RShift"; ///< 2P のキーボードの参加と抜ける（同時押しの1つ目）
-    std::string keyJoinB = "RCtrl"; ///< 2P のキーボードの参加と抜ける（同時押しの2つ目）
-    std::string keySummon = "V"; ///< 1P のキーボードの呼び出しと引っ込め
+    std::string keyLeft = "Left"; ///< 2Pのキーボードの左
+    std::string keyRight = "Right"; ///< 2Pのキーボードの右
+    std::string keyJump = "Up"; ///< 2Pのキーボードのジャンプ
+    std::string keyAttack = "Period"; ///< 2Pのキーボードの攻撃
+    std::string keyDodge = "Slash"; ///< 2Pのキーボードの回避
+    std::string keyJoinA = "RShift"; ///< 2Pのキーボードの参加と抜ける（同時押しの1つ目）
+    std::string keyJoinB = "RCtrl"; ///< 2Pのキーボードの参加と抜ける（同時押しの2つ目）
+    std::string keySummon = "V"; ///< 1Pのキーボードの呼び出しと引っ込め
 };
 
 /** @brief 調整値を読む（初回だけファイルを読み、以後は覚えた値を返す） */
 const AllyBossTuning& AllyTune();
 
-/** @brief 2P が1フレームに押した操作（シーンが機器から読んで渡す） */
+/** @brief 2Pが1フレームに押した操作（シーンが機器から読んで渡す） */
 struct AllyControl {
     float moveX = 0.0f; ///< 左右の入力（-1〜1）
     bool jump = false; ///< ジャンプを押した瞬間
@@ -93,13 +93,13 @@ struct AllySurroundings {
     Vector3 playerPosition {}; ///< プレイヤーの位置
     std::vector<EnemyEntity*> enemies; ///< 生きている敵（ボスと道中の敵）
     const std::vector<engine::AABB>* terrain = nullptr; ///< 地形の当たり判定（敵の体を除く）
-    float cameraX = 0.0f; ///< カメラの横位置（2P の時に画面の外へ出さない）
+    float cameraX = 0.0f; ///< カメラの横位置（2Pの時に画面の外へ出さない）
     float cameraHalfWidth = 0.0f; ///< 画面の半分の横幅（ワールドの長さ）
 };
 
 /**
  * @brief 分身（ボスの武器を持ったプレイヤーの分身、呼ぶと現れて近接で戦う、体力が尽きると消え、しばらく呼べない）
- * @note 体の見た目はプレイヤーと同じモデルを青く染めた PlayerCloneBody、武器の種類ごとに一度だけ作り、ステージを出るまで消さない
+ * @note 体の見た目はプレイヤーと同じモデルを青く染めたPlayerCloneBody、武器の種類ごとに一度だけ作り、ステージを出るまで消さない
  */
 class AllyBoss {
 public:
@@ -135,10 +135,10 @@ public:
     }
 
     /**
-     * @brief 1フレーム進める（自動か 2P の操作で動き、攻撃する）
+     * @brief 1フレーム進める（自動か2Pの操作で動き、攻撃する）
      * @param around 周りの様子
-     * @param control 2P の操作（自動の時は nullptr）
-     * @return このフレームに攻撃が当たる瞬間なら true（当たる敵は TakeHitTargets で取る）
+     * @param control 2Pの操作（自動の時はnullptr）
+     * @return このフレームに攻撃が当たる瞬間ならtrue（当たる敵はCollectHitTargetsで取る）
      */
     bool Update(const AllySurroundings& around, const AllyControl* control);
     /** @brief 倒れてから再び呼べるまでの時間だけを進める（呼び出していない間も毎フレーム呼ぶ） */
@@ -155,7 +155,7 @@ public:
     /**
      * @brief 敵の攻撃を受ける（無敵の間は受けない）
      * @param amount ダメージ
-     * @return 倒れたら true
+     * @return 倒れたらtrue
      */
     bool TakeDamage(int amount);
     /** @brief 指定した位置が体に当たるか（敵の弾の当たり） */
@@ -169,7 +169,7 @@ public:
      * @param facing 向き（右=+1、左=-1）
      */
     void StartArenaAssist(WeaponType weapon, const Vector4& color, const Vector3& position, float facing);
-    /** @brief ラスボス戦の援護を1フレーム進める（斬る瞬間なら true、終わったら体を隠す） */
+    /** @brief ラスボス戦の援護を1フレーム進める（斬る瞬間ならtrue、終わったら体を隠す） */
     bool UpdateArenaAssist();
     /** @brief ラスボス戦の援護で姿を見せている最中か */
     bool IsAssisting() const {
@@ -204,10 +204,12 @@ private:
     PlayerCloneBody* BodyFor(WeaponType weapon);
     /** @brief 自動の時の左右の動きを決める（狙う敵へ近づくか、プレイヤーの後ろへ戻る） */
     float ThinkMoveX(const AllySurroundings& around, bool& wantsAttack) const;
-    /** @brief 一番近い生きている敵を返す（狙う距離の外なら nullptr） */
+    /** @brief 一番近い生きている敵を返す（狙う距離の外ならnullptr） */
     EnemyEntity* NearestEnemy(const AllySurroundings& around) const;
     /** @brief 重力と床の当たり判定で高さを決める */
     void ApplyGravity(const std::vector<engine::AABB>& terrain);
+    /** @brief 攻撃の入力と段を1フレーム進める（当たる瞬間ならtrue） */
+    bool UpdateAttack(const AllyControl* control, bool attackPressed);
     /** @brief 攻撃の段を始める */
     void StartAttack();
     /** @brief 体のふちの光を進める（味方の目印、ゆっくり強まったり弱まったりさせる） */
@@ -229,8 +231,8 @@ private:
     float invincibleTimer_ = 0.0f; ///< 無敵の残り秒数
     float attackTimer_ = 0.0f; ///< 攻撃の段の経過秒数（攻撃していなければ負）
     bool attackHitDone_ = false; ///< この段の当たりをもう出したか
-    int comboStep_ = 0; ///< 2P の攻撃の今の段（0なら攻撃していない）
-    bool comboQueued_ = false; ///< 2P が次の段を先に押したか
+    int comboStep_ = 0; ///< 2Pの攻撃の今の段（0なら攻撃していない）
+    bool comboQueued_ = false; ///< 2Pが次の段を先に押したか
     float autoAttackCooldown_ = 0.0f; ///< 自動の時に次に攻撃できるまでの秒数
     float dodgeTimer_ = 0.0f; ///< 回避の残り秒数
     float assistTimer_ = -1.0f; ///< ラスボス戦の援護の経過秒数（援護していなければ負）

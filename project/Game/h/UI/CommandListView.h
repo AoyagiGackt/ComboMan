@@ -38,9 +38,9 @@ enum class WeaponType;
 struct CommandMove {
     std::wstring category; ///< 区分（地上・空中・打ち上げ・固有技など）
     std::wstring name; ///< 技名
-    std::wstring input; ///< 入力（{Attack} などの操作名は表示の時にボタン名へ置き換える）
+    std::wstring input; ///< 入力（{Attack}などの操作名は表示の時にボタン名へ置き換える）
     std::wstring detail; ///< 下の説明欄に出す詳しい説明
-    std::vector<std::string> preview; ///< 見本で順に再生する段のID（skill は固有技の連撃をまるごと）
+    std::vector<std::string> preview; ///< 見本で順に再生する段のID（skillは固有技の連撃をまるごと）
 };
 
 /** @brief 1武器ぶんのコマンド表 */
@@ -65,16 +65,16 @@ struct CommandPreviewRenderer {
 };
 
 /**
- * @brief 文字と同じ描画先のうち見本の欄だけを描画範囲にし、その範囲の深度だけを消す
- * @note 欄のパネルの上にモデルを重ねるため、文字を描いた後に呼ぶ、描き終えたら SetupSceneRenderTarget で全画面へ戻す
- * @param position 欄の左上（UI の座標）
- * @param size 欄の大きさ（UI の座標）
+ * @brief 文字と同じ描画先のうち見本の欄だけを描画範囲にしてその範囲の深度だけを消す
+ * @note 欄のパネルの上にモデルを重ねるため、文字を描いた後に呼ぶ、描き終えたらSetupSceneRenderTargetで全画面へ戻す
+ * @param position 欄の左上（UIの座標）
+ * @param size 欄の大きさ（UIの座標）
  */
 void BeginPreviewArea(const CommandPreviewRenderer& renderer, const engine::Vector2& position, const engine::Vector2& size);
 
 /**
  * @brief コマンド表（Resources/Config/command_list.json）
- * @note 武器ごとの技に、全武器共通の操作（銃・回避・覚醒など）を後ろへ足して並べる
+ * @note 武器ごとの技に、全武器共通の操作（回避・覚醒など）を後ろへ足して並べる
  *       上で武器を切り替え、真ん中の一覧で技を選ぶと、下の欄にその技の説明が、右の欄にその技の見本が出る
  *       まだ手に入れていない武器は名前も技も伏せる
  */
@@ -84,30 +84,22 @@ public:
     ~CommandListView();
 
     /**
-     * @brief 文字の描画先と効果音の再生先を受け取り、JSON を読み込む
-     * @param fontRenderer 文字とパネルを積む先（描画の実行は呼び出し側の Draw() で行う）
+     * @brief 文字の描画先と効果音の再生先を受け取り、JSONを読み込む
+     * @param fontRenderer 文字とパネルを積む先（描画の実行は呼び出し側のDraw()で行う）
      * @param audio        カーソル移動の効果音（nullptrなら鳴らさない）
      */
     void Initialize(FontRenderer* fontRenderer, engine::Audio* audio);
 
     /**
-     * @brief 見本で技を受ける的のモデルを読み込む（シーンの初期化で1回、呼ばなければ的は出さない）
+     * @brief 見本を演じるプレイヤーと技を受ける的を用意する（シーンの初期化で1回、呼ばなければ見本は出さない）
      * @param modelCommon 的のモデルの描画に使う（シーンが持つもの）
      */
     void InitializePreview(engine::graphics::ModelCommon* modelCommon);
 
-    /**
-     * @brief 見本を演じるプレイヤーを渡す（渡さなければ見本は出さない）
-     * @param actor 見本の姿勢を取らせるプレイヤー（非所有、開いている間はゲームの更新を止めておくこと）
-     */
-    void SetPreviewActor(Player* actor) {
-        previewActor_ = actor;
-    }
-
     /** @brief 開いた時に呼ぶ（今装備している武器のページから始める） */
     void Open();
 
-    /** @brief 閉じた時に呼ぶ（見本の姿勢をやめて元に戻す、戻る操作で閉じた時は Update() の中で呼ばれる） */
+    /** @brief 閉じた時に呼ぶ（見本の姿勢をやめて元に戻す、戻る操作で閉じた時はUpdate()の中で呼ばれる） */
     void Close();
 
     /**
@@ -122,30 +114,34 @@ public:
      */
     MenuTourState GetTourState(const std::string& page) const;
 
-    /** @brief 文字とパネルを積む（毎フレーム、FontRenderer::Reset() の後に呼ぶ） */
+    /** @brief 文字とパネルを積む（毎フレーム、FontRenderer::Reset()の後に呼ぶ） */
     void Draw(const engine::Input* input);
 
     /**
-     * @brief 見本の欄にプレイヤーを3Dで描く（FontRenderer::Draw() の後に呼ぶ、見本が無ければ何もしない）
-     * @note 描画先とビューポートは渡された rtv の全画面に戻して終わる、パイプラインはモデル用のまま
+     * @brief 見本の欄にプレイヤーを3Dで描く（FontRenderer::Draw()の後に呼ぶ、見本が無ければ何もしない）
+     * @note 描画先とビューポートは渡されたrtvの全画面に戻して終わる、パイプラインはモデル用のまま
      */
     void DrawPreview(const CommandPreviewRenderer& renderer);
 
 private:
     /** @brief 今のページに並べる技（武器の技＋共通の操作）を作り直す */
     void RebuildRows();
-    /** @brief 選んでいる技の見本で再生する段を選び直し、最初から再生する */
+    /** @brief 選んでいる技の見本で再生する段を選び直して最初から再生する */
     void RebuildPreview();
     /** @brief 見本を1フレーム進め、見本の姿勢をプレイヤーに取らせる */
     void AdvancePreview();
     /** @brief 見本の段の時間を進める（ヒットストップ中は止め、段を出し切ったら次の段へ、最後まで出したら最初から） */
     void AdvancePreviewClock();
-    /** @brief 段の当たる時刻に的を吹き飛ばし、的の動きを1フレーム進める */
+    /** @brief 段の当たる時刻に的を吹き飛ばして的の動きを1フレーム進める */
     void UpdatePreviewTarget(const MeleeAttackDef& step, float knockbackMult);
     /** @brief 的とプレイヤーの位置を最初に戻す（最初の段からやり直す時） */
     void ResetPreviewScene();
     /** @brief 指定方向へ、持っている武器の中で次のページへ移る（持っていない武器も伏せて並べる） */
     void MoveWeapon(int step);
+    /** @brief 技の一覧を積む */
+    void DrawMoveList(const engine::Input* input);
+    /** @brief 選んでいる技の説明を積む */
+    void DrawMoveDetail(const engine::Input* input);
     /** @brief 説明文を指定幅で折り返す */
     static std::wstring WrapText(const std::wstring& text, float maxWidth, float scale);
 
@@ -155,11 +151,11 @@ private:
     std::map<WeaponType, CommandSheet> sheets_; ///< 武器ごとの技
     std::vector<CommandMove> commonMoves_; ///< 全武器共通の操作
     std::vector<const CommandMove*> rows_; ///< 今のページに並んでいる技
-    int weaponIndex_ = 0; ///< WeaponManager::GetList() の添字
+    int weaponIndex_ = 0; ///< WeaponManager::GetList()の添字
     int cursor_ = 0; ///< 選んでいる行
     int scroll_ = 0; ///< 一覧の先頭に出している行
 
-    /** @brief 見本の見せ方の調整値（command_list.json の preview_camera / preview_target で上書きできる） */
+    /** @brief 見本の見せ方の調整値（command_list.jsonのpreview_camera / preview_targetで上書きできる） */
     struct PreviewTuning {
         float cameraDistance; ///< カメラからプレイヤーと的の真ん中までの奥行き
         float cameraHeight; ///< プレイヤーの中心から見たカメラの高さ
@@ -174,9 +170,9 @@ private:
         float airHeight; ///< 空中の段を見せる時に、プレイヤーと的を持ち上げる高さ
     };
 
-    Player* previewActor_ = nullptr; ///< 見本を演じるプレイヤー（非所有）
+    std::unique_ptr<Player> previewActor_; ///< 見本だけを演じる専用のプレイヤー（シーンのプレイヤーに姿勢を取らせると後ろの本体まで同じ動きになるので分ける、InitializePreview()で作る）
     std::unique_ptr<engine::graphics::Camera> previewCamera_; ///< 見本の欄だけを写すカメラ
-    std::unique_ptr<engine::graphics::Object3d> previewTarget_; ///< 見本で技を受ける的（InitializePreview() で作る）
+    std::unique_ptr<engine::graphics::Object3d> previewTarget_; ///< 見本で技を受ける的（InitializePreview()で作る）
     std::vector<const MeleeAttackDef*> previewSteps_; ///< 見本で順に再生する段
     std::vector<bool> previewAirSteps_; ///< 段ごとに空中の段か（持ち上げて見せる）
     int previewStep_ = 0; ///< 再生中の段の番号
@@ -189,7 +185,7 @@ private:
     engine::Vector3 targetVelocity_ { }; ///< 的の速度（同じ向き）
     float targetFlash_ = 0.0f; ///< 的を光らせておく残り秒数
     PreviewTuning tuning_ { };
-    engine::Vector2 previewPos_ { }; ///< 見本の欄の左上（Draw() で決め、DrawPreview() が同じ欄へ描く）
+    engine::Vector2 previewPos_ { }; ///< 見本の欄の左上（Draw()で決め、DrawPreview()が同じ欄へ描く）
     engine::Vector2 previewSize_ { }; ///< 見本の欄の大きさ
 };
 

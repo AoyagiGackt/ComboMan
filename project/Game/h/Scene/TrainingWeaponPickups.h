@@ -12,12 +12,12 @@ namespace engine::graphics {
     class Model;
 }
 namespace engine::game {
-/** @brief 配置武器の見た目と接触を管理し、装備した事実だけをシーンへ返す */
+/** @brief 配置武器の見た目と接触を管理して装備した事実だけをシーンへ返す */
 class TrainingWeaponPickups {
 public:
     /** @brief 練習用に置く武器のモデルを用意する */
     void Initialize(engine::graphics::ModelCommon* models);
-    /** @brief 置いてある武器の表示を進めプレイヤーが触れたら装備させる（装備した時 true） */
+    /** @brief 置いてある武器の表示を進めプレイヤーが触れたら装備させる（装備した時true） */
     bool Update(const Vector3& playerPosition, WeaponManager& weapons, float deltaSeconds);
     /** @brief 時間を進めずに武器の見た目の行列だけ更新する */
     void RefreshVisuals();

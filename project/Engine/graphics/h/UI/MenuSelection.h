@@ -21,7 +21,7 @@ public:
     bool Move(bool up, bool down);
     /** @brief 同時入力では戻る操作を優先し有効な項目だけ決定を受け付ける */
     MenuDecision Decide(bool confirm, bool back) const;
-    /** @brief 表示順の先頭を 0 とする選択位置を返す、項目が空でも初期位置は 0 */
+    /** @brief 表示順の先頭を0とする選択位置を返す、項目が空でも初期位置は0 */
     int GetSelectedIndex() const {
         return cursor_;
     }

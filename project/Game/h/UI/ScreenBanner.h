@@ -12,7 +12,7 @@ class FontRenderer;
 
 /**
  * @brief 画面の中央上に出す短い知らせ
- * @note 出てすぐ大きく弾け、最後に薄く消える、位置と大きさは UI 配置（F2）の acquire_banner で動かせる
+ * @note 出てすぐ大きく弾け、最後に薄く消える、位置と大きさはUI配置（F2）のacquire_bannerで動かせる
  */
 class ScreenBanner {
 public:
@@ -31,7 +31,7 @@ public:
     /**
      * @brief 出している間だけ描く
      * @param font 文字を描く先
-     * @param layoutName UI 配置の名前
+     * @param layoutName UI配置の名前
      */
     void Draw(FontRenderer& font, const char* layoutName) const;
     /** @brief 出している知らせを消す（ステージを読み直した時） */

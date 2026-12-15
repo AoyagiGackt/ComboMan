@@ -7,14 +7,14 @@
 
 namespace engine::game {
 
-/** @brief Resources/Config/bgm.json に書くシーンごとの BGM のキー */
+/** @brief Resources/Config/bgm.jsonに書くシーンごとのBGMのキー */
 namespace bgmKey {
 inline constexpr const char* kTitle = "title"; ///< タイトル
 inline constexpr const char* kStageSelect = "stage_select"; ///< ステージセレクト
 inline constexpr const char* kStage = "stage"; ///< ステージ本編
 inline constexpr const char* kTraining = "training"; ///< トレーニング
 inline constexpr const char* kBattleTest = "battle_test"; ///< バトルテスト
-inline constexpr const char* kGameOver = "game_over"; ///< やられて GAME OVER が出た時（1回だけ流す）
+inline constexpr const char* kGameOver = "game_over"; ///< やられてGAME OVERが出た時（1回だけ流す）
 inline constexpr const char* kGameClear = "game_clear"; ///< クリアして結果画面になった時（1回だけ流す）
 } // namespace bgmKey
 

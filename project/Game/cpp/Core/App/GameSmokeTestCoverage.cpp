@@ -17,13 +17,13 @@ namespace engine::game {
 namespace {
 constexpr const char* kMeleeStepCategory = "melee_step"; // 網羅のコンボの段の種類の名前
 constexpr const char* kExecutionCategory = "execution"; // 網羅のとどめの型の種類の名前
-constexpr const char* kOnlyCombo = "combo"; // coverGaps の only にこう書くと、コンボの段だけを狙う
-constexpr const char* kOnlyExecution = "execution"; // coverGaps の only にこう書くと、とどめの型だけを狙う
+constexpr const char* kOnlyCombo = "combo"; // coverGapsのonlyにこう書くと、コンボの段だけを狙う
+constexpr const char* kOnlyExecution = "execution"; // coverGapsのonlyにこう書くと、とどめの型だけを狙う
 constexpr int kReplaceSlot = 0; // 枠が満杯の時に入れ替える枠
 constexpr int kSelectPressFrame = 1; // 渡した次のフレームに枠の数字キーを押す
 constexpr int kSelectFrames = 3; // 渡してから持ち替えが済むまでのフレーム数（押した次のフレームに離す）
 
-/** @brief 枠の数字キー（ふつうの枠は 1〜3、ボスの枠は 4） */
+/** @brief 枠の数字キー（ふつうの枠は1〜3、ボスの枠は4） */
 uint8_t SlotKey(int slot) {
     return static_cast<uint8_t>(DIK_1 + slot);
 }
@@ -31,8 +31,8 @@ uint8_t SlotKey(int slot) {
 /**
  * @brief 渡した武器の枠へ、数字キーを押して持ち替える（本物の操作と同じ経路で、技の途中の状態も仕切り直させる）
  * @param runner キーを押したことにする進行役
- * @param slot 持ち替える枠（-1 なら何もしない）
- * @param frame 渡してからのフレーム数（1 で押し、2 で離す）
+ * @param slot 持ち替える枠（-1なら何もしない）
+ * @param frame 渡してからのフレーム数（1で押して2で離す）
  */
 void PressSlotKey(SmokeTestRunner& runner, int slot, int frame) {
     if (slot < 0) {
@@ -110,7 +110,7 @@ int GameSmokeTest::GrantWeapon(const std::string& weaponName) {
     return slot;
 }
 
-/** @brief grantWeapon の手順を1フレーム進める（渡した後、その枠の数字キーで持ち替える、終わったら true） */
+/** @brief grantWeaponの手順を1フレーム進める（渡した後、その枠の数字キーで持ち替える、終わったらtrue） */
 bool GameSmokeTest::UpdateGrantWeapon(const SmokeTestStep& step) {
     if (runner_.GetStepFrame() == 0) {
         grantedSlot_ = GrantWeapon(WeaponName(step));
@@ -152,7 +152,7 @@ void GameSmokeTest::BuildGapTargets(const std::string& only) {
     }
 }
 
-/** @brief 今のステージのボスを置いた場所の手前へプレイヤーを移す（置いていなければ false） */
+/** @brief 今のステージのボスを置いた場所の手前へプレイヤーを移す（置いていなければfalse） */
 bool GameSmokeTest::TeleportToStageBoss() {
     const StageEditor* editor = StageEditor::GetActive();
     if (editor == nullptr) {
@@ -172,7 +172,7 @@ bool GameSmokeTest::TeleportToStageBoss() {
     return found;
 }
 
-/** @brief coverGaps の手順を1フレーム進める（狙う物ごとに武器を渡して持ち替え、seconds の間だけ操作する、終わったら true） */
+/** @brief coverGapsの手順を1フレーム進める（狙う物ごとに武器を渡して持ち替え、secondsの間だけ操作する、終わったらtrue） */
 bool GameSmokeTest::UpdateCoverGaps(const SmokeTestStep& step) {
     if (runner_.GetStepFrame() == 0) {
         BuildGapTargets(step.raw.value("only", std::string()));
@@ -190,7 +190,7 @@ bool GameSmokeTest::UpdateCoverGaps(const SmokeTestStep& step) {
     }
     const GapTarget& target = gapTargets_[gapIndex_];
     if (gapFrame_ == 0) {
-        // 武器を渡し、とどめを狙う時はボスと向き合う準備をゲーム側へ頼む
+        // 武器を渡してとどめを狙う時はボスと向き合う準備をゲーム側へ頼む
         runner_.AddLog("    狙う: " + target.reason);
         if (target.bossWeapon) {
             GrantBossWeapon(target.weapon, true);
@@ -206,7 +206,7 @@ bool GameSmokeTest::UpdateCoverGaps(const SmokeTestStep& step) {
     } else if (gapFrame_ < kSelectFrames) {
         PressSlotKey(runner_, grantedSlot_, gapFrame_);
     } else {
-        // 操作は monkey と同じ（技の名前は手順の moves で絞る）、長さはこの手順が数えるので、monkey には終わらせない
+        // 操作はmonkeyと同じ（技の名前は手順のmovesで絞る）、長さはこの手順が数えるので、monkeyには終わらせない
         runner_.AdvanceMonkey(step);
     }
     ++gapFrame_;

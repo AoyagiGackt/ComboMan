@@ -51,6 +51,11 @@ void AfterImageRenderer::Initialize(ModelCommon* modelCommon, Model* model, floa
 void AfterImageRenderer::SetModel(Model* model, float scale) {
     object_->SetModel(model);
     object_->SetScale({ scale, scale, scale });
+    Clear();
+}
+
+/** @brief 残像を全部消す（Updateが呼ばれない演出の間に、薄れないまま残らないように） */
+void AfterImageRenderer::Clear() {
     for (auto& img : images_) {
         img.alpha = 0.0f;
     }
@@ -84,7 +89,7 @@ void AfterImageRenderer::Update(bool active, bool dense, const Vector3& pos, flo
     }
 }
 
-/** @brief 全残像を描画する（半透明のため通常の Draw() の後に呼ぶ） */
+/** @brief 全残像を描画する（半透明のため通常のDraw()の後に呼ぶ） */
 void AfterImageRenderer::Draw() {
     const AfterImageStyle& style = ImageStyle();
     constexpr float kDegToRad = gameConstants::kDegToRad;

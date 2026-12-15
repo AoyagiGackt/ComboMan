@@ -26,7 +26,7 @@ public:
     void CommonDrawSettings(BlendMode blendMode = BlendMode::kAlpha);
 
     /**
-     * @brief まとめ描き用のパイプラインに切り替える（直前の CommonDrawSettings と同じブレンドモード）
+     * @brief まとめ描き用のパイプラインに切り替える（直前のCommonDrawSettingsと同じブレンドモード）
      * @note ルートシグネチャは同じなので、設定済みのライト・マテリアルなどのルート引数はそのまま残る
      */
     void BeginInstancedDraw();
@@ -35,16 +35,16 @@ public:
     void EndInstancedDraw();
 
     /**
-     * @brief シャドウパス開始（シャドウ用 PSO + Root Signature をセット）
+     * @brief シャドウパス開始（シャドウ用PSO + Root Signatureをセット）
      */
     void BeginShadowPass();
 
     /**
-     * @brief シャドウパス終了（通常 PSO への切り替えは次の CommonDrawSettings() で行う）
+     * @brief シャドウパス終了（通常PSOへの切り替えは次のCommonDrawSettings()で行う）
      */
     void EndShadowPass();
 
-    /** @brief DirectX の共通処理を返す */
+    /** @brief DirectXの共通処理を返す */
     engine::DirectXCommon* GetDxCommon() const {
         return dxCommon_;
     }
@@ -55,15 +55,15 @@ private:
     // 通常描画用
     Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineStates_[static_cast<size_t>(BlendMode::kCount)];
-    /** @brief まとめ描き用 PSO（ブレンドモード別、1体ごとの行列を頂点バッファの2本目から読む） */
+    /** @brief まとめ描き用PSO（ブレンドモード別、1体ごとの行列を頂点バッファの2本目から読む） */
     Microsoft::WRL::ComPtr<ID3D12PipelineState> instancedPipelineStates_[static_cast<size_t>(BlendMode::kCount)];
-    /** @brief 直前の CommonDrawSettings で選んだブレンドモード（バンドルを別のスレッドで記録するので atomic） */
+    /** @brief 直前のCommonDrawSettingsで選んだブレンドモード（バンドルを別のスレッドで記録するのでatomic） */
     std::atomic<BlendMode> currentBlendMode_ = BlendMode::kAlpha;
 
     // シャドウパス用
-    /** @brief シャドウパス専用ルートシグネチャ（CBV 1つ TransformationMatrix） */
+    /** @brief シャドウパス専用ルートシグネチャ（CBV 1つTransformationMatrix） */
     Microsoft::WRL::ComPtr<ID3D12RootSignature> shadowRootSignature_;
-    /** @brief シャドウパス専用 PSO（深度のみ書き込み） */
+    /** @brief シャドウパス専用PSO（深度のみ書き込み） */
     Microsoft::WRL::ComPtr<ID3D12PipelineState> shadowPipelineState_;
 };
 

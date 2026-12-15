@@ -5,7 +5,7 @@
 #pragma once
 #include "MakeAffine.h"
 namespace engine::game {
-/** @brief 振動要求を保持し、フレームごとのカメラ位置オフセットを生成する */
+/** @brief 振動要求を保持してフレームごとのカメラ位置オフセットを生成する */
 class CameraShaker {
 public:
     /** @brief カメラ振動を開始する @param intensity 最大振幅 @param duration 振動時間  単位は秒 */

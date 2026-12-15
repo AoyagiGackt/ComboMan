@@ -93,7 +93,7 @@ void WaterPool::Update(const Vector3& playerPosition, bool movementEnabled) {
     }
     previousPlayerPosition_ = playerPosition;
     hasPreviousPlayer_ = true;
-    // 近傍の高さは同じ時刻の値を参照し、速度と高さを分けて更新する
+    // 近傍の高さは同じ時刻の値を参照して速度と高さを分けて更新する
     const float spacing = (std::max)(CombatTune().waterMaxX - CombatTune().waterMinX, kMinWidth) / static_cast<float>(pointCount_ - kNext);
     for (int substep = kFirst; substep < kSubsteps; ++substep) {
         for (size_t index = kNext; index + kNext < pointCount_; ++index) {

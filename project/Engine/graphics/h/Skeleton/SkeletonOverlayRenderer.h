@@ -25,14 +25,14 @@ class SkeletonOverlayRenderer {
 public:
     /**
      * @brief ルートシグネチャ・PSO・ジョイント用球メッシュ・ボーン用動的頂点バッファを構築する
-     * @param dxCommon デバイス取得・シェーダーコンパイルに使う DirectX 基盤
+     * @param dxCommon デバイス取得・シェーダーコンパイルに使うDirectX基盤
      */
     void Initialize(engine::DirectXCommon* dxCommon);
     /**
      * @brief 深度テスト無効でスケルトンのジョイント（白球）とボーン（白ビルボード）を描画する
      * @param skeleton     描画対象のスケルトン（ジョイントのスケルトン空間行列を使用）
      * @param worldMatrix  スケルトンが属するオブジェクトのワールド行列
-     * @param camera       ビルボード方向・VP行列の計算に使うカメラ（nullptr なら何もしない）
+     * @param camera       ビルボード方向・VP行列の計算に使うカメラ（nullptrなら何もしない）
      */
     void Draw(const Skeleton& skeleton, const Matrix4x4& worldMatrix, Camera* camera);
 
@@ -44,13 +44,15 @@ private:
         float x, y, z, w;
     };
     /**
-     * @brief VS の 32bit ルート定数に渡す WVP 行列と描画色（球・ボーン1回分の描画ごとに更新）
+     * @brief VSの32bitルート定数に渡すWVP行列と描画色（球・ボーン1回分の描画ごとに更新）
      */
     struct OverlayConstants {
         Matrix4x4 wvp;
         Vector4 color;
     };
 
+    /** @brief 骨をカメラへ向けた四角形として描く */
+    void DrawBones(ID3D12GraphicsCommandList* cmd, const Skeleton& skeleton, const Matrix4x4& worldMatrix, const Vector3& camPos, const Matrix4x4& vp);
     /**
      * @brief ジョイント表示用の単位球メッシュ（UV球）の頂点・インデックスを生成しGPUバッファへ書き込む
      */
@@ -73,7 +75,7 @@ private:
     D3D12_INDEX_BUFFER_VIEW sphereIBV_ { };
     uint32_t sphereIndexCount_ = 0;
 
-    // ボーン用ビルボードクワッド（毎フレーム CPU で構築）
+    // ボーン用ビルボードクワッド（毎フレームCPUで構築）
     Microsoft::WRL::ComPtr<ID3D12Resource> lineVB_;
     Microsoft::WRL::ComPtr<ID3D12Resource> lineIB_;
     D3D12_VERTEX_BUFFER_VIEW lineVBV_ { };

@@ -1,5 +1,5 @@
 {
-  "_comment": "新規配置メニューの初期値。変更はエディタ再起動後に反映。positionは指定成分だけ固定し、未指定成分にはビュー中心を使う。",
+  "_comment": "新規配置メニューの初期値、変更はエディタ再起動後に反映、positionは指定成分だけ固定して未指定成分にはビュー中心を使う",
   "prop": {
     "model": "Resources/block/block.obj",
     "texture": "Resources/block/block.png",

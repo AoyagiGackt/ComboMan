@@ -2,12 +2,15 @@
  * @brief 敵の装備位置とヒットストップ中の見た目更新
  */
 #include "EnemyEntity.h"
+#include "AnimationBlendTuning.h"
 #include "BossExecutionTuning.h"
 #include "EnemyTuning.h"
+#include "SceneVisualTuning.h"
 #include "GameConstants.h"
 #include "MeshSliceEffect.h"
 #include <algorithm>
 #include <cmath>
+#include <utility>
 namespace engine::game {
 /** @brief 表示中の体のモデルと描画変換を破片に引き継ぐ */
 void EnemyEntity::StartSlice(engine::graphics::MeshSliceEffect& effect, uint32_t seed, bool explosive) const {
@@ -32,13 +35,13 @@ void EnemyEntity::UpdateRimPulse(float dt) {
 
 /** @brief 装備と配置に応じて体と武器の描画を初期化する */
 void EnemyEntity::ApplySpawnLook(bool hasWeapon, bool stageBoss) {
-    monsterHasWeapon_ = monsterObject_ && hasWeapon;
+    monsterHasWeapon_ = monster_ && hasWeapon;
     look_ = EnemyLook::Create(weaponType_, hasWeapon, stageBoss);
     baseColor_ = look_.BodyColor(weaponBaseColor_);
     SetBodyColor(baseColor_);
     SetBodyScale(1.0f);
-    weaponScale_ = weaponScale_ * look_.scale;
-    weaponObject_->SetScale(weaponScale_);
+    weaponScale_ = baseWeaponScale_ * look_.scale;
+    weaponObject_->SetScale(HeldWeaponScale());
     if (stageBoss) {
         SetRimGlow(look_.rimColor, look_.rimPower, look_.rimIntensity);
     }
@@ -101,7 +104,7 @@ void EnemyEntity::UpdateDroppedWeapon() {
     }
 }
 
-/** @brief 見た目を置く位置（位置は床の上面から corpseFootOffset だけ上に置いているので、その分だけ下げて足元を床にそろえる） */
+/** @brief 見た目を置く位置（位置は床の上面からcorpseFootOffsetだけ上に置いているので、その分だけ下げて足元を床にそろえる） */
 Vector3 EnemyEntity::VisualPosition() const {
     // 膝をついたボスは、膝が床に付くまで沈め、肩で息をするように小さく上下させる
     if (IsKneeling()) {
@@ -139,7 +142,7 @@ Vector3 EnemyEntity::GetWeaponPickupPosition() const {
     return { pos_.x - std::sin(lean) * kCorpseCenterHeight, pos_.y + std::cos(lean) * kCorpseCenterHeight, pos_.z };
 }
 
-/** @brief 撃破後、まだ吸い寄せていない武器を回収位置の上へ浮かべて回し、光らせる */
+/** @brief 撃破後、まだ吸い寄せていない武器を回収位置の上へ浮かべて回して光らせる */
 void EnemyEntity::UpdateOfferedWeapon(bool advance) {
     if (!defeated_ || weaponPulled_) {
         return;
@@ -190,7 +193,7 @@ void EnemyEntity::ApplyKneelPose() {
     kneelLayer_.SetReaches(reaches);
     object_->SetPoseLayer(&kneelLayer_);
     // 倒れた瞬間の攻撃の姿勢で固まらないよう、待機アニメをゆっくり流して息づかいを見せる
-    object_->SetAnimation(idleAnimation_);
+    object_->SetAnimation(idleAnimation_, AnimationBlendTuning::Get().kneelSeconds);
     object_->SetAnimSpeed(kneel.animSpeed);
     animationState_ = VisualAnim::kIdle;
     kneelPoseApplied_ = true;
@@ -202,7 +205,8 @@ void EnemyEntity::PlaceKneelWeapon() {
     const float facingYaw = facingSign_ >= 0.0f ? gameConstants::kHalfPi : -gameConstants::kHalfPi;
     weaponObject_->SetPosition({ pos_.x + facingSign_ * kneel.weaponOffset.x * look_.scale, pos_.y + kneel.weaponOffset.y * look_.scale, pos_.z + kneel.weaponOffset.z * look_.scale });
     weaponObject_->SetRotation({ 0.0f, facingYaw + weaponBaseYaw_, kneel.weaponTilt });
-    weaponObject_->SetScale(weaponScale_);
+    // 地面に突き立てる武器は手に持っていた物なので、持っていた時の大きさのまま
+    weaponObject_->SetScale(HeldWeaponScale());
     // 撃破後の灰色ではなく、白と淡い青の間で明滅させて抜き取れることを目立たせる
     constexpr float kHalf = 0.5f;
     const float pulse = kHalf + kHalf * std::sin(offerTimer_ * kneel.weaponPulseSpeed);
@@ -266,7 +270,7 @@ void EnemyEntity::RefreshVisualTransforms() {
     SyncMonsterVisual(false);
 }
 
-/** @brief HP を回復する（増えた時は体を一瞬緑に光らせ、回復されたことを見た目で伝える） */
+/** @brief HPを回復する（増えた時は体を一瞬緑に光らせ、回復されたことを見た目で伝える） */
 void EnemyEntity::Heal(int amount) {
     if (defeated_) {
         return;
@@ -297,7 +301,7 @@ void EnemyEntity::SetRimGlow(const Vector3& color, float power, float intensity)
     }
 }
 
-/** @brief 回復されて光っている間、渡した色を緑へ寄せて返す（時間を進めるのは Update だけ） */
+/** @brief 回復されて光っている間、渡した色を緑へ寄せて返す（時間を進めるのはUpdateだけ） */
 Vector4 EnemyEntity::ApplyHealGlow(const Vector4& color, bool advance) {
     const BasicEnemyTuning& tuning = EnemyTuning::GetInstance()->Basic();
     if (healFlashTimer_ <= 0.0f || tuning.healFlashSeconds <= 0.0f) {
@@ -312,14 +316,14 @@ Vector4 EnemyEntity::ApplyHealGlow(const Vector4& color, bool advance) {
     return { color.x + (green.x - color.x) * glow, color.y + (green.y - color.y) * glow, color.z + (green.z - color.z) * glow, color.w };
 }
 
-/** @brief AI を止めて外から動かす間のアニメを、動いているかで待機か走りに合わせる */
+/** @brief AIを止めて外から動かす間のアニメを、動いているかで待機か走りに合わせる */
 void EnemyEntity::PlayHeldAnimation(bool moving) {
     if (defeated_ || MotionOwnsAnimation()) {
         return;
     }
     const VisualAnim desired = moving ? VisualAnim::kRun : VisualAnim::kIdle;
     if (desired != animationState_ || motionAnimOverride_) {
-        object_->SetAnimation(moving ? runAnimation_ : idleAnimation_);
+        object_->SetAnimation(moving ? runAnimation_ : idleAnimation_, AnimationBlendTuning::Get().locomotionSeconds);
         animationState_ = desired;
         motionAnimOverride_ = false;
     }
@@ -330,12 +334,12 @@ void EnemyEntity::PlayScriptedAttackAnimation() {
     if (defeated_ || MotionOwnsAnimation()) {
         return;
     }
-    object_->SetAnimation(attackAnimation_);
+    object_->SetAnimation(attackAnimation_, AnimationBlendTuning::Get().attackSeconds);
     animationState_ = VisualAnim::kAttack;
     motionAnimOverride_ = false;
 }
 
-/** @brief 台本で動かす間の1フレーム（位置・向き・武器の位置を見た目へ反映するだけで、AI と物理は進めない） */
+/** @brief 台本で動かす間の1フレーム（位置・向き・武器の位置を見た目へ反映するだけで、AIと物理は進めない） */
 void EnemyEntity::UpdateScripted() {
     // 攻撃の合図は台本の側が出すので、自前の攻撃は始めない
     justLanded_ = false;
@@ -343,10 +347,8 @@ void EnemyEntity::UpdateScripted() {
     justStartedTelegraph_ = false;
     knockVelX_ = 0.0f;
     UpdateBodyAppearance();
-    // 向きと位置を反映して行列を更新する
-    const float facingYaw = facingSign_ >= 0.0f ? gameConstants::kHalfPi : -gameConstants::kHalfPi;
-    object_->SetRotation({ 0.0f, facingYaw, 0.0f });
-    weaponObject_->SetRotation({ 0.0f, facingYaw + weaponBaseYaw_, kWeaponRestTilt });
+    hitstunTimer_ = (std::max)(0.0f, hitstunTimer_ - gameConstants::kFrameDeltaTime);
+    UpdatePose();
     const Vector3 visualPos = VisualPosition();
     object_->SetPosition(visualPos);
     PlaceWeapon(visualPos);
@@ -357,5 +359,82 @@ void EnemyEntity::UpdateScripted() {
     weaponObject_->Update();
     // モンスターの見た目にも位置と向きを写す（写さないと急降下などで見た目だけその場に残り、体力バーや当たりとずれる）
     SyncMonsterVisual(true);
+}
+/** @brief 装備ごとに体と武器の描画資源を用意する */
+void EnemyEntity::PrepareScriptedWeapons(ModelCommon* common, const Vector3& position, const std::vector<WeaponType>& weapons) {
+    for (WeaponType type : weapons) {
+        auto [slot, inserted] = preparedWeapons_.try_emplace(type);
+        if (inserted) {
+            Initialize(common, position, type);
+            std::swap(static_cast<EnemyEquipmentVisuals&>(*this), slot->second);
+        }
+    }
+}
+
+/** @brief 使い回す敵の体力と姿勢を戻して台本の位置に置く */
+void EnemyEntity::SpawnScripted(WeaponType weapon, const Vector3& position, bool airborne, float playerX) {
+    auto& equipment = static_cast<EnemyEquipmentVisuals&>(*this);
+    if (object_) {
+        std::swap(equipment, preparedWeapons_.at(weaponType_));
+    }
+    std::swap(equipment, preparedWeapons_.at(weapon));
+    weaponType_ = weapon;
+    fightStyle_ = &EnemyFightStyle::For(weapon);
+    SelectPattern();
+    ResetAttackState();
+    SetMaxHp(GetMaxHp());
+    SetScripted(true);
+    SetPosition(position);
+    spawnX_ = position.x;
+    spawnY_ = position.y;
+    isLaunched_ = false;
+    blownAway_ = false;
+    justLanded_ = false;
+    justFiredAttack_ = false;
+    justStartedTelegraph_ = false;
+    knockVelX_ = velY_ = hitFlashTimer_ = hitstunTimer_ = 0.0f;
+    healFlashTimer_ = slowTimer_ = timeSlowTimer_ = timeSlowAccumulator_ = airComboTimer_ = 0.0f;
+    timeSlowScale_ = 1.0f;
+    statusSpeedScale_ = 1.0f;
+    wallBouncesLeft_ = 0;
+    floorBouncesLeft_ = 0;
+    bouncePending_ = false;
+    restoreAppearance_ = false;
+    offerCeilingY_ = kNoOfferCeiling;
+    offerFloorY_ = kNoOfferFloor;
+    hasOfferX_ = false;
+    homeRunSpinAngle_ = 0.0f;
+    elementStatus_ = {};
+    visible_ = true;
+    bodyHidden_ = false;
+    SetArchetype(airborne ? "flying" : "basic");
+    ApplySpawnLook(true, false);
+    ApplyFieldWeaponColor();
+    SetScriptedFacing(playerX >= position.x ? 1.0f : -1.0f);
+    PlayHeldAnimation(false);
+    UpdatePose();
+    RefreshVisualTransforms();
+}
+
+/** @brief 道中の装備色を武器種に合わせる */
+void EnemyEntity::ApplyFieldWeaponColor() {
+    if (HasArchetypeColor()) {
+        return;
+    }
+    // 武器モデルに掛ける色を種類ごとに選ぶ
+    // WeaponTypeの並び順と一致させる
+    static constexpr Vector4 InitialActorsVisualSettings::* kEnemyColorByWeapon[] = {
+        &InitialActorsVisualSettings::swordEnemyColor, // Sword
+        &InitialActorsVisualSettings::spearEnemyColor, // Spear
+        &InitialActorsVisualSettings::heavyEnemyColor, // Hammer
+        &InitialActorsVisualSettings::daggerEnemyColor, // Dagger
+        &InitialActorsVisualSettings::swordEnemyColor, // Ball
+        &InitialActorsVisualSettings::swordEnemyColor, // Greatsword
+        &InitialActorsVisualSettings::swordEnemyColor, // Scythe
+        &InitialActorsVisualSettings::heavyEnemyColor, // Axe
+    };
+    const size_t index = static_cast<size_t>(weaponType_);
+    const auto& colors = SceneVisualTuning::InitialActors();
+    SetWeaponColor(index < std::size(kEnemyColorByWeapon) ? colors.*kEnemyColorByWeapon[index] : colors.swordEnemyColor);
 }
 } // namespace engine::game

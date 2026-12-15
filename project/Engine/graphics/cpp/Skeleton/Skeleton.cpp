@@ -49,9 +49,9 @@ ImVec2 ProjectJoint(const Joint& joint, const ImVec2& origin, float scale) {
 #endif
 
 
-// NodeHierarchy 読み込み（assimp）
+// NodeHierarchy読み込み（assimp）
 
-/** @brief assimp のノードを左手系に変換しながら、子ノードも含めて Node に写す */
+/** @brief assimpのノードを左手系に変換しながら、子ノードも含めてNodeに写す */
 static Node ConvertAiNode(const aiNode* ainode) {
     Node node;
     node.name = ainode->mName.C_Str();
@@ -61,7 +61,7 @@ static Node ConvertAiNode(const aiNode* ainode) {
     aiQuaternion aiRotate;
     ainode->mTransformation.Decompose(aiScale, aiRotate, aiTranslate);
 
-    // 右手系→左手系変換 X軸を反転、クォータニオンはY・Zを反転
+    // 右手系→左手系変換X軸を反転、クォータニオンはY・Zを反転
     node.transform.scale = { aiScale.x, aiScale.y, aiScale.z };
     node.transform.rotate = { aiRotate.x, -aiRotate.y, -aiRotate.z, aiRotate.w };
     node.transform.translate = { -aiTranslate.x, aiTranslate.y, aiTranslate.z };
@@ -132,9 +132,9 @@ Node LoadNodeHierarchyFromFile(const std::string& directoryPath, const std::stri
     return node;
 }
 
-// Skeleton 生成
+// Skeleton生成
 
-/** @brief ノードから関節を作って一覧へ足し、子ノードも順にたどって関節にする（作った関節の番号を返す） */
+/** @brief ノードから関節を作って一覧へ足して子ノードも順にたどって関節にする（作った関節の番号を返す） */
 int32_t Skeleton::CreateJoint(
     const Node& node,
     const std::optional<int32_t>& parent,
@@ -166,7 +166,7 @@ Skeleton Skeleton::Create(const Node& rootNode) {
 
 // 更新（DFS順なので前から順に計算するだけでよい）
 
-/** @brief 全 Joint のローカル行列を作り直し、親から順にスケルトン空間の行列へ反映する */
+/** @brief 全Jointのローカル行列を作り直して親から順にスケルトン空間の行列へ反映する */
 void Skeleton::Update() {
     for (Joint& joint : joints_) {
         joint.localMatrix = MakeAffineMatrix(
@@ -186,7 +186,7 @@ void Skeleton::Update() {
 
 #ifdef USE_IMGUI
 
-/** @brief 関節の木構造を ImGui に表示する */
+/** @brief 関節の木構造をImGuiに表示する */
 static void DrawJointTree(const std::vector<Joint>& joints, int32_t index) {
     const Joint& joint = joints[index];
     ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow;
@@ -204,6 +204,49 @@ static void DrawJointTree(const std::vector<Joint>& joints, int32_t index) {
 }
 
 #endif // USE_IMGUI
+
+#ifdef USE_IMGUI
+namespace {
+/** @brief 骨の線とジョイントの点を描き、マウスを乗せた点の名前を出す */
+void DrawBonesAndJoints(ImDrawList* drawList, const std::vector<Joint>& joints, int32_t root, const ImVec2& origin, float scale) {
+    // 骨の線（親→子）
+    for (const Joint& joint : joints) {
+        if (!joint.parent) {
+            continue;
+        }
+        const Joint& p = joints[*joint.parent];
+        const ImVec2 p0 = ProjectJoint(p, origin, scale);
+        const ImVec2 p1 = ProjectJoint(joint, origin, scale);
+        constexpr float kBoneLineThickness = 2.0f;
+        drawList->AddLine(p0, p1, kBoneColor, kBoneLineThickness);
+    }
+
+    // ジョイントの点
+    for (const Joint& joint : joints) {
+        const ImVec2 p = ProjectJoint(joint, origin, scale);
+        ImU32 col = (joint.index == root)
+            ? kRootColor
+            : kJointColor;
+        drawList->AddCircleFilled(p, kJointRadius, col);
+    }
+
+    // マウスホバーでジョイント名ツールチップ
+    ImVec2 mousePos = ImGui::GetMousePos();
+    for (const Joint& joint : joints) {
+        const ImVec2 p = ProjectJoint(joint, origin, scale);
+        float dx = mousePos.x - p.x, dy = mousePos.y - p.y;
+        if (dx * dx + dy * dy < kJointHoverRadius * kJointHoverRadius) {
+            ImGui::SetNextWindowBgAlpha(kTooltipOpacity);
+            ImGui::BeginTooltip();
+            ImGui::TextUnformatted(joint.name.c_str());
+            const auto& m = joint.skeletonSpaceMatrix;
+            ImGui::Text("(%.1f, %.1f, %.1f)", m.m[3][0], m.m[3][1], m.m[3][2]);
+            ImGui::EndTooltip();
+        }
+    }
+}
+} // namespace
+#endif
 
 /** @brief ImGuiウィンドウに全ジョイントを2D投影したスティックフィギュアとツリービューを表示する */
 void Skeleton::DrawDiagnostics() {
@@ -263,41 +306,7 @@ void Skeleton::DrawDiagnostics() {
         { canvasPos.x + canvasSize.x - kAxisInset, origin.y },
         kAxisColor, 1.0f);
 
-    // 骨の線（親→子）
-    for (const Joint& joint : joints_) {
-        if (!joint.parent) {
-            continue;
-        }
-        const Joint& p = joints_[*joint.parent];
-        const ImVec2 p0 = ProjectJoint(p, origin, scale);
-        const ImVec2 p1 = ProjectJoint(joint, origin, scale);
-        constexpr float kBoneLineThickness = 2.0f;
-        drawList->AddLine(p0, p1, kBoneColor, kBoneLineThickness);
-    }
-
-    // ジョイントの点
-    for (const Joint& joint : joints_) {
-        const ImVec2 p = ProjectJoint(joint, origin, scale);
-        ImU32 col = (joint.index == root_)
-            ? kRootColor
-            : kJointColor;
-        drawList->AddCircleFilled(p, kJointRadius, col);
-    }
-
-    // マウスホバーでジョイント名ツールチップ
-    ImVec2 mousePos = ImGui::GetMousePos();
-    for (const Joint& joint : joints_) {
-        const ImVec2 p = ProjectJoint(joint, origin, scale);
-        float dx = mousePos.x - p.x, dy = mousePos.y - p.y;
-        if (dx * dx + dy * dy < kJointHoverRadius * kJointHoverRadius) {
-            ImGui::SetNextWindowBgAlpha(kTooltipOpacity);
-            ImGui::BeginTooltip();
-            ImGui::TextUnformatted(joint.name.c_str());
-            const auto& m = joint.skeletonSpaceMatrix;
-            ImGui::Text("(%.1f, %.1f, %.1f)", m.m[3][0], m.m[3][1], m.m[3][2]);
-            ImGui::EndTooltip();
-        }
-    }
+    DrawBonesAndJoints(drawList, joints_, root_, origin, scale);
 
     ImGui::Dummy(canvasSize);
 

@@ -49,7 +49,7 @@ struct FallingFloorEffects {
 const FallingFloorEffects& FloorEffects() {
     static const FallingFloorEffects kEffects = [] {
         FallingFloorEffects result;
-        // hit_effects.json の fallingFloor 節の項目名と書き込み先メンバの対応表（初回だけ読む）
+        // hit_effects.jsonのfallingFloor節の項目名と書き込み先メンバの対応表（初回だけ読む）
         constexpr JsonField<FallingFloorEffects> kFields[] = {
             { "fallingFloor", "dustColor", &FallingFloorEffects::dustColor },
             { "fallingFloor", "collapseDebrisSpreadX", &FallingFloorEffects::collapseDebrisSpreadX },
@@ -98,7 +98,7 @@ FallingFloorBehavior::Snapshot FallingFloorBehavior::Evaluate(float runtimeTimer
     }
     if (phase < timing.respawnStart) {
         // 床だけが高速で下降すると、通常重力のプレイヤーが空中に取り残される
-        // 壊れる床はその場で消し、同じフレームから当たり判定も無効にする
+        // 壊れる床はその場で消して同じフレームから当たり判定も無効にする
         state.visible = false;
         state.solid = false;
         return state;

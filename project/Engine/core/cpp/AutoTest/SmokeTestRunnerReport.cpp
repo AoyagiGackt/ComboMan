@@ -1,7 +1,7 @@
 /**
  * @file SmokeTestRunnerReport.cpp
  * @brief 自動テストプレイの結果の報告・網羅のまとめ・再生ファイルの書き出しと、再生の進め方を実装するファイル
- * @note SmokeTestRunner の報告まわりだけを SmokeTestRunner.cpp から分けて置いている（クラスは SmokeTestRunner のまま）
+ * @note SmokeTestRunnerの報告まわりだけをSmokeTestRunner.cppから分けて置いている（クラスはSmokeTestRunnerのまま）
  */
 #include "SmokeTestRunner.h"
 #include "CrashBreadcrumbs.h"
@@ -21,6 +21,7 @@ namespace {
 constexpr const char* kReportDirectory = "smoke_test"; // 報告を書くフォルダ
 constexpr size_t kReportPathCapacity = 256; // 報告の場所の入れ物の大きさ
 constexpr size_t kMaxUntriedNames = 40; // 網羅のまとめに出す、まだ試していない物の名前の数の上限
+constexpr const char* kPerfPrefix = "perf"; // 重さの記録の名前の頭（起動役が前の回と比べるのに読む）
 constexpr const char* kReplayPrefix = "replay"; // 再生ファイルの名前の頭
 constexpr const char* kReplayExtension = "json"; // 再生ファイルの拡張子
 } // namespace
@@ -43,7 +44,7 @@ void SmokeTestRunner::Finish() {
         CloseHandle(stopEvent_);
         stopEvent_ = nullptr;
     }
-    // AI に任せた区間があれば、学んだ中身を保存して、比べる記録に AI の値を足す
+    // AIに任せた区間があれば、学んだ中身を保存して、比べる記録にAIの値を足す
     if (agentUsed_) {
         std::map<std::string, double> agentMetrics;
         agent_.Finish(agentMetrics);
@@ -59,6 +60,8 @@ void SmokeTestRunner::Finish() {
     }
     monitors_.Stop();
     screenAudit_.Stop();
+    perf_.Cancel();
+    heartbeat_.Beat(totalFrames_, "全部の手順を終えてゲームを閉じている途中");
     sMonitors = nullptr;
     finished_ = true;
     // 閉じる前に本物の入力を戻しておく
@@ -67,7 +70,7 @@ void SmokeTestRunner::Finish() {
     }
 }
 
-/** @brief 再生の時、見せたいフレームに近づいたらふつうの速さにし、見せ終えたら終える */
+/** @brief 再生の時、見せたいフレームに近づいたらふつうの速さにして見せ終えたら終える */
 bool SmokeTestRunner::UpdateReplay() {
     if (!replay_.IsPlaying() || replayTargetFrame_ == 0) {
         return false;
@@ -79,7 +82,7 @@ bool SmokeTestRunner::UpdateReplay() {
         Logger::LogInfo("[SmokeTest] 再生: 見つけた所が近いので、ふつうの速さにします");
         ShowSpeedInTitle();
     }
-    // 見せたいフレームに来たら、何を見つけた所かを出し、画面も残す
+    // 見せたいフレームに来たら、何を見つけた所かを出して画面も残す
     if (!replayReachedTarget_ && totalFrames_ >= replayTargetFrame_) {
         replayReachedTarget_ = true;
         std::string label = replay_.Data().failReason;
@@ -99,7 +102,7 @@ bool SmokeTestRunner::UpdateReplay() {
         sExpectProgress = false;
         log_.push_back("再生を終えた");
         Finish();
-        WriteReport(Outcome::Passed, "");
+        WriteReport(Outcome::kPassed, "");
         return true;
     }
     return false;
@@ -165,10 +168,39 @@ std::string SmokeTestRunner::WriteReplay(bool passed, const std::string& reason)
     return replay_.Save(path, data) ? path : std::string();
 }
 
+/** @brief 再生の時に、記録した時に見つけた物がもう一度見つかったかを並べる */
+void SmokeTestRunner::WriteReplayComparison(std::ostream& report) const {
+    // 再生の時は、記録した時に見つけた物がもう一度見つかったかを並べる
+    if (replay_.IsPlaying()) {
+        report << "再生した記録: " << replayPath_ << '\n';
+        for (const ReplayIssue& recorded : replay_.Data().issues) {
+            const bool reproduced = std::any_of(sIssues.begin(), sIssues.end(), [&](const Issue& issue) {
+                return issue.kind == recorded.kind && issue.subject == recorded.subject;
+            });
+            report << (reproduced ? "  再現した: " : "  再現しなかった: ") << recorded.kind << " " << recorded.subject
+                   << "（記録では frame " << recorded.frame << "）\n";
+        }
+    }
+}
+
+/** @brief 検出した問題を見つけた順に並べる（sIssueMutexを取ってから呼ぶ） */
+void SmokeTestRunner::WriteIssues(std::ostream& report) {
+    report << "見つけたおかしな所: " << sIssues.size() << " 件\n";
+    report << "--- 見つけたおかしな所（見つけた順） ---\n";
+    for (const Issue& issue : sIssues) {
+        report << "[" << issue.kind << "] " << issue.subject << "（" << issue.count << " 回、最初は frame " << issue.firstFrame << "）\n";
+        report << "    様子: " << issue.detail << '\n';
+        report << "    その時: " << issue.context << '\n';
+        if (!issue.screenshot.empty()) {
+            report << "    画面: " << issue.screenshot << '\n';
+        }
+    }
+}
+
 /** @brief 結果のファイルを書き出す */
 void SmokeTestRunner::WriteReport(Outcome outcome, const std::string& reason) const {
-    const bool passed = outcome == Outcome::Passed;
-    const bool failed = outcome == Outcome::Failed;
+    const bool passed = outcome == Outcome::kPassed;
+    const bool failed = outcome == Outcome::kFailed;
     const std::string verdict = passed ? "成功" : (failed ? "失敗" : "中断");
     const std::string headline = "[SmokeTest] " + verdict + ": " + (passed ? "全部の手順を終えました" : reason);
     if (!failed) {
@@ -181,7 +213,7 @@ void SmokeTestRunner::WriteReport(Outcome outcome, const std::string& reason) co
     std::error_code error;
     std::filesystem::create_directories(kReportDirectory, error);
     const std::string replayPath = WriteReplay(!failed, reason);
-    // 再生ファイルを書かなかった回は、再生のための AI の中身の写しもいらない
+    // 再生ファイルを書かなかった回は、再生のためのAIの中身の写しもいらない
     if (replayPath.empty() && !agentSnapshot_.empty()) {
         std::filesystem::remove(agentSnapshot_, error);
     }
@@ -209,31 +241,16 @@ void SmokeTestRunner::WriteReport(Outcome outcome, const std::string& reason) co
         report << "再生ファイル: " << replayPath << "（BugHunt を --replay " << replayPath
                << " で起動すると見つけた所の少し手前からふつうの速さで同じ動きを見られる）\n";
     }
-    // 再生の時は、記録した時に見つけた物がもう一度見つかったかを並べる
-    if (replay_.IsPlaying()) {
-        report << "再生した記録: " << replayPath_ << '\n';
-        for (const ReplayIssue& recorded : replay_.Data().issues) {
-            const bool reproduced = std::any_of(sIssues.begin(), sIssues.end(), [&](const Issue& issue) {
-                return issue.kind == recorded.kind && issue.subject == recorded.subject;
-            });
-            report << (reproduced ? "  再現した: " : "  再現しなかった: ") << recorded.kind << " " << recorded.subject
-                   << "（記録では frame " << recorded.frame << "）\n";
-        }
-    }
+    WriteReplayComparison(report);
     report << "かかったフレーム数: " << totalFrames_ << "（約 " << static_cast<int>(static_cast<float>(totalFrames_) * engineConstants::kFrameDeltaTime) << " 秒）\n";
-    report << "見つけたおかしな所: " << sIssues.size() << " 件\n";
-    report << "--- 見つけたおかしな所（見つけた順） ---\n";
-    for (const Issue& issue : sIssues) {
-        report << "[" << issue.kind << "] " << issue.subject << "（" << issue.count << " 回、最初は frame " << issue.firstFrame << "）\n";
-        report << "    様子: " << issue.detail << '\n';
-        report << "    その時: " << issue.context << '\n';
-        if (!issue.screenshot.empty()) {
-            report << "    画面: " << issue.screenshot << '\n';
-        }
-    }
+    WriteIssues(report);
     WriteCoverage(report);
     monitors_.WriteSummary(report);
     screenAudit_.WriteSummary(report);
+    perf_.WriteSummary(report);
+    if (!perf_.IsEmpty()) {
+        std::ofstream(ReportPath(kPerfPrefix, kReplayExtension)) << perf_.ToJson().dump();
+    }
     report << "--- 手順の記録 ---\n";
     for (const std::string& line : log_) {
         report << line << '\n';

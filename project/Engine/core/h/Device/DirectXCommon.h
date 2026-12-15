@@ -29,8 +29,8 @@ class WinApp;
 
 /**
  * @brief 描画コマンドの記録先と画面出力を所有しフレームごとの資源の再利用をフェンスで同期する
- * @note アプリケーション全体で共有されるDirectX12の基本オブジェクト（Device, CommandList等）とスワップチェーンを保持し、
- * 描画の開始(PreDraw)と終了(PostDraw)でフレームを進める
+ * @note アプリケーション全体で共有されるDirectX12の基本オブジェクト（Device, CommandList等）とスワップチェーンを保持して
+ * PreDrawで描画を始めてPostDrawで終えてフレームを進める
  * シェーダーのコンパイル・画面の写し取り・デバッグレイヤーの知らせ・フレームの速さの固定は、それぞれ別のクラスが受け持つ
  */
 class DirectXCommon {
@@ -42,7 +42,7 @@ public: // メンバ関数
     void Initialize(WinApp* winApp);
 
     /**
-     * @brief GPU の完了を待って遅延解放中の資源を手放しフェンス待機用のイベントを閉じる
+     * @brief GPUの完了を待って遅延解放中の資源を手放しフェンス待機用のイベントを閉じる
      * @note GPU完了を待ち、スワップチェーンのフルスクリーン解除など安全な順序で解放する
      */
     void Finalize();
@@ -64,7 +64,7 @@ public: // メンバ関数
     ParallelBundleRecorder& GetBundleRecorder() {
         return bundleRecorder_;
     }
-    /** @brief 捨てられた GPU 資源を、GPU が使い終わるまで預かる列を取得する */
+    /** @brief 捨てられたGPU資源を、GPUが使い終わるまで預かる列を取得する */
     DeferredReleaseQueue& GetDeferredReleaseQueue() {
         return deferredReleaseQueue_;
     }
@@ -75,7 +75,7 @@ public: // メンバ関数
 
     /**
      * @brief 記録した描画を提出して画面に提示しフレーム資源を次に再利用できるフェンス値を記録する
-     * @note バックバッファをPresentation状態に戻し、コマンドの実行、画面の入れ替え（Flip）、FPS固定の待ちを行います
+     * @note バックバッファをPresentation状態に戻してコマンドの実行、画面の入れ替え（Flip）、FPS固定の待ちを行います
      */
     void PostDraw();
 
@@ -83,7 +83,7 @@ public: // メンバ関数
      * @brief ウィンドウサイズ変更に合わせてスワップチェーンのバックバッファを作り直す
      * @param width  新しいクライアント領域の幅
      * @param height 新しいクライアント領域の高さ
-     * @note ゲーム内部の描画解像度（ビューポート・UI座標等）は WinApp::kClientWidth/Height の
+     * @note ゲーム内部の描画解像度（ビューポート・UI座標等）はWinApp::kClientWidth/Heightの
      * 固定値のまま変えない、ウィンドウが大きければ余白は黒のまま、小さければ描画がクリップされる
      * あくまでリサイズしてもクラッシュ・表示崩壊しないことを保証するための対応
      */
@@ -99,30 +99,30 @@ public: // メンバ関数
      */
     D3D12_VIEWPORT GetBackBufferViewport() const;
 
-    /** @brief GetBackBufferViewport() に対応するシザー矩形を取得する */
+    /** @brief GetBackBufferViewport()に対応するシザー矩形を取得する */
     D3D12_RECT GetBackBufferScissorRect() const;
 
     /**
-     * @brief 縦横比を保って画面内の最大サイズへ拡大し、中央に配置するビューポートを取得する
+     * @brief 縦横比を保って画面内の最大サイズへ拡大して中央に配置するビューポートを取得する
      * @note GetBackBufferViewport()と同じ領域、直接描画にはGetBackBufferDsvHandle()を使う
      */
     D3D12_VIEWPORT GetCenteredClientViewport() const;
 
-    /** @brief GetCenteredClientViewport() に対応するシザー矩形を取得する */
+    /** @brief GetCenteredClientViewport()に対応するシザー矩形を取得する */
     D3D12_RECT GetCenteredClientScissorRect() const;
 
-    /** @brief バックバッファの RTV と深度を描画先にし、中央寄せのビューポートとシザーを設定する（影のパスなどの後に戻す時に使う） */
+    /** @brief バックバッファのRTVと深度を描画先にして中央寄せのビューポートとシザーを設定する（影のパスなどの後に戻す時に使う） */
     void SetBackBufferRenderTarget();
 
-    /** @brief 次回の Present で垂直同期を待つかを指定する */
+    /** @brief 次回のPresentで垂直同期を待つかを指定する */
     void SetVSyncEnabled(bool enabled) {
         vsyncEnabled_ = enabled;
     }
-    /** @brief Present に適用する垂直同期の設定値を返す */
+    /** @brief Presentに適用する垂直同期の設定値を返す */
     bool IsVSyncEnabled() const {
         return vsyncEnabled_;
     }
-    /** @brief 次回の Present に適用する垂直同期の設定を反転する */
+    /** @brief 次回のPresentに適用する垂直同期の設定を反転する */
     void ToggleVSync() {
         vsyncEnabled_ = !vsyncEnabled_;
     }
@@ -130,7 +130,7 @@ public: // メンバ関数
     FrameLimiter& GetFrameLimiter() {
         return frameLimiter_;
     }
-    /** @brief デバッグレイヤーの知らせの受け口と、GPU のエラーのログへ添える処理名 */
+    /** @brief デバッグレイヤーの知らせの受け口と、GPUのエラーのログへ添える処理名 */
     GpuDiagnostics& GetDiagnostics() {
         return diagnostics_;
     }
@@ -142,12 +142,12 @@ public: // メンバ関数
     ShaderCompiler& GetShaderCompiler() {
         return shaderCompiler_;
     }
-    /** @brief このアプリが今使っている GPU のメモリの量（バイト、取れなければ 0） */
+    /** @brief このアプリが今使っているGPUのメモリの量（バイト、取れなければ0） */
     uint64_t GetGpuMemoryUsage() const;
     /** @brief 描画に使っているアダプターの名前を返す */
     std::string GetGpuName() const;
 
-    /** @brief GPU 資源の生成に使うデバイスを借用する */
+    /** @brief GPU資源の生成に使うデバイスを借用する */
     ID3D12Device* GetDevice() {
         return device_.Get();
     }
@@ -161,7 +161,7 @@ public: // メンバ関数
         return commandList_.Get();
     }
 
-    /** @brief 描画コマンドを GPU に提出するキューを借用する */
+    /** @brief 描画コマンドをGPUに提出するキューを借用する */
     ID3D12CommandQueue* GetCommandQueue() {
         return commandQueue_.Get();
     }
@@ -184,7 +184,7 @@ public: // メンバ関数
     /**
      * @brief バッファリソース（定数バッファ等）を生成する
      * @param sizeInBytes 生成するバッファのサイズ
-     * @return Microsoft::WRL::ComPtr<ID3D12Resource> 生成されたリソース
+     * @return Microsoft::WRL::ComPtr<ID3D12Resource>生成されたリソース
      */
     Microsoft::WRL::ComPtr<ID3D12Resource> CreateBufferResource(size_t sizeInBytes);
 
@@ -194,7 +194,7 @@ public: // メンバ関数
      * @param type           ヒープの種類（D3D12_DESCRIPTOR_HEAP_TYPE_RTV等）
      * @param numDescriptors 確保するディスクリプタ数
      * @param shaderVisible  シェーダーから参照する必要があるか（RTV/DSVは通常false）
-     * @return Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> 生成されたヒープ
+     * @return Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>生成されたヒープ
      * @note staticなので、DirectXCommonのインスタンスを持たずID3D12Device*しか無い箇所からも呼べる
      */
     static Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> CreateDescriptorHeap(
@@ -226,7 +226,7 @@ public: // メンバ関数
         UINT subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES);
 
     /**
-     * @brief リソースの状態遷移バリアを構築し、その場で1つだけ発行する
+     * @brief リソースの状態遷移バリアを構築してその場で1つだけ発行する
      * @param commandList 発行先のコマンドリスト
      * @param resource    遷移させるリソース
      * @param before      遷移前の状態
@@ -240,13 +240,13 @@ public: // メンバ関数
 
     // RTV関連
 
-    /** @brief シーンを描く色バッファの形式（明るさ 1 を超える値も残せる浮動小数点、描画先にする PSO の形式もこれにそろえる） */
+    /** @brief シーンを描く色バッファの形式（明るさ1を超える値も残せる浮動小数点、描画先にするPSOの形式もこれにそろえる） */
     static constexpr DXGI_FORMAT kSceneColorFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
     /** @brief スワップチェーンへ描き込む時の形式（フレームの最後に色バッファを写す時だけ使う） */
     static constexpr DXGI_FORMAT kSwapChainRtvFormat = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
 
     /**
-     * @brief 今の描画先（シーンの色バッファ）の RTV ハンドルを取得
+     * @brief 今の描画先（シーンの色バッファ）のRTVハンドルを取得
      * @note 画面へ出すスワップチェーンではなく、フレームの最後にスワップチェーンへ写す浮動小数点の色バッファを返す
      */
     D3D12_CPU_DESCRIPTOR_HANDLE GetCurrentBackBufferHandle();
@@ -303,17 +303,17 @@ public: // メンバ関数
         return fence_.Get();
     }
 
-    /** @brief CPU 側で管理しているフェンス値を返す、GPU の完了値はフェンスから取得する */
+    /** @brief CPU側で管理しているフェンス値を返す、GPUの完了値はフェンスから取得する */
     uint64_t GetFenceValue() const {
         return fenceValue_;
     }
 
-    /** @brief GPU のフェンス完了通知を CPU で待つためのイベントを借用する */
+    /** @brief GPUのフェンス完了通知をCPUで待つためのイベントを借用する */
     HANDLE GetFenceEvent() {
         return fenceEvent_;
     }
 
-    /** @brief 次の通知に使う CPU 側の値を進める、キューへの通知は呼び出し側で行う */
+    /** @brief 次の通知に使うCPU側の値を進める、キューへの通知は呼び出し側で行う */
     void IncrementFenceValue() {
         fenceValue_++;
     }
@@ -335,12 +335,12 @@ private:
 
     // レンダーターゲットビューの生成
     void CreateRTV();
-    /** @brief スワップチェーンと同じ大きさのシーンの色バッファと、その RTV・SRV を作る（大きさが変わった時も呼ぶ） */
+    /** @brief スワップチェーンと同じ大きさのシーンの色バッファと、そのRTV・SRVを作る（大きさが変わった時も呼ぶ） */
     void CreateSceneColorBuffer();
     /** @brief シーンの色バッファをスワップチェーンへ写すパイプラインを作る */
     void CreatePresentPipeline();
     /**
-     * @brief シーンの色バッファをスワップチェーンへ写し、スワップチェーンを画面へ出す状態にする
+     * @brief シーンの色バッファをスワップチェーンへ写してスワップチェーンを画面へ出す状態にする
      * @param backBufferIndex 写し先のスワップチェーンの番号
      */
     void CopySceneColorToSwapChain(UINT backBufferIndex);
@@ -363,12 +363,12 @@ private:
     ResourceStateTracker resourceStateTracker_;
     /** @brief 描画の命令を複数のスレッドでバンドルへ記録するための部品 */
     ParallelBundleRecorder bundleRecorder_;
-    /** @brief 捨てられた GPU 資源を、GPU が使い終わるまで預かる列 */
+    /** @brief 捨てられたGPU資源を、GPUが使い終わるまで預かる列 */
     DeferredReleaseQueue deferredReleaseQueue_;
 
     // DirectX12基盤オブジェクト
     Microsoft::WRL::ComPtr<IDXGIFactory7> dxgiFactory_;
-    Microsoft::WRL::ComPtr<IDXGIAdapter4> adapter_; ///< 使っている GPU（メモリの量を聞くのに使う）
+    Microsoft::WRL::ComPtr<IDXGIAdapter4> adapter_; ///< 使っているGPU（メモリの量を聞くのに使う）
     Microsoft::WRL::ComPtr<ID3D12Device> device_;
     Microsoft::WRL::ComPtr<ID3D12CommandQueue> commandQueue_;
     /** @brief バックバッファごとに1つずつ持つコマンドアロケータ
@@ -393,8 +393,8 @@ private:
 
     // シーンの色バッファ（全部ここへ描き、フレームの最後にスワップチェーンへ写す）
     Microsoft::WRL::ComPtr<ID3D12Resource> sceneColorResource_;
-    Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> sceneColorRtvHeap_; ///< 色バッファの RTV 1つぶん
-    Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> presentSrvHeap_; ///< 写す時に色バッファを読む SRV 1つぶん（シェーダーから見える）
+    Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> sceneColorRtvHeap_; ///< 色バッファのRTV 1つぶん
+    Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> presentSrvHeap_; ///< 写す時に色バッファを読むSRV 1つぶん（シェーダーから見える）
     Microsoft::WRL::ComPtr<ID3D12RootSignature> presentRootSignature_; ///< 写すパスのルートシグネチャ
     Microsoft::WRL::ComPtr<ID3D12PipelineState> presentPipeline_; ///< 写すパスのパイプライン
 
@@ -408,7 +408,7 @@ private:
     uint64_t fenceValue_;
     HANDLE fenceEvent_;
     /** @brief バックバッファごとにそのアロケータをGPUが使い終わったフェンス値を記録する
-     * @note PreDraw() で該当インデックスのアロケータを使い回す直前にだけこの値を待つことで、
+     * @note PreDraw()で該当インデックスのアロケータを使い回す直前にだけこの値を待つことで、
      * 毎フレーム無条件にWaitForGpu()するのを避けている */
     uint64_t frameFenceValues_[kFrameCount] = { };
 

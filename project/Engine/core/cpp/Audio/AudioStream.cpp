@@ -12,13 +12,13 @@ namespace engine {
 struct Audio::StreamState final : IXAudio2VoiceCallback {
     /** @brief 音声ボイスに渡す間、位置と内容を固定する領域 */
     struct Slot {
-        std::vector<byte> bytes; ///< PCM の塊
-        std::atomic_bool queued{false}; ///< 声に渡して鳴らし終わるのを待っている間 true（音の側のスレッドが false に戻す）
+        std::vector<byte> bytes; ///< PCMの塊
+        std::atomic_bool queued{false}; ///< 声に渡して鳴らし終わるのを待っている間true（音の側のスレッドがfalseに戻す）
     };
     static constexpr size_t kBufferCount = 3; ///< 回して使う塊の数
-    static constexpr UINT32 kChunksPerSecond = 4; ///< 1秒を何個の塊に分けるか（1つが約 0.25 秒）
+    static constexpr UINT32 kChunksPerSecond = 4; ///< 1秒を何個の塊に分けるか（1つが約0.25秒）
     std::array<Slot, kBufferCount> slots; ///< 回して使う塊
-    Microsoft::WRL::ComPtr<IMFSourceReader> reader; ///< 曲を PCM にしながら読む物
+    Microsoft::WRL::ComPtr<IMFSourceReader> reader; ///< 曲をPCMにしながら読む物
     size_t targetBytes = 0; ///< 1つの塊に詰めるバイト数
     bool loop = true; ///< 終わりまで来たら頭に戻るか
     bool ended = false; ///< 最後まで読んだか

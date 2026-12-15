@@ -1,6 +1,6 @@
 /**
  * @file GpuDiagnostics.cpp
- * @brief D3D12 のデバッグレイヤーの知らせの受け口の実装
+ * @brief D3D12のデバッグレイヤーの知らせの受け口の実装
  */
 #include "GpuDiagnostics.h"
 #include "Logger.h"
@@ -12,13 +12,13 @@ namespace engine {
 void GpuDiagnostics::Attach(ID3D12Device* device) {
 #ifdef _DEBUG
     // ERROR/CORRUPTIONメッセージが出た瞬間にその場でブレークさせる
-    // （出力ウィンドウに流れるだけだと見逃し、原因のドローコールから離れた場所で気づくことになるため）
+    // （出力ウィンドウに流れるだけだと見逃して原因のドローコールから離れた場所で気づくことになるため）
     if (device == nullptr || FAILED(device->QueryInterface(IID_PPV_ARGS(&infoQueue_)))) {
         return;
     }
     SetBreakOnErrors(true);
     // 保存したパイプラインを探して無かった時・ドライバが変わって読めない時の知らせは、想定どおりの動きなので受け取らない
-    // （PipelineCache はその時に作り直して保存するだけで、エラーではない）
+    // （PipelineCacheはその時に作り直して保存するだけで、エラーではない）
     D3D12_MESSAGE_ID expectedPipelineLibraryMessages[] = {
         D3D12_MESSAGE_ID_LOADPIPELINE_NAMENOTFOUND,
         D3D12_MESSAGE_ID_LOADPIPELINE_INVALIDDESC,
@@ -48,7 +48,7 @@ void GpuDiagnostics::Detach() {
 #endif
 }
 
-/** @brief デバッグレイヤーのエラーで止めるかを決める（Debug ビルドの時だけ効く） */
+/** @brief デバッグレイヤーのエラーで止めるかを決める（Debugビルドの時だけ効く） */
 void GpuDiagnostics::SetBreakOnErrors(bool enabled) {
 #ifdef _DEBUG
     if (infoQueue_) {

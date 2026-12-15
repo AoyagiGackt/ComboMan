@@ -1,13 +1,12 @@
 /**
  * @file TitleDemoTuning.h
- * @brief タイトル背景デモ（自動で戦うプレイヤーと的）の調整値を Resources/Config/title_demo.json から読む設定
- * @note 項目を足す時は構造体と kTitleDemoFields に1行ずつ足す、命中演出の見た目は hit_effects.json の title_ で始まるレシピ
+ * @brief タイトル背景デモ（自動で戦うプレイヤーと的）の調整値をResources/Config/title_demo.jsonから読む設定
+ * @note 項目を足す時は構造体とkTitleDemoFieldsに1行ずつ足す
  */
 #pragma once
 #include "JsonFieldTable.h"
 #include "JsonHelper.h"
 #include "Logger.h"
-#include "Vector4.h"
 #include <string>
 #include <vector>
 #include <utility>
@@ -34,17 +33,10 @@ struct TitleDemoTuning {
     float startX = 22.0f; ///< プレイヤーの開始位置X
     float cameraX = 22.0f;
     float cameraY = 4.8f;
-    float effectZ = -1.0f; ///< 命中演出を出す奥行き（キャラより手前）
 
-    // 的の見た目
-    float dummyScale = 0.55f;
-    float dummyFootOffsetY = -0.49f; ///< モデルの足元を地面に合わせるずらし量
+    // 空中の的の高さと揺れ
     float dummyAirborneHeight = 2.4f; ///< 空中の的を浮かべる高さ
     float dummyBobAmplitude = 0.32f; ///< 空中の的の上下の揺れ幅
-    float dummyHitFlashSeconds = 0.12f;
-    float dummyFlashShrink = 0.9f; ///< 被弾で光っている間の縮み
-    Vector4 dummyFlashColor = { 1.6f, 1.6f, 1.6f, 1.0f };
-    float dummyDefeatSinkDepth = 0.8f; ///< 倒した的を地面へ沈める深さ
 
     // 初期配置の的ごとのばらつき（並び順に比例して変える）
     float dummyBobPhaseStep = 1.73f;
@@ -93,13 +85,6 @@ struct TitleDemoTuning {
     float moveTrickDelay = 0.45f; ///< 移動を始めてからジャンプ/回避を混ぜるまでの時間
     float jumpToAirborneRange = 4.5f;
     float dodgeApproachMinDistance = 3.0f;
-
-    // 命中演出と武器の軌跡
-    float hitEffectAlpha = 0.9f;
-    float idleTrailScaleRatio = 0.48f; ///< 攻撃していない時の軌跡の縮小率
-    float idleTrailAlpha = 0.42f;
-    int daggerCutCount = 3; ///< 短剣の命中で重ねる斬線の数
-    float daggerCutSpacing = 0.28f;
 };
 
 namespace titleDemoTuningDetail {
@@ -115,15 +100,8 @@ namespace titleDemoTuningDetail {
         { "stage", "startX", &TitleDemoTuning::startX },
         { "stage", "cameraX", &TitleDemoTuning::cameraX },
         { "stage", "cameraY", &TitleDemoTuning::cameraY },
-        { "stage", "effectZ", &TitleDemoTuning::effectZ },
-        { "dummyLook", "scale", &TitleDemoTuning::dummyScale },
-        { "dummyLook", "footOffsetY", &TitleDemoTuning::dummyFootOffsetY },
         { "dummyLook", "airborneHeight", &TitleDemoTuning::dummyAirborneHeight },
         { "dummyLook", "bobAmplitude", &TitleDemoTuning::dummyBobAmplitude },
-        { "dummyLook", "hitFlashSeconds", &TitleDemoTuning::dummyHitFlashSeconds },
-        { "dummyLook", "flashShrink", &TitleDemoTuning::dummyFlashShrink },
-        { "dummyLook", "flashColor", &TitleDemoTuning::dummyFlashColor },
-        { "dummyLook", "defeatSinkDepth", &TitleDemoTuning::dummyDefeatSinkDepth },
         { "dummyVariation", "bobPhaseStep", &TitleDemoTuning::dummyBobPhaseStep },
         { "dummyVariation", "bobSpeedBase", &TitleDemoTuning::dummyBobSpeedBase },
         { "dummyVariation", "bobSpeedStep", &TitleDemoTuning::dummyBobSpeedStep },
@@ -164,11 +142,6 @@ namespace titleDemoTuningDetail {
         { "player", "moveTrickDelay", &TitleDemoTuning::moveTrickDelay },
         { "player", "jumpToAirborneRange", &TitleDemoTuning::jumpToAirborneRange },
         { "player", "dodgeApproachMinDistance", &TitleDemoTuning::dodgeApproachMinDistance },
-        { "effect", "hitEffectAlpha", &TitleDemoTuning::hitEffectAlpha },
-        { "effect", "idleTrailScaleRatio", &TitleDemoTuning::idleTrailScaleRatio },
-        { "effect", "idleTrailAlpha", &TitleDemoTuning::idleTrailAlpha },
-        { "effect", "daggerCutCount", &TitleDemoTuning::daggerCutCount },
-        { "effect", "daggerCutSpacing", &TitleDemoTuning::daggerCutSpacing },
     };
 
     /** @brief タイトルデモの調整値と初期配置を読み、未指定項目には既定値を使う */

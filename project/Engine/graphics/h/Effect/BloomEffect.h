@@ -13,7 +13,7 @@ namespace engine::graphics {
  * @brief Bloom（発光）ポストプロセスエフェクト
  *
  * ■ 処理の流れ（4パス）
- *   1. BrightPass  : シーン → bloomTex_[0]（輝度が threshold を超えたピクセル抽出）
+ *   1. BrightPass  : シーン → bloomTex_[0]（輝度がthresholdを超えたピクセル抽出）
  *   2. BlurH       : bloomTex_[0] → bloomTex_[1]（水平ガウシアンブラー）
  *   3. BlurV       : bloomTex_[1] → bloomTex_[0]（垂直ガウシアンブラー）
  *   4. Combine     : シーン + bloomTex_[0] → バックバッファ（加算合成）
@@ -22,14 +22,14 @@ namespace engine::graphics {
  *   // 初期化（フレームワーク起動時）
  *   BloomEffect::GetInstance()->Initialize(dxCommon, srvManager);
  *
- *   // 毎フレーム（Bloom 有効時）
+ *   // 毎フレーム（Bloom有効時）
  *   BloomEffect::GetInstance()->BeginScene();    // シーン描画開始前
- *   // ... 3D/Sprite 描画 ...
+ *   // ... 3D/Sprite描画 ...
  *   BloomEffect::GetInstance()->EndScene();      // シーン描画終了後
  *   BloomEffect::GetInstance()->Apply(srvManager); // バックバッファへ合成
  *
- *   // 無効時はバックバッファへ直接描画するため BeginScene/EndScene/Apply は呼ばない
- *   // （GrayscaleEffect と同じパターン）
+ *   // 無効時はバックバッファへ直接描画するためBeginScene/EndScene/Applyは呼ばない
+ *   // （GrayscaleEffectと同じパターン）
  */
 /**
  * @brief シーンを輝度抽出→水平/垂直ブラー→加算合成の4パスで処理するブルーム効果のシングルトンクラス
@@ -61,11 +61,11 @@ public:
     void BeginScene();
     /**
      * @brief シーンキャプチャ用テクスチャをSRV状態へ遷移させる
-     * @note 3D/Sprite描画の後、Apply() の前に呼ぶ
+     * @note 3D/Sprite描画の後、Apply()の前に呼ぶ
      */
     void EndScene();
 
-    // 4パスのブルームをかけてバックバッファへ合成する、EndScene() の後に呼ぶ
+    // 4パスのブルームをかけてバックバッファへ合成する、EndScene()の後に呼ぶ
     /**
      * @brief 輝度抽出→水平ブラー→垂直ブラー→加算合成の4パスを実行しバックバッファへ合成する
      * @param srvManager SRVディスクリプタヒープ管理
@@ -107,12 +107,12 @@ public:
             brightCbData_->intensity = i;
         }
     }
-    /** @brief ブルームの強さを返す、定数バッファの確保前は 1.0 を使う */
+    /** @brief ブルームの強さを返す、定数バッファの確保前は1.0を使う */
     float GetIntensity() const {
         return brightCbData_ ? brightCbData_->intensity : 1.0f;
     }
 
-    // シーン RTV ハンドル（BeginScene 後に GrayscaleEffect などとの切り替えに使用）
+    // シーンRTVハンドル（BeginScene後にGrayscaleEffectなどとの切り替えに使用）
     D3D12_CPU_DESCRIPTOR_HANDLE GetSceneRTVHandle() const {
         return sceneRtvHandle_;
     }
@@ -135,7 +135,7 @@ private:
         D3D12_RESOURCE_STATES before,
         D3D12_RESOURCE_STATES after) const;
 
-    /** @brief ブルームの途中結果 bloomTex_[index] へ全画面パスを1回描き、描き終えたらシェーダーから参照できる状態にする */
+    /** @brief ブルームの途中結果bloomTex_[index]へ全画面パスを1回描き、描き終えたらシェーダーから参照できる状態にする */
     void DrawToBloomTexture(ID3D12GraphicsCommandList* cmd, SrvManager* srvManager, int index,
         ID3D12RootSignature* rootSignature, ID3D12PipelineState* pipelineState,
         D3D12_GPU_VIRTUAL_ADDRESS constants, uint32_t sourceSrvIndex);
@@ -143,7 +143,7 @@ private:
     /** @brief 指定した画像から明部抽出・横ぼかし・縦ぼかしをして、元の画像と重ねてバックバッファへ描く */
     void ComposeToBackBuffer(ID3D12GraphicsCommandList* cmd, SrvManager* srvManager, uint32_t sourceSrvIndex);
 
-    /// RTV / SRV 付きの浮動小数点テクスチャを生成する
+    /// RTV / SRV付きの浮動小数点テクスチャを生成する
     /** @brief ブルームの途中結果を書くレンダーテクスチャを生成する */
     void CreateRenderTexture(ID3D12Device* device,
         SrvManager* srvManager,
@@ -164,7 +164,7 @@ private:
     /** @brief SRVを2つ使うルートシグネチャを生成する */
     CreateRS_SRV2(ID3D12Device* device) const; // t0 + t1 (Combine)
 
-    // PSO 生成ヘルパー
+    // PSO生成ヘルパー
     Microsoft::WRL::ComPtr<ID3D12PipelineState>
     /** @brief 指定したピクセルシェーダーで全画面描画用のPSOを生成する */
     CreatePSO(ID3D12Device* device,
@@ -174,19 +174,19 @@ private:
 
     engine::DirectXCommon* dxCommon_ = nullptr;
 
-    // シーンキャプチャ RT
+    // シーンキャプチャRT
     Microsoft::WRL::ComPtr<ID3D12Resource> sceneTexture_;
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> sceneRtvHeap_;
     D3D12_CPU_DESCRIPTOR_HANDLE sceneRtvHandle_ = { };
     uint32_t sceneSrvIndex_ = UINT32_MAX;
     bool sceneFirstFrame_ = true;
 
-    // バックバッファから写し取る先（CaptureAndApply 用、バックバッファと同じ形式）
+    // バックバッファから写し取る先（CaptureAndApply用、バックバッファと同じ形式）
     Microsoft::WRL::ComPtr<ID3D12Resource> captureTexture_;
     uint32_t captureSrvIndex_ = UINT32_MAX;
 
-    // Bloom ピンポン RT [0],[1]
-    // 常に Full resolution（シーンの色バッファと同じ浮動小数点、1 を超える明るさもそのまま持つ）
+    // BloomピンポンRT [0],[1]
+    // 常にFull resolution（シーンの色バッファと同じ浮動小数点、1を超える明るさもそのまま持つ）
     Microsoft::WRL::ComPtr<ID3D12Resource> bloomTex_[2];
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> bloomRtvHeap_[2];
     D3D12_CPU_DESCRIPTOR_HANDLE bloomRtvHandle_[2] = { };

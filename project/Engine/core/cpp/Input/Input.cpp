@@ -18,12 +18,12 @@ namespace {
 constexpr int kMouseButtonCount = 3; // 左・右・中だけ記録する
 constexpr const char* kMouseButtonNames[kMouseButtonCount] = { "左", "右", "中" };
 constexpr size_t kKeyNameCapacity = 32;
-constexpr LONG kScanCodeShift = 16; // GetKeyNameText に渡すスキャンコードの位置
+constexpr LONG kScanCodeShift = 16; // GetKeyNameTextに渡すスキャンコードの位置
 constexpr LONG kExtendedKeyFlag = 1 << 24; // 拡張キー（矢印キーなど）の印
-constexpr BYTE kDikExtendedBit = 0x80; // DIK の値で拡張キーを表すビット
+constexpr BYTE kDikExtendedBit = 0x80; // DIKの値で拡張キーを表すビット
 constexpr BYTE kDikScanCodeMask = 0x7F;
 
-/** @brief DIK のキー番号から、キーボードに書かれている名前を返す（取れなければ番号） */
+/** @brief DIKのキー番号から、キーボードに書かれている名前を返す（取れなければ番号） */
 std::string DikKeyName(int key) {
     const BYTE dik = static_cast<BYTE>(key);
     LONG param = static_cast<LONG>(dik & kDikScanCodeMask) << kScanCodeShift;
@@ -50,6 +50,7 @@ constexpr KeyName kKeyNames[] = {
     { "S", DIK_S, L"S" },
     { "F", DIK_F, L"F" },
     { "G", DIK_G, L"G" },
+    { "H", DIK_H, L"H" },
     { "J", DIK_J, L"J" },
     { "K", DIK_K, L"K" },
     { "L", DIK_L, L"L" },
@@ -101,7 +102,7 @@ constexpr PadButtonName kPadButtonNames[] = {
     { "DpadRight", XINPUT_GAMEPAD_DPAD_RIGHT, L"十字キー右" },
 };
 
-/** @brief 操作の割り当てに依らず表記が決まっている {名前}（パッド時とキーボード時の表記） */
+/** @brief 操作の割り当てに依らず表記が決まっている{名前}（パッド時とキーボード時の表記） */
 struct FixedPrompt {
     const wchar_t* name;
     const wchar_t* padLabel;
@@ -109,6 +110,7 @@ struct FixedPrompt {
 };
 constexpr FixedPrompt kFixedPrompts[] = {
     { L"Slot", L"十字キー", L"1-3" },
+    { L"SlotWithBoss", L"十字キー", L"1-4" }, // ボス専用の4つ目の枠がある時の持ち替え
     { L"Slot1", L"十字↑", L"1" }, // 武器の枠1つずつ（十字キーは上・右・下の順）
     { L"Slot2", L"十字→", L"2" },
     { L"Slot3", L"十字↓", L"3" },
@@ -208,17 +210,17 @@ void Input::Initialize(WinApp* winApp) {
     result = DirectInput8Create(winApp->GetHInstance(), DIRECTINPUT_VERSION, IID_IDirectInput8, (void**)&directInput_, nullptr);
     ENGINE_ASSERT(SUCCEEDED(result));
     // キーボードデバイス生成
-    result = directInput_->CreateDevice(GUID_SysKeyboard, &keyboard_, NULL);
+    result = directInput_->CreateDevice(GUID_SysKeyboard, &keyboard_, nullptr);
     ENGINE_ASSERT(SUCCEEDED(result));
     // 入力データ形式のセット
     result = keyboard_->SetDataFormat(&c_dfDIKeyboard);
     ENGINE_ASSERT(SUCCEEDED(result));
-    // 排他制御レベルのセット
-    result = keyboard_->SetCooperativeLevel(winApp->GetHwnd(), DISCL_FOREGROUND | DISCL_NONEXCLUSIVE | DISCL_NOWINKEY);
+    // 排他制御レベルのセット、Windowsキーは止めない（止めるとWin+Shift+Sなどのスクリーンショットがゲームの前面中に効かない）
+    result = keyboard_->SetCooperativeLevel(winApp->GetHwnd(), DISCL_FOREGROUND | DISCL_NONEXCLUSIVE);
     ENGINE_ASSERT(SUCCEEDED(result));
 
     // マウスデバイス生成
-    result = directInput_->CreateDevice(GUID_SysMouse, &mouse_, NULL);
+    result = directInput_->CreateDevice(GUID_SysMouse, &mouse_, nullptr);
     ENGINE_ASSERT(SUCCEEDED(result));
     // 入力データ形式のセット
     result = mouse_->SetDataFormat(&c_dfDIMouse2);
@@ -230,11 +232,11 @@ void Input::Initialize(WinApp* winApp) {
     sCurrent = this;
 }
 
-/** @brief 操作番号順に割り当てを登録し、設定ファイルの内容を反映する */
+/** @brief 操作番号順に割り当てを登録して設定ファイルの内容を反映する */
 void Input::SetActionTable(const std::vector<ActionDef>& defs) {
     std::vector<ActionBinding> bindings;
     bindings.reserve(defs.size());
-    // input_bindings.json に書かれたアクションだけ、キー名・ボタン名を読み取って上書きする
+    // input_bindings.jsonに書かれたアクションだけ、キー名・ボタン名を読み取って上書きする
     const nlohmann::json root = JsonHelper::Load("Resources/Config/input_bindings.json");
     const auto actions = root.value("actions", nlohmann::json::object());
     for (const ActionDef& def : defs) {
@@ -302,7 +304,7 @@ void Input::SetActionOverride(int action, bool pressed) {
     actionOverridePressed_[idx] = pressed;
 }
 
-/** @brief 全アクションのオーバーライドを解除し、実機入力の参照に戻す */
+/** @brief 全アクションのオーバーライドを解除して実機入力の参照に戻す */
 void Input::ClearActionOverrides() {
     actionOverrideEnabled_.assign(actionBindings_.size(), false);
     actionOverridePressed_.assign(actionBindings_.size(), false);
@@ -325,7 +327,7 @@ void Input::Update() {
     if (FAILED(keyboard_->GetDeviceState(sizeof(key_), key_))) {
         ZeroMemory(key_, sizeof(key_));
     }
-    // 本物の入力を切っている時は、Esc 以外のキーを押していない扱いにする（自動テストの再現で人の操作が混ざらないように）
+    // 本物の入力を切っている時は、Esc以外のキーを押していない扱いにする（自動テストの再現で人の操作が混ざらないように）
     if (!physicalInputEnabled_) {
         const BYTE escape = key_[DIK_ESCAPE];
         ZeroMemory(key_, sizeof(key_));
@@ -362,7 +364,7 @@ void Input::ClearInjectedKeys() {
     injectedKeys_.fill(false);
 }
 
-/** @brief キーの名前から DIK のキー番号を返す（知らない名前なら 0） */
+/** @brief キーの名前からDIKのキー番号を返す（知らない名前なら0） */
 BYTE Input::KeyFromName(const std::string& name) {
     if (const BYTE key = ParseKey(name); key != 0) {
         return key;
@@ -461,7 +463,7 @@ bool Input::TriggerMenuCancel() const {
     return (key_[DIK_BACK] && !keyPre_[DIK_BACK]) || PadTriggered(0, XINPUT_GAMEPAD_B);
 }
 
-/** @brief 操作の表示名を、最後に使った機器に合わせて返す（例: キーボードなら "J"、パッドなら "LT"） */
+/** @brief 操作の表示名を、最後に使った機器に合わせて返す（例: キーボードなら"J"、パッドなら"LT"） */
 std::wstring Input::GetActionLabel(int action) const {
     const size_t idx = static_cast<size_t>(action);
     if (idx >= actionBindings_.size()) {
@@ -477,9 +479,9 @@ std::wstring Input::GetActionLabel(int action) const {
     return binding.primaryKey ? KeyLabel(binding.primaryKey) : L"?";
 }
 
-/** @brief 文章中の {操作名} を、最後に使った機器のボタン名へ置き換える */
+/** @brief 文章中の{操作名}を、最後に使った機器のボタン名へ置き換える */
 std::wstring Input::ExpandPrompts(const std::wstring& text) const {
-    // {名前} の名前を表示用の文字に置き換える、追加の案内→固定の案内→アクション名の順に探す
+    // {名前}の名前を表示用の文字に置き換える、追加の案内→固定の案内→アクション名の順に探す
     auto resolve = [&](const std::wstring& name, std::wstring& out) {
         if (promptResolver_) {
             out = promptResolver_(*this, name);
@@ -502,20 +504,20 @@ std::wstring Input::ExpandPrompts(const std::wstring& text) const {
         return false;
     };
 
-    // 文字列を先頭から見て、{ } で囲まれた部分だけを置き換える
+    // 文字列を先頭から見て、{ }で囲まれた部分だけを置き換える
     std::wstring result;
     result.reserve(text.size());
     size_t pos = 0;
     while (pos < text.size()) {
         const size_t open = text.find(L'{', pos);
         const size_t close = (open == std::wstring::npos) ? std::wstring::npos : text.find(L'}', open);
-        // 閉じていない { は置き換えず、残りをそのまま付ける
+        // 閉じていない{ は置き換えず、残りをそのまま付ける
         if (close == std::wstring::npos) {
             result.append(text, pos, std::wstring::npos);
             break;
         }
         result.append(text, pos, open - pos);
-        // 知らない名前は { } ごと元の文字のまま残す
+        // 知らない名前は{ }ごと元の文字のまま残す
         std::wstring label;
         if (resolve(text.substr(open + 1, close - open - 1), label)) {
             result += label;
@@ -543,7 +545,7 @@ bool Input::TriggerKey(BYTE keyNumber) {
     return key_[keyNumber] && !keyPre_[keyNumber];
 }
 
-/** @brief ゲームのウィンドウ（無ければ nullptr） */
+/** @brief ゲームのウィンドウ（無ければnullptr） */
 HWND Input::GetWindowHandle() const {
     return winApp_ != nullptr ? winApp_->GetHwnd() : nullptr;
 }
@@ -590,7 +592,7 @@ bool Input::ReadPad(DWORD index, XINPUT_STATE& state) {
 }
 
 /**
- * @brief 主操作用パッドの符号付き軸値を返す、パッド操作が無効なら両軸とも 0
+ * @brief 主操作用パッドの符号付き軸値を返す、パッド操作が無効なら両軸とも0
  */
 Input::Stick Input::GetLeftStick() const {
     return primaryGamepadEnabled_ ? PadLeftStick(0) : Stick { 0.0f, 0.0f };
@@ -610,12 +612,12 @@ bool Input::PadTriggered(int pad, WORD button) const {
     return pad == 1 && PadPushed(pad, button) && !(secondPadPreviousState_.Gamepad.wButtons & button);
 }
 
-/** @brief 番号 0 または 1 に対応するパッドの直近の接続状態を返す、対象外の番号は false */
+/** @brief 番号0または1に対応するパッドの直近の接続状態を返す、対象外の番号はfalse */
 bool Input::IsPadConnected(int pad) const {
     return pad == 0 ? gamepadConnected_ : pad == 1 && secondPadConnected_;
 }
 
-/** @brief パッド番号 0 または 1 の左スティックを軸ごとに正規化しデッドゾーン内は 0 とする */
+/** @brief パッド番号0または1の左スティックを軸ごとに正規化しデッドゾーン内は0とする */
 Input::Stick Input::PadLeftStick(int pad) const {
     if (pad != 0 && pad != 1) {
         return { 0.0f, 0.0f };

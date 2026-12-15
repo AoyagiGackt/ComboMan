@@ -1,7 +1,7 @@
 /**
  * @file LoadTrace.h
  * @brief 更新中に行った読み込みの名前とかかった時間を記録する（自動テストの重い更新の監視が、何が重かったかを報告に書くのに使う）
- * @note ふだんは記録しない、SetEnabled(true) の間だけ Scope が書き足す
+ * @note ふだんは記録しない、SetEnabled(true)の間だけScopeが書き足す
  */
 #pragma once
 #include <chrono>
@@ -18,7 +18,7 @@ namespace engine {
 /**
  * @brief 読み込みにかかった時間の記録
  * @note 自動テストが重い更新を見つけた時、その更新の中で何を読んでいたかを報告に書くために使う
- *       読み込みは別のスレッドでも起きるので、記録の一覧は mutex で守り、記録している期間の番号で古い区間の混入を防ぐ
+ *       読み込みは別のスレッドでも起きるので、記録の一覧はmutexで守り、記録している期間の番号で古い区間の混入を防ぐ
  */
 class LoadTrace {
 public:
@@ -33,9 +33,9 @@ public:
     static void SetEnabled(bool enabled);
     /** @brief 記録しているか */
     static bool IsEnabled();
-    /** @brief 覚えている記録を消し、測っている途中の区間はこの後の記録に入れない */
+    /** @brief 覚えている記録を消して測っている途中の区間はこの後の記録に入れない */
     static void Clear();
-    /** @brief Clear してから覚えた記録の写し */
+    /** @brief Clearしてから覚えた記録の写し */
     static std::vector<Entry> Entries();
 
     /** @brief 作ってから壊れるまでの時間を、読み込み1件として記録する（記録していない時は何もしない） */

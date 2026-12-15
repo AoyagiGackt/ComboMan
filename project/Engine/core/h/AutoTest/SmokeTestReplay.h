@@ -24,10 +24,10 @@ struct ReplayIssue {
 
 /** @brief 再生ファイルの中身（記録する時も読み込んだ時もこの形） */
 struct ReplayData {
-    std::string scriptPath; ///< 手順の表の場所（報告に出すだけ、中身は script を使う）
+    std::string scriptPath; ///< 手順の表の場所（報告に出すだけ、中身はscriptを使う）
     nlohmann::json script; ///< 手順の表の中身（あとで表を書き換えても、記録した時と同じ手順で回せる）
     uint32_t seed = 0; ///< 乱数の元の種
-    bool bugHunt = false; ///< --bug-hunt で回したか
+    bool bugHunt = false; ///< --bug-huntで回したか
     nlohmann::json selection; ///< 回したステージと近くで試した配置物（BugHuntChanges::ExportSelection）
     std::vector<ReplayIssue> issues; ///< 見つけた不具合
     std::string failReason; ///< 途中で止まった時の理由（最後まで回ったら空）
@@ -50,15 +50,15 @@ public:
     /**
      * @brief 再生ファイルを書き出す
      * @param path 書き出す場所
-     * @param data 中身（指紋は RecordCheckpoint で残した物を足す）
-     * @return 書けたら true
+     * @param data 中身（指紋はRecordCheckpointで残した物を足す）
+     * @return 書けたらtrue
      */
     bool Save(const std::string& path, const ReplayData& data) const;
 
     /**
      * @brief 再生ファイルを読み込み、再生の準備をする
      * @param path 読む場所
-     * @return 読めたら true
+     * @return 読めたらtrue
      */
     bool Load(const std::string& path);
     /** @brief 再生しているか */
@@ -69,7 +69,7 @@ public:
     const ReplayData& Data() const {
         return loaded_;
     }
-    /** @brief 見せたいフレーム（最初に見つけた不具合か、止まったフレーム、どちらも無ければ 0） */
+    /** @brief 見せたいフレーム（最初に見つけた不具合か、止まったフレーム、どちらも無ければ0） */
     uint64_t TargetFrame() const;
     /**
      * @brief 決まった間隔のフレームなら、今の状態の指紋を記録した物と比べる（再生の時に毎フレーム呼ぶ）

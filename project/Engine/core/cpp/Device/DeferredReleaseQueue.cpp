@@ -1,6 +1,6 @@
 /**
  * @file DeferredReleaseQueue.cpp
- * @brief GPU がまだ使っているかもしれない資源を、使い終わるまで預かってから手放すクラスの実装
+ * @brief GPUがまだ使っているかもしれない資源を、使い終わるまで預かってから手放すクラスの実装
  */
 #include "DeferredReleaseQueue.h"
 #include <algorithm>
@@ -17,7 +17,7 @@ void DeferredReleaseQueue::Push(Microsoft::WRL::ComPtr<IUnknown> object) {
     thisFrame_.push_back(std::move(object));
 }
 
-/** @brief このフレームに預かった物へ、GPU がこのフレームを終えた目印となるフェンスの値を付ける */
+/** @brief このフレームに預かった物へ、GPUがこのフレームを終えた目印となるフェンスの値を付ける */
 void DeferredReleaseQueue::EndFrame(uint64_t signaledFenceValue) {
     std::lock_guard<std::mutex> lock(mutex_);
     // このフレームの命令（預ける前に記録した描画を含む）が終わると、フェンスがこの値まで進む
@@ -27,7 +27,7 @@ void DeferredReleaseQueue::EndFrame(uint64_t signaledFenceValue) {
     thisFrame_.clear();
 }
 
-/** @brief GPU が終えた値までの物を手放す */
+/** @brief GPUが終えた値までの物を手放す */
 void DeferredReleaseQueue::ReleaseCompleted(uint64_t completedFenceValue) {
     // 手放す処理（資源の破棄）は重いことがあるので、鍵を持たずに行うよう一度取り出す
     std::vector<PendingObject> released;
@@ -40,7 +40,7 @@ void DeferredReleaseQueue::ReleaseCompleted(uint64_t completedFenceValue) {
         released.assign(std::make_move_iterator(pending_.begin()), std::make_move_iterator(firstPending));
         pending_.erase(pending_.begin(), firstPending);
     }
-    // released がここで消えて、資源の参照が手放される
+    // releasedがここで消えて、資源の参照が手放される
 }
 
 /** @brief 預かっている物をすべて手放す */
@@ -61,7 +61,7 @@ size_t DeferredReleaseQueue::GetPendingCount() const {
     return pending_.size() + thisFrame_.size();
 }
 
-/** @brief 登録した列へ預ける、列が無ければ object がここで消えてその場で手放される */
+/** @brief 登録した列へ預ける、列が無ければobjectがここで消えてその場で手放される */
 void DeferredReleaseQueue::Release(Microsoft::WRL::ComPtr<IUnknown> object) {
     if (sCurrent != nullptr) {
         sCurrent->Push(std::move(object));

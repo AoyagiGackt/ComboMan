@@ -33,7 +33,7 @@ void RevolvedMeshBase::SetupCommonBuffers(DirectXCommon* dxCommon, const std::st
 
     TextureManager::GetInstance()->LoadTexture(textureFilePath_);
 
-    // 派生側のCPUデータを保持し、描画時にフレーム領域へコピーする
+    // 派生側のCPUデータを保持して描画時にフレーム領域へコピーする
     materialSource_ = *mappedMaterialOut;
     materialBytes_ = materialCBSize;
 
@@ -84,12 +84,12 @@ void RevolvedMeshBase::CreatePipelineCommon(const std::wstring& vsPath, const st
     psoDesc.pRootSignature = rootSignature_.Get();
     psoDesc.InputLayout = { pipelineHelper::kEffectMeshInputLayout, _countof(pipelineHelper::kEffectMeshInputLayout) };
 
-    // 加算ブレンド（発光/エフェクト向け）・カリングなし・深度書き込みなしは MakeEffectMeshPsoDesc で設定済み
+    // 加算ブレンド（発光/エフェクト向け）・カリングなし・深度書き込みなしはMakeEffectMeshPsoDescで設定済み
     pipelineState_ = pipelineHelper::CreateGraphicsPipeline(dxCommon_, psoDesc,
         vsPath.c_str(), psPath.c_str());
 }
 
-/** @brief index 番目の区間の角度と UV を返す（円周を divisions_ 等分する） */
+/** @brief index番目の区間の角度とUVを返す（円周をdivisions_等分する） */
 RevolvedMeshBase::SegmentAngles RevolvedMeshBase::SegmentAt(int index) const {
     const float radianPerDivide = 2.0f * std::numbers::pi_v<float> / static_cast<float>(divisions_);
     const float angle = static_cast<float>(index) * radianPerDivide;
@@ -102,7 +102,7 @@ RevolvedMeshBase::SegmentAngles RevolvedMeshBase::SegmentAt(int index) const {
     };
 }
 
-/** @brief index 番目の区間の四角形を、三角形2枚として頂点バッファへ書き込む */
+/** @brief index番目の区間の四角形を、三角形2枚として頂点バッファへ書き込む */
 void RevolvedMeshBase::WriteSegmentQuad(int index, const SegmentAngles& segment,
     const Vector4& upperCur, const Vector4& upperNext, const Vector4& lowerCur, const Vector4& lowerNext,
     const Vector3& normalCur, const Vector3& normalNext) {

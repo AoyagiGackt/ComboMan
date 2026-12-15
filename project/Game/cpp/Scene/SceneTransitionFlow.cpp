@@ -47,11 +47,11 @@ public:
     Action Update(SceneTransitionFlow&, bool, bool presented) const override {
         return presented ? Action::kCommitSwitch : Action::kNone;
     }
-    /** @brief 読み込み中も切り替え中として true を返す */
+    /** @brief 読み込み中も切り替え中としてtrueを返す */
     bool IsChanging() const override {
         return true;
     }
-    /** @brief 読み込み中なので true を返す */
+    /** @brief 読み込み中なのでtrueを返す */
     bool IsLoading() const override {
         return true;
     }
@@ -72,7 +72,7 @@ public:
         flow.ChangeState(Loading::Instance());
         return Action::kShowLoading;
     }
-    /** @brief フェードアウト中は切り替え中として true を返す */
+    /** @brief フェードアウト中は切り替え中としてtrueを返す */
     bool IsChanging() const override {
         return true;
     }

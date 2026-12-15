@@ -3,6 +3,7 @@
  * @brief レベルのゲームの型に合わせて道と部品を編集し配置上の問題を点検する
  */
 #pragma once
+#include "GameModeLibrary.h"
 #include "StageEditorTypes.h"
 #include <string>
 #include <vector>
@@ -31,5 +32,21 @@ private:
     static void ApplyGameModeFix(StageEditor& editor, const GameModeCheck& check);
     /** @brief 選択中の型を基に設定を編集し指定された識別名で保存する */
     static void RenderGameModeMaker(StageEditor& editor);
+#ifdef USE_IMGUI
+    /** @brief ゲームの型の切り替え欄と説明文と操作一覧を描画する */
+    static void RenderGameModeSelector(StageEditor& editor, const GameModeDesc& mode);
+    /** @brief 道を使う型では道の概要と操作欄と点の一覧を描画し使わない型では残存する道の削除欄を出す */
+    static void RenderPathEditor(StageEditor& editor, const GameModeDesc& mode);
+    /** @brief 道の点の追加と挿入と削除と視点移動の操作ボタンを描画して編集結果を履歴付きで反映する */
+    static void RenderPathActionButtons(StageEditor& editor);
+    /** @brief 道の点の一覧を描画して選択中の点の位置と速さを編集できるようにする */
+    static void RenderPathPointList(StageEditor& editor);
+    /** @brief 新しい型の下書きが未開始の時に案内文と開始ボタンを描画して押されたら現在の型を複製する */
+    static void RenderGameModeDraftStarter(StageEditor& editor);
+    /** @brief 新しい型の表示名と識別名と説明の入力欄を描画する、識別名が有効ならtrueを返す */
+    static bool RenderGameModeDraftMetadata(StageEditor& editor);
+    /** @brief 下書きの型を保存して適用するボタンと中止ボタンを描画して結果をステータスへ反映する */
+    static void RenderGameModeDraftActions(StageEditor& editor, bool validId);
+#endif
 };
 } // namespace engine::game

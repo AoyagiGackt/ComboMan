@@ -1,7 +1,7 @@
 /**
  * @file BossMotion.h
  * @brief ステージボスの技ごとの動き（体の傾き・腕の向き・武器の角度のキー）と、その再生役を定義するファイル
- * @note 中身は Resources/Config/boss_motion.json、ボス（武器種別名）ごと、技ごとに、身構え・動いている間・隙の3つの区切りでキーを持つ
+ * @note 中身はResources/Config/boss_motion.json、ボス（武器種別名）ごと、技ごとに、身構え・動いている間・隙の3つの区切りでキーを持つ
  */
 #pragma once
 #include "Vector3.h"
@@ -11,11 +11,11 @@
 
 namespace engine::game {
 
-/** @brief 1本の骨をモデルの座標のどの向きへ伸ばすか（+Z が体の前、+Y が上） */
+/** @brief 1本の骨をモデルの座標のどの向きへ伸ばすか（+Zが体の前、+Yが上） */
 struct BossMotionReach {
     std::string bone; ///< 骨の名前
     Vector3 direction = { 0.0f, 1.0f, 0.0f }; ///< 伸ばす向き（長さは問わない）
-    float weight = 0.0f; ///< 寄せる割合（0で元のアニメのまま 1でこの向き）
+    float weight = 0.0f; ///< 寄せる割合（0で元のアニメのまま1でこの向き）
 };
 
 /** @brief ある瞬間のボスの姿勢 */
@@ -24,7 +24,7 @@ struct BossPose {
     float lift = 0.0f; ///< 見た目だけ持ち上げる高さ（負なら沈める）
     float spin = 0.0f; ///< 縦の軸まわりに体を回す角度（ラジアン）
     float weaponAngle = 0.0f; ///< 武器の角度（ラジアン、0で刃先が真上、正で前へ倒す、負で背中側へ倒す）
-    Vector3 weaponOffset = {}; ///< 手元からの武器のずれ（x=前 y=上 z=奥）
+    Vector3 weaponOffset = {}; ///< 手元からの武器のずれ（x=前、y=上、z=奥）
     std::vector<BossMotionReach> reaches; ///< 骨ごとの向き
 };
 
@@ -68,29 +68,29 @@ struct BossMoveMotion {
 
 /** @brief 今ボスが何をしているか（ボス戦の進行役が毎フレーム出す） */
 struct BossMotionCue {
-    std::string move = "stance"; ///< 技の名前（stance=構え roar=咆哮 stagger=ひるみ ほかは boss_battle.json の技の名前）
+    std::string move = "stance"; ///< 技の名前（stance=構え、roar=咆哮、stagger=ひるみ ほかはboss_battle.jsonの技の名前）
     BossMotionStage stage = BossMotionStage::kAction; ///< 区切り
     float progress = 0.0f; ///< 区切りの中での経過割合（0〜1）
 };
 
-/** @brief 1フレームぶんの、ボスの体へ掛ける動き（EnemyEntity が受け取る） */
+/** @brief 1フレームぶんの、ボスの体へ掛ける動き（EnemyEntityが受け取る） */
 struct BossMotionFrame {
     BossPose pose; ///< 姿勢
     std::string anim; ///< 下に流すアニメの名前（空なら変えない）
     float animSpeed = 1.0f; ///< 下に流すアニメの速さ
     std::string handBone = "Palm.R"; ///< 武器を持たせる手の骨
-    bool weaponOnHand = true; ///< 武器を手の骨の位置へ付けるか（false なら体からの決まった位置）
+    bool weaponOnHand = true; ///< 武器を手の骨の位置へ付けるか（falseなら体からの決まった位置）
 };
 
-/** @brief ボスの動きの置き場（初回に読み、Reload で読み直す） */
+/** @brief ボスの動きの置き場（初回に読み、Reloadで読み直す） */
 class BossMotionLibrary {
 public:
     /** @brief 読み込み済みの中身を返す */
     static const BossMotionLibrary& Get();
-    /** @brief boss_motion.json を読み直す */
+    /** @brief boss_motion.jsonを読み直す */
     static void Reload();
 
-    /** @brief ボスと技の動き（無ければ default の同じ技、それも無ければ空） */
+    /** @brief ボスと技の動き（無ければdefaultの同じ技、それも無ければ空） */
     const BossMoveMotion& Find(const std::string& boss, const std::string& move) const;
     /** @brief 区切りが変わった時に前の姿勢からつなぐ秒数 */
     float BlendSeconds() const {
@@ -108,7 +108,7 @@ public:
 private:
     /** @brief 書き換えられる実体 */
     static BossMotionLibrary& Mutable();
-    /** @brief JSON から読む */
+    /** @brief JSONから読む */
     static BossMotionLibrary Load();
 
     std::map<std::string, std::map<std::string, BossMoveMotion>> motions_; ///< [ボス][技]
@@ -119,7 +119,7 @@ private:
 
 /**
  * @brief ボスの動きの再生役
- * @note 区切りや技が変わった時は、直前に見せていた姿勢から BlendSeconds かけてつなぐ（姿勢が飛ばないように）
+ * @note 区切りや技が変わった時は、直前に見せていた姿勢からBlendSecondsかけてつなぐ（姿勢が飛ばないように）
  */
 class BossMotionPlayer {
 public:

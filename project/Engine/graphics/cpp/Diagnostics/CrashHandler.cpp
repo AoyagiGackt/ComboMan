@@ -2,7 +2,7 @@
  * @file CrashHandler.cpp
  * @brief 処理されなかった例外を受けてログとダンプを書き出す処理（CrashHandler）の実装
  * @note 報告（.txt）には、例外の内容・直前の場面・落ちた場所の呼び出し履歴・直前の出来事（CrashBreadcrumbs）を書く
- *       アクセス違反などの例外だけでなく、abort（assert の失敗を含む）・純粋仮想関数の呼び出し・不正な引数・std::terminate も拾う
+ *       アクセス違反などの例外だけでなく、abort（assertの失敗を含む）・純粋仮想関数の呼び出し・不正な引数・std::terminateも拾う
  */
 #include "CrashHandler.h"
 #include "CrashBreadcrumbs.h"
@@ -36,7 +36,7 @@ void WriteStackTrace(std::ofstream& report, const CONTEXT& context) {
         report << "（呼び出し履歴を読めませんでした: SymInitialize に失敗）\n";
         return;
     }
-    // StackWalk64 は CONTEXT を書き換えるので写しを渡す
+    // StackWalk64はCONTEXTを書き換えるので写しを渡す
     CONTEXT walkContext = context;
     STACKFRAME64 frame = { };
     frame.AddrPC.Offset = walkContext.Rip;
@@ -89,7 +89,7 @@ void WriteBreadcrumbs(std::ofstream& report) {
     report << "（落ちたのは frame " << engine::CrashBreadcrumbs::Frame() << "）\n";
 }
 
-/** @brief 直前の出来事をログにも残す（Release では報告のファイルを作らないため） */
+/** @brief 直前の出来事をログにも残す（Releaseでは報告のファイルを作らないため） */
 void LogBreadcrumbs() {
     engine::CrashBreadcrumbs::ForEach([](const engine::CrashBreadcrumbs::Entry& entry) {
         char text[kMessageCapacity + engine::CrashBreadcrumbs::kTextSize];
@@ -101,9 +101,9 @@ void LogBreadcrumbs() {
 
 /**
  * @brief 落ちた時の報告（ログ・.txt・.dmp）を書き出す
- * @param reason        何が起きたか（例外コードや abort など）
+ * @param reason        何が起きたか（例外コードやabortなど）
  * @param context       落ちた時のレジスタ（呼び出し履歴をたどるのに使う）
- * @param exceptionInfo 例外の情報（例外でない落ち方では nullptr）
+ * @param exceptionInfo 例外の情報（例外でない落ち方ではnullptr）
  */
 void WriteCrashReport(const char* reason, const CONTEXT& context, EXCEPTION_POINTERS* exceptionInfo) {
     // 同時に複数の落ち方が起きても、報告は最初の1回だけにする（報告中にさらに落ちた場合も含む）
@@ -118,16 +118,17 @@ void WriteCrashReport(const char* reason, const CONTEXT& context, EXCEPTION_POIN
     LogBreadcrumbs();
 
 #ifndef ENGINE_RELEASE
-    // 開発中だけ crash フォルダへダンプと記録を書き出す
+    // 開発中だけcrashフォルダへダンプと記録を書き出す
     std::error_code ec;
     std::filesystem::create_directories("crash", ec);
 
-    // ファイル名は発生日時にし、ダンプ(.dmp)と状況の記録(.txt)で同じ名前を使う
+    // ファイル名は発生日時とプロセスの番号にしてダンプ(.dmp)と状況の記録(.txt)で同じ名前を使う
+    // 番号を入れるのは、同時に動かしたゲームが同じ秒に落ちても上書きせず、起動役がどの回の物か見分けられるように
     SYSTEMTIME st;
     GetLocalTime(&st);
     char baseName[kReportPathCapacity];
-    std::snprintf(baseName, sizeof(baseName), "crash/crash_%04d%02d%02d_%02d%02d%02d",
-        st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
+    std::snprintf(baseName, sizeof(baseName), "crash/crash_%04d%02d%02d_%02d%02d%02d_p%lu",
+        st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, GetCurrentProcessId());
     // 例外の中で呼ばれるので、ヒープを使わずスタックの文字配列で組み立てる
     char path[kReportPathCapacity];
     std::snprintf(path, sizeof(path), "%s.dmp", baseName);
@@ -169,7 +170,7 @@ void ReportWithoutException(const char* reason) {
     WriteCrashReport(reason, context, nullptr);
 }
 
-/** @brief abort（assert の失敗を含む）を受けた時に報告する */
+/** @brief abort（assertの失敗を含む）を受けた時に報告する */
 void OnAbortSignal(int) {
     ReportWithoutException("abort（assert の失敗を含む）で終了しました");
 }
@@ -180,7 +181,7 @@ void OnPureCall() {
     std::abort();
 }
 
-/** @brief CRT の関数に不正な引数が渡された時に報告する */
+/** @brief CRTの関数に不正な引数が渡された時に報告する */
 void OnInvalidParameter(const wchar_t*, const wchar_t*, const wchar_t*, unsigned int, uintptr_t) {
     ReportWithoutException("CRT の関数に不正な引数が渡されました");
     std::abort();

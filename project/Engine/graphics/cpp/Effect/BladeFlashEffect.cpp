@@ -53,7 +53,7 @@ void BladeFlashEffect::Initialize(DirectXCommon* dxCommon) {
 
 /** @brief 指定位置の周囲に刃を発生させる */
 void BladeFlashEffect::Emit(const Vector3& center, int count, float radius, float minLen, float maxLen) {
-    // 大きさ・寿命・色の範囲は GraphicsTuning から読む
+    // 大きさ・寿命・色の範囲はGraphicsTuningから読む
     const float depthSpread = GraphicsTuning::Float("bladeFlash.depthSpread", kDepthSpread);
     const float widthMin = GraphicsTuning::Float("bladeFlash.widthRatioMin", kWidthRatioMin);
     const float widthMax = (std::max)(widthMin, GraphicsTuning::Float("bladeFlash.widthRatioMax", kWidthRatioMax));
@@ -129,7 +129,7 @@ void BladeFlashEffect::Update(float dt, Camera* camera) {
             }),
         blades_.end());
 
-    // 頂点バッファ再構築（中心が白熱し、先端・側面へ透ける菱形）
+    // 頂点バッファ再構築（中心が白熱して先端・側面へ透ける菱形）
     vertexCount_ = 0;
     for (const auto& b : blades_) {
         const float t = b.age / b.life;

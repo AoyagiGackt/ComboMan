@@ -10,7 +10,7 @@ using namespace engine::graphics;
 
 namespace engine::game {
 namespace {
-// 色の既定は UiTheme（ふだん=板、選んでいる項目=選んでいる板と金の線、選べない項目=控えめ）
+// 色の既定はUiTheme（ふだん=板、選んでいる項目=選んでいる板と金の線、選べない項目=控えめ）
 constexpr float kSelectedStripeWidth = 4.0f; // 選んでいる項目の左端に出す金の線の太さ
 constexpr float kLabelTopRatio = 0.3f; // 項目の高さに対する文字の上端位置
 constexpr float kLabelPaddingX = 24.0f;
@@ -46,7 +46,7 @@ void UIMenu::BindLayout(const std::string& layoutName, const std::string& group,
     ApplyBoundLayout();
 }
 
-/** @brief UILayoutから位置・大きさ・色を読み直し、変わっていればハイライト枠を作り直す */
+/** @brief UILayoutから位置・大きさ・色を読み直して変わっていればハイライト枠を作り直す */
 void UIMenu::ApplyBoundLayout() {
     if (layoutName_.empty()) {
         return;
@@ -77,7 +77,7 @@ void UIMenu::ApplyBoundLayout() {
     }
 }
 
-/** @brief 選択項目一覧を設定する（先頭の enabled な項目へカーソルを合わせる） */
+/** @brief 選択項目一覧を設定する（先頭のenabledな項目へカーソルを合わせる） */
 void UIMenu::SetItems(const std::vector<UIButton>& items) {
     selection_.SetItems(items);
     labels_.clear();

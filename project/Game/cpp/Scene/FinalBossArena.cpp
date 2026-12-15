@@ -202,7 +202,7 @@ void FinalBossArena::Update(float deltaTime) {
     if (!particles_) {
         return;
     }
-    // 長いフレームでも放出数を制限し、既存の粒用資源を使う
+    // 長いフレームでも放出数を制限して既存の粒用資源を使う
     emitClock_ = (std::min)(emitClock_ + dt, particleInterval_ * kMaxEmissions);
     while (emitClock_ >= particleInterval_) {
         emitClock_ -= particleInterval_;

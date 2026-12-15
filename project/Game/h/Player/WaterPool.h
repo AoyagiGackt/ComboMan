@@ -21,8 +21,8 @@ using engine::graphics::ParticleManager;
 using engine::graphics::SpriteCommon;
 
 /**
- * @brief 固定領域の水場を描画し、波紋・きらめき・水しぶきパーティクルを管理するクラス
- * @note 水面のY座標は GetSurfaceY() で公開し、Player::SetWaterLevel() と同期させる
+ * @brief 固定領域の水場を描画して波紋・きらめき・水しぶきパーティクルを管理するクラス
+ * @note 水面のY座標はGetSurfaceY()で公開してPlayer::SetWaterLevel()と同期させる
  */
 class WaterPool {
 public:
@@ -45,7 +45,7 @@ public:
      */
     void EmitSplash(const Vector3& position);
 
-    /** @brief 水面のY座標を返す（Player::SetWaterLevel() に渡して水中判定と同期させる） */
+    /** @brief 水面のY座標を返す（Player::SetWaterLevel()に渡して水中判定と同期させる） */
     static float GetSurfaceY();
 
     /** @brief 指定グループへ水しぶきの輪と水滴を共通設定で発生させる */
@@ -80,7 +80,7 @@ private:
     std::mt19937 bubbleRng_;
     std::mt19937 splashRng_;
 
-    // fovY=0.45, dist=24 のカメラで Z=0 面に映る可視半幅・半高（GameConstants と共有）
+    // fovY=0.45, dist=24のカメラで、Z=0面に映る可視半幅・半高（gameConstantsと共有）
     static constexpr float kHalfW = gameConstants::kCameraHalfW;
     static constexpr float kHalfH = gameConstants::kCameraHalfH;
 };

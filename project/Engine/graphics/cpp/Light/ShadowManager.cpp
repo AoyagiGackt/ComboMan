@@ -63,7 +63,7 @@ Vector3 ShadowManager::LightPosition(const Vector3& lightDirection) {
 
 using namespace Microsoft::WRL;
 
-/** @brief 確保した SRV を返却する（GPU が使い終わるまで SrvManager 側で再利用を待たせる） */
+/** @brief 確保したSRVを返却する（GPUが使い終わるまでSrvManager側で再利用を待たせる） */
 ShadowManager::~ShadowManager() {
     // 初期化済みのときだけ返却する
     if (srvManager_) {
@@ -73,9 +73,9 @@ ShadowManager::~ShadowManager() {
 
 // 初期化
 
-/** @brief シャドウマップ用の深度テクスチャと DSV・SRV を作成して初期化する */
+/** @brief シャドウマップ用の深度テクスチャとDSV・SRVを作成して初期化する */
 void ShadowManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager) {
-    // 作り直す場合は、前回確保した SRV を先に返却して二重確保を防ぐ
+    // 作り直す場合は、前回確保したSRVを先に返却して二重確保を防ぐ
     if (srvManager_) {
         srvManager_->Free(shadowSrvIndex_);
     }
@@ -83,10 +83,10 @@ void ShadowManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager) 
     dxCommon_ = dxCommon;
     ID3D12Device* device = dxCommon_->GetDevice();
 
-    // 深度を書き込んで後から読むため R32_TYPELESS で作る（DSV: D32_FLOAT, SRV: R32_FLOAT）
+    // 深度を書き込んで後から読むためR32_TYPELESSで作る（DSV: D32_FLOAT, SRV: R32_FLOAT）
     shadowMapResource_ = pipelineHelper::CreateDepthTexture(device, kShadowMapSize, kShadowMapSize, 1, DXGI_FORMAT_R32_TYPELESS);
 
-    // DSV ヒープ（シャドウマップ専用）
+    // DSVヒープ（シャドウマップ専用）
     shadowDsvHeap_ = DirectXCommon::CreateDescriptorHeap(device, D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1);
 
     D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc { };
@@ -95,7 +95,7 @@ void ShadowManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager) 
     device->CreateDepthStencilView(shadowMapResource_.Get(), &dsvDesc,
         shadowDsvHeap_->GetCPUDescriptorHandleForHeapStart());
 
-    // SRV（PS でシャドウマップを読む用）
+    // SRV（PSでシャドウマップを読む用）
     shadowSrvIndex_ = srvManager->Allocate();
     srvManager_ = srvManager;
     D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc { };
@@ -107,7 +107,7 @@ void ShadowManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager) 
         srvManager->GetCPUDescriptorHandle(shadowSrvIndex_));
 }
 
-// ライト方向 → LightVP 行列を更新
+// ライト方向 → LightVP行列を更新
 
 /** @brief ライト方向から影用のビュー射影行列を求めて保持する */
 void ShadowManager::Update(const Vector3& lightDir) {
@@ -130,7 +130,7 @@ void ShadowManager::Update(const Vector3& lightDir) {
 
 // シャドウパス開始・終了
 
-/** @brief シャドウパスを開始する（深度書き込みへの遷移・DSV のクリア・ビューポート設定） */
+/** @brief シャドウパスを開始する（深度書き込みへの遷移・DSVのクリア・ビューポート設定） */
 void ShadowManager::BeginShadowPass(ID3D12GraphicsCommandList* commandList) {
     if (!shadowMapInDepthWrite_) {
         DirectXCommon::TransitionBarrier(commandList, shadowMapResource_.Get(),
@@ -167,9 +167,9 @@ void ShadowManager::RunShadowPass(ID3D12GraphicsCommandList* commandList, ModelC
     EndShadowPass(commandList);
 }
 
-// SRV セット（スロット 4）
+// SRVセット（スロット4）
 
-/** @brief シャドウマップの SRV を影用のルートスロットへセットする */
+/** @brief シャドウマップのSRVを影用のルートスロットへセットする */
 void ShadowManager::SetShadowMap(ID3D12GraphicsCommandList* commandList, SrvManager* srvManager) {
     commandList->SetGraphicsRootDescriptorTable(pipelineHelper::modelRootSlot::kShadow,
         srvManager->GetGPUDescriptorHandle(shadowSrvIndex_));

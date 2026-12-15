@@ -1,6 +1,6 @@
 /**
  * @file GamePlaySceneGuideUI.cpp
- * @brief GamePlayScene のうち、案内の文字の表示（収集物の個数・短い操作の一覧・武器を奪う案内・武器の疲労警告・ノードグラフの文字）
+ * @brief GamePlaySceneのうち、案内の文字の表示（収集物の個数・短い操作の一覧・武器を奪う案内・武器の疲労警告・ノードグラフの文字）
  */
 #include "GamePlayScene.h"
 #include "WeaponFatigueTracker.h"
@@ -51,15 +51,15 @@ namespace engine::game {
 namespace {
 // 武器の疲労警告はデバッグボタンの下に配置する
 constexpr Vector2 kFatigueWarningPosition = { gameConstants::kScreenCenterX, 40.0f }; // 画面の上の中央
-constexpr float kFatigueWarningBossBarY = 90.0f; // ボスの体力バー（上の中央、高さ 24〜75）が出ている間は、そのすぐ下に出す
-constexpr float kFatigueDetailOffsetY = 30.0f; // 見出しの上端から2行目の上端まで（色と大きさは UiTheme: 弱い警告=注意、強い警告=危険）
+constexpr float kFatigueWarningBossBarY = 90.0f; // ボスの体力バー（上の中央、高さ24〜75）が出ている間は、そのすぐ下に出す
+constexpr float kFatigueDetailOffsetY = 30.0f; // 見出しの上端から2行目の上端まで（色と大きさはUiTheme: 弱い警告=注意、強い警告=危険）
 constexpr float kFatigueSevereThreshold = 0.5f; // 落ち幅がこの割合を超えたら強い警告に切り替える
 constexpr float kFatigueBlinkSpeed = 10.0f;
 constexpr float kFatigueBlinkMinAlpha = 0.45f;
 constexpr float kPercent = 100.0f;
 
 // 右上の短い操作の一覧（よく使う操作だけ、全部はポーズの操作説明で見せる）、位置は一覧の右端と上端（ランクとヒット数の下）
-constexpr Vector2 kShortControlsAnchor = { 1256.0f, 252.0f }; // ヒット数が一番大きくなった時の 最高 N 連続 の行（y=235 付近）より下
+constexpr Vector2 kShortControlsAnchor = { 1256.0f, 252.0f }; // ヒット数が一番大きくなった時の 最高N連続 の行（y=235付近）より下
 constexpr float kShortControlsLineGap = 4.0f; // 行と行の間
 constexpr float kShortControlsShowSeconds = -1.0f; // ステージに入ってからこの秒数だけ出す（負の値ならずっと出す、全部の操作はポーズの操作説明で見られる）
 constexpr float kShortControlsFadeSeconds = 1.0f; // 出す時間が過ぎてから消え切るまでの秒数
@@ -70,7 +70,7 @@ constexpr float kOccludedAlpha = 0.25f; // 後ろにいる間の濃さ
 constexpr float kOcclusionFadeSpeed = 6.0f; // 1秒あたりに濃さを変える量
 constexpr float kActorWorldTop = 2.5f; // 足元から頭の上までの高さ（ワールド）
 constexpr float kActorWorldBottom = 0.5f; // 足元より下に見る分（ワールド）
-constexpr float kActorScreenHalfWidth = 40.0f; // 体の幅の半分（画面 px）
+constexpr float kActorScreenHalfWidth = 40.0f; // 体の幅の半分（画面px）
 
 /** @brief 右上の短い操作の一覧の1行（ボタンと操作の名前） */
 struct ShortControl {
@@ -83,14 +83,13 @@ constexpr ShortControl kShortControls[] = {
     { L"[{Jump}]", L"ジャンプ" },
     { L"[{Dodge}]", L"回避" },
     { L"[{Skill}]", L"固有技" },
-    { L"[{Shoot}]", L"射撃" },
     { L"[{ThrowWeapon}]", L"武器を投げて壊す（2本以上）" },
     { L"[{Pause}]", L"ポーズ・操作説明" },
 };
 
 // 奪える武器のうち、案内を出さない方に付ける小さな印と、武器の位置から上へ出す高さ
 constexpr float kWeaponStealMarkAlpha = 0.7f; // 印は案内より薄くする
-constexpr float kWeaponStealPromptHeight = 2.0f; // 武器の位置から上へ出す高さ（ロックオンの印 y+1.6 と重ならない）
+constexpr float kWeaponStealPromptHeight = 2.0f; // 武器の位置から上へ出す高さ（ロックオンの印y+1.6と重ならない）
 
 // 届く距離の外の武器を指す矢印の位置・揺れ方・色
 constexpr float kPickupGuideMargin = 72.0f; // 画面端から矢印までの余白
@@ -162,7 +161,7 @@ std::vector<GamePlayScene::StealTarget> GamePlayScene::CollectStealTargets() con
     return targets;
 }
 
-/** @brief 届く距離の中で一番近いものの番号を返す（無ければ targets.size()） */
+/** @brief 届く距離の中で一番近いものの番号を返す（無ければtargets.size()） */
 size_t GamePlayScene::FindNearestStealTarget(const std::vector<StealTarget>& targets) const {
     const Vector3& playerPosition = player_->GetPosition();
     size_t nearest = targets.size();
@@ -230,7 +229,7 @@ void GamePlayScene::DrawShortControls() {
     const UiTheme& theme = Theme();
     const Vector4 keyColor = layout.Color("short_controls.key_color", theme.accent);
     const Vector4 textColor = layout.Color("short_controls.text_color", theme.text);
-    // 右上はランクの区画なので、操作の一覧はステージに入ってしばらくの間だけ出し、その後は薄くして消す
+    // 右上はランクの区画なので、操作の一覧はステージに入ってしばらくの間だけ出してその後は薄くして消す
     const float showSeconds = layout.Float("short_controls.show_seconds", kShortControlsShowSeconds);
     const float timeAlpha = showSeconds < 0.0f
         ? 1.0f
@@ -275,7 +274,7 @@ void GamePlayScene::DrawWeaponPickupGuide(const Vector3& position) {
         && screen.y >= 0.0f && screen.y <= gameConstants::kScreenHeight;
     std::wstring arrow = L"▼";
     if (onScreen) {
-        // 武器の上で上下に揺らし、画面の端でも文字が切れない位置に収める
+        // 武器の上で上下に揺らして画面の端でも文字が切れない位置に収める
         screen.y -= kPickupGuideLift + std::sin(floorElapsedSeconds_ * kPickupGuideSpeed) * kPickupGuideBob;
         screen.x = std::clamp(screen.x, kPickupGuideMargin, gameConstants::kScreenWidth - kPickupGuideMargin);
         screen.y = std::clamp(screen.y, kPickupGuideMargin, gameConstants::kScreenHeight - kPickupGuideMargin);
@@ -346,7 +345,7 @@ void GamePlayScene::DrawOffscreenEnemyGuide() {
     if (nearest == nullptr) {
         return;
     }
-    // 画面端に向きの矢印を出し、指す向きへ小さく揺らして明滅させる
+    // 画面端に向きの矢印を出して指す向きへ小さく揺らして明滅させる
     Vector2 direction = {};
     Vector2 screen = nearestScreen;
     const std::wstring arrow = ClampToScreenEdge(screen, direction);
@@ -371,7 +370,7 @@ void GamePlayScene::DrawOffscreenEnemyGuide() {
         screen.y + inward.y * gap - labelSize.y * kCenterFactor, textScale, color);
 }
 
-/** @brief 奪える武器に印を出し、届く距離の一番近い1つだけに回収の操作を出す */
+/** @brief 奪える武器に印を出して届く距離の一番近い1つだけに回収の操作を出す */
 void GamePlayScene::DrawWeaponStealPrompts(float promptScale, const Vector4& promptColor) {
     UILayout& layout = UILayout::Get(kLayoutName);
     const float markScale = layout.Float("steal_mark.scale", Theme().scaleSmall);
@@ -429,11 +428,11 @@ void GamePlayScene::DrawWeaponFatigueWarning() {
     if (mult >= 1.0f) {
         return;
     }
-    // 威力の落ち具合を 0〜1 にし、一定以上なら強い警告にする
+    // 威力の落ち具合を0〜1にして一定以上なら強い警告にする
     const float minMult = CombatTuning::GetInstance()->Get().weaponFatigueMinDamageMult;
     const float severity = minMult < 1.0f ? std::clamp((1.0f - mult) / (1.0f - minMult), 0.0f, 1.0f) : 0.0f;
     const bool severe = severity >= kFatigueSevereThreshold;
-    // 持ち替え先として一番休めている武器（銃を含む）を探し、押すボタンまで具体的に示す
+    // 持ち替え先として一番休めている武器を探して押すボタンまで具体的に示す
     const auto* wm = WeaponManager::GetInstance();
     int bestSlot = -1;
     float bestFatigue = 1.0f;
@@ -447,16 +446,12 @@ void GamePlayScene::DrawWeaponFatigueWarning() {
             bestSlot = slot;
         }
     }
-    // 銃のほうが休めていれば射撃を勧める
-    const int gunIndex = WeaponFatigueTracker::GunIndex();
-    const bool suggestGun = gunIndex != weaponFatigue_->LastIndex() && gunIndex < weaponFatigue_->Count()
-        && (bestSlot < 0 || weaponFatigue_->At(gunIndex) < bestFatigue);
-    // 押す入力は最後に使った機器の表記にし、持ち替え先の武器の名前も添える
-    const std::wstring suggestion = (!suggestGun && bestSlot >= 0)
+    // 押す入力は最後に使った機器の表記にして持ち替え先の武器の名前も添える
+    const std::wstring suggestion = bestSlot >= 0
         ? input_->ExpandPrompts(L"[{Slot" + std::to_wstring(bestSlot + 1) + L"}] ")
             + WeaponTypeLabel(wm->GetList()[wm->GetSlotWeaponIndex(bestSlot)].type) + L"に持ち替えろ"
-        : input_->ExpandPrompts(L"[{Shoot}] 射撃を混ぜろ");
-    // 強い警告は点滅させ、見出しと 威力% と勧める操作 を2行で出す
+        : L"";
+    // 強い警告は点滅させ、見出しと 威力%と勧める操作 を2行で出す
     Vector2 pos = layout.Pos("fatigue.pos", kFatigueWarningPosition);
     // ボスの体力バーが出ている間は、重ならないようバーの下へ下げる
     const bool stageBossBar = enemy_ != nullptr && bossDirector_->IsEngaged() && !enemy_->IsDefeated();
@@ -471,7 +466,7 @@ void GamePlayScene::DrawWeaponFatigueWarning() {
     // 各行の実測幅で中央をそろえる
     const std::wstring title = severe ? L"同じ武器ではもう効かない!" : L"同じ武器で効きが落ちてきた";
     const int percent = static_cast<int>(std::round(mult * kPercent));
-    const std::wstring detail = L"威力 " + std::to_wstring(percent) + L"%    " + suggestion;
+    const std::wstring detail = L"威力 " + std::to_wstring(percent) + L"%" + (suggestion.empty() ? L"" : L"    " + suggestion);
     const float titleScale = layout.Float("fatigue.title_scale", Theme().scaleHeading);
     const float detailScale = layout.Float("fatigue.detail_scale", Theme().scaleBody);
     const Vector2 titleSize = FontRenderer::MeasureStringW(title, titleScale);

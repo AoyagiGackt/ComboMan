@@ -1,7 +1,7 @@
 /**
  * @file ScreenCapture.h
- * @brief 画面へ出す前のバックバッファを写し取り、PNG で保存したり画素を関数へ渡したりするクラスを定義するファイル
- * @note 写し取る時に GPU を待つので、自動テストで不具合を見つけた時など、たまにだけ使う
+ * @brief 画面へ出す前のバックバッファを写し取り、PNGで保存したり画素を関数へ渡したりするクラスを定義するファイル
+ * @note 写し取る時にGPUを待つので、自動テストで不具合を見つけた時など、たまにだけ使う
  */
 #pragma once
 #include <Windows.h>
@@ -27,7 +27,7 @@ public:
     using FrameSampleHandler = std::function<void(const FrameSample&)>;
 
     /**
-     * @brief 次に画面へ出す絵を PNG で保存するよう頼む
+     * @brief 次に画面へ出す絵をPNGで保存するよう頼む
      * @param path 保存する場所
      */
     void RequestScreenshot(const std::wstring& path) {

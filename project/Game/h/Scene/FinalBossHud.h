@@ -25,7 +25,7 @@ public:
         std::wstring guideTitle;   // 操作説明の見出し（空なら操作説明を出さない）
         std::wstring guide;        // 操作説明の本文（改行で行を分ける）
         std::wstring guideConfirm; // 操作説明の下に出す始め方の案内
-        float guideAlpha = 0.0f;   // 操作説明の不透明度 0〜1
+        float guideAlpha = 0.0f;   // 操作説明の不透明度0〜1
     };
     /** @brief 全スプライトを確保し文字描画先を保持する */
     void Initialize(engine::graphics::SpriteCommon* spriteCommon, FontRenderer* font);

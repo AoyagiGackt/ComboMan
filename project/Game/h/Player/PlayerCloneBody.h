@@ -1,6 +1,6 @@
 /**
  * @file PlayerCloneBody.h
- * @brief 分身の体（プレイヤーと同じモデルを青く染め、ボスの武器を手に持たせる、動きは AllyBoss が台本で決める）
+ * @brief 分身の体（プレイヤーと同じモデルを青く染め、ボスの武器を手に持たせる、動きはAllyBossが台本で決める）
  */
 #pragma once
 #include "Animation.h"
@@ -21,15 +21,15 @@ struct HeldWeaponVisual;
 
 /**
  * @brief 分身の体（プレイヤーの見た目の写し）
- * @note 見た目の定義（モデル・アニメの名前・武器の握り方）は CharacterVisuals.h のプレイヤーと同じものを使う
- *       AI も物理も持たず、置く・向き・アニメの切り替え・描画だけを受け持つ
+ * @note 見た目の定義（モデル・アニメの名前・武器の握り方）はCharacterVisuals.hのプレイヤーと同じものを使う
+ *       AIも物理も持たず、置く・向き・アニメの切り替え・描画だけを受け持つ
  */
 class PlayerCloneBody {
 public:
     /**
      * @brief モデル・アニメ・手に持つ武器を用意する
      * @param modelCommon モデルの共通設定
-     * @param position 最初の位置（分身の位置、足元は footOffset だけ下）
+     * @param position 最初の位置（分身の位置、足元はfootOffsetだけ下）
      * @param weapon 手に持たせる武器の種類
      */
     void Initialize(engine::graphics::ModelCommon* modelCommon, const Vector3& position, WeaponType weapon);
@@ -44,14 +44,14 @@ public:
      * @brief 体と武器のふちを光らせる
      * @param color 光の色
      * @param power 鋭さ（大きいほど細いふち）
-     * @param intensity 強さ（0 以下なら光らせない）
+     * @param intensity 強さ（0以下なら光らせない）
      */
     void SetRimGlow(const Vector3& color, float power, float intensity);
-    /** @brief 位置を決める（分身の位置、足元は footOffset だけ下） */
+    /** @brief 位置を決める（分身の位置、足元はfootOffsetだけ下） */
     void SetPosition(const Vector3& position) {
         position_ = position;
     }
-    /** @brief 分身の位置、足元はここから footOffset だけ下 */
+    /** @brief 分身の位置、足元はここからfootOffsetだけ下 */
     const Vector3& GetPosition() const {
         return position_;
     }

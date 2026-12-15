@@ -10,8 +10,8 @@ class Player;
 
 /**
  * @brief ノードグラフから操作するプレイヤーへの参照を管理する
- * @note ノードグラフのノードはシーンを知らないので操作する Player をここから引く
- *       シーンが初期化で SetPlayer に自分の Player を渡し終了処理で nullptr に戻す、所有はしない
+ * @note ノードグラフのノードはシーンを知らないので操作するPlayerをここから引く
+ *       シーンが初期化でSetPlayerに自分のPlayerを渡し終了処理でnullptrに戻す、所有はしない
  */
 class PlayerBridge {
 public:
@@ -24,6 +24,17 @@ public:
     /** @brief 現在のシーンのPlayerを登録する（Scene::Initialize()から呼ぶ） */
     void SetPlayer(Player* player) {
         player_ = player;
+    }
+
+    /**
+     * @brief シーンの終了処理から呼んでそのシーンのPlayerを指していれば登録を外す
+     * @param player 消えるシーンのPlayer（別のシーンが登録し直した後なら何もしない）
+     * @note 消えたPlayerをノードグラフから読まれると落ちるので終了処理で必ず呼ぶ
+     */
+    void ReleasePlayer(const Player* player) {
+        if (player_ == player) {
+            player_ = nullptr;
+        }
     }
 
     /** @brief 登録されていなければnullptr */

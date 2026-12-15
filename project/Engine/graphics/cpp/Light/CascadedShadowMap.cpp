@@ -17,8 +17,8 @@ namespace engine::graphics {
 using namespace Microsoft::WRL;
 
 
-/** @brief Texture2DArray シャドウマップ・DSV/SRV・カスケード定数バッファを確保する */
-void CascadedShadowMap::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager) {
+/** @brief 各段の投影範囲を調整値から読む（不正な値は既定設定に戻す） */
+void CascadedShadowMap::LoadCascadeConfigs() {
     // 投影範囲を初期化時に読み込み、不正な距離順序は既定設定に戻す
     float defaultSplits[kNumCascades] = {};
     bool validSplits = true;
@@ -44,16 +44,14 @@ void CascadedShadowMap::Initialize(DirectXCommon* dxCommon, SrvManager* srvManag
             cascadeConfigs_[i].splitDist = defaultSplits[i];
         }
     }
+}
 
-    dxCommon_ = dxCommon;
-    srvManager_ = srvManager;
-    ID3D12Device* device = dxCommon->GetDevice();
-
+/** @brief 全段ぶんのシャドウマップとDSVとSRVを作る */
+void CascadedShadowMap::CreateShadowTexture(ID3D12Device* device, SrvManager* srvManager) {
     // Texture2DArray[3] (R32_TYPELESS)
-    {
         shadowTex_ = pipelineHelper::CreateDepthTexture(device, kShadowMapSize, kShadowMapSize, kNumCascades, DXGI_FORMAT_R32_TYPELESS);
 
-        // DSV ヒープ（3スライス分）
+        // DSVヒープ（3スライス分）
         dsvHeap_ = DirectXCommon::CreateDescriptorHeap(device, D3D12_DESCRIPTOR_HEAP_TYPE_DSV, kNumCascades);
 
         UINT dsvSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
@@ -70,7 +68,7 @@ void CascadedShadowMap::Initialize(DirectXCommon* dxCommon, SrvManager* srvManag
             dsvViewDesc.Texture2DArray.MipSlice = 0;
             device->CreateDepthStencilView(shadowTex_.Get(), &dsvViewDesc, dsvHandles_[i]);
 
-            cascadeInDepthWrite_[i] = true; // 初期状態 DEPTH_WRITE
+            cascadeInDepthWrite_[i] = true; // 初期状態DEPTH_WRITE
         }
 
         // SRV (Texture2DArray, R32_FLOAT)
@@ -84,7 +82,17 @@ void CascadedShadowMap::Initialize(DirectXCommon* dxCommon, SrvManager* srvManag
         srvDesc.Texture2DArray.FirstArraySlice = 0;
         device->CreateShaderResourceView(shadowTex_.Get(), &srvDesc,
             srvManager->GetCPUDescriptorHandle(shadowSrvIndex_));
-    }
+}
+
+/** @brief Texture2DArrayシャドウマップ・DSV/SRV・カスケード定数バッファを確保する */
+void CascadedShadowMap::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager) {
+    LoadCascadeConfigs();
+
+    dxCommon_ = dxCommon;
+    srvManager_ = srvManager;
+    ID3D12Device* device = dxCommon->GetDevice();
+
+    CreateShadowTexture(device, srvManager);
 
     // 定数バッファ
     {
@@ -98,7 +106,7 @@ void CascadedShadowMap::Initialize(DirectXCommon* dxCommon, SrvManager* srvManag
         }
     }
 
-    // ダミー定数バッファ (256 bytes 以上)
+    // ダミー定数バッファ(256 bytes以上)
     {
         dummyCBRes_ = pipelineHelper::CreateUploadBuffer(device, kConstantBufferAlignment);
     }
@@ -123,7 +131,7 @@ Matrix4x4 CascadedShadowMap::ComputeCascadeVP(const Vector3& lightDir, uint32_t 
     return Multiply(view, proj);
 }
 
-/** @brief 各カスケードの固定フラスタムパラメータからライト視点の VP 行列を再計算する */
+/** @brief 各カスケードの固定フラスタムパラメータからライト視点のVP行列を再計算する */
 void CascadedShadowMap::Update(const Vector3& lightDir) {
     for (uint32_t i = 0; i < kNumCascades; ++i) {
         cascadeVP_[i] = ComputeCascadeVP(lightDir, i);
@@ -133,11 +141,11 @@ void CascadedShadowMap::Update(const Vector3& lightDir) {
 
 // BeginCascade / EndCascade
 
-/** @brief 指定カスケードの DSV を深度書き込み用にセットし、クリアしてビューポートを設定する */
+/** @brief 指定カスケードのDSVを深度書き込み用にセットしてクリアしてビューポートを設定する */
 void CascadedShadowMap::BeginCascade(ID3D12GraphicsCommandList* cmd, uint32_t cascadeIdx) {
     ENGINE_ASSERT(cascadeIdx < kNumCascades);
 
-    // サブリソース = 配列スライス (mip0, arraySlice=cascadeIdx)
+    // サブリソース = 配列スライス(mip0, arraySlice=cascadeIdx)
     UINT subresource = cascadeIdx; // D3D12CalcSubresource(0, cascadeIdx, 0, 1, kNumCascades)
 
     if (!cascadeInDepthWrite_[cascadeIdx]) {
@@ -159,9 +167,9 @@ void CascadedShadowMap::BeginCascade(ID3D12GraphicsCommandList* cmd, uint32_t ca
     pipelineHelper::SetViewportAndScissor(cmd, vp, scissor);
 }
 
-/** @brief BeginCascade で書き込み状態にした全カスケードを PIXEL_SHADER_RESOURCE 状態へ遷移する */
+/** @brief BeginCascadeで書き込み状態にした全カスケードをPIXEL_SHADER_RESOURCE状態へ遷移する */
 void CascadedShadowMap::EndCascade(ID3D12GraphicsCommandList* cmd) {
-    // すべてのカスケードを SRV 状態に遷移（BeginCascade をすべて終えてから呼ぶ）
+    // すべてのカスケードをSRV状態に遷移（BeginCascadeをすべて終えてから呼ぶ）
     for (uint32_t i = 0; i < kNumCascades; ++i) {
         if (!cascadeInDepthWrite_[i]) {
             continue;
@@ -180,7 +188,7 @@ void CascadedShadowMap::EndCascade(ID3D12GraphicsCommandList* cmd) {
 
 // SetShadowMapSRV / SetCascadeDataCBV
 
-/** @brief シャドウマップ（Texture2DArray）の SRV を影用のルートスロットへバインドする */
+/** @brief シャドウマップ（Texture2DArray）のSRVを影用のルートスロットへバインドする */
 void CascadedShadowMap::SetShadowMapSRV(ID3D12GraphicsCommandList* cmd, SrvManager* srvManager) {
     cmd->SetGraphicsRootDescriptorTable(pipelineHelper::modelRootSlot::kShadow, srvManager->GetGPUDescriptorHandle(shadowSrvIndex_));
 }

@@ -1,0 +1,10 @@
+{
+  "_comment": "アニメーションを切り替える時に前の姿勢となめらかにつなぐ秒数、0ですぐ切り替える、locomotionSeconds=待機・走り・泳ぎへ移る時、jumpSeconds=ジャンプへ移る時、attackSeconds=攻撃へ移る時（長いと出だしが鈍く見える）、bossMotionSeconds=ボスの技の動きへ移る時、kneelSeconds=ボスが膝をつく時",
+  "blend": {
+    "locomotionSeconds": 0.12,
+    "jumpSeconds": 0.08,
+    "attackSeconds": 0.05,
+    "bossMotionSeconds": 0.1,
+    "kneelSeconds": 0.2
+  }
+}

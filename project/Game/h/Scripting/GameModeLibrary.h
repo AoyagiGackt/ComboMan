@@ -1,7 +1,7 @@
 /**
  * @file GameModeLibrary.h
- * @brief ゲームの型（横スクロール・奥へ進む・道に沿って進む など）を Resources/Config/GameModes/*.json から読む表
- * @note レベル JSON の gameMode に型の id を書くと、カメラの付き方・道に沿った自動の進み方・エディタの点検が変わる
+ * @brief ゲームの型（横スクロール・奥へ進む・道に沿って進む など）をResources/Config/GameModes/*.jsonから読む表
+ * @note レベルJSONのgameModeに型のidを書くと、カメラの付き方・道に沿った自動の進み方・エディタの点検が変わる
  */
 #pragma once
 #include "CameraRig.h"
@@ -29,24 +29,24 @@ struct GameModePlayerRules {
     float hitHalfDepth = 1.0f; ///< 当たりの奥行きの半分の幅（この差より奥行きが離れていると当たらない）
 };
 
-/** @brief 型の操作の表の1行（キーは {Jump} のような操作名で書き、出す時にその時のキーの名前へ置き換える） */
+/** @brief 型の操作の表の1行（キーは{Jump}のような操作名で書き、出す時にその時のキーの名前へ置き換える） */
 struct GameModeControl {
-    std::string keys; ///< 操作名（例 {ArenaForward}{ArenaBack}）
+    std::string keys; ///< 操作名（例{ArenaForward}{ArenaBack}）
     std::string label; ///< 何ができるか（例 奥へ進む・下がる）
 };
 
 /** @brief 型の点検や部品の棚に使う配置物の種類とその表示名 */
 struct GameModeKind {
-    std::string kind; ///< レベル JSON の kind に書く種類名
+    std::string kind; ///< レベルJSONのkindに書く種類名
     std::string label; ///< エディタに出す名前（書いていなければ種類名）
 };
 
 /** @brief ゲームの型1つぶんの設定 */
 struct GameModeDesc {
-    std::string id; ///< レベル JSON の gameMode に書く名前
+    std::string id; ///< レベルJSONのgameModeに書く名前
     std::string name; ///< エディタに出す名前
     std::string description; ///< エディタに出す説明
-    std::string cameraType = "side"; ///< カメラの部品（"side" か "behind"）
+    std::string cameraType = "side"; ///< カメラの部品（"side"か"behind"）
     bool useStageBoundsCamera = true; ///< 横からの時、今までどおりステージの端でカメラを止めるか
     engine::graphics::CameraRigSettings camera; ///< カメラの距離など
     GameModePathRules path; ///< 道に沿って進む時の決まり
@@ -59,17 +59,17 @@ struct GameModeDesc {
 
 /**
  * @brief ゲームの型の一覧を持つ
- * @note 最初に使った時にフォルダを読み、Reload で読み直す、知らない id や空の id は既定の型（kDefaultId）を返す
+ * @note 最初に使った時にフォルダを読み、Reloadで読み直す、知らないidや空のidは既定の型（kDefaultId）を返す
  */
 class GameModeLibrary {
 public:
-    static constexpr const char* kDefaultId = "side_action"; ///< gameMode を書いていないレベルの型
+    static constexpr const char* kDefaultId = "side_action"; ///< gameModeを書いていないレベルの型
     static constexpr const char* kGameOverRequestFlag = "game_over_request"; ///< ノードがゲームオーバーを頼む時に立てるフラグ
 
     /** @brief 唯一のインスタンスを返す */
     static GameModeLibrary* GetInstance();
 
-    /** @brief id の型を返す（無ければ既定の型、既定の型のファイルも無ければ組み込みの横スクロール） */
+    /** @brief idの型を返す（無ければ既定の型、既定の型のファイルも無ければ組み込みの横スクロール） */
     const GameModeDesc& Find(const std::string& id) const;
     /** @brief 読み込んだ型の一覧（ファイル名の順） */
     const std::vector<GameModeDesc>& All() const {
@@ -78,11 +78,11 @@ public:
     /** @brief フォルダを読み直す */
     void Reload();
     /**
-     * @brief 型を Resources/Config/GameModes/<id>.json に書き、一覧のファイルにも足してから読み直す
-     * @return 書けたら true
+     * @brief 型をResources/Config/GameModes/<id>.jsonに書き、一覧のファイルにも足してから読み直す
+     * @return 書けたらtrue
      */
     bool Save(const GameModeDesc& mode);
-    /** @brief この id の型がもうあるか */
+    /** @brief このidの型がもうあるか */
     bool Contains(const std::string& id) const;
 
 private:

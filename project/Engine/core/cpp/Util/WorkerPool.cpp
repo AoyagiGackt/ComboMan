@@ -21,7 +21,7 @@ WorkerPool* WorkerPool::GetInstance() {
     return &sInstance;
 }
 
-/** @brief スレッドを作る（数は CPU のコア数から決める） */
+/** @brief スレッドを作る（数はCPUのコア数から決める） */
 WorkerPool::WorkerPool() {
     const unsigned int cores = std::thread::hardware_concurrency();
     const unsigned int available = cores > kReservedForMainThread ? cores - kReservedForMainThread : kFallbackWorkers;
@@ -47,7 +47,7 @@ WorkerPool::~WorkerPool() {
     }
 }
 
-/** @brief 番号ごとに job を呼び全部終わるまで待つ */
+/** @brief 番号ごとにjobを呼び全部終わるまで待つ */
 void WorkerPool::ParallelFor(int count, const std::function<void(int)>& job) {
     if (count <= 0) {
         return;

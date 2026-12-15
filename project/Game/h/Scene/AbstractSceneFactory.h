@@ -21,9 +21,9 @@ public:
 
     /**
      * @brief シーンを生成する純粋仮想関数
-     * @param sceneName 生成したいシーンの名前（例: "TITLE", "GAMEPLAY" など）
-     * @return BaseScene* 生成されたシーンのポインタ（失敗した場合は nullptr）
-     * @note 継承先のクラスで、名前文字列に応じた new処理を記述してください
+     * @param sceneName 生成したいシーンの名前（例: "TITLE", "GAMEPLAY"など）
+     * @return BaseScene* 生成されたシーンのポインタ（失敗した場合はnullptr）
+     * @note 継承先のクラスで、名前文字列に応じたnew処理を記述してください
      */
     virtual std::unique_ptr<BaseScene> CreateScene(const std::string& sceneName) = 0;
 };

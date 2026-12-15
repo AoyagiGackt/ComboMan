@@ -1,6 +1,6 @@
 /**
  * @file ComboTrial.cpp
- * @brief コンボ練習（ComboTrial）の手順の判定・札の表示と、combo_trials.json の読み込み
+ * @brief コンボ練習（ComboTrial）の手順の判定・札の表示と、combo_trials.jsonの読み込み
  */
 #include "ComboTrial.h"
 #include "UiTheme.h"
@@ -48,7 +48,7 @@ constexpr const wchar_t* kArrowText = L">";
 constexpr const wchar_t* kSuccessText = L"成功！";
 constexpr const wchar_t* kFailText = L"もう一度";
 
-/** @brief 行動ごとの json での名前と、札に出す操作（{操作名} は最後に使った機器のボタン名に置き換わる） */
+/** @brief 行動ごとのjsonでの名前と、札に出す操作（{操作名}は最後に使った機器のボタン名に置き換わる） */
 struct ActionInfo {
     const char* key;
     const wchar_t* label;
@@ -58,13 +58,12 @@ constexpr ActionInfo kActions[] = {
     { "launch", L"{Down}+{Attack}" },
     { "jump", L"{Jump}" },
     { "airAttack", L"空中{Attack}" },
-    { "shoot", L"{Shoot}" },
     { "skill", L"{Skill}" },
     { "dodge", L"{Dodge}" },
 };
 static_assert(std::size(kActions) == static_cast<size_t>(ComboTrial::Action::kCount), "Action と表の並びをそろえる");
 
-/** @brief json での名前から行動を探す（見つからなければ false） */
+/** @brief jsonでの名前から行動を探す（見つからなければfalse） */
 bool FindAction(const std::string& key, ComboTrial::Action& action) {
     for (size_t index = 0; index < std::size(kActions); ++index) {
         if (key == kActions[index].key) {
@@ -100,8 +99,6 @@ bool Performed(const Player& player, ComboTrial::Action action) {
         return player.JustJumped();
     case ComboTrial::Action::kAirAttack:
         return SwingHit(player, false) && !player.IsOnGround();
-    case ComboTrial::Action::kShoot:
-        return player.JustFired();
     case ComboTrial::Action::kSkill:
         // 叩きつけ・回転などの固有技に加え、刀・槍・短剣・ハンマーの連撃の固有技も数える
         return player.JustWeaponSkillHit() || SwingHit(player, true);
@@ -136,7 +133,7 @@ float RowWidth(const ComboTrial::Trial& trial, const Input* input) {
     return width;
 }
 
-/** @brief combo_trials.json から練習するコンボを読む（手順が無いものと知らない行動は飛ばす） */
+/** @brief combo_trials.jsonから練習するコンボを読む（手順が無いものと知らない行動は飛ばす） */
 std::vector<ComboTrial::Trial> LoadTrials() {
     std::vector<ComboTrial::Trial> trials;
     const nlohmann::json root = JsonHelper::Load(kConfigPath);
@@ -163,7 +160,7 @@ std::vector<ComboTrial::Trial> LoadTrials() {
 }
 } // namespace
 
-/** @brief 手順の札のスプライトを用意し、combo_trials.json を読む */
+/** @brief 手順の札のスプライトを用意してcombo_trials.jsonを読む */
 void ComboTrial::Initialize(SpriteCommon* spriteCommon) {
     trials_ = LoadTrials();
     // 途中で作ったり捨てたりしないよう、札は上限の数だけ最初に作る
@@ -176,7 +173,7 @@ void ComboTrial::Initialize(SpriteCommon* spriteCommon) {
     panel_->SetColor(Theme().panel);
 }
 
-/** @brief index 番目のコンボの練習を始める */
+/** @brief index番目のコンボの練習を始める */
 void ComboTrial::Start(size_t index) {
     if (index >= trials_.size()) {
         return;

@@ -26,8 +26,8 @@ struct CameraRigSettings {
 };
 
 /**
- * @brief 目の位置と見る点から、カメラの回転（x=見下ろし、y=向き）を求める
- * @note x が正で下を向き、y は +Z を 0 として +X 側へ回る向き
+ * @brief 目の位置と見る点から、カメラの回転（x=見下ろしてy=向き）を求める
+ * @note xが正で下を向き、yは +Zを0として +X側へ回る向き
  */
 inline Vector3 LookAtRotation(const Vector3& eye, const Vector3& target) {
     const float dx = target.x - eye.x;
@@ -39,7 +39,7 @@ inline Vector3 LookAtRotation(const Vector3& eye, const Vector3& target) {
 
 /**
  * @brief カメラの置き方の共通の形
- * @note 種類ごとに派生クラスを作り、Evaluate だけを差し替える
+ * @note 種類ごとに派生クラスを作り、Evaluateだけを差し替える
  */
 class CameraRig {
 public:
@@ -65,10 +65,10 @@ private:
     static constexpr float kMinFlatLength = 1.0e-4f; ///< これより短い向きは使わない
 };
 
-/** @brief 進む向きの横から映す（横スクロールの見え方、進む向きが +X なら手前の -Z から映す） */
+/** @brief 進む向きの横から映す（横スクロールの見え方、進む向きが +Xなら手前の-Zから映す） */
 class SideCameraRig : public CameraRig {
 public:
-    /** @brief 進む向きの左手側（+X に進むなら -Z）へ離して置く */
+    /** @brief 進む向きの左手側（+Xに進むなら-Z）へ離して置く */
     CameraShotPose Evaluate(const Vector3& focus, const Vector3& forward, const CameraRigSettings& settings) const override {
         const Vector3 ahead = FlatForward(forward);
         const Vector3 side = Cross(kUp, ahead);
@@ -90,7 +90,7 @@ public:
 
 /**
  * @brief 名前からカメラの部品を作る
- * @param type "side"（横から）か "behind"（後ろから）、知らない名前なら横から
+ * @param type "side"（横から）か"behind"（後ろから）、知らない名前なら横から
  */
 inline std::unique_ptr<CameraRig> CreateCameraRig(const std::string& type) {
     if (type == "behind") {

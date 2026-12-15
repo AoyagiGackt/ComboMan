@@ -96,7 +96,7 @@ constexpr JsonField<BackdropTuning> kBackdropFields[] = {
     { "panel", "alpha", &BackdropTuning::panelAlpha },
 };
 
-/** @brief result_backdrop.json から調整値を読む（壊れた値でも描画が破綻しないよう整える） */
+/** @brief result_backdrop.jsonから調整値を読む（壊れた値でも描画が破綻しないよう整える） */
 BackdropTuning LoadTuning() {
     BackdropTuning tuning = ReadJsonFields(JsonHelper::Load(kConfigPath), kBackdropFields);
     tuning.saturation = std::clamp(tuning.saturation, 0.0f, 1.0f);
@@ -120,7 +120,7 @@ const BackdropTuning& Tune() {
     return MutableTune();
 }
 
-/** @brief 色の明るさを brightness 倍し、不透明度を alpha にする */
+/** @brief 色の明るさをbrightness倍して不透明度をalphaにする */
 Vector4 Shade(const Vector4& tone, float brightness, float alpha) {
     return { tone.x * brightness, tone.y * brightness, tone.z * brightness, alpha };
 }
@@ -156,7 +156,7 @@ void ResultBackdrop::Initialize(engine::graphics::SpriteCommon* spriteCommon) {
     shards_.assign(static_cast<size_t>(kMaxShards), Shard {});
 }
 
-/** @brief 結果画面を出し始める時に呼ぶ（破片を散らし直し、色を決める） */
+/** @brief 結果画面を出し始める時に呼ぶ（破片を散らし直して色を決める） */
 void ResultBackdrop::Start(const Vector4& rankColor) {
     // ランクの色をそのまま使うと帯がぎらつくので、灰色へ寄せて彩度を落とした色を基準にする
     const BackdropTuning& tune = Tune();
@@ -272,7 +272,7 @@ void ResultBackdrop::ReloadTuning() {
     MutableTune() = LoadTuning();
 }
 
-/** @brief 破片を1つ作り直す（atTop なら画面の上から、そうでなければ画面のどこか） */
+/** @brief 破片を1つ作り直す（atTopなら画面の上から、そうでなければ画面のどこか） */
 void ResultBackdrop::RespawnShard(Shard& shard, bool atTop) {
     const BackdropTuning& tune = Tune();
     std::uniform_real_distribution<float> unit(0.0f, 1.0f);
@@ -282,7 +282,7 @@ void ResultBackdrop::RespawnShard(Shard& shard, bool atTop) {
     constexpr float kMinAspect = 0.35f;
     shard.size = { size, size * (kMinAspect + (1.0f - kMinAspect) * unit(rng_)) };
     shard.position = { kScreenWidth * unit(rng_), atTop ? -size : kScreenHeight * unit(rng_) };
-    // 大きい破片ほどゆっくり落とし、奥行きがあるように見せる
+    // 大きい破片ほどゆっくり落として奥行きがあるように見せる
     const float fall = tune.shardFallSpeed * (0.5f + unit(rng_));
     shard.velocity = { tune.shardDrift * signedUnit(rng_), fall };
     shard.rotation = gameConstants::kPi * signedUnit(rng_);

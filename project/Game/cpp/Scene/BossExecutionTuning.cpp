@@ -1,6 +1,6 @@
 /**
  * @file BossExecutionTuning.cpp
- * @brief 膝をつく姿勢と、とどめの流れの調整値（BossExecutionTuning）を boss_execution.json から読み込む
+ * @brief 膝をつく姿勢と、とどめの流れの調整値（BossExecutionTuning）をboss_execution.jsonから読み込む
  */
 #include "BossExecutionTuning.h"
 #include "JsonFieldTable.h"
@@ -16,16 +16,16 @@ constexpr const char* kJsonExtension = ".json";
 constexpr JsonField<BossExecutionTuning> kRootFields[] = {
     { nullptr, "bossCenterHeight", &BossExecutionTuning::bossCenterHeight },
     { nullptr, "cameraHeight", &BossExecutionTuning::cameraHeight },
+    { nullptr, "bossDepthPush", &BossExecutionTuning::bossDepthPush },
     { nullptr, "zoomRate", &BossExecutionTuning::zoomRate },
     { nullptr, "slashMarkColor", &BossExecutionTuning::slashMarkColor },
     { nullptr, "slashMarkThickness", &BossExecutionTuning::slashMarkThickness },
     { nullptr, "slashMarkSeconds", &BossExecutionTuning::slashMarkSeconds },
     { nullptr, "defaultStyle", &BossExecutionTuning::defaultStyle },
-    { nullptr, "gunDefaultStyle", &BossExecutionTuning::gunDefaultStyle },
     { nullptr, "bombStyle", &BossExecutionTuning::bombStyle },
 };
 
-/** @brief kneel の中の値 */
+/** @brief kneelの中の値 */
 constexpr JsonField<BossKneelTuning> kKneelFields[] = {
     { nullptr, "sink", &BossKneelTuning::sink },
     { nullptr, "bodyLean", &BossKneelTuning::bodyLean },
@@ -38,7 +38,7 @@ constexpr JsonField<BossKneelTuning> kKneelFields[] = {
     { nullptr, "weaponPulseSpeed", &BossKneelTuning::weaponPulseSpeed },
 };
 
-/** @brief kneel.reaches の1件 */
+/** @brief kneel.reachesの1件 */
 constexpr JsonField<KneelReach> kReachFields[] = {
     { nullptr, "bone", &KneelReach::bone },
     { nullptr, "direction", &KneelReach::direction },
@@ -56,7 +56,6 @@ constexpr JsonField<ExecutionBeat> kBeatFields[] = {
     { nullptr, "face", &ExecutionBeat::face },
     { nullptr, "pose", &ExecutionBeat::pose },
     { nullptr, "poseSeconds", &ExecutionBeat::poseSeconds },
-    { nullptr, "shot", &ExecutionBeat::shot },
     { nullptr, "grab", &ExecutionBeat::grab },
     { nullptr, "slashAngle", &ExecutionBeat::slashAngle },
     { nullptr, "slashLength", &ExecutionBeat::slashLength },
@@ -109,7 +108,7 @@ std::unordered_map<std::string, std::string> ReadStageTable(const nlohmann::json
     return table;
 }
 
-/** @brief boss_execution.json から調整値を読み込む */
+/** @brief boss_execution.jsonから調整値を読み込む */
 BossExecutionTuning LoadTuning() {
     BossExecutionTuning tuning;
     const nlohmann::json root = JsonHelper::Load(kConfigPath);
@@ -134,11 +133,6 @@ BossExecutionTuning LoadTuning() {
     if (intro != root.end()) {
         tuning.intro = ReadBeats(*intro);
     }
-    // 銃で倒した時に最初に行う拍
-    const auto gunIntro = root.find("gunIntro");
-    if (gunIntro != root.end()) {
-        tuning.gunIntro = ReadBeats(*gunIntro);
-    }
     // 爆弾がめり込んだまま倒した時に最初に行う拍
     const auto bombIntro = root.find("bombIntro");
     if (bombIntro != root.end()) {
@@ -151,9 +145,8 @@ BossExecutionTuning LoadTuning() {
     }
     // 倒した近接武器ごとの割り当て
     tuning.weapons = ReadStageTable(root, "weapons");
-    // ステージごとの割り当て（斬る型と、銃で倒した時の型）
+    // ステージごとの割り当て
     tuning.stages = ReadStageTable(root, "stages");
-    tuning.gunStages = ReadStageTable(root, "gunStages");
     // 型の一覧
     const auto styles = root.find("styles");
     if (styles != root.end() && styles->is_object()) {
@@ -187,7 +180,7 @@ std::string LevelStem(const std::string& levelPath) {
     return stem;
 }
 
-/** @brief 割り当て表からステージの型を引く（割り当てが無ければ fallback の名前の型、それも無ければ nullptr） */
+/** @brief 割り当て表からステージの型を引く（割り当てが無ければfallbackの名前の型、それも無ければnullptr） */
 const ExecutionStyle* LookupStyle(const std::unordered_map<std::string, ExecutionStyle>& styles,
     const std::unordered_map<std::string, std::string>& table, const std::string& fallback, const std::string& levelPath) {
     const auto stage = table.find(LevelStem(levelPath));
@@ -197,17 +190,13 @@ const ExecutionStyle* LookupStyle(const std::unordered_map<std::string, Executio
 }
 } // namespace
 
-/** @brief ステージのレベルのパスに割り当てた型を返す（無ければ既定の型、それも無ければ nullptr） */
+/** @brief ステージのレベルのパスに割り当てた型を返す（無ければ既定の型、それも無ければnullptr） */
 const ExecutionStyle* BossExecutionTuning::FindStyle(const std::string& levelPath) const {
     return LookupStyle(styles, stages, defaultStyle, levelPath);
 }
 
-/** @brief 銃で倒した時の型を返す（ステージの割り当てが無ければ銃の既定の型、それも無ければ nullptr） */
-const ExecutionStyle* BossExecutionTuning::FindGunStyle(const std::string& levelPath) const {
-    return LookupStyle(styles, gunStages, gunDefaultStyle, levelPath);
-}
 
-/** @brief 倒した近接武器の種別名に割り当てた型を返す（割り当てが無ければ nullptr） */
+/** @brief 倒した近接武器の種別名に割り当てた型を返す（割り当てが無ければnullptr） */
 const ExecutionStyle* BossExecutionTuning::FindWeaponStyle(const std::string& weaponName) const {
     const auto entry = weapons.find(weaponName);
     if (entry == weapons.end()) {
@@ -217,7 +206,7 @@ const ExecutionStyle* BossExecutionTuning::FindWeaponStyle(const std::string& we
     return style != styles.end() ? &style->second : nullptr;
 }
 
-/** @brief ボスに爆弾がめり込んだまま倒した時の型を返す（無ければ nullptr） */
+/** @brief ボスに爆弾がめり込んだまま倒した時の型を返す（無ければnullptr） */
 const ExecutionStyle* BossExecutionTuning::FindBombStyle() const {
     if (bombStyle.empty()) {
         return nullptr;
@@ -237,7 +226,7 @@ const BossExecutionTuning& BossExecutionTuningStore::Get() {
     return Mutable();
 }
 
-/** @brief boss_execution.json を読み直す */
+/** @brief boss_execution.jsonを読み直す */
 void BossExecutionTuningStore::Reload() {
     Mutable() = LoadTuning();
 }

@@ -22,13 +22,13 @@ constexpr float kHaloDirections[][2] = {
     { -1.0f, -1.0f }, { 0.0f, -1.0f }, { 1.0f, -1.0f }, { -1.0f, 0.0f }, { 1.0f, 0.0f }, { -1.0f, 1.0f }, { 0.0f, 1.0f }, { 1.0f, 1.0f },
 };
 
-/** @brief 文字の左端を、幅 width の文字が画面の左右からはみ出さない位置に収める（margin は画面の端との間） */
+/** @brief 文字の左端を、幅widthの文字が画面の左右からはみ出さない位置に収める（marginは画面の端との間） */
 float KeepOnScreenX(float left, float width, float margin) {
     const float maxLeft = (std::max)(margin, gameConstants::kScreenWidth - margin - width);
     return std::clamp(left, margin, maxLeft);
 }
 
-/** @brief ui_theme.json のキーと UiTheme のメンバの対応 */
+/** @brief ui_theme.jsonのキーとUiThemeのメンバの対応 */
 constexpr JsonField<UiTheme> kThemeFields[] = {
     { "color", "text", &UiTheme::text },
     { "color", "textDim", &UiTheme::textDim },
@@ -57,7 +57,7 @@ constexpr JsonField<UiTheme> kThemeFields[] = {
 };
 } // namespace
 
-/** @brief ui_theme.json の値を返す（初めて呼んだ時に読む） */
+/** @brief ui_theme.jsonの値を返す（初めて呼んだ時に読む） */
 const UiTheme& Theme() {
     static const UiTheme kTheme = ReadJsonFields(JsonHelper::Load(kConfigPath), kThemeFields);
     return kTheme;
@@ -65,12 +65,12 @@ const UiTheme& Theme() {
 
 namespace uiDraw {
 
-/** @brief 色の不透明度に alpha を掛けた色を返す */
+/** @brief 色の不透明度にalphaを掛けた色を返す */
 Vector4 Faded(const Vector4& color, float alpha) {
     return { color.x, color.y, color.z, color.w * alpha };
 }
 
-/** @brief 2色を t（0〜1）で混ぜた色を返す */
+/** @brief 2色をt（0〜1）で混ぜた色を返す */
 Vector4 Mix(const Vector4& from, const Vector4& to, float t) {
     t = std::clamp(t, 0.0f, 1.0f);
     return {

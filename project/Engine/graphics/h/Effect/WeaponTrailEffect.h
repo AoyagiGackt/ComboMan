@@ -32,7 +32,7 @@ struct WeaponTrailStyle {
  * @note 毎フレーム刃の根元/先端をAddSample()で積み、サンプル間をCatmull-Rom曲線で分割して帯を作る
  *       60fpsで速い振りをサンプルすると折れ線になるため、補間でフレーム間の弧を復元する
  *       BreakStroke()で次のサンプルと前のサンプルを繋がなくする（段の切れ目用）
- *       帯には UV を持たせ、筋の画像を掛けて武器ごとの質感（炎・稲妻・氷など）を出す
+ *       帯にはUVを持たせ、筋の画像を掛けて武器ごとの質感（炎・稲妻・氷など）を出す
  */
 class WeaponTrailEffect {
 public:
@@ -69,7 +69,7 @@ public:
 
     /**
      * @brief 軌跡の見た目の設定を変える
-     * @note 筋の画像はまだ読んでいなければここで読む（毎フレーム呼んでよいが、初めての画像は PreloadTexture で先に読んでおくと途中で止まらない）
+     * @note 筋の画像はまだ読んでいなければここで読む（毎フレーム呼んでよいが、初めての画像はPreloadTextureで先に読んでおくと途中で止まらない）
      */
     void SetStyle(const WeaponTrailStyle& style);
     /** @brief 軌跡の見た目の設定を返す */
@@ -83,7 +83,7 @@ public:
     /**
      * @brief 最新のサンプルから指定秒数さかのぼった間に刃先が動いた量を返す
      * @param window さかのぼる秒数
-     * @param outMotion 刃先の移動量（最新 - 過去）
+     * @param outMotion 刃先の移動量（最新- 過去）
      * @return 同じ振りの中に比較できるサンプルがあればtrue
      */
     bool GetRecentTipMotion(float window, Vector3& outMotion) const;
@@ -103,14 +103,14 @@ private:
     static constexpr int kVertsPerQuad = 6;
     static constexpr uint32_t kMaxVertices = kMaxSamples * kMaxSubdivisions * kVertsPerQuad;
 
-    /** @brief 頂点（WeaponTrail.VS.hlsl の入力レイアウトと一致させること） */
+    /** @brief 頂点（WeaponTrail.VS.hlslの入力レイアウトと一致させること） */
     struct TrailVertex {
         Vector4 position;
         Vector4 color;
-        Vector2 uv; ///< u: 軌跡の長さ方向（生まれた時刻から決まるので、帯が伸びても筋は流れない） v: 根元0〜刃先1
+        Vector2 uv; ///< u: 軌跡の長さ方向（生まれた時刻から決まるので、帯が伸びても筋は流れない）v: 根元0〜刃先1
     };
 
-    /** @brief cbuffer のメモリレイアウト（HLSL の TrailParams と一致させること） */
+    /** @brief cbufferのメモリレイアウト（HLSLのTrailParamsと一致させること） */
     struct SceneCB {
         Matrix4x4 viewProj;
         float intensity; ///< 明るさの倍率
@@ -141,9 +141,9 @@ private:
     Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState_;
 
-    // 頂点と定数は CPU 側で組み、描く時にこのフレーム用のアップロード領域へ写す
-    // （Map したままの1本を毎フレーム書き換えると、GPU が前のフレームを読んでいる間に上書きする恐れがあるため）
-    std::vector<TrailVertex> vertices_; ///< 組み立てた頂点（先頭から vertexCount_ 個が有効）
+    // 頂点と定数はCPU側で組み、描く時にこのフレーム用のアップロード領域へ写す
+    // （Mapしたままの1本を毎フレーム書き換えると、GPUが前のフレームを読んでいる間に上書きする恐れがあるため）
+    std::vector<TrailVertex> vertices_; ///< 組み立てた頂点（先頭からvertexCount_個が有効）
     uint32_t vertexCount_ = 0;
     SceneCB sceneCB_ { }; ///< ビュー射影行列と見た目の値
 

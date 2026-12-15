@@ -12,12 +12,12 @@
 namespace engine::graphics {
 
 /**
- * @brief SSAO（スクリーン空間 AO）を実装するシングルトンクラス
+ * @brief SSAO（スクリーン空間AO）を実装するシングルトンクラス
  * @note ノーマルキャプチャ → AO計算 → ブラー → 適用 の4ステップで構成される
  *       使い方（毎フレーム）:
  *       1. BeginNormalCapture() / DrawForNormalCapture() / EndNormalCapture()
  *       2. Compute() → Blur()
- *       3. 通常の Draw()
+ *       3. 通常のDraw()
  *       4. Apply()
  */
 class SSAOEffect {
@@ -43,16 +43,16 @@ public:
     void EndNormalCapture(engine::DirectXCommon* dxCommon);
     /** @brief AO値を計算するコンピュートパスを実行する */
     void Compute(engine::DirectXCommon* dxCommon, Camera* camera);
-    /** @brief AO テクスチャにブラーをかける */
+    /** @brief AOテクスチャにブラーをかける */
     void Blur(engine::DirectXCommon* dxCommon);
-    /** @brief AO を乗算してシーンに適用するメイン描画の後に呼ぶ */
+    /** @brief AOを乗算してシーンに適用するメイン描画の後に呼ぶ */
     void Apply(engine::DirectXCommon* dxCommon, SrvManager* srvManager);
 
-    /** @brief SSAO を使うかを返す */
+    /** @brief SSAOを使うかを返す */
     bool IsEnabled() const {
         return enabled_;
     }
-    /** @brief SSAO を使うかを設定する */
+    /** @brief SSAOを使うかを設定する */
     void SetEnabled(bool e) {
         enabled_ = e;
     }
@@ -69,7 +69,7 @@ public:
         }
     }
 
-    /** @brief ノーマルキャプチャ中に Object3d から呼ぶper-object トランスフォームを slot 0 に設定する */
+    /** @brief ノーマルキャプチャ中にObject3dから呼ぶper-objectトランスフォームをslot 0に設定する */
     void SetObjectTransform(ID3D12GraphicsCommandList* cmd, D3D12_GPU_VIRTUAL_ADDRESS transformAddr) const;
 
 private:
@@ -81,6 +81,8 @@ private:
     SSAOEffect(const SSAOEffect&) = delete;
     SSAOEffect& operator=(const SSAOEffect&) = delete;
 
+    /** @brief 法線・遮蔽・ぼかしの定数バッファを作り、調整値を入れる */
+    void CreateConstantBuffers(ID3D12Device* device, UINT width, UINT height);
     /** @brief SSAOの途中結果を書くレンダーテクスチャを生成する */
     void CreateRT(ID3D12Device* device, SrvManager* srvManager,
         UINT w, UINT h, DXGI_FORMAT fmt,
@@ -112,7 +114,7 @@ private:
     D3D12_CPU_DESCRIPTOR_HANDLE blurRtvHandle_ = { };
     uint32_t blurSrvIndex_ = UINT32_MAX;
 
-    // 専用 DSV
+    // 専用DSV
     Microsoft::WRL::ComPtr<ID3D12Resource> depthTex_;
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> dsvHeap_;
     D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle_ = { };

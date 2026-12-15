@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <iterator>
 #include <optional>
+#include <utility>
 #define NOMINMAX
 #include <windows.h>
 #include <compressapi.h>
@@ -26,7 +27,7 @@ constexpr const char* kDefaultPackName = "Resources/game.pak";
 constexpr const char* kLegacyPackName = "game.pak"; // 以前の3ファイル構成のpak
 constexpr const char* kSourceSnapshotKey = "manifest:resources";
 constexpr char kMagic[4] = { 'E', 'P', 'A', 'K' };
-constexpr uint32_t kVersion = 3; // 3 から素材ごとに圧縮し目次に元の大きさを持つ
+constexpr uint32_t kVersion = 4; // 3から素材ごとに圧縮し目次に元の大きさを持つ、4から圧縮の方式がLZMS
 constexpr double kBytesPerMegabyte = 1024.0 * 1024.0;
 constexpr const char* kResourceRoot = "Resources";
 constexpr const char* kRawKeyPrefix = "raw:";
@@ -40,14 +41,14 @@ constexpr const char* kAutoSaveMarker = ".autosave.";
 constexpr uint64_t kHeaderSize = sizeof(kMagic) + sizeof(uint32_t) + sizeof(uint64_t) + sizeof(uint64_t);
 // 目次1件: キー長(8) + キー + データ位置(8) + データの大きさ(8) + 元の大きさ(8)
 constexpr uint64_t kIndexFixedSize = sizeof(uint64_t) * 4;
-// 圧縮してもこの割合より小さくならない素材（mp3 など、もう圧縮されている物）は、展開の手間を省くため元のまま入れる
+// 圧縮してもこの割合より小さくならない素材（mp3など、もう圧縮されている物）は、展開の手間を省くため元のまま入れる
 constexpr double kMinCompressedRatio = 0.95;
-// 展開の速い方式（Windows に入っている圧縮の仕組み、外部のライブラリは使わない）
-constexpr DWORD kCompressionAlgorithm = COMPRESS_ALGORITHM_XPRESS_HUFF;
+// よく縮む方式（Windowsに入っている圧縮の仕組み、外部のライブラリは使わない）、pakを作る時間は延びるが展開は十分速い
+constexpr DWORD kCompressionAlgorithm = COMPRESS_ALGORITHM_LZMS;
 
-/** @brief 素材フォルダと実行ファイルの大きさ・更新日時の一覧を作る（pak を作り直すかの判定に使う） */
+/** @brief 素材フォルダと実行ファイルの大きさ・更新日時の一覧を作る（pakを作り直すかの判定に使う） */
 std::string ResourceSnapshot() {
-    // Resources 以下の素材ファイルを、パス・大きさ・更新時刻の1行ずつにする（自動保存などは除く）
+    // Resources以下の素材ファイルを、パス・大きさ・更新時刻の1行ずつにする（自動保存などは除く）
     std::vector<std::string> files;
     for (const auto& item : std::filesystem::recursive_directory_iterator(kResourceRoot)) {
         // フォルダは中身だけを見るので飛ばす
@@ -56,10 +57,7 @@ std::string ResourceSnapshot() {
         }
         // 区切り文字を / に揃えたパスと、大文字小文字をそろえた拡張子
         const std::string path = item.path().generic_string();
-        std::string extension = item.path().extension().string();
-        for (char& c : extension) {
-            c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        }
+        const std::string extension = StringUtility::ToLower(item.path().extension().string());
         // 除外する拡張子の表に入っているか
         const bool ignored = std::any_of(std::begin(kSnapshotIgnoredExtensions), std::end(kSnapshotIgnoredExtensions),
             [&extension](const char* ignoredExtension) {
@@ -92,11 +90,22 @@ void WriteRaw(std::ofstream& out, const T& value) {
     out.write(reinterpret_cast<const char*>(&value), sizeof(T));
 }
 
-/** @brief ファイルから値をそのままのバイト列で読む（読めなければ false） */
+/** @brief ファイルから値をそのままのバイト列で読む（読めなければfalse） */
 template <typename T>
 bool ReadRaw(std::ifstream& in, T& value) {
     in.read(reinterpret_cast<char*>(&value), sizeof(T));
     return static_cast<bool>(in);
+}
+
+/** @brief 区切り文字と大文字小文字をそろえたパスで、どれかの場所の下にあるかを返す */
+bool IsUnderAnyPrefix(const std::string& path, const std::vector<std::string>& prefixes) {
+    const auto normalize = [](const std::string& value) {
+        return StringUtility::ToLower(std::filesystem::path(value).lexically_normal().generic_string());
+    };
+    const std::string normalizedPath = normalize(path);
+    return std::any_of(prefixes.begin(), prefixes.end(), [&](const std::string& prefix) {
+        return normalizedPath.starts_with(normalize(prefix));
+    });
 }
 } // namespace
 
@@ -106,7 +115,7 @@ AssetPack* AssetPack::GetInstance() {
     return &sInstance;
 }
 
-/** @brief exeと同じフォルダを基準にした pak のパス */
+/** @brief exeと同じフォルダを基準にしたpakのパス */
 std::wstring AssetPack::ResolvePackPath(const std::string& fileName) const {
     // VSから起動しても作業フォルダはprojectになるため、exeの置き場所（generated/Outputs/<構成>）を基準にする
     wchar_t exePath[MAX_PATH] = {};
@@ -125,14 +134,18 @@ void AssetPack::Initialize(bool forceCook, bool prepareAssets) {
         "Resources/0/", "Resources/1/", "Resources/2/", "Resources/3/", "Resources/4/",
         "Resources/5/", "Resources/6/", "Resources/7/", "Resources/8/", "Resources/9/",
     };
+    textureMaxSize_ = 0;
+    textureMaxSizeExcludePrefixes_.clear();
     if (settings.is_object() && settings.contains("textureCompression")) {
         const auto& compression = settings.at("textureCompression");
         if (compression.is_object()) {
             textureCompressionEnabled_ = compression.value("enabled", true);
             textureCompressionExcludePrefixes_ = compression.value("excludePrefixes", textureCompressionExcludePrefixes_);
+            textureMaxSize_ = compression.value("maxSize", size_t { 0 });
+            textureMaxSizeExcludePrefixes_ = compression.value("maxSizeExcludePrefixes", std::vector<std::string>());
         }
     }
-    // 元ファイルのまま入れる素材のうち、pak に入れない場所
+    // 元ファイルのまま入れる素材のうち、pakに入れない場所
     rawExcludePrefixes_ = settings.is_object() ? settings.value("excludeRawPrefixes", std::vector<std::string>()) : std::vector<std::string>();
     compressedTextureCount_ = 0;
     textureBytesBefore_ = 0;
@@ -149,7 +162,7 @@ void AssetPack::Initialize(bool forceCook, bool prepareAssets) {
     // 素材の準備は開発用の起動の指定なので元素材の無い配布版で頼まれたら設定の誤りとして止める
     ENGINE_ASSERT(!prepareAssets || context.hasSources);
 
-    // 設定ファイルのモード名と起動処理の対応（載っていない名前は off）
+    // 設定ファイルのモード名と起動処理の対応（載っていない名前はoff）
     struct ModeStart {
         const char* name;
         void (AssetPack::*start)(const StartContext&);
@@ -167,7 +180,7 @@ void AssetPack::Initialize(bool forceCook, bool prepareAssets) {
     (this->*(found != std::end(kModeStarts) ? found->start : &AssetPack::StartOff))(context);
 }
 
-/** @brief 元素材に変更が無ければ use、あれば cook で起動する */
+/** @brief 元素材に変更が無ければuse、あればcookで起動する */
 void AssetPack::StartAuto(const StartContext& context) {
     if (!context.hasSources) {
         StartUse(context);
@@ -199,7 +212,7 @@ void AssetPack::StartCook(const StartContext& context) {
         + StringUtility::ConvertString(packPath_) + " へ書き出します");
 }
 
-/** @brief pak を開いて変換済みデータを使う（開けなければ off） */
+/** @brief pakを開いて変換済みデータを使う（開けなければoff） */
 void AssetPack::StartUse(const StartContext& context) {
     bool opened = OpenPack(packPath_);
     // 以前の3ファイル構成も読み込み可能にしておく
@@ -228,14 +241,14 @@ void AssetPack::StartOff(const StartContext&) {
 
 /** @brief pakの目次（キー・位置・大きさ）を読み込む、形式が違えばfalse */
 bool AssetPack::OpenPack(const std::wstring& path) {
-    // 前に開いていた pak を閉じてから開き直す
+    // 前に開いていたpakを閉じてから開き直す
     if (file_.is_open()) {
         file_.close();
     }
     // 前回の読み込みで立ったエラー状態を消してから開く
     file_.clear();
     file_.open(path, std::ios::binary);
-    // 開けなければ失敗を返す（呼び出し側が別の場所の pak を試す）
+    // 開けなければ失敗を返す（呼び出し側が別の場所のpakを試す）
     if (!file_) {
         return false;
     }
@@ -284,33 +297,110 @@ bool AssetPack::Read(const std::string& key, std::vector<uint8_t>& out) {
     if (mode_ != Mode::kUse) {
         return false;
     }
+    Entry entry;
+    {
+        std::scoped_lock lock(mutex_);
+        const auto it = entries_.find(key);
+        if (it == entries_.end()) {
+            // 配布前の確認用に、pakへ入っていなかった素材を名指しで残す（cookで遊んでいない画面の素材など）
+            ++missCount_;
+            Logger::LogWarning("[AssetPack] pakに無い素材: " + key);
+            return false;
+        }
+        entry = it->second;
+        ++readCounts_[key];
+        if (isReadLogActive_) {
+            readLog_.push_back(key);
+        }
+        // 裏で展開してあればそれを渡して手元からは消す
+        if (const auto ready = preloaded_.find(key); ready != preloaded_.end()) {
+            out = std::move(ready->second);
+            preloaded_.erase(ready);
+            ++hitCount_;
+            return true;
+        }
+    }
+    const bool loaded = LoadEntry(key, entry, out);
     std::scoped_lock lock(mutex_);
-    const auto it = entries_.find(key);
-    if (it == entries_.end()) {
-        // 配布前の確認用に、pakへ入っていなかった素材を名指しで残す（cookで遊んでいない画面の素材など）
-        ++missCount_;
-        Logger::LogWarning("[AssetPack] pakに無い素材: " + key);
-        return false;
-    }
-    const Entry& entry = it->second;
+    ++(loaded ? hitCount_ : missCount_);
+    return loaded;
+}
+
+/** @brief 目次の1件をファイルから読み圧縮してあれば元に戻す */
+bool AssetPack::LoadEntry(const std::string& key, const Entry& entry, std::vector<uint8_t>& out) {
     std::vector<uint8_t> stored(static_cast<size_t>(entry.size));
-    file_.clear();
-    file_.seekg(static_cast<std::streamoff>(entry.offset));
-    file_.read(reinterpret_cast<char*>(stored.data()), static_cast<std::streamsize>(stored.size()));
-    if (!file_) {
-        ++missCount_;
-        return false;
+    {
+        std::scoped_lock lock(mutex_);
+        file_.clear();
+        file_.seekg(static_cast<std::streamoff>(entry.offset));
+        file_.read(reinterpret_cast<char*>(stored.data()), static_cast<std::streamsize>(stored.size()));
+        if (!file_) {
+            return false;
+        }
     }
-    // 元の大きさと違えば圧縮してあるので、元に戻してから渡す
+    // 元の大きさと違えば圧縮してある、展開は時間がかかるので他のスレッドの読み込みを待たせない
     if (entry.rawSize == entry.size) {
         out = std::move(stored);
-    } else if (!Decompress(stored, entry.rawSize, out)) {
-        ++missCount_;
+        return true;
+    }
+    if (!Decompress(stored, entry.rawSize, out)) {
         Logger::LogError("[AssetPack] pakの素材を元に戻せませんでした: " + key);
         return false;
     }
-    ++hitCount_;
     return true;
+}
+
+/** @brief 素材を先に展開して持っておき次に同じキーのReadが来た時にすぐ渡す */
+void AssetPack::Preload(const std::string& key) {
+    if (mode_ != Mode::kUse) {
+        return;
+    }
+    Entry entry;
+    {
+        std::scoped_lock lock(mutex_);
+        const auto it = entries_.find(key);
+        if (it == entries_.end() || preloaded_.contains(key)) {
+            return;
+        }
+        entry = it->second;
+    }
+    std::vector<uint8_t> data;
+    if (!LoadEntry(key, entry, data)) {
+        return;
+    }
+    std::scoped_lock lock(mutex_);
+    preloaded_.insert_or_assign(key, std::move(data));
+}
+
+/** @brief 先に展開したまま使われなかった素材を捨てる */
+void AssetPack::DropPreloaded() {
+    std::scoped_lock lock(mutex_);
+    preloaded_.clear();
+}
+
+/** @brief 先に展開しておくと次の画面で役に立つ素材か */
+bool AssetPack::IsWorthPreloading(const std::string& key) const {
+    std::scoped_lock lock(mutex_);
+    if (mode_ != Mode::kUse || !entries_.contains(key)) {
+        return false;
+    }
+    // ちょうど1回だけ読まれた素材は読み込んだ側が使い回している
+    const auto count = readCounts_.find(key);
+    return count == readCounts_.end() || count->second != 1;
+}
+
+/** @brief pakから読んだキーの記録を始める */
+void AssetPack::BeginReadLog() {
+    std::scoped_lock lock(mutex_);
+    readLog_.clear();
+    isReadLogActive_ = true;
+}
+
+/** @brief 記録をやめて読んだキーの一覧を返す */
+std::vector<std::string> AssetPack::TakeReadLog() {
+    std::scoped_lock lock(mutex_);
+    isReadLogActive_ = false;
+    return std::exchange(readLog_, {});
 }
 
 /** @brief 使用中または作成中のパックにキーがあるかを調べる */
@@ -339,7 +429,7 @@ bool AssetPack::ReadRawIfMissing(const std::string& path, std::vector<uint8_t>& 
     if (mode_ != Mode::kUse) {
         return false;
     }
-    // 開発中は編集した元ファイルを優先し、配布時（元ファイルが無い時）だけpakから読む
+    // 開発中は編集した元ファイルを優先して配布時（元ファイルが無い時）だけpakから読む
     std::error_code error;
     if (std::filesystem::exists(path, error)) {
         return false;
@@ -354,10 +444,7 @@ void AssetPack::RecordRawFiles() {
         if (!item.is_regular_file()) {
             continue;
         }
-        std::string extension = item.path().extension().string();
-        for (char& c : extension) {
-            c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        }
+        const std::string extension = StringUtility::ToLower(item.path().extension().string());
         bool isRaw = false;
         for (const char* rawExtension : kRawExtensions) {
             isRaw = isRaw || extension == rawExtension;
@@ -373,6 +460,11 @@ void AssetPack::RecordRawFiles() {
         std::ifstream in(item.path(), std::ios::binary);
         std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
         Record(kRawKeyPrefix + path, std::move(bytes));
+    }
+    // 画面ごとの素材の一覧は遊んで集まるので集まった分を配布先でも使えるようにする
+    if (std::ifstream list(kPreloadListPath, std::ios::binary); list) {
+        std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(list)), std::istreambuf_iterator<char>());
+        Record(std::string(kRawKeyPrefix) + kPreloadListPath, std::move(bytes));
     }
 }
 
@@ -437,25 +529,56 @@ bool AssetPack::ShouldCompressTexture(const std::string& path) const {
     if (!textureCompressionEnabled_) {
         return false;
     }
-    const auto normalize = [](const std::string& value) {
-        std::string normalized = std::filesystem::path(value).lexically_normal().generic_string();
-        std::transform(normalized.begin(), normalized.end(), normalized.begin(), [](unsigned char c) {
-            return static_cast<char>(std::tolower(c));
-        });
-        return normalized;
-    };
-    const std::string normalizedPath = normalize(path);
-    for (const auto& prefix : textureCompressionExcludePrefixes_) {
-        if (normalizedPath.starts_with(normalize(prefix))) {
-            return false;
-        }
+    return !IsUnderAnyPrefix(path, textureCompressionExcludePrefixes_);
+}
+
+/** @brief pakに入れる画像の1辺の上限を返す（上限なし・対象外の場所なら0） */
+size_t AssetPack::TextureMaxSize(const std::string& path) const {
+    if (textureMaxSize_ == 0 || IsUnderAnyPrefix(path, textureMaxSizeExcludePrefixes_)) {
+        return 0;
+    }
+    return textureMaxSize_;
+}
+
+/** @brief ヘッダーと目次と素材の中身を一時ファイルへ書く（最後まで書けなければ一時ファイルを消してfalse） */
+bool AssetPack::WritePackFile(const std::wstring& tempPath, const std::vector<uint64_t>& rawSizes, uint64_t indexSize) const {
+    std::ofstream out(tempPath, std::ios::binary | std::ios::trunc);
+    if (!out) {
+        Logger::LogError("[AssetPack] pakを書き出せませんでした: " + StringUtility::ConvertString(tempPath));
+        return false;
+    }
+    // ヘッダー → 目次（素材名・位置・大きさ） → 素材の中身 の順に書く
+    out.write(kMagic, sizeof(kMagic));
+    WriteRaw(out, kVersion);
+    WriteRaw(out, static_cast<uint64_t>(recorded_.size()));
+    WriteRaw(out, indexSize);
+    uint64_t offset = kHeaderSize + indexSize;
+    for (size_t i = 0; i < recorded_.size(); ++i) {
+        const auto& [key, data] = recorded_[i];
+        WriteRaw(out, static_cast<uint64_t>(key.size()));
+        out.write(key.data(), static_cast<std::streamsize>(key.size()));
+        WriteRaw(out, offset);
+        WriteRaw(out, static_cast<uint64_t>(data.size()));
+        WriteRaw(out, rawSizes[i]);
+        offset += data.size();
+    }
+    for (const auto& [key, data] : recorded_) {
+        out.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
+    }
+    out.flush();
+    if (!out) {
+        Logger::LogError("[AssetPack] pakを最後まで書けませんでした、前の pak を残します: " + StringUtility::ConvertString(tempPath));
+        out.close();
+        std::error_code removeError;
+        std::filesystem::remove(tempPath, removeError);
+        return false;
     }
     return true;
 }
 
 /** @brief cookなら記録した素材をpakへ書き出す（終了時に呼ぶ） */
 void AssetPack::Finalize(DirectXCommon* device, graphics::ModelCommon* modelCommon) {
-    // pak を使っていた時は、pak から読めた数と読めなかった数を記録して閉じる
+    // pakを使っていた時は、pakから読めた数と読めなかった数を記録して閉じる
     if (mode_ == Mode::kUse) {
         Logger::Log("[AssetPack] pakから読んだ素材: " + std::to_string(hitCount_)
             + " 件 / pakに無く元ファイルから読んだ素材: " + std::to_string(missCount_) + " 件");
@@ -465,7 +588,7 @@ void AssetPack::Finalize(DirectXCommon* device, graphics::ModelCommon* modelComm
     if (mode_ != Mode::kCook) {
         return;
     }
-    // pak を作る時: 元ファイルのまま入れる素材と、作った時の素材の状態も記録に足す
+    // pakを作る時: 元ファイルのまま入れる素材と、作った時の素材の状態も記録に足す
     RecordRawFiles();
     graphics::AssetReferenceScanner::CompleteCook(*this, device, modelCommon);
     Record(kSourceSnapshotKey, std::vector<uint8_t>(sourceSnapshot_.begin(), sourceSnapshot_.end()));
@@ -498,40 +621,10 @@ void AssetPack::Finalize(DirectXCommon* device, graphics::ModelCommon* modelComm
     const std::wstring tempPath = packPath_ + L".tmp";
     std::error_code directoryError;
     std::filesystem::create_directories(std::filesystem::path(packPath_).parent_path(), directoryError);
-    {
-        std::ofstream out(tempPath, std::ios::binary | std::ios::trunc);
-        if (!out) {
-            Logger::LogError("[AssetPack] pakを書き出せませんでした: " + StringUtility::ConvertString(tempPath));
-            return;
-        }
-        // ヘッダー → 目次（素材名・位置・大きさ） → 素材の中身 の順に書く
-        out.write(kMagic, sizeof(kMagic));
-        WriteRaw(out, kVersion);
-        WriteRaw(out, static_cast<uint64_t>(recorded_.size()));
-        WriteRaw(out, indexSize);
-        uint64_t offset = kHeaderSize + indexSize;
-        for (size_t i = 0; i < recorded_.size(); ++i) {
-            const auto& [key, data] = recorded_[i];
-            WriteRaw(out, static_cast<uint64_t>(key.size()));
-            out.write(key.data(), static_cast<std::streamsize>(key.size()));
-            WriteRaw(out, offset);
-            WriteRaw(out, static_cast<uint64_t>(data.size()));
-            WriteRaw(out, rawSizes[i]);
-            offset += data.size();
-        }
-        for (const auto& [key, data] : recorded_) {
-            out.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
-        }
-        out.flush();
-        if (!out) {
-            Logger::LogError("[AssetPack] pakを最後まで書けませんでした、前の pak を残します: " + StringUtility::ConvertString(tempPath));
-            out.close();
-            std::error_code removeError;
-            std::filesystem::remove(tempPath, removeError);
-            return;
-        }
+    if (!WritePackFile(tempPath, rawSizes, indexSize)) {
+        return;
     }
-    // 書き終えた一時ファイルで本物の pak を置き換え、大きさを記録する
+    // 書き終えた一時ファイルで本物のpakを置き換え、大きさを記録する
     std::error_code error;
     if (!MoveFileExW(tempPath.c_str(), packPath_.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
         Logger::LogError("[AssetPack] pakを置き換えられませんでした（Windows のエラー " + std::to_string(GetLastError()) + "）、前の pak を残します");

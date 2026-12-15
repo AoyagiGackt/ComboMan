@@ -21,8 +21,6 @@ struct ContinueData {
     int32_t selectedWeaponSlot = -1;
     /** @brief 交換待ちの近接武器番号 */
     int32_t pendingWeaponIndex = -1;
-    /** @brief 選択中の射撃武器番号 */
-    int32_t rangedWeaponIndex = 0;
     /** @brief ボス専用の武器番号 */
     int32_t bossWeaponIndex = -1;
     /** @brief ボス専用の武器に合体した相棒の番号 */
@@ -48,35 +46,35 @@ struct SaveRecords {
 
 /**
  * @brief コンティニューデータ・通算記録の読み書きを管理するシングルトン
- * @note Load() はゲーム起動時、各種更新系メソッドは呼び出し時に即座に保存する
+ * @note Load()はゲーム起動時、各種更新系メソッドは呼び出し時に即座に保存する
  */
 class SaveDataManager {
 public:
     /** @brief 共有インスタンスを取得する */
     static SaveDataManager* GetInstance();
 
-    /** @brief save/save.json から読み込む（ファイルがなければデフォルト値のまま） */
+    /** @brief save/save.jsonから読み込む（ファイルがなければデフォルト値のまま） */
     void Load();
-    /** @brief save/save.json へ書き込む */
+    /** @brief save/save.jsonへ書き込む */
     void Save();
     /** @brief ファイルへの書き込みを止める（自動テスト中にプレイヤーのセーブを消さないため、止めている間も内容はメモリ上で変わる） */
     void SetWritesEnabled(bool enabled) {
         writesEnabled_ = enabled;
     }
 
-    /** @brief 続きから遊べるセーブがあるか、SaveContinue で true になり ClearContinue で消える */
+    /** @brief 続きから遊べるセーブがあるか、SaveContinueでtrueになりClearContinueで消える */
     bool HasContinue() const {
         return continue_.valid;
     }
 
     /**
-     * @brief RunData の現在状態をコンティニューデータとして保存する
+     * @brief RunDataの現在状態をコンティニューデータとして保存する
      * @param rd 保存元のランデータ
      */
     void SaveContinue(const RunData& rd);
 
     /**
-     * @brief 保存済みのコンティニューデータを RunData へ復元する
+     * @brief 保存済みのコンティニューデータをRunDataへ復元する
      * @param rd 復元先のランデータ
      */
     void LoadContinue(RunData& rd) const;
@@ -107,7 +105,7 @@ private:
     SaveRecords records_;
 
     static constexpr const char* kFilePath = "save/save.json";
-    bool writesEnabled_ = true; ///< false の間は Save() でファイルへ書かない
+    bool writesEnabled_ = true; ///< falseの間はSave()でファイルへ書かない
     static constexpr int kCurrentVersion = 2;
 };
 

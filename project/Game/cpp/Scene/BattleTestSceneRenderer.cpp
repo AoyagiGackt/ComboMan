@@ -4,6 +4,7 @@
  */
 #include "BattleTestSceneRenderer.h"
 #include "HitEffectLibrary.h"
+#include "HitboxOverlay.h"
 
 #include "BattleTestScene.h"
 #include "SceneShared.h"
@@ -22,23 +23,8 @@ namespace {
 constexpr Vector3 kPrimitivePreviewOffset = { 0.0f, 2.0f, 3.0f };
 } // namespace
 
-/** @brief 訓練シーンの現在状態を描画する */
-void BattleTestSceneRenderer::Draw(BattleTestScene& scene) {
-    // キャプチャ済みのガラス割れ演出中は固定背景と破片だけを描画する
-    if (scene.glassShatter_.IsActive() && !scene.glassShatter_.NeedCapture()) {
-        scene.spriteCommon_->CommonDrawSettings();
-        scene.glassShatterBgSprite_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
-        scene.glassShatterBgSprite_->Update();
-        scene.glassShatterBgSprite_->Draw();
-        scene.glassShatter_.Apply();
-        return;
-    }
-
-    // 合成系の演出はバックバッファへ直接描いている時だけ行う（オフスクリーン描画中はポストエフェクト側が合成する）
-    const bool drawingToBackBuffer = scene.GetActiveRTVHandle().ptr == scene.dxCommon_->GetCurrentBackBufferHandle().ptr;
-
-    // 影パスを完了してからメイン描画先と3D共通状態を設定する
-    scene.shadowManager_->RunShadowPass(scene.dxCommon_->GetCommandList(), scene.modelCommon_.get());
+/** @brief 影のパスの後に訓練場の物と粒を描き順どおりに描く */
+void BattleTestSceneRenderer::DrawWorld(BattleTestScene& scene) {
     ID3D12GraphicsCommandList* commandList = scene.dxCommon_->GetCommandList();
     scene.SetupMainRenderTarget();
     scene.modelCommon_->CommonDrawSettings();
@@ -47,9 +33,7 @@ void BattleTestSceneRenderer::Draw(BattleTestScene& scene) {
     scene.skydome_->Draw();
 
     // 3D: ポータル・ダミー（斬られた物は破片の側で描く）・弾・プレイヤー・破片
-    for (auto& portal : scene.warpPortalBlocks_) {
-        portal->Draw();
-    }
+    scene.warpPortal_.Draw();
     for (auto& dummy : scene.dummies_) {
         if (!dummy.sliced) {
             dummy.object->Draw();
@@ -67,18 +51,11 @@ void BattleTestSceneRenderer::Draw(BattleTestScene& scene) {
     scene.bladeFlash_.Draw();
     scene.comboFeel_.DrawTrail();
     scene.GetStageEditor().DrawObjects();
+}
 
-    // トーンマップ・空間のゆがみ・締めの放射ブラーを、post_process.json の順に UI より先に掛ける
-    // （画面を写し取って掛けるので、バックバッファへ直接描いている時だけ、1つ掛けるごとに描画先を戻す）
-    if (drawingToBackBuffer) {
-        scene.postProcess_.Execute([&scene] {
-            scene.SetupMainRenderTarget();
-        });
-    }
-
-    // 画面座標で管理する訓練HUDをまとめて描画する
+/** @brief 体力バーと訓練のHUDを描く（一時停止中と非表示の設定の間は描かない） */
+void BattleTestSceneRenderer::DrawHud(BattleTestScene& scene, bool paused) {
     scene.spriteCommon_->CommonDrawSettings();
-    const bool paused = scene.pauseMenu_.IsPaused();
     if (scene.showHud_ && !paused) {
         for (auto& dummy : scene.dummies_) {
             if (dummy.hp > 0.0f) {
@@ -90,7 +67,10 @@ void BattleTestSceneRenderer::Draw(BattleTestScene& scene) {
         scene.DrawWeaponSlotHud();
         scene.comboTrial_.Draw();
     }
+}
 
+/** @brief フィニッシャーの暗転と斬撃線と画面の割れをHUDの手前に重ねる */
+void BattleTestSceneRenderer::DrawFinisher(BattleTestScene& scene, bool drawingToBackBuffer) {
     // フィニッシャーの暗転と凍結画面をHUDより手前へ合成する
     const bool captureFrame = scene.finisherShatter_.IsActive() && scene.finisherShatter_.NeedCapture();
     if (scene.finisherActive_ || captureFrame) {
@@ -112,6 +92,45 @@ void BattleTestSceneRenderer::Draw(BattleTestScene& scene) {
         });
         scene.finisherShatter_.Apply();
     }
+}
+
+/** @brief 訓練シーンの現在状態を描画する */
+void BattleTestSceneRenderer::Draw(BattleTestScene& scene) {
+    // キャプチャ済みのガラス割れ演出中は固定背景と破片だけを描画する
+    if (scene.glassShatter_.IsActive() && !scene.glassShatter_.NeedCapture()) {
+        scene.spriteCommon_->CommonDrawSettings();
+        scene.glassShatterBgSprite_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+        scene.glassShatterBgSprite_->Update();
+        scene.glassShatterBgSprite_->Draw();
+        scene.glassShatter_.Apply();
+        return;
+    }
+
+    // 合成系の演出はバックバッファへ直接描いている時だけ行う（オフスクリーン描画中はポストエフェクト側が合成する）
+    const bool drawingToBackBuffer = scene.GetActiveRTVHandle().ptr == scene.dxCommon_->GetCurrentBackBufferHandle().ptr;
+
+    // 影パスを完了してからメイン描画先と3D共通状態を設定する
+    scene.shadowManager_->RunShadowPass(scene.dxCommon_->GetCommandList(), scene.modelCommon_.get());
+    DrawWorld(scene);
+
+    // トーンマップ・空間のゆがみ・締めの放射ブラーを、post_process.jsonの順にUIより先に掛ける
+    // （画面を写し取って掛けるので、バックバッファへ直接描いている時だけ、1つ掛けるごとに描画先を戻す）
+    if (drawingToBackBuffer) {
+        scene.postProcess_.Execute([&scene] {
+            scene.SetupMainRenderTarget();
+        });
+    }
+
+    // 画面座標で管理する訓練HUDをまとめて描画する
+    const bool paused = scene.pauseMenu_.IsPaused();
+    DrawHud(scene, paused);
+
+    DrawFinisher(scene, drawingToBackBuffer);
+
+    if (scene.showColliders_) {
+        scene.spriteCommon_->CommonDrawSettings();
+        scene.hitboxOverlay_->Draw(scene);
+    }
 
     // 一時停止中はHUDを隠してポーズメニューだけを見せる
     if (paused) {
@@ -120,8 +139,10 @@ void BattleTestSceneRenderer::Draw(BattleTestScene& scene) {
         scene.pauseMenu_.DrawCommandPreview({ scene.dxCommon_, scene.modelCommon_.get(), scene.objectCommon_.get(),
             scene.shadowManager_.get(), scene.srvManager_, scene.GetActiveRTVHandle() });
         scene.spriteCommon_->CommonDrawSettings();
-    } else if (scene.showHud_) {
-        scene.GetStageEditor().DrawUIText(scene.fontRenderer_);
+    } else if (scene.showHud_ || scene.showColliders_) {
+        if (scene.showHud_) {
+            scene.GetStageEditor().DrawUIText(scene.fontRenderer_);
+        }
         scene.fontRenderer_.Draw();
     }
 

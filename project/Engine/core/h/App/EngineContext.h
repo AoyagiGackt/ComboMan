@@ -19,7 +19,7 @@ class TextureManager;
 
 /**
  * @brief エンジンの主な仕組みへのポインタの組
- * @note どれも持ち主ではない（作って消すのは Framework）、テストでは一部を差し替えた組を Set できる
+ * @note どれも持ち主ではない（作って消すのはFramework）、テストでは一部を差し替えた組をSetできる
  */
 struct EngineServices {
     DirectXCommon* dxCommon = nullptr; ///< デバイス・コマンド・画面
@@ -36,18 +36,18 @@ struct EngineServices {
 
 /**
  * @brief エンジンの主な仕組みを取り出す入口
- * @note それぞれの GetInstance を直接呼ぶ代わりにここから取ると、テストや別のゲームで
- *       中身を差し替えられる（呼ぶ側を書き換えずに済む）、今ある GetInstance の呼び出しは、
+ * @note それぞれのGetInstanceを直接呼ぶ代わりにここから取ると、テストや別のゲームで
+ *       中身を差し替えられる（呼ぶ側を書き換えずに済む）、今あるGetInstanceの呼び出しは、
  *       触った所から少しずつここへ移す
  */
 class EngineContext {
 public:
-    /** @brief 今の組を返す（Framework の初期化が済むまでは全部 nullptr） */
+    /** @brief 今の組を返す（Frameworkの初期化が済むまでは全部nullptr） */
     static const EngineServices& Get() {
         return sServices;
     }
 
-    /** @brief 組を入れ替える（Framework が初期化の最後に呼ぶ、テストでは差し替えに使う） */
+    /** @brief 組を入れ替える（Frameworkが初期化の最後に呼ぶ、テストでは差し替えに使う） */
     static void Set(const EngineServices& services) {
         sServices = services;
     }
@@ -78,7 +78,7 @@ private:
     static inline EngineServices sServices {};
 };
 
-/** @brief 今の組を短く取り出す（EngineContext::Get() と同じ） */
+/** @brief 今の組を短く取り出す（EngineContext::Get()と同じ） */
 inline const EngineServices& Services() {
     return EngineContext::Get();
 }

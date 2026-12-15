@@ -2,9 +2,9 @@
  * @file PipelineStateGuard.h
  * @brief 自前のルートシグネチャ/PSO/レンダーターゲットを使うエフェクトの描画後、
  *        呼び出し側が必ず状態を復帰できるようにするスコープガード
- * @note 自前PSOエフェクト（GlassShatterEffect等）の描画直後に CommonDrawSettings() /
- * SetupMainRenderTarget() を呼び忘れると、後続の Object3d/Sprite 描画が誤った
- * ルートシグネチャで走り D3D12 クラッシュになる
+ * @note 自前PSOエフェクト（GlassShatterEffect等）の描画直後にCommonDrawSettings() /
+ * SetupMainRenderTarget()を呼び忘れると、後続のObject3d/Sprite描画が誤った
+ * ルートシグネチャで走りD3D12クラッシュになる
  * このガードはスコープを抜けるタイミングで復帰処理を必ず呼ぶことで、
  * 早期returnや将来のコード追加があっても復帰忘れが起きないようにする
  */
@@ -20,7 +20,7 @@ class PipelineStateGuard {
 public:
     /**
      * @param onRestore スコープを抜ける際に呼ぶ復帰処理
-     * （例: SetupMainRenderTarget() + spriteCommon_->CommonDrawSettings() をまとめたラムダ）
+     * （例: SetupMainRenderTarget() + spriteCommon_->CommonDrawSettings()をまとめたラムダ）
      */
     explicit PipelineStateGuard(std::function<void()> onRestore)
         : onRestore_(std::move(onRestore)) {

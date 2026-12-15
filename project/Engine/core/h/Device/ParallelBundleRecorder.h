@@ -1,6 +1,6 @@
 /**
  * @file ParallelBundleRecorder.h
- * @brief 描画の命令を複数のスレッドで同時にバンドルへ記録し、メインのコマンドリストから順に呼ぶクラス
+ * @brief 描画の命令を複数のスレッドで同時にバンドルへ記録してメインのコマンドリストから順に呼ぶクラス
  */
 #pragma once
 #include <d3d12.h>
@@ -11,10 +11,10 @@
 namespace engine {
 
 /**
- * @brief 描画の命令を複数のスレッドでバンドルへ同時に記録し、メインのコマンドリストから記録した順に実行する
+ * @brief 描画の命令を複数のスレッドでバンドルへ同時に記録してメインのコマンドリストから記録した順に実行する
  * @note バンドルは呼び出したコマンドリストの描画先・ビューポート・シザーをそのまま使うので、
  *       描画先を知らなくても途中の描画だけを分けて記録できる
- *       記録する処理の中では DirectXCommon::GetCommandList() がそのスレッドのバンドルを返す
+ *       記録する処理の中ではDirectXCommon::GetCommandList()がそのスレッドのバンドルを返す
  *       バンドルの中では描画先の設定・バリア・クリアはできない（ルートシグネチャ・PSO・デスクリプタヒープは自分で設定する）
  */
 class ParallelBundleRecorder {
@@ -28,19 +28,19 @@ public:
 
     /**
      * @brief これから記録するフレームのアロケータを使い直す
-     * @param frameIndex バックバッファの番号（GPU がこの番号の前回分を読み終えたことを確かめてから呼ぶ）
+     * @param frameIndex バックバッファの番号（GPUがこの番号の前回分を読み終えたことを確かめてから呼ぶ）
      */
     void BeginFrame(UINT frameIndex);
 
     /**
-     * @brief count 個のバンドルを別々のスレッドで記録し、directList から番号の順に実行する
+     * @brief count個のバンドルを別々のスレッドで記録してdirectListから番号の順に実行する
      * @param directList バンドルを呼び出すメインのコマンドリスト
      * @param count 分ける数
      * @param record 番号を受け取って、その分の描画を記録する処理（別のスレッドから同時に呼ばれる）
      */
     void RecordAndExecute(ID3D12GraphicsCommandList* directList, int count, const std::function<void(int)>& record);
 
-    /** @brief 今のスレッドが記録中のバンドルを返す（記録中でなければ nullptr） */
+    /** @brief 今のスレッドが記録中のバンドルを返す（記録中でなければnullptr） */
     static ID3D12GraphicsCommandList* ThreadCommandList();
 
     /** @brief 同時に記録できるスレッドの数（分ける数の目安） */
@@ -76,7 +76,7 @@ private:
 
     /**
      * @brief 今のスレッドが記録中のバンドル（記録している間だけ入っている）
-     * @note 描く側は記録しているスレッドの中から ThreadCommandList で引くので、実体ではなくスレッドごとに持つ
+     * @note 描く側は記録しているスレッドの中からThreadCommandListで引くので、実体ではなくスレッドごとに持つ
      */
     static thread_local ID3D12GraphicsCommandList* sRecordingBundle;
 };

@@ -1,0 +1,12 @@
+{
+  "_comment": "ブランコ（gimmickMotionがswingの仕掛け）の手触り、空中で足元が座板に触れると乗り、ジャンプで揺れの勢いのまま飛び出して下で降りる、grabRadiusは足元と座板がこれより近ければ乗る距離、rideHeightは座板から体の真ん中までの高さ（体が座板に埋まる時は上げ、浮く時は下げる）、grabBelowは足元が座板よりこれ以上下なら乗らない距離、regrabSecondsは降りた後に乗らない秒数、jumpScaleは飛び出す時のふつうのジャンプに対する強さ、flingScaleは揺れの横の勢いを乗せる割合、verticalCarryScaleは揺れの上向きの勢いを乗せる割合、flingDecayは横の勢いを毎フレーム掛けて弱める割合、flingStopSpeedは横の勢いを止める弱さ",
+  "grabRadius": 0.9,
+  "rideHeight": 0.55,
+  "grabBelow": 0.2,
+  "regrabSeconds": 0.4,
+  "jumpScale": 0.8,
+  "flingScale": 1.0,
+  "verticalCarryScale": 1.0,
+  "flingDecay": 0.92,
+  "flingStopSpeed": 0.2
+}

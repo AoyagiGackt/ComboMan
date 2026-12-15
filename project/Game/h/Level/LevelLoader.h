@@ -35,23 +35,23 @@ enum class MotionEase { kLinear,
 enum class TextSpace { kScreen, ///< position.x/yをスクリーンpx座標として使う
     kWorld }; ///< ワールド座標をカメラ基準で画面へ投影する
 
-// レベルJSONに書く文字列（enum の並び順と一致させる、エディタのコンボ表示にも使う）
+// レベルJSONに書く文字列（enumの並び順と一致させる、エディタのコンボ表示にも使う）
 inline constexpr const char* kPlacementTypeNames[] = { "static", "row" };
 inline constexpr const char* kMotionModeNames[] = { "loop", "pingpong", "once" };
 inline constexpr const char* kMotionEaseNames[] = { "linear", "smooth" };
 inline constexpr const char* kTextSpaceNames[] = { "screen", "world" };
 
-/** @brief spawn_point が出す敵の種類（name は JSON の spawnType の値、敵の性格名としてそのまま EnemyEntity へ渡す） */
+/** @brief spawn_pointが出す敵の種類（nameはJSONのspawnTypeの値、敵の動き方の名前としてそのままEnemyEntityへ渡す） */
 struct SpawnTypeDef {
     const char* name;
     const char* label; ///< エディタでの表示名
-    bool knight; ///< ナイトの実体を作るか（false なら一般敵）
+    bool knight; ///< ナイトの実体を作るか（falseなら一般敵）
 };
 inline constexpr SpawnTypeDef kSpawnTypes[] = {
     { "basic", "汎用エネミー", false },
     { "knight", "ナイト", true },
 };
-/** @brief spawnType の文字列から kSpawnTypes の添字を引く（無ければ -1） */
+/** @brief spawnTypeの文字列からkSpawnTypesの添字を引く（無ければ-1） */
 inline int FindSpawnTypeIndex(const std::string_view& name) {
     for (int i = 0; i < static_cast<int>(std::size(kSpawnTypes)); ++i) {
         if (name == kSpawnTypes[i].name) {
@@ -61,7 +61,7 @@ inline int FindSpawnTypeIndex(const std::string_view& name) {
     return -1;
 }
 
-/** @brief event_condition が成立した時に立てる GameFlags の接頭辞（後ろに条件の名前が付く） */
+/** @brief event_conditionが成立した時に立てるGameFlagsの接頭辞（後ろに条件の名前が付く） */
 inline constexpr std::string_view kConditionFlagPrefix = "condition_";
 /** @brief 条件の名前から成立時に立つフラグ名を作る */
 inline std::string ConditionFlagName(const std::string& conditionName) {
@@ -71,12 +71,12 @@ inline std::string ConditionFlagName(const std::string& conditionName) {
 inline constexpr int kMaxParentDepth = 16;
 
 /**
- * @brief レベルJSONの文字列を enum へ変換する
+ * @brief レベルJSONの文字列をenumへ変換する
  * @param name     JSONに書かれた文字列
- * @param names    enum の並び順に並べた文字列表
+ * @param names    enumの並び順に並べた文字列表
  * @param fallback 未知の文字列だった時の値
  */
-/** @brief 名前の表から列挙値を探す（無ければ fallback を返す） */
+/** @brief 名前の表から列挙値を探す（無ければfallbackを返す） */
 template <class E, size_t N>
 E ParseLevelEnum(const std::string& name, const char* const (&names)[N], E fallback) {
     static_assert(std::is_enum_v<E>);
@@ -88,7 +88,7 @@ E ParseLevelEnum(const std::string& name, const char* const (&names)[N], E fallb
     return fallback;
 }
 
-/** @brief enum をレベルJSONに書く文字列へ変換する */
+/** @brief enumをレベルJSONに書く文字列へ変換する */
 template <class E, size_t N>
 const char* LevelEnumName(E value, const char* const (&names)[N]) {
     static_assert(std::is_enum_v<E>);
@@ -96,7 +96,7 @@ const char* LevelEnumName(E value, const char* const (&names)[N]) {
     return index < N ? names[index] : names[0];
 }
 
-// JSON の1エントリに対応するオブジェクト定義
+// JSONの1エントリに対応するオブジェクト定義
 /** @brief レベルJSONの配置物1件ぶんの編集データ（見た目・当たり判定・ギミック・敵生成設定をすべて保持） */
 struct ObjectDesc {
     bool enabled = true; // falseなら保存は維持するが生成・更新・描画・当たり判定から除外する
@@ -109,7 +109,7 @@ struct ObjectDesc {
     // | "breakable"（攻撃で壊れて周囲にダメージを撒く設置物、breakable系フィールド専用）
     // enemy系はStageEditorが実際にHPを持つ敵インスタンスとして生成する（model/texture/type/axis/count/stepは無視される）
     std::string kind = "prop";
-    std::string model; // OBJ ファイルパス
+    std::string model; // OBJファイルパス
     std::string texture; // テクスチャパス
     Vector3 position = { }; // 親がいる場合は親位置からのオフセット、いなければワールド座標
     Vector3 rotation = { };
@@ -120,9 +120,9 @@ struct ObjectDesc {
     bool activeWhenFlag = true; // falseならactivationFlagがfalseの間だけ対象を有効にする
     float activationDelay = 0.0f; // 条件成立から動作を反映するまでの秒数
     std::string enemyGroup; // 敵生成と全滅条件をまとめるグループ名
-    std::string conditionType = "manual"; // event_conditionの条件 manual、timer、enemy_group_defeated
+    std::string conditionType = "manual"; // event_conditionの条件manual、timer、enemy_group_defeated
     float conditionSeconds = 0.0f; // timer条件が成立するまでの秒数
-    std::string gimmickMotion = "none"; // none、move_x、move_y、rotate_y、rotate_z、fall、blink、custom
+    std::string gimmickMotion = "none"; // none、move_x、move_y、rotate_y、rotate_z、fall、blink、swing、custom
     float motionAmount = 3.0f; // ギミック移動量または回転量をワールド単位またはラジアンで指定する
     float motionSpeed = 1.0f; // ギミック演出速度を毎秒単位で指定する
     // "custom"専用（任意方向の移動と回転を組み合わせた汎用モーション、新しい動きをコード無しで作る）
@@ -132,37 +132,37 @@ struct ObjectDesc {
     MotionEase motionEase = MotionEase::kLinear;
     float cameraBlendSeconds = 0.5f; // カメラポイントへ補間する秒数
     float cameraHoldSeconds = 2.0f; // カメラポイントを維持する秒数
-    std::string spawnType = "basic"; // spawn_pointが生成する敵種類 basicまたはknight
+    std::string spawnType = "basic"; // spawn_pointが生成する敵種類basicまたはknight
     std::string patrolRoute; // 敵とpatrol_pointを結ぶ巡回ルート名
     int routeOrder = 0; // patrol_pointを並べる順序
     float patrolSpeed = 1.5f; // 巡回速度をワールド単位毎秒で指定する
     bool meshCollider = false; // terrainの表示メッシュから三角形単位AABBを同期する
-    // "enemy_basic" 専用（GamePlayScene等が武器奪取ギミックの対象を判別するのに使う）
+    // "enemy_basic"専用（GamePlayScene等が武器奪取ギミックの対象を判別するのに使う）
     std::string weaponType; // 空なら武器を持たない一般敵、"Sword"等ならその武器を持ち、倒してJキーで奪取できる
     bool isStageBoss = false; // trueならこの敵を倒して奪取するとステージクリア条件が成立する（HPはRunDataのノード種別で自動調整）
-    std::string enemyModel; // 敵の見た目、空なら騎士、enemy_params.json の visuals の名前（"Slime" など）ならそのモンスター（武器を持たない敵になる）
-    std::string enemyType; // エディタの「敵を作る」で作った種類の名前（表示用、値は配置時に下の項目へ写してある）
+    std::string enemyModel; // 敵の見た目、空なら騎士、enemy_params.jsonのvisualsの名前（"Slime"など）ならそのモンスター（武器を持たない敵になる）
+    std::string enemyType; // エディタの敵を作る画面で作った種類の名前（表示用、値は配置時に下の項目へ写してある）
     float enemyHpScale = 1.0f; // HPの倍率
     float enemyDamageScale = 1.0f; // 攻撃力の倍率
     float enemySpeedScale = 1.0f; // 近づく速さの倍率
 
-    // "pickup" 専用（プレイヤーが触れると回収され、覚醒ゲージが増える収集物、回収時にpickup_<name>フラグが立つ）
+    // "pickup"専用（プレイヤーが触れると回収され、覚醒ゲージが増える収集物、回収時にpickup_<name>フラグが立つ）
     float pickupRadius = 1.0f; // 回収判定の半径
     float pickupGaugeAmount = 0.2f; // 回収時に増える覚醒ゲージ量
     Vector4 pickupColor = { 0.3f, 0.9f, 1.0f, 1.0f }; // 表示色（脈動の基準色）
 
-    // "breakable" 専用（攻撃で壊すと周囲にダメージを撒く設置物、破壊時にbroken_<name>フラグが立つ）
+    // "breakable"専用（攻撃で壊すと周囲にダメージを撒く設置物、破壊時にbroken_<name>フラグが立つ）
     int breakableHp = 2; // 何回攻撃を当てると壊れるか
     float breakableRadius = 3.0f; // 爆発が届く範囲の半径
     int breakablePlayerDamage = 4; // 範囲内のプレイヤーが受けるダメージ
     int breakableEnemyDamage = 3; // 範囲内の敵が受けるダメージ
     Vector4 breakableColor = { 1.0f, 0.92f, 0.88f, 1.0f }; // 表示色（脈動の基準色、モデルの色に掛けるので白寄りにする）
-    // PlacementType::kRow 専用
-    char axis = 'x'; // 並べる軸  'x' | 'y' | 'z'
+    // PlacementType::kRow専用
+    char axis = 'x'; // 並べる軸'x' | 'y' | 'z'
     int count = 1; // 個数
     float step = 1.0f; // 間隔
 
-    // "ui_text" 専用（画面またはワールドに文字列を表示する）
+    // "ui_text"専用（画面またはワールドに文字列を表示する）
     std::string text; // 表示文字列（UTF-8、複数行可）
     Vector4 textColor = { 1.0f, 1.0f, 1.0f, 1.0f };
     bool textBold = false;
@@ -172,8 +172,8 @@ struct ObjectDesc {
 };
 
 /**
- * @brief desc から親を順にたどり、見つかった親ごとに visit を呼ぶ（循環参照は深さ上限で打ち切る）
- * @param findParent 親の名前から配置情報を引く関数（見つからなければ nullptr を返す）
+ * @brief descから親を順にたどり、見つかった親ごとにvisitを呼ぶ（循環参照は深さ上限で打ち切る）
+ * @param findParent 親の名前から配置情報を引く関数（見つからなければnullptrを返す）
  * @param visit      たどった親ごとに呼ぶ関数（近い親から順）
  */
 template <class FindParent, class Visit>
@@ -189,7 +189,7 @@ void VisitParentChain(const ObjectDesc& desc, const FindParent& findParent, cons
     }
 }
 
-/** @brief local を Z 軸まわりに angleZ だけ回し、offset を足した位置を返す（親1段ぶんの座標の移し替え） */
+/** @brief localをZ軸まわりにangleZだけ回してoffsetを足した位置を返す（親1段ぶんの座標の移し替え） */
 inline Vector3 RotateZAndOffset(const Vector3& local, float angleZ, const Vector3& offset) {
     const float c = std::cos(angleZ);
     const float s = std::sin(angleZ);
@@ -197,8 +197,8 @@ inline Vector3 RotateZAndOffset(const Vector3& local, float angleZ, const Vector
 }
 
 /**
- * @brief 親をたどって desc のワールド位置を求める（親ごとに、親のZ回転で回してから親の位置を足す）
- * @param findParent 親の名前から配置情報を引く関数（見つからなければ nullptr を返す）
+ * @brief 親をたどってdescのワールド位置を求める（親ごとに、親のZ回転で回してから親の位置を足す）
+ * @param findParent 親の名前から配置情報を引く関数（見つからなければnullptrを返す）
  */
 template <class FindParent>
 Vector3 ResolveWorldPosition(const ObjectDesc& desc, const FindParent& findParent) {
@@ -210,8 +210,8 @@ Vector3 ResolveWorldPosition(const ObjectDesc& desc, const FindParent& findParen
 }
 
 /**
- * @brief ワールド位置 world を、desc の親から見た位置へ直す（ResolveWorldPosition の逆、親が無ければそのまま返す）
- * @param findParent 親の名前から配置情報を引く関数（見つからなければ nullptr を返す）
+ * @brief ワールド位置worldを、descの親から見た位置へ直す（ResolveWorldPositionの逆、親が無ければそのまま返す）
+ * @param findParent 親の名前から配置情報を引く関数（見つからなければnullptrを返す）
  */
 template <class FindParent>
 Vector3 ResolveLocalPosition(const ObjectDesc& desc, const Vector3& world, const FindParent& findParent) {
@@ -219,7 +219,7 @@ Vector3 ResolveLocalPosition(const ObjectDesc& desc, const Vector3& world, const
     if (parent == nullptr) {
         return world;
     }
-    // 親から見た向きは、先祖すべての Z 回転の合計になる（Z軸まわりだけなので足し合わせればよい）
+    // 親から見た向きは、先祖すべてのZ回転の合計になる（Z軸まわりだけなので足し合わせればよい）
     float angleZ = 0.0f;
     VisitParentChain(desc, findParent, [&](const ObjectDesc& ancestor) {
         angleZ += ancestor.rotation.z;
@@ -282,9 +282,9 @@ inline Vector3 PlacementInstancePosition(const ObjectDesc& desc, const Vector3& 
     return position;
 }
 
-// JSON の1エントリに対応するトリガー定義
+// JSONの1エントリに対応するトリガー定義
 // プレイヤーが半径radius以内に入ると、flagで指定した名前のフラグをvalueにする（GameFlags参照）
-// 実際の分岐ロジックはノードグラフ側（GetFlag→If）が担当し、トリガーはフラグを立てるだけに徹する
+// 実際の分岐ロジックはノードグラフ側（GetFlag→If）が担当してトリガーはフラグを立てるだけに徹する
 /** @brief プレイヤーが半径radius以内に入るとflagをvalueにするトリガー1件の定義 */
 struct TriggerDesc {
     std::string name; // ステージエディタのHierarchy表示用（省略可）
@@ -292,7 +292,7 @@ struct TriggerDesc {
     float radius = 2.0f;
     std::string flag; // 立てる／倒すフラグ名（GameFlagsのキー）
     bool value = true; // トリガー成立時にflagへ設定する値
-    bool once = true; // true  一度成立したら以降は判定しない
+    bool once = true; // true一度成立したら以降は判定しない
     bool spawnsWaterSplash = false; // trueなら成立した瞬間、この位置に水しぶきを出す（ノードグラフ不要の単体演出）
 };
 
@@ -305,7 +305,7 @@ struct CheckpointDesc {
 
 /**
  * @brief プレイヤーが最後に通過したチェックポイントを管理する
- * @note シーン開始時にInitializeし、毎フレームUpdateを呼ぶ
+ * @note シーン開始時にInitializeして毎フレームUpdateを呼ぶ
  */
 class CheckpointRuntime {
 public:
@@ -347,12 +347,12 @@ public:
         return false;
     }
 
-    /** @brief やられた時に戻る位置、チェックポイントを1つも通っていなければ Initialize で渡した位置 */
+    /** @brief やられた時に戻る位置、チェックポイントを1つも通っていなければInitializeで渡した位置 */
     const Vector3& GetRespawnPosition() const {
         return respawnPosition_;
     }
 
-    /** @brief 最後に通ったチェックポイントの番号、1つも通っていなければ -1 */
+    /** @brief 最後に通ったチェックポイントの番号、1つも通っていなければ-1 */
     int GetActiveIndex() const {
         return activeIndex_;
     }
@@ -389,13 +389,13 @@ struct LevelData {
     std::string graphPath; // レベル読込直後から常駐で走るグラフJSONのパス（空なら無し）
     std::vector<FlagGraphBinding> flagGraphs; // フラグの立ち上がりで起動するグラフ一覧
     std::string sky; // 空の画像（正距円筒、Resources/SkyDome/sky_～.png、空なら既定の空）
-    std::string gameMode; // ゲームの型の id（Resources/Config/GameModes、空なら横スクロール）
+    std::string gameMode; // ゲームの型のid（Resources/Config/GameModes、空なら横スクロール）
     std::vector<PathPointDesc> path; // 道に沿って進む型で使う道（通る順）
     std::string comment; // ファイルの説明書き（_comment、ゲームでは使わず、保存しても消えないように持っておく）
 };
 
-// Spawn() の戻り値Model と Object3d の所有権を持つ
-/** @brief levelLoader::Spawn() が生成したModel/Object3dの所有権を保持する（シーン側が寿命を管理する） */
+// Spawn()の戻り値ModelとObject3dの所有権を持つ
+/** @brief levelLoader::Spawn()が生成したModel/Object3dの所有権を保持する（シーン側が寿命を管理する） */
 struct LevelSpawnResult {
     std::vector<std::unique_ptr<engine::graphics::Model>> models;
     std::vector<std::unique_ptr<engine::graphics::Object3d>> objects;
@@ -403,14 +403,14 @@ struct LevelSpawnResult {
 
 namespace levelLoader {
     /**
-     * @brief JSON ファイルを読み込みLevelDataへ変換する
+     * @brief JSONファイルを読み込みLevelDataへ変換する
      * @param path 読み込むレベルJSONのパス
      * @return 読み込んだレベルデータファイルが存在しない/壊れている場合は空のLevelData
      */
     LevelData Load(const std::string& path);
 
     /**
-     * @brief LevelData を JSON ファイルへ書き出す（StageEditorの保存機能から使う）
+     * @brief LevelDataをJSONファイルへ書き出す（StageEditorの保存機能から使う）
      * @param path 書き出し先のパス
      * @param data 書き出すレベルデータ
      */

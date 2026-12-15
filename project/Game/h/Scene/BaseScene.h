@@ -33,8 +33,8 @@ class Player;
 
 /**
  * @brief 全てのシーンの抽象基底クラス
- * @note 各具体的なシーン（TitleScene 等）はこのクラスを継承して実装
- * 共通のインターフェースを提供することで、SceneManager による一括管理を可能に
+ * @note 各具体的なシーン（TitleScene等）はこのクラスを継承して実装
+ * 共通のインターフェースを提供することで、SceneManagerによる一括管理を可能に
  */
 class BaseScene {
 public:
@@ -120,8 +120,8 @@ public:
 
     /**
      * @brief シーン終了フラグの取得
-     * @return bool シーンが終了したかどうか（true: 終了 / false: 継続）
-     * @note この関数が true を返すと、SceneManager は次のシーンへの遷移処理を開始します
+     * @return boolシーンが終了したかどうか（true: 終了 / false: 継続）
+     * @note この関数がtrueを返すと、SceneManagerは次のシーンへの遷移処理を開始します
      */
     virtual bool IsFinished() const {
         return false;
@@ -134,10 +134,10 @@ public:
 
     /**
      * @brief グレースケール／イメージフィルター／HSVフィルターのオフスクリーンRTVリダイレクトに対応しているか
-     * @note 対応シーンのみ Draw() 内で GetActiveRTVHandle() 相当の切り替えを行っている
-     *       未対応シーンで MyGame.cpp 側が BeginScene/EndScene/Apply を呼ぶと、
+     * @note 対応シーンのみDraw()内でGetActiveRTVHandle()相当の切り替えを行っている
+     *       未対応シーンでMyGame.cpp側がBeginScene/EndScene/Applyを呼ぶと、
      *       何も描かれていないオフスクリーンテクスチャでバックバッファが上書きされ、
-     *       画面から絵が消えてしまうため、対応シーンのみ true を返すこと
+     *       画面から絵が消えてしまうため、対応シーンのみtrueを返すこと
      */
     virtual bool SupportsPostEffects() const {
         return false;
@@ -158,8 +158,8 @@ public:
 
     /**
      * @brief エディタから操作するプレイヤーを返す
-     * @note プレイヤーが存在するシーンだけオーバーライドする（既定は nullptr）
-     * 位置・見た目の受け渡しは、BaseScene がこれを通して共通に行う
+     * @note プレイヤーが存在するシーンだけオーバーライドする（既定はnullptr）
+     * 位置・見た目の受け渡しは、BaseSceneがこれを通して共通に行う
      */
     virtual Player* GetEditorPlayer() const {
         return nullptr;
@@ -183,7 +183,7 @@ public:
     virtual bool IsWaitingForMenuChoice() const {
         return false;
     }
-    /** @brief 今出ているメニューの様子（自動テストプレイがメニューを順に開いて文字のはみ出しを調べるのに使う、出ていなければ kNone） */
+    /** @brief 今出ているメニューの様子（自動テストプレイがメニューを順に開いて文字のはみ出しを調べるのに使う、出ていなければkNone） */
     virtual MenuTourState GetMenuTourState() const {
         return {};
     }
@@ -222,10 +222,10 @@ public:
 
     /**
      * @brief Init()時にPlayerとしてRegisterExternalEntity()する対象の位置操作
-     * @return プレイヤーがいないシーンは nullptr（登録しない）
+     * @return プレイヤーがいないシーンはnullptr（登録しない）
      */
     IPositionTarget* GetEditorPlayerPositionTarget() const;
-    /** @brief エディタで選んだプレイヤーの見た目の種類を返す（プレイヤーがいないシーンは -1） */
+    /** @brief エディタで選んだプレイヤーの見た目の種類を返す（プレイヤーがいないシーンは-1） */
     int GetEditorPlayerVisualPreset() const;
     /** @brief プレイヤーの見た目の種類を設定する（プレイヤーがいないシーンでは何もしない） */
     void SetEditorPlayerVisualPreset(int preset);
@@ -271,10 +271,10 @@ protected:
     };
 
     /**
-     * @brief 3D描画の土台（モデル・ライト・影の共通設定とカメラ）を作り、Object3d / SkinnedObject3d の共通の参照として登録する
+     * @brief 3D描画の土台（モデル・ライト・影の共通設定とカメラ）を作り、Object3d / SkinnedObject3dの共通の参照として登録する
      * @param dxCommon DirectX基盤
      * @param srvManager 影のSRVを確保するSRV管理
-     * @param cameraKey scene_cameras.json でのこのシーンのキー（カメラの初期位置を読む）
+     * @param cameraKey scene_cameras.jsonでのこのシーンのキー（カメラの初期位置を読む）
      * @param targets 作ったものを入れるシーンのメンバ
      */
     static void BuildRenderFoundation(DirectXCommon* dxCommon, engine::graphics::SrvManager* srvManager,

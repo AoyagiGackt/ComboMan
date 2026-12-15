@@ -26,13 +26,14 @@ constexpr const char* kLevelsDirectory = "Resources/Levels"; ///< レベルを�
 constexpr const char* kGraphsDirectory = "Resources/Graphs"; ///< グラフを置くフォルダ
 constexpr const char* kSkyFolder = "Resources/SkyDome/"; // 空の画像を置く場所
 constexpr const char* kSkyImageExtension = ".png"; // 空の画像の拡張子
-constexpr const char* kDefaultSkyFile = "skySphere.png"; // 既定の空（sky が空の時に使う画像、一覧には出さない）
+constexpr const char* kDefaultSkyFile = "skySphere.png"; // 既定の空（skyが空の時に使う画像、一覧には出さない）
 constexpr const char* kGraphFolder = "Resources/Graphs/"; // グラフを置く場所
 constexpr const char* kGraphExtension = ".json"; // グラフの拡張子
 constexpr const char* kResidentGraphSuffix = "main"; // 常駐グラフを新しく作る時の名前の後ろ
 constexpr const char* kNewLevelStem = "level"; // レベルがまだ保存されていない時の名前の頭
 constexpr int kFirstDuplicateNumber = 2; // 同じ名前のグラフがある時に後ろへ付け始める番号
 constexpr float kCommentBoxLines = 4.0f; // 説明書きの欄の高さ（行の数）
+constexpr float kGraphStatusSeconds = 3.0f; // グラフの操作結果を画面に出しておく秒数
 constexpr float kSpawnDragStep = 0.1f; // 出る位置をドラッグで動かす細かさ
 
 /** @brief フォルダのお手本のステージを読み直す（ファイル名の順） */
@@ -53,14 +54,14 @@ void ReloadLevelTemplates(std::vector<stageEditor::LevelTemplateEntry>& template
     });
 }
 
-/** @brief レベルの名前に使える文字だけか（半角英数字と _、空は不可） */
+/** @brief レベルの名前に使える文字だけか（半角英数字と_、空は不可） */
 bool IsValidLevelName(const std::string& name) {
     return !name.empty() && std::all_of(name.begin(), name.end(), [](char c) {
         return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_';
     });
 }
 
-/** @brief フォルダの中から指定の拡張子のファイルの場所を名前順に集める（skipFile と同じ名前は除く） */
+/** @brief フォルダの中から指定の拡張子のファイルの場所を名前順に集める（skipFileと同じ名前は除く） */
 std::vector<std::string> CollectFiles(const char* folder, const char* extension, const char* skipFile) {
     std::vector<std::string> files;
     std::error_code error;
@@ -91,7 +92,7 @@ void StageEditorLevelPanel::Render(StageEditor& editor) {
     }
     ImGui::TextWrapped("%s", editor.levelPath_.empty() ? "まだ保存していないレベル" : editor.levelPath_.c_str());
 
-    // 説明書き: レベルの JSON の _comment に保存される（ゲームでは使わない）
+    // 説明書き: レベルのJSONの_commentに保存される（ゲームでは使わない）
     ImGui::SeparatorText("説明書き");
     const bool commentChanged = ImGui::InputTextMultiline("##levelComment", editor.commentBuffer_, sizeof(editor.commentBuffer_),
         ImVec2(-1.0f, ImGui::GetTextLineHeight() * kCommentBoxLines));
@@ -167,7 +168,7 @@ void StageEditorLevelPanel::RenderSkyPicker(StageEditor& editor) {
     ImGui::TextDisabled("空の画像は repos/tools/gen_sky.js で作る");
 }
 
-/** @brief グラフを一覧から選ぶ欄（allowNone なら なし も選べる）、選び直したら true */
+/** @brief グラフを一覧から選ぶ欄（allowNoneなら なし も選べる）、選び直したらtrue */
 bool StageEditorLevelPanel::RenderGraphPathPicker(const char* id, std::string& path, bool allowNone) {
     bool changed = false;
     const std::string current = path.empty() ? std::string("なし") : FileNameOf(path);
@@ -214,7 +215,7 @@ void StageEditorLevelPanel::RenderResidentGraphPicker(StageEditor& editor) {
     }
 }
 
-/** @brief レベルの名前と suffix から、まだ使われていないグラフの場所を作る（level01_main.json のように） */
+/** @brief レベルの名前とsuffixから、まだ使われていないグラフの場所を作る（level01_main.jsonのように） */
 std::string StageEditorLevelPanel::MakeNewGraphPath(const StageEditor& editor, const std::string& suffix) {
     const std::string stem = editor.levelPath_.empty() ? std::string(kNewLevelStem) : std::filesystem::path(editor.levelPath_).stem().string();
     const std::string base = std::string(kGraphFolder) + stem + "_" + suffix;
@@ -226,23 +227,9 @@ std::string StageEditorLevelPanel::MakeNewGraphPath(const StageEditor& editor, c
     return path;
 }
 
-/** @brief レベルに紐付ける常駐グラフとフラグ起動グラフの一覧を編集する */
-void StageEditorLevelPanel::RenderGraphPanel(StageEditor& editor) {
+/** @brief フラグ起動グラフの紐付けを1行ずつ並べ、削除とノードエディタで開くボタンを付ける */
+void StageEditorLevelPanel::RenderFlagGraphList(StageEditor& editor) {
     constexpr float kRemoveButtonWidth = 24.0f;
-    constexpr float kStatusSeconds = 3.0f;
-    // 補助パネル領域のタブとして出し常駐とフラグ起動の違いを先頭に説明する
-    if (!ImGui::BeginTabItem("グラフ", &editor.showGraphPanel_)) {
-        return;
-    }
-    ImGui::TextWrapped("このレベルで動かすノードグラフ（F1で編集）を紐付けます、常駐グラフは読込直後から走りフラグ起動グラフは指定フラグが立った瞬間に走ります");
-
-    // 常駐グラフ: 一覧から選ぶ（このレベルのタブと同じ欄）
-    ImGui::SeparatorText("常駐グラフ");
-    RenderResidentGraphPicker(editor);
-
-    // フラグ起動グラフの一覧（x で削除、開くでノードエディタへ）
-    ImGui::SeparatorText("フラグ起動グラフ");
-    ImGui::TextDisabled("例  トリガーのフラグ room_start_0 → 敵出現の演出グラフ");
     for (int i = 0; i < static_cast<int>(editor.flagGraphs_.size()); ++i) {
         // 削除した時点で並びが変わるのでこの回で一覧の表示を打ち切る
         ImGui::PushID(i);
@@ -262,6 +249,10 @@ void StageEditorLevelPanel::RenderGraphPanel(StageEditor& editor) {
         ImGui::TextWrapped("%s  →  %s", editor.flagGraphs_[i].flag.c_str(), editor.flagGraphs_[i].graphPath.c_str());
         ImGui::PopID();
     }
+}
+
+/** @brief フラグ名とグラフを入力して紐付けを1つ足す欄を出す */
+void StageEditorLevelPanel::RenderNewFlagGraph(StageEditor& editor) {
     // フラグ名とグラフのパスが両方入力されたら紐付けを追加できる
     ImGui::SetNextItemWidth(-1.0f);
     ImGui::InputTextWithHint("##newFlag", "フラグ名（トリガー/条件のフラグ、pickup_<名前> 等）", editor.newFlagGraphFlag_, sizeof(editor.newFlagGraphFlag_));
@@ -276,7 +267,7 @@ void StageEditorLevelPanel::RenderGraphPanel(StageEditor& editor) {
         strncpy_s(editor.newFlagGraphPath_, created.c_str(), _TRUNCATE);
         GraphEditor::GetInstance()->OpenAndShow(created);
         editor.statusMessage_ = "新しいグラフ " + created + " を開きました、ノードエディタで保存してから紐付けを追加してください";
-        editor.statusTimer_ = kStatusSeconds;
+        editor.statusTimer_ = kGraphStatusSeconds;
     }
     ImGui::EndDisabled();
     ImGui::SetNextItemWidth(-1.0f);
@@ -294,6 +285,25 @@ void StageEditorLevelPanel::RenderGraphPanel(StageEditor& editor) {
         editor.newFlagGraphFlag_[0] = '\0';
     }
     ImGui::EndDisabled();
+}
+
+/** @brief レベルに紐付ける常駐グラフとフラグ起動グラフの一覧を編集する */
+void StageEditorLevelPanel::RenderGraphPanel(StageEditor& editor) {
+    // 補助パネル領域のタブとして出し常駐とフラグ起動の違いを先頭に説明する
+    if (!ImGui::BeginTabItem("グラフ", &editor.showGraphPanel_)) {
+        return;
+    }
+    ImGui::TextWrapped("このレベルで動かすノードグラフ（F1で編集）を紐付けます、常駐グラフは読込直後から走りフラグ起動グラフは指定フラグが立った瞬間に走ります");
+
+    // 常駐グラフ: 一覧から選ぶ（このレベルのタブと同じ欄）
+    ImGui::SeparatorText("常駐グラフ");
+    RenderResidentGraphPicker(editor);
+
+    // フラグ起動グラフの一覧（xで削除、開くでノードエディタへ）
+    ImGui::SeparatorText("フラグ起動グラフ");
+    ImGui::TextDisabled("例  トリガーのフラグ room_start_0 → 敵出現の演出グラフ");
+    RenderFlagGraphList(editor);
+    RenderNewFlagGraph(editor);
 
     // 編集した内容でレベルのグラフを最初から走らせ直す
     ImGui::SeparatorText("実行状態");
@@ -305,13 +315,13 @@ void StageEditorLevelPanel::RenderGraphPanel(StageEditor& editor) {
         data.flagGraphs = editor.flagGraphs_;
         editor.levelGraphs_.Start(data);
         editor.statusMessage_ = "レベルのグラフを再起動しました";
-        editor.statusTimer_ = kStatusSeconds;
+        editor.statusTimer_ = kGraphStatusSeconds;
     }
     graphics::editorUI::HelpMarker("グラフの編集はF1のノードエディタで行い、保存後にここで再起動すると反映されます");
     ImGui::EndTabItem();
 }
 
-/** @brief お手本のステージを名前を付けて写し、新しいレベルとして開く欄 */
+/** @brief お手本のステージを名前を付けて写して新しいレベルとして開く欄 */
 void StageEditorLevelPanel::RenderLevelTemplates(StageEditor& editor) {
     // 開いた時にフォルダを読み直す（閉じている間は何もしない）
     const bool open = ImGui::CollapsingHeader("お手本のステージから新しいレベルを作る");
@@ -352,7 +362,7 @@ void StageEditorLevelPanel::RenderLevelTemplates(StageEditor& editor) {
 
 /** @brief お手本のステージから新しいレベルを作って開く（クリアのグラフも名前を変えて写す） */
 bool StageEditorLevelPanel::CreateLevelFromTemplate(StageEditor& editor, const std::string& templatePath, const std::string& name) {
-    // 失敗した理由をステータスに出して false を返す
+    // 失敗した理由をステータスに出してfalseを返す
     const auto fail = [&editor](const std::string& message) {
         editor.statusMessage_ = message;
         editor.statusTimer_ = StageEditor::kStatusLongSeconds;
@@ -375,7 +385,7 @@ bool StageEditorLevelPanel::CreateLevelFromTemplate(StageEditor& editor, const s
     if (data.objects.empty()) {
         return fail("お手本を読み込めませんでした: " + templatePath);
     }
-    // クリアのグラフは新しいレベル用に写し、お手本のグラフを書き換えないようにする
+    // クリアのグラフは新しいレベル用に写してお手本のグラフを書き換えないようにする
     if (!data.graphPath.empty()) {
         if (std::filesystem::exists(graphPath, error)) {
             return fail("同じ名前のグラフがあります: " + graphPath);

@@ -1,6 +1,6 @@
 /**
  * @file NeuralQLearner.cpp
- * @brief ニューラルネットで覚える Q 学習の計算
+ * @brief ニューラルネットで覚えるQ学習の計算
  */
 #include "NeuralQLearner.h"
 #include "AgentBinaryIo.h"
@@ -9,8 +9,8 @@
 
 namespace engine::playtestAgent {
 namespace {
-constexpr uint32_t kNeuralMagic = 0x4E515451u; // ネットの Q 学習の書き出しの始めの印
-constexpr float kTdErrorClip = 1.0f; // 1つの体験の Q 値のずれの上限（大きく外れた体験1つに引っぱられないように）
+constexpr uint32_t kNeuralMagic = 0x4E515451u; // ネットのQ学習の書き出しの始めの印
+constexpr float kTdErrorClip = 1.0f; // 1つの体験のQ値のずれの上限（大きく外れた体験1つに引っぱられないように）
 constexpr float kCuriosityAverageRate = 0.01f; // 好奇心の当て外れのならし方（新しい値をどれだけ混ぜるか）
 constexpr int kCuriositySampleCount = 1; // 好奇心のネットは状態1つずつ学ぶ
 constexpr float kSquaredErrorSlope = 2.0f; // 2乗の誤差を微分した時に出る係数
@@ -41,13 +41,13 @@ void NeuralQLearner::Reset(size_t stateSize, size_t actionCount, std::mt19937& r
     curiosityAverage_ = 0.0f;
 }
 
-/** @brief ネットの出す Q 値が一番大きい操作を返す */
+/** @brief ネットの出すQ値が一番大きい操作を返す */
 size_t NeuralQLearner::BestAction(const std::vector<float>& state, std::mt19937&) {
     const std::vector<float>& values = online_.Forward(state);
     return static_cast<size_t>(std::distance(values.begin(), std::max_element(values.begin(), values.end())));
 }
 
-/** @brief 好奇心のネットの当て外れの大きさから初めてらしさを返し、当てる練習をする */
+/** @brief 好奇心のネットの当て外れの大きさから初めてらしさを返して当てる練習をする */
 float NeuralQLearner::Novelty(const std::vector<float>& state) {
     const std::vector<float> wanted = curiosityTarget_.Forward(state);
     const std::vector<float>& guessed = curiosityPredictor_.Forward(state);
@@ -84,7 +84,7 @@ void NeuralQLearner::Learn(const AgentTransition& transition, std::mt19937& rng)
     std::uniform_int_distribution<size_t> pick(0, memory_.size() - 1);
     for (size_t n = 0; n < batch; ++n) {
         const AgentTransition& sample = memory_[pick(rng)];
-        // 目指す値は、もらった報酬と、答え合わせ用のネットが出す次の状態の一番良い Q 値
+        // 目指す値は、もらった報酬と、答え合わせ用のネットが出す次の状態の一番良いQ値
         const float wanted = sample.reward + settings_.discount * MaxOf(target_.Forward(sample.nextState));
         const std::vector<float>& values = online_.Forward(sample.state);
         std::vector<float> gradient(values.size(), 0.0f);

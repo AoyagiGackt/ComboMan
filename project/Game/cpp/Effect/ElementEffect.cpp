@@ -1,9 +1,9 @@
 /**
  * @file ElementEffect.cpp
  * @brief 武器属性ごとの命中演出と振り中オーラの実装
- * @note 属性ごとの見た目は Resources/Config/element_effects.json に、上から順に重ねる層の並びとして書く
+ * @note 属性ごとの見た目はResources/Config/element_effects.jsonに、上から順に重ねる層の並びとして書く
  *       層の種類（リング・ばらまき・扇・斬線・細長い光・漂う粒・吸い込み）ごとにクラスを分け、
- *       JSONの "type" から対応するクラスを作る
+ *       JSONの"type"から対応するクラスを作る
  */
 #include "ElementEffect.h"
 #include "JsonFieldTable.h"
@@ -23,13 +23,13 @@ namespace engine::game {
 namespace {
 constexpr const char* kElementEffectsPath = "Resources/Config/element_effects.json";
 
-/** @brief -1〜1 の一様乱数を返す */
+/** @brief -1〜1の一様乱数を返す */
 float RandomUnit(std::mt19937& rng) {
     std::uniform_real_distribution<float> unitD(-1.0f, 1.0f);
     return unitD(rng);
 }
 
-/** @brief min〜max の一様乱数を返す（min==max ならその値） */
+/** @brief min〜maxの一様乱数を返す（min==maxならその値） */
 float RandomRange(std::mt19937& rng, float min, float max) {
     if (min >= max) {
         return min;
@@ -38,15 +38,15 @@ float RandomRange(std::mt19937& rng, float min, float max) {
     return rangeD(rng);
 }
 
-/** @brief 0〜1 の確率で true を返す */
+/** @brief 0〜1の確率でtrueを返す */
 bool Chance(std::mt19937& rng, float probability) {
     std::uniform_real_distribution<float> unitD(0.0f, 1.0f);
     return unitD(rng) < probability;
 }
 
 /**
- * @brief 層の色の指定（"weapon" なら武器の演出色、配列なら固定色）と、混ぜる差し色
- * @note 差し色は altEvery 粒ごと（i % altEvery == altPhase の粒）または altChance の確率で使う
+ * @brief 層の色の指定（"weapon"なら武器の演出色、配列なら固定色）と、混ぜる差し色
+ * @note 差し色はaltEvery粒ごと（i % altEvery == altPhaseの粒）またはaltChanceの確率で使う
  */
 struct LayerColor {
     bool useWeapon = true;
@@ -95,7 +95,7 @@ struct LayerBase {
     bool scaleSize = false;
     float chance = 1.0f; ///< 毎回出すとうるさい層は確率で間引く
 
-    /** @brief 粒の大きさを返す（倍率を掛ける設定の時だけ scale を掛ける） */
+    /** @brief 粒の大きさを返す（倍率を掛ける設定の時だけscaleを掛ける） */
     float Size(float scale) const {
         return scaleSize ? size * scale : size;
     }
@@ -123,7 +123,7 @@ class IElementLayer {
 public:
     /** @brief 派生クラスを基底クラスから正しく破棄できるようにする仮想デストラクタ */
     virtual ~IElementLayer() = default;
-    /** @brief 命中位置 pos にこの層の粒を出す */
+    /** @brief 命中位置posにこの層の粒を出す */
     virtual void Emit(const ElementEffectContext& ctx, const Vector3& pos, const Vector4& weaponColor, float scale) const = 0;
 };
 
@@ -172,7 +172,7 @@ public:
     }
 };
 
-/** @brief 左右へばらまく粒の設定（横速度は ±speedX、上向きは riseMin〜riseMax、riseMax 省略時は riseMin） */
+/** @brief 左右へばらまく粒の設定（横速度は ±speedX、上向きはriseMin〜riseMax、riseMax省略時はriseMin） */
 struct ScatterParams {
     float speedX = 0.0f;
     float riseMin = 0.0f;
@@ -251,7 +251,7 @@ public:
     }
 };
 
-/** @brief 斬線の設定（右向きと左向きで角度を変える、angleLeft 省略時は angleRight と同じ） */
+/** @brief 斬線の設定（右向きと左向きで角度を変える、angleLeft省略時はangleRightと同じ） */
 struct SlashParams {
     float angleRight = 0.0f;
     float angleLeft = 0.0f;
@@ -288,7 +288,7 @@ struct EllipseParams {
     float riseSpeed = 0.0f;
     float length = 1.0f;
     float thickness = 0.1f;
-    bool vertical = false; ///< true なら縦長
+    bool vertical = false; ///< trueなら縦長
     bool scaleLength = false;
 };
 constexpr JsonField<EllipseParams> kEllipseFields[] = {
@@ -320,8 +320,8 @@ public:
 };
 
 /**
- * @brief 漂う粒の設定（riseMax 省略時は riseMin）
- * @note 速度 = 乱数(±driftX, ±driftY) + (riseMin〜riseMax) + 格子 ((i % gridColumnsX - gridCenterX) * gridSpeedX, 縦も同様)
+ * @brief 漂う粒の設定（riseMax省略時はriseMin）
+ * @note 速度 = 乱数(±driftX, ±driftY) + (riseMin〜riseMax) + 格子((i % gridColumnsX - gridCenterX) * gridSpeedX, 縦も同様)
  */
 struct MoteParams {
     float driftX = 0.0f;
@@ -378,7 +378,7 @@ public:
     }
 };
 
-/** @brief 吸い込まれる粒の設定（半径 radius の中に出し、中心へ向かって pullSpeed 倍で動く） */
+/** @brief 吸い込まれる粒の設定（半径radiusの中に出して中心へ向かってpullSpeed倍で動く） */
 struct PullParams {
     float radius = 0.0f;
     float pullSpeed = 0.0f;
@@ -406,7 +406,7 @@ public:
     }
 };
 
-/** @brief JSONの "motion" の名前から粒の動き方を引く（無い名前は初速のまま進む） */
+/** @brief JSONの"motion"の名前から粒の動き方を引く（無い名前は初速のまま進む） */
 ParticleMotion MotionFromName(const std::string& name) {
     static const std::unordered_map<std::string, ParticleMotion> kMotions = {
         { "linear", ParticleMotion::kLinear },
@@ -432,8 +432,8 @@ ParticleMotion MotionFromName(const std::string& name) {
 
 /**
  * @brief 動き方を選んでばらまく粒の設定
- * @note 出す位置 = 中心（alongBlade なら刃の根元〜先端のどこか） + 半径 spread の中のどこか
- *       速度 = 全方向へ speedMin〜speedMax + 上へ riseMin〜riseMax + 横へ ±driftX + 向き * facingSpeed
+ * @note 出す位置 = 中心（alongBladeなら刃の根元〜先端のどこか） + 半径spreadの中のどこか
+ *       速度 = 全方向へspeedMin〜speedMax + 上へriseMin〜riseMax + 横へ ±driftX + 向き * facingSpeed
  */
 struct BurstParams {
     std::string motion = "linear";
@@ -520,7 +520,7 @@ public:
     }
 
 private:
-    /** @brief a から b へ t の割合だけ進んだ位置 */
+    /** @brief aからbへtの割合だけ進んだ位置 */
     static Vector3 Lerp(const Vector3& a, const Vector3& b, float t) {
         return { a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t };
     }
@@ -545,7 +545,7 @@ std::unique_ptr<IElementLayer> CreateLayer(const nlohmann::json& json) {
     return std::make_unique<Layer>(json);
 }
 
-/** @brief JSONの "type" から層を作る表 */
+/** @brief JSONの"type"から層を作る表 */
 const std::unordered_map<std::string, LayerFactory>& LayerFactories() {
     static const std::unordered_map<std::string, LayerFactory> kFactories = {
         { "ring", &CreateLayer<RingLayer> },
@@ -651,7 +651,7 @@ private:
     std::wstring displayName_;
 };
 
-/** @brief 属性名からエフェクトを引く表を element_effects.json から作る */
+/** @brief 属性名からエフェクトを引く表をelement_effects.jsonから作る */
 std::unordered_map<std::string, std::unique_ptr<IElementEffect>> BuildRegistry() {
     std::unordered_map<std::string, std::unique_ptr<IElementEffect>> registry;
     const nlohmann::json root = JsonHelper::Load(kElementEffectsPath);
@@ -686,7 +686,7 @@ ParticleLayerList::ParticleLayerList()
     : impl_(std::make_unique<Impl>()) {
 }
 
-/** @brief 層を破棄する（Impl の定義が見える所で破棄する） */
+/** @brief 層を破棄する（Implの定義が見える所で破棄する） */
 ParticleLayerList::~ParticleLayerList() = default;
 
 /** @brief 層を移す */
@@ -695,7 +695,7 @@ ParticleLayerList::ParticleLayerList(ParticleLayerList&& other) noexcept = defau
 /** @brief 層を移す */
 ParticleLayerList& ParticleLayerList::operator=(ParticleLayerList&& other) noexcept = default;
 
-/** @brief JSON の層の一覧から作る */
+/** @brief JSONの層の一覧から作る */
 ParticleLayerList ParticleLayerList::FromJson(const nlohmann::json& list, const std::string& owner) {
     ParticleLayerList result;
     ReadLayerList(owner, list, result.impl_->layers);

@@ -44,7 +44,7 @@ inline std::wstring QuoteArgument(const std::wstring& value) {
 struct Options {
     std::optional<std::wstring> method; ///< 指定された手法名
     std::optional<std::wstring> directory; ///< 指定された保存先
-    std::optional<std::wstring> agent; ///< 自由に遊ぶ区間を任せる AI の学び方（qtable・network・random）
+    std::optional<std::wstring> agent; ///< 自由に遊ぶ区間を任せるAIの学び方（qtable・network・random）
     std::wstring remaining; ///< 比較用の指定を除いた引数
 };
 

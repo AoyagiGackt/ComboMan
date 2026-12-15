@@ -8,7 +8,7 @@
 namespace engine::game {
 /**
  * @brief トレーニングの説明・ナビゲーション・背景パネルを管理する
- * @note トレーニングシーンだけが HudLayer に足す部品、操作の案内の文字は今の入力機器に合わせて Input のキー名に置き換える
+ * @note トレーニングシーンだけがHudLayerに足す部品、操作の案内の文字は今の入力機器に合わせてInputのキー名に置き換える
  */
 class TrainingHud final : public IHudWidget {
 public:

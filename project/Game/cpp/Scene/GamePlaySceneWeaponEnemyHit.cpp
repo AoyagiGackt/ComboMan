@@ -2,7 +2,6 @@
  * @brief 武器敵に対する命中判定とダメージ計算
  */
 #include "GamePlayScene.h"
-#include "ShotTargetPicker.h"
 #include "CombatDepth.h"
 #include "GameRules.h"
 #include "WeaponManager.h"
@@ -10,14 +9,14 @@
 #include <cmath>
 
 namespace engine::game {
-/** @brief 道中の武器敵に、このフレームの近接・射撃・固有技のどれが当たったかを調べる */
-GamePlayScene::WeaponEnemyHit GamePlayScene::DetectWeaponEnemyHit(const WeaponEnemyEntry& entry, const AABB& enemyBounds) const {
+/** @brief 道中の武器敵に、このフレームの近接・固有技のどれが当たったかを調べる */
+GamePlayScene::WeaponEnemyHit GamePlayScene::DetectWeaponEnemyHit(const AABB& enemyBounds) const {
     const Vector3& playerPos = player_->GetPosition();
     const auto* wm = WeaponManager::GetInstance();
     WeaponEnemyHit result;
     // 近接: 武器の届く範囲の箱と敵の箱が重なったか
     if (wm->HasEquippedWeapon() && player_->JustComboHit()) {
-        const AABB range = sceneShared::MakeDirectionalShotRange(
+        const AABB range = sceneShared::MakeDirectionalMeleeRange(
             playerPos, player_->GetLastDirX(), wm->GetCurrent().range,
             wm->GetCurrent().range * CombatTune().skillRearReachMult);
         AABB airFriendlyRange = range;
@@ -31,18 +30,11 @@ GamePlayScene::WeaponEnemyHit GamePlayScene::DetectWeaponEnemyHit(const WeaponEn
         result.hit = bladeRange && Collision::CheckCollision(*bladeRange, enemyBounds);
         result.melee = result.hit;
     }
-    if (!result.hit && player_->JustFired()) {
-        // 弾は手前の相手で止まるので、射撃の的に選ばれた時だけ当たる
-        result.hit = gunShotPicker_->IsTarget(entry.enemy) && CombatDepth::IsNear(playerPos.z, entry.enemy->GetPosition().z);
-        result.gun = result.hit;
-    }
     // 固有技: プレイヤーを中心にした横長の範囲に入っていたか
     if (!result.hit && player_->JustWeaponSkillHit()) {
         const float skillRadius = SkillRadiusFor(CombatTune().weaponEnemySkillRadius, player_->JustGreatswordSlam());
         result.hit = Collision::CheckCollision(SkillRangeAround(playerPos, skillRadius), enemyBounds);
-        // スピン連射は手数の多い射撃扱い、それ以外の固有技は必殺の一撃として扱う
-        result.skill = result.hit && !player_->JustSpinShot();
-        result.gun = result.hit && player_->JustSpinShot();
+        result.skill = result.hit;
     }
     return result;
 }

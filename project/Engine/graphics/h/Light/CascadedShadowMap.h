@@ -13,15 +13,15 @@ namespace engine::graphics {
 // 使い方
 //   csm->Initialize(dxCommon, srvManager);
 //   // 毎フレーム
-//   csm->Update(lightDir);                        // 3カスケードの VP 行列を更新
-//   Object3d::SetLightViewProjection(csm->GetCascadeVP(0)); // VS の LightVP をカスケード 0 に統一
+//   csm->Update(lightDir);                        // 3カスケードのVP行列を更新
+//   Object3d::SetLightViewProjection(csm->GetCascadeVP(0)); // VSのLightVPをカスケード0に統一
 //   for (uint32_t i = 0; i < CascadedShadowMap::kNumCascades; ++i) {
 //       csm->BeginCascade(cmd, i);
-//       /* 全オブジェクトの DrawShadow() */
+//       /* 全オブジェクトのDrawShadow() */
 //       csm->EndCascade(cmd);
 //   }
-//   csm->SetShadowMapSRV(cmd, srvManager);        // スロット 4 に Texture2DArray をバインド
-//   csm->SetCascadeDataCBV(cmd, slotIdx);          // スロット 8(or 9) にカスケード定数をバインド
+//   csm->SetShadowMapSRV(cmd, srvManager);        // スロット4にTexture2DArrayをバインド
+//   csm->SetCascadeDataCBV(cmd, slotIdx);          // スロット8(or 9)にカスケード定数をバインド
 /**
  * @brief 3カスケードの深度シャドウマップ（Texture2DArray）を生成・更新・バインドするシングルトン
  */
@@ -37,39 +37,39 @@ public:
     static const uint32_t kShadowMapSize = 2048;
 
     /**
-     * @brief Texture2DArray シャドウマップ・DSV/SRV・カスケード定数バッファを確保する
-     * @param dxCommon   デバイス取得に使う DirectX 基盤
-     * @param srvManager シャドウマップ SRV の確保に使う SrvManager
+     * @brief Texture2DArrayシャドウマップ・DSV/SRV・カスケード定数バッファを確保する
+     * @param dxCommon   デバイス取得に使うDirectX基盤
+     * @param srvManager シャドウマップSRVの確保に使うSrvManager
      */
     void Initialize(engine::DirectXCommon* dxCommon, SrvManager* srvManager);
 
-    // ライト方向からすべてのカスケード VP 行列を更新
+    // ライト方向からすべてのカスケードVP行列を更新
     /**
-     * @brief 各カスケードの固定フラスタムパラメータからライト視点の VP 行列を再計算する
+     * @brief 各カスケードの固定フラスタムパラメータからライト視点のVP行列を再計算する
      * @param lightDir ライトの進行方向（正規化済みでなくてもよい、シーン中心からの逆方向に光源を置く）
      */
     void Update(const Vector3& lightDir);
 
-    // カスケード i のシャドウパス開始（DSV セット・クリア・バリア）
+    // カスケードiのシャドウパス開始（DSVセット・クリア・バリア）
     /**
-     * @brief 指定カスケードの DSV を深度書き込み用にセットし、クリアしてビューポートを設定する
+     * @brief 指定カスケードのDSVを深度書き込み用にセットしてクリアしてビューポートを設定する
      * @param cmd        コマンドを記録するコマンドリスト
-     * @param cascadeIdx 対象カスケード番号（0=近距離 ～ kNumCascades-1=遠距離）
+     * @param cascadeIdx 対象カスケード番号（0=近距離 ～kNumCascades-1=遠距離）
      */
     void BeginCascade(ID3D12GraphicsCommandList* cmd, uint32_t cascadeIdx);
 
-    // カスケード i のシャドウパス終了（バリア遷移）
+    // カスケードiのシャドウパス終了（バリア遷移）
     /**
-     * @brief BeginCascade で書き込み状態にした全カスケードを PIXEL_SHADER_RESOURCE 状態へ遷移する
+     * @brief BeginCascadeで書き込み状態にした全カスケードをPIXEL_SHADER_RESOURCE状態へ遷移する
      * @param cmd コマンドを記録するコマンドリスト
      */
     void EndCascade(ID3D12GraphicsCommandList* cmd);
 
-    // スロット 4 (t1) に Texture2DArray SRV をバインド
+    // スロット4 (t1)にTexture2DArray SRVをバインド
     /**
-     * @brief シャドウマップの Texture2DArray SRV をルートパラメータスロット 4 (t1) にバインドする
+     * @brief シャドウマップのTexture2DArray SRVをルートパラメータスロット4 (t1)にバインドする
      * @param cmd        コマンドを記録するコマンドリスト
-     * @param srvManager GPU ディスクリプタハンドル取得に使う SrvManager
+     * @param srvManager GPUディスクリプタハンドル取得に使うSrvManager
      */
     void SetShadowMapSRV(ID3D12GraphicsCommandList* cmd, SrvManager* srvManager);
 
@@ -86,12 +86,16 @@ public:
         return cascadeVP_[i];
     }
 
-    /** @brief ダミーバッファアドレス（SpriteCommon 等のスロットバインド用） */
+    /** @brief ダミーバッファアドレス（SpriteCommon等のスロットバインド用） */
     D3D12_GPU_VIRTUAL_ADDRESS GetDummyCBVAddress() const {
         return dummyCBRes_ ? dummyCBRes_->GetGPUVirtualAddress() : 0;
     }
 
 private:
+    /** @brief 各段の投影範囲を調整値から読む（不正な値は既定設定に戻す） */
+    void LoadCascadeConfigs();
+    /** @brief 全段ぶんのシャドウマップとDSVとSRVを作る */
+    void CreateShadowTexture(ID3D12Device* device, SrvManager* srvManager);
     /** @brief カスケードの既定設定と未確保の描画資源を作る */
     CascadedShadowMap() = default;
     /** @brief 所有する資源はメンバのデストラクタで解放する */
@@ -99,7 +103,7 @@ private:
     CascadedShadowMap(const CascadedShadowMap&) = delete;
     CascadedShadowMap& operator=(const CascadedShadowMap&) = delete;
 
-    /** @brief カスケード i の VP 行列を計算（固定フラスタム fitting） */
+    /** @brief カスケードiのVP行列を計算（固定フラスタムfitting） */
     Matrix4x4 ComputeCascadeVP(const Vector3& lightDir, uint32_t cascadeIdx);
 
     /**
@@ -107,8 +111,8 @@ private:
      */
     struct CascadeDataLayout {
         Matrix4x4 cascadeVP[kNumCascades];
-        float splitDist[kNumCascades]; // カメラ距離スプリット (m)
-        float numCascades; // 有効カスケード数（float のため 16 バイトアライン）
+        float splitDist[kNumCascades]; // カメラ距離スプリット(m)
+        float numCascades; // 有効カスケード数（floatのため16バイトアライン）
         float pad[3];
     };
 
@@ -126,7 +130,7 @@ private:
     Microsoft::WRL::ComPtr<ID3D12Resource> cascadeCBRes_;
     CascadeDataLayout* cascadeCBData_ = nullptr;
 
-    // ダミー定数バッファ（SpriteCommon 等が b3 を使わない場合のスロット埋め用）
+    // ダミー定数バッファ（SpriteCommon等がb3を使わない場合のスロット埋め用）
     Microsoft::WRL::ComPtr<ID3D12Resource> dummyCBRes_;
 
     Matrix4x4 cascadeVP_[kNumCascades] = { };

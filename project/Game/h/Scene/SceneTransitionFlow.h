@@ -7,6 +7,7 @@ namespace engine::game {
 /** @brief 描画基盤に依存しない遷移状態、ロード表示を送信するまで切り替えを許さない */
 class SceneTransitionFlow {
 public:
+    /** @brief 画面切り替えの進行役が呼び出し元に頼む次の仕事 */
     enum class Action { kNone, kShowLoading, kCommitSwitch };
     SceneTransitionFlow();
     /** @brief 切り替え中でなければフェードアウトを始める */

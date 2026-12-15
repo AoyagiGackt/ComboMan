@@ -1,7 +1,7 @@
 /**
  * @file GamePlaySceneDraw.cpp
  * @brief GamePlaySceneのフィニッシャー演出・クリア判定・メイン描画パスを実装するファイル
- * @note GamePlayScene の演出と描画だけを GamePlayScene.cpp から分けて置いている（クラスは GamePlayScene のまま）
+ * @note GamePlaySceneの演出と描画だけをGamePlayScene.cppから分けて置いている（クラスはGamePlaySceneのまま）
  */
 #include "GamePlayScene.h"
 #include "FinalBossBattle.h"
@@ -22,6 +22,7 @@
 #include "GameFlags.h"
 #include "GameRules.h"
 #include "GamePlaySceneInitializer.h"
+#include "GpuProfiler.h"
 #include "GrayscaleEffect.h"
 #include "HsvFilter.h"
 #include "ImGuiControlPanel.h"
@@ -40,10 +41,12 @@
 #include "TextureManager.h"
 #include "UILayout.h"
 #include "FinisherEffects.h"
+#include "FinisherPatternTuning.h"
 #include "WeaponManager.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <limits>
 #include <random>
 #include <utility>
 using namespace engine::graphics;
@@ -105,60 +108,85 @@ std::vector<EnemyEntity*> GamePlayScene::CollectOnScreenEnemies() const {
     return targets;
 }
 
-/** @brief 斬撃を一定間隔で重ね、最終段で敵の破片と画面効果を解放する */
-void GamePlayScene::UpdateFinisherSlash(float dt) {
-    const auto& visuals = HitEffectLibrary::GetInstance()->SceneParticles();
-    if (!finisherActive_) {
-        return;
-    }
-
-    finisherBeatTimer_ -= dt;
-    if (finisherBeatTimer_ > 0.0f) {
-        return;
-    }
-
-    auto* tm = engine::Services().time;
-    const Vector3 epos = enemy_ ? enemy_->GetPosition() : player_->GetPosition();
-
-    if (finisherLineIdx_ < CombatTune().finisherSlashLines) {
-        // 持っている武器ごとの刻み方で、画面を高速で斬り刻む
-        const auto* wm = WeaponManager::GetInstance();
-        const finisherEffects::BeatSlash slash = finisherEffects::SpawnBeatSlash(rng_, {
-            .cameraPos = camera_->GetTranslate(),
-            .focus = epos,
-            .lineIndex = finisherLineIdx_,
-            .weapon = wm->GetCurrent().type,
-            .weaponColor = ColorFromArray(wm->GetCurrent().effectColor),
-        });
-        finisherSlashes_.push_back(slash);
-
-        // 1本ごとに画面内の敵すべてへ実際にヒットさせ、空中に拘束し続ける
-        for (EnemyEntity* target : CollectOnScreenEnemies()) {
-            if (target == enemy_) {
-                RecordBossMeleeHit(wm->GetCurrent().type);
-            }
-            target->TakeDamage(CombatTune().finisherLineDamage);
-            target->Launch(CombatTune().finisherBeatLaunchSpeed);
+/** @brief フィニッシャーで狙う敵を、画面内でプレイヤーに一番近い敵に決める（いなければnullptr） */
+EnemyEntity* GamePlayScene::ChooseFinisherFocusEnemy() const {
+    const Vector3& ppos = player_->GetPosition();
+    EnemyEntity* focus = nullptr;
+    float nearest = (std::numeric_limits<float>::max)();
+    for (EnemyEntity* target : CollectOnScreenEnemies()) {
+        const Vector3& pos = target->GetPosition();
+        const float dx = pos.x - ppos.x;
+        const float dy = pos.y - ppos.y;
+        const float distanceSq = dx * dx + dy * dy;
+        if (distanceSq < nearest) {
+            nearest = distanceSq;
+            focus = target;
         }
-        styleMeter_ = std::clamp(styleMeter_ + CombatTune().finisherBeatStyleGain, 0.0f, 1.0f);
+    }
+    return focus;
+}
 
-        tm->RequestHitStop(feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopFinisherBeat));
-        cameraShaker_.Request(visuals.beatShakeAmount, visuals.beatShakeSeconds);
-        sceneShared::EmitFinisherSlashLine(pm_, "sword_slash", "hit_spark",
-            { slash.center.x, slash.center.y, 0.0f }, slash.angle, slash.length);
-        gameSounds::Play(SoundCue::kFinisherBeat);
-
-        // 空間にガラス質の刃を明滅させ歪みを脈動させる
-        finisherEffects::EmitBeatBlades(bladeFlash_, { slash.center.x, slash.center.y, epos.z });
-        spaceWarp_.AddImpulse(visuals.beatWarpImpulse);
-
-        finisherLineIdx_++;
-        finisherBeatTimer_ = CombatTune().FinisherBeatDelayAfter(finisherLineIdx_);
+/** @brief 敵のまわりに刻む型の時だけ、演出の中心を狙った敵の今の位置へ合わせ直す（打ち上がって動いても斬撃線が敵に重なるように） */
+void GamePlayScene::FollowFinisherFocusEnemy() {
+    const FinisherPatternData& pattern = FinisherPatternTuning::Get(WeaponManager::GetInstance()->GetCurrent().type);
+    if (finisherFocusEnemy_ == nullptr || !IsEnemyCenteredPattern(pattern.pattern)) {
         return;
     }
+    // 画面の外へ出た敵や消えた敵は追わず、最後に合わせた位置のまま斬る
+    for (const EnemyEntity* target : CollectOnScreenEnemies()) {
+        if (target == finisherFocusEnemy_) {
+            finisherFocus_ = target->GetPosition();
+            return;
+        }
+    }
+}
 
+/** @brief フィニッシャーの斬撃を1本出して画面内の敵に当て次の1本までの間を決める */
+void GamePlayScene::StrikeFinisherBeat(const Vector3& epos) {
+    const auto& visuals = HitEffectLibrary::GetInstance()->SceneParticles();
+    auto* tm = engine::Services().time;
+    // 持っている武器ごとの刻み方で、画面を高速で斬り刻む
+    const auto* wm = WeaponManager::GetInstance();
+    const finisherEffects::BeatSlash slash = finisherEffects::SpawnBeatSlash(rng_, {
+        .cameraPos = camera_->GetTranslate(),
+        .focus = epos,
+        .lineIndex = finisherLineIdx_,
+        .weapon = wm->GetCurrent().type,
+        .weaponColor = ColorFromArray(wm->GetCurrent().effectColor),
+    });
+    finisherSlashes_.push_back(slash);
+
+    // 1本ごとに画面内の敵すべてへ実際にヒットさせ、空中に拘束し続ける
+    for (EnemyEntity* target : CollectOnScreenEnemies()) {
+        if (target == enemy_) {
+            RecordBossMeleeHit(wm->GetCurrent().type);
+        }
+        target->TakeDamage(CombatTune().finisherLineDamage);
+        target->Launch(CombatTune().finisherBeatLaunchSpeed);
+    }
+    styleMeter_ = std::clamp(styleMeter_ + CombatTune().finisherBeatStyleGain, 0.0f, 1.0f);
+
+    tm->RequestHitStop(feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopFinisherBeat));
+    cameraShaker_.Request(visuals.beatShakeAmount, visuals.beatShakeSeconds);
+    sceneShared::EmitFinisherSlashLine(pm_, "sword_slash", "hit_spark",
+        { slash.center.x, slash.center.y, 0.0f }, slash.angle, slash.length);
+    gameSounds::Play(SoundCue::kFinisherBeat);
+
+    // 空間にガラス質の刃を明滅させ歪みを脈動させる
+    finisherEffects::EmitBeatBlades(bladeFlash_, { slash.center.x, slash.center.y, epos.z });
+    spaceWarp_.AddImpulse(visuals.beatWarpImpulse);
+
+    finisherLineIdx_++;
+    finisherBeatTimer_ = CombatTune().FinisherBeatDelayAfter(finisherLineIdx_);
+}
+
+/** @brief 溜めた斬撃を炸裂させてフィニッシャーを終える（ステージの主の敵に当たれば体を破片に差し替える） */
+void GamePlayScene::ReleaseFinisherSlash(const Vector3& epos) {
+    const auto& visuals = HitEffectLibrary::GetInstance()->SceneParticles();
+    auto* tm = engine::Services().time;
     // 解放 溜めた斬撃が一斉に炸裂する
     finisherActive_ = false;
+    finisherFocusEnemy_ = nullptr;
     gameSounds::Play(SoundCue::kFinisherRelease);
     tm->RequestHitStop(feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopFinisherSlash));
     cameraShaker_.Request(HitEffectLibrary::GetInstance()->SceneParticles().shakeFinisherSlashAmt, HitEffectLibrary::GetInstance()->SceneParticles().shakeFinisherSlashDur);
@@ -189,15 +217,41 @@ void GamePlayScene::UpdateFinisherSlash(float dt) {
     // 解放の瞬間 刃の一斉放出と空間歪みの最大化
     finisherEffects::EmitReleaseBlades(bladeFlash_, spaceWarp_, epos);
 
-    // 溜めた斬撃線を一斉に白く光らせてから消し、太く短い閃光の斬撃線を重ねる
+    // 溜めた斬撃線を一斉に白く光らせてから消して太く短い閃光の斬撃線を重ねる
     finisherEffects::SpawnReleaseSlashes(rng_, epos, camera_->GetTranslate(), &finisherSlashes_);
 
-    // 白閃光とともに、刻んだ斬撃線ごと凍った画面をその線に沿って割り落とし、素の世界を見せる
+    // 白閃光とともに、刻んだ斬撃線ごと凍った画面をその線に沿って割り落として素の世界を見せる
     ScreenFlash::GetInstance()->Request(visuals.releaseFlashColor, visuals.releaseFlashSeconds);
     finisherEffects::StartSlashShatterAt(finisherShatter_, *camera_, epos, finisherSlashes_);
     gameSounds::Play(SoundCue::kGlassShatter);
 
     sceneShared::EmitFinisherRelease(pm_, "hit_ring", "hit_spark", epos);
+}
+
+/** @brief 斬撃を一定間隔で重ね、最終段で敵の破片と画面効果を解放する */
+void GamePlayScene::UpdateFinisherSlash(float dt) {
+    if (!finisherActive_) {
+        return;
+    }
+    // 演出の中心は発動した時の位置で止めるので、斬っている間は前のコンボやほかの敵とぶつかった横の勢いを消して敵をその場で打ち上げ続ける
+    for (EnemyEntity* target : CollectOnScreenEnemies()) {
+        target->SetKnockVelX(0.0f);
+    }
+
+    finisherBeatTimer_ -= dt;
+    if (finisherBeatTimer_ > 0.0f) {
+        return;
+    }
+
+    FollowFinisherFocusEnemy();
+    const Vector3 epos = finisherFocus_;
+
+    if (finisherLineIdx_ < CombatTune().finisherSlashLines) {
+        StrikeFinisherBeat(epos);
+        return;
+    }
+
+    ReleaseFinisherSlash(epos);
 }
 
 /** @brief フィニッシャーのどれかの段階の最中か（溜め・斬撃線・解放の画面の割れ・敵の破片）、とどめやクリアはこれが終わってから始める */
@@ -266,7 +320,7 @@ void GamePlayScene::CheckClearCondition() {
     // ローグライト: 敵撃破でクリア（大技・切断演出は見せ切ってから遷移する）
     if (enemy_ && rules.requireBossWeaponSteal && !clearTriggered_ && enemy_->IsDefeated() && weaponStealTriggered_
         && !IsFinisherBusy()
-        /** @brief RunData の唯一のインスタンスを取得する */
+        /** @brief RunDataの唯一のインスタンスを取得する */
         && RunData::GetInstance()->IsRunActive()) {
         requestClear_ = true;
     }
@@ -289,7 +343,7 @@ void GamePlayScene::CheckClearCondition() {
 // レンダリング
 // ══════════════════════════════════════════════════════
 
-/** @brief 有効なポストエフェクトに応じて、いまの描画先 RTV のハンドルを返す */
+/** @brief 有効なポストエフェクトに応じて、いまの描画先RTVのハンドルを返す */
 D3D12_CPU_DESCRIPTOR_HANDLE GamePlayScene::GetActiveRTVHandle() const {
     return sceneShared::GetActiveRTVHandle(dxCommon_, { imageFilter_, grayscaleEffect_, hsvFilter_ });
 }
@@ -326,12 +380,13 @@ void GamePlayScene::Draw() {
     }
 
     DrawWorldAndActors();
+    const ScopedGpuSection gpuSection("文字と UI");
     DrawOverlaysAndUI();
 }
 
-/** @brief Draw()の下請け 画面が割れ始めた後は、ゲーム画面の代わりに結果画面を描いて割れた破片を重ねる、描画してDraw()を打ち切るべきなら true を返す */
+/** @brief Draw()の下請け 画面が割れ始めた後は、ゲーム画面の代わりに結果画面を描いて割れた破片を重ねる、描画してDraw()を打ち切るべきならtrueを返す */
 bool GamePlayScene::DrawClearOverlayIfNeeded() {
-    // 決め（斬線・着弾）の間と、割る前の画面を撮るフレームは、ふだんどおりゲーム画面を描く
+    // 決め（斬線・爆発）の間と、割る前の画面を撮るフレームは、ふだんどおりゲーム画面を描く
     if (!clearTriggered_ || !clearFinish_->IsActive() || clearFinish_->ShowsGameFrame()) {
         return false;
     }
@@ -341,14 +396,14 @@ bool GamePlayScene::DrawClearOverlayIfNeeded() {
     return true;
 }
 
-/** @brief クリアの結果画面（ランクの色の背景に CLEAR!、withRunResult ならランク・スコアも）を描く */
+/** @brief クリアの結果画面（ランクの色の背景にCLEAR!、withRunResultならランク・スコアも）を描く */
 void GamePlayScene::DrawClearResultScreen(bool withRunResult) {
     // 配置物を描いた上に画面全体を結果画面の背景で覆う
     GetStageEditor().DrawObjects();
     spriteCommon_->CommonDrawSettings();
     resultBackdrop_->Draw();
 
-    // 本編HUDと同じレイアウト（Resources/Config/UI/gameplay.json）の result グループで調整する
+    // 本編HUDと同じレイアウト（Resources/Config/UI/gameplay.json）のresultグループで調整する
     fontRenderer_.Reset();
     UILayout& layout = UILayout::Get("gameplay");
     // 日本語の結果表示を共通の配置設定で描画予約する
@@ -367,7 +422,7 @@ void GamePlayScene::DrawClearResultScreen(bool withRunResult) {
         const std::string rank = RunData::CalcRank(peakStyle_);
         drawResultText(std::wstring(rank.begin(), rank.end()), "rank", kRankPosition, kRankScale, kRankColor);
         drawResultText(L"+" + std::to_wstring(lastScore_) + L" 点", "score", kScorePosition, kScoreScale, kScoreColor);
-        // エネルギーコアがあるステージでは集めた数を出し、全部集めていればボーナスも出す
+        // エネルギーコアがあるステージでは集めた数を出して全部集めていればボーナスも出す
         if (lastPickupTotal_ > kNoPickups) {
             drawResultText(L"コア " + std::to_wstring(lastPickupCollected_) + L" / " + std::to_wstring(lastPickupTotal_), "pickup_count", kPickupCountPosition, kPickupBonusScale,
                 lastPickupBonus_ > kNoPickupBonus ? kPickupBonusColor : kPickupCountColor);
@@ -379,13 +434,16 @@ void GamePlayScene::DrawClearResultScreen(bool withRunResult) {
     fontRenderer_.Draw();
 }
 
-/** @brief Draw()の下請け 3Dワールド（地形・残像・プレイヤー/敵・パーティクル・空間歪み）を描画する */
+/** @brief Draw()の下請け3Dワールド（地形・残像・プレイヤー/敵・パーティクル・空間歪み）を描画する */
 void GamePlayScene::DrawWorldAndActors() {
     const auto& visuals = HitEffectLibrary::GetInstance()->SceneParticles();
     renderTexture_->BeginRendering();
     renderTexture_->EndRendering();
 
-    DrawShadowPass();
+    {
+        const ScopedGpuSection gpuSection("影");
+        DrawShadowPass();
+    }
     SetupMainRenderTarget();
 
     spriteCommon_->CommonDrawSettings();
@@ -397,8 +455,11 @@ void GamePlayScene::DrawWorldAndActors() {
 
     SetupModelRenderState();
 
-    // HUDより前にエディタ管理の配置物（収集物・壊せる物を含む）を描画し、BaseScene側の二重描画を抑止する
-    GetStageEditor().DrawObjects();
+    // HUDより前にエディタ管理の配置物（収集物・壊せる物を含む）を描画してBaseScene側の二重描画を抑止する
+    {
+        const ScopedGpuSection gpuSection("配置物と敵");
+        GetStageEditor().DrawObjects();
+    }
     // 味方のボスは配置物の敵と同じ描画の設定で描く
     DrawAlly();
 
@@ -407,7 +468,10 @@ void GamePlayScene::DrawWorldAndActors() {
     kickedBombs_->Draw();
     thrownWeapons_->Draw();
 
-    player_->Draw();
+    {
+        const ScopedGpuSection gpuSection("プレイヤー");
+        player_->Draw();
+    }
     // 覚醒中の残像は半透明なので、本体の後に重ねる（先に描くと重なった所の本体が隠れて透明に見える）
     if (!ghostTrail_.empty()) {
         SetupModelRenderState();
@@ -428,15 +492,19 @@ void GamePlayScene::DrawWorldAndActors() {
     // （このすぐ上で呼び済み）が担う、ここで二重に呼ぶとブロックが二重描画されてしまう
     enemySlice_.Draw();
 
-    pm_->Update(camera_.get());
-    pm_->Draw(camera_.get());
+    {
+        const ScopedGpuSection gpuSection("パーティクル");
+        pm_->Update(camera_.get());
+        pm_->Draw(camera_.get());
+    }
 
     bladeFlash_.Draw();
     comboFeel_->DrawTrail();
 
-    // ブルーム・トーンマップ・空間のゆがみ・締めの放射ブラーを、post_process.json の順に UI より先に掛ける
+    // ブルーム・トーンマップ・空間のゆがみ・締めの放射ブラーを、post_process.jsonの順にUIより先に掛ける
     // （画面を写し取って掛けるので、バックバッファへ直接描いている時だけ、1つ掛けるごとに描画先を戻す）
     if (IsDrawingToBackBuffer()) {
+        const ScopedGpuSection gpuSection("画面の効果");
         postProcess_.Execute([this] {
             SetupMainRenderTarget();
         });

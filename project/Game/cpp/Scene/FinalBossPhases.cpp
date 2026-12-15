@@ -1,7 +1,7 @@
 /**
  * @file FinalBossPhases.cpp
  * @brief ラスボス戦の段階（武器が集まって刀になる・名乗り・戦闘・後半戦の演出・撃破）
- * @note 状態は FinalBossBattle が持ち、段階は時間の進め方と見せ方だけを決める
+ * @note 状態はFinalBossBattleが持ち、段階は時間の進め方と見せ方だけを決める
  */
 #include "FinalBossBattle.h"
 #include "EngineContext.h"
@@ -54,7 +54,7 @@ const FinalBossTuning& Tune() {
     return FinalBossTuningStore::Get();
 }
 
-/** @brief 前の時刻から今の時刻までの間に mark を越えたか */
+/** @brief 前の時刻から今の時刻までの間にmarkを越えたか */
 bool Crossed(float before, float after, float mark) {
     return before < mark && after >= mark;
 }
@@ -69,7 +69,7 @@ float Approach(float value, float target, float step) {
 // 段階の型
 // ══════════════════════════════════════════════════════
 
-/** @brief ラスボス戦の1段階（Enter で始め、毎フレーム Update を呼ぶ） */
+/** @brief ラスボス戦の1段階（Enterで始め、毎フレームUpdateを呼ぶ） */
 class FinalBossBattle::IPhase {
 public:
     virtual ~IPhase() = default;
@@ -123,7 +123,7 @@ public:
     void Update(FinalBossBattle& battle, float deltaTime) const override;
 };
 
-/** @brief 戦闘の前に闘技場の操作説明を出し、決定キーで戦闘を始める（カメラはもうプレイヤーの後ろ） */
+/** @brief 戦闘の前に闘技場の操作説明を出して決定キーで戦闘を始める（カメラはもうプレイヤーの後ろ） */
 class FinalBossBattle::GuidePhase : public FinalBossBattle::IPhase {
 public:
     /** @brief 共有の実体 */
@@ -216,7 +216,7 @@ public:
     bool BlocksGameplay(const FinalBossBattle& battle) const override {
         return battle.phaseTimer_ < Tune().defeatCinematicSeconds;
     }
-    /** @brief 後ろへ倒し、演出が済んだら後ろのカメラと奪う案内に切り替える */
+    /** @brief 後ろへ倒して演出が済んだら後ろのカメラと奪う案内に切り替える */
     void Update(FinalBossBattle& battle, float deltaTime) const override {
         const FinalBossTuning& t = Tune();
         battle.phaseTimer_ += deltaTime;
@@ -243,7 +243,7 @@ public:
 };
 
 // ══════════════════════════════════════════════════════
-// 次の段階へ進む Update（どの段階も定義し終えてから書く）
+// 次の段階へ進むUpdate（どの段階も定義し終えてから書く）
 // ══════════════════════════════════════════════════════
 
 /** @brief 回る → 光る → 降りる、の順に進め、降り切ったら白い幕で名乗りへ */
@@ -322,7 +322,7 @@ void FinalBossBattle::IntroPhase::Update(FinalBossBattle& battle, float deltaTim
         fx.Impact("lastboss_draw");
         fx.Slash("lastboss_draw", bossPos, battle.bossFacing_);
     }
-    // 抜き放った後に名前と台詞を出し、終わり際に名前を消す
+    // 抜き放った後に名前と台詞を出して終わり際に名前を消す
     const float nameIn = easing::Progress(now - t.introDrawTime, kNameFadeIn);
     const float nameOut = easing::Progress(now - (t.introSeconds - kNameFadeOut), kNameFadeOut);
     battle.nameReveal_ = nameIn * (1.0f - nameOut);

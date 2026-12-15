@@ -54,7 +54,7 @@ constexpr float kDriftPitchAmpA = 0.12f;
 constexpr float kDriftPitchFreqB = 1.07f;
 constexpr float kDriftPitchAmpB = 0.035f;
 constexpr float kDriftYawFreqA = 0.47f;
-// 揺れの周期ごとに位相をずらし、軸ごとの揺れが同時に頂点へ来ないようにする
+// 揺れの周期ごとに位相をずらして軸ごとの揺れが同時に頂点へ来ないようにする
 constexpr float kDriftYawPhase = 0.8f;
 constexpr float kDriftRollPhase = 1.6f;
 constexpr float kFloatPhase = 0.4f;
@@ -124,9 +124,9 @@ void FloatingTitle::Initialize(DirectXCommon* graphics, Input* input, ModelCommo
     // 最初のフレームから正しい位置と色で出るよう、マウス操作を受けずに1回更新しておく
     Update(false);
 }
-/** @brief タイトルロゴのカメラと浮遊の動きを進める（allowInteraction の時は操作も受ける） */
+/** @brief タイトルロゴのカメラと浮遊の動きを進める（allowInteractionの時は操作も受ける） */
 void FloatingTitle::Update(bool allowInteraction) {
-    // 表示枠の位置と大きさ・ロゴの色は UI レイアウトから読み、F2 で動かせるようにする
+    // 表示枠の位置と大きさ・ロゴの色はUIレイアウトから読み、F2で動かせるようにする
     UILayout& layout = UILayout::Get(kLayoutName);
     const Vector2 viewportPosition = layout.Pos("viewport.pos", kViewportPosition);
     const Vector2 viewportSize = layout.Vec2("viewport.size", kViewportSize);
@@ -136,7 +136,7 @@ void FloatingTitle::Update(bool allowInteraction) {
     object_->SetColor(layout.Color("logo.color", kLogoColor));
     const float dt = gameConstants::kFrameDeltaTime;
     floatTime_ += dt;
-    // マウス位置を画面の論理座標へ直し、ロゴの表示枠の上にあるかを調べる
+    // マウス位置を画面の論理座標へ直してロゴの表示枠の上にあるかを調べる
     const Vector2 mouse = sceneShared::MouseScreenPosition(input_, dxCommon_);
     const float x = mouse.x;
     const float y = mouse.y;
@@ -186,7 +186,7 @@ void FloatingTitle::Update(bool allowInteraction) {
     local.m[3][1] = -(center_.x * local.m[0][1] + center_.y * local.m[1][1] + center_.z * local.m[2][1])
         + floatOffset;
     local.m[3][2] = -(center_.x * local.m[0][2] + center_.y * local.m[1][2] + center_.z * local.m[2][2]);
-    // 向きに応じて収まる距離を計算し、縦向きに回した場合もロゴ全体を表示する
+    // 向きに応じて収まる距離を計算して縦向きに回した場合もロゴ全体を表示する
     Vector3 extent = {};
     extent.x = std::abs(local.m[0][0]) * halfSize_.x + std::abs(local.m[1][0]) * halfSize_.y + std::abs(local.m[2][0]) * halfSize_.z;
     extent.y = std::abs(local.m[0][1]) * halfSize_.x + std::abs(local.m[1][1]) * halfSize_.y + std::abs(local.m[2][1]) * halfSize_.z;
@@ -195,7 +195,7 @@ void FloatingTitle::Update(bool allowInteraction) {
     const float tangent = std::tan(kCameraFovY * 0.5f);
     const float distance = extent.z
         + (std::max)(extent.x / (tangent * viewportAspect), (extent.y + kMaxFloatOffset) / tangent) * kFramingMargin;
-    // 通常の揺れではカメラ距離を固定し、ロゴが不自然に拡大・縮小するのを防ぐ
+    // 通常の揺れではカメラ距離を固定してロゴが不自然に拡大・縮小するのを防ぐ
     const float restingDistance = halfSize_.z + halfSize_.x * kRestingDepthRatio
         + (std::max)(halfSize_.x / (tangent * viewportAspect), (halfSize_.y + kMaxFloatOffset) / tangent) * kFramingMargin;
     camera_->SetTranslate({ 0.0f, 0.0f, -(std::max)(distance, restingDistance) });
@@ -216,7 +216,7 @@ void FloatingTitle::Draw() {
         viewportSize.x * scaleX, viewportSize.y * scaleY, 0.0f, 1.0f };
     const D3D12_RECT scissor = { static_cast<LONG>(viewport.TopLeftX), static_cast<LONG>(viewport.TopLeftY),
         static_cast<LONG>(viewport.TopLeftX + viewport.Width), static_cast<LONG>(viewport.TopLeftY + viewport.Height) };
-    // ロゴの専用範囲だけ深度を消し、背景デモに隠れず常に同じ場所へ表示する
+    // ロゴの専用範囲だけ深度を消して背景デモに隠れず常に同じ場所へ表示する
     cmd->ClearDepthStencilView(dxCommon_->GetBackBufferDsvHandle(), D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 1, &scissor);
     cmd->RSSetViewports(1, &viewport);
     cmd->RSSetScissorRects(1, &scissor);

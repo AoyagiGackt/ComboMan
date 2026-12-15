@@ -1,14 +1,14 @@
 /**
  * @file GamePlaySceneCombat.cpp
- * @brief GamePlaySceneの戦闘関連更新処理（近接/銃コンボ・武器付き敵・ギミック・被弾・スタイル演出）を実装するファイル
- * @note GamePlayScene の戦闘の更新だけを GamePlayScene.cpp から分けて置いている（クラスは GamePlayScene のまま）
+ * @brief GamePlaySceneの戦闘関連更新処理（近接コンボ・武器付き敵・ギミック・被弾・スタイル演出）を実装するファイル
+ * @note GamePlaySceneの戦闘の更新だけをGamePlayScene.cppから分けて置いている（クラスはGamePlaySceneのまま）
  */
 #include "GamePlayScene.h"
+#include "CombatRanges.h"
 #include "WeaponFatigueTracker.h"
 #include "ScreenBanner.h"
 #include "FinalBossBattle.h"
 #include "HitEscalation.h"
-#include "ShotTargetPicker.h"
 #include "ComboFeelDirector.h"
 #include "StyleMeter.h"
 #include "FeelTier.h"
@@ -56,8 +56,7 @@ using namespace engine::graphics;
 namespace engine::game {
 
 namespace {
-constexpr float kStageHalfDepth = 0.5f; // 2.5Dステージの奥行き半分
-constexpr const char* kBossEffectKind = "Boss"; // ステージボスのやられの演出の種類（enemy_effects.json の名前）
+constexpr const char* kBossEffectKind = "Boss"; // ステージボスのやられの演出の種類（enemy_effects.jsonの名前）
 constexpr int kTechniqueIdStride = 16; // 近接の技IDは 武器種 * これ + 段（段数がこれを超えない前提）
 constexpr int kSkillTechniqueIdBase = 1000; // 近接段のIDと重ならないよう固有技に割り当てる番号の起点
 
@@ -123,7 +122,7 @@ const WeaponHitBonus& WeaponHitBonus::For(WeaponType type) {
     static const DaggerHitBonus kDagger {};
     static const SpearHitBonus kSpear {};
     static const WeaponHitBonus kNone {};
-    // WeaponType の並び順、ヒット時の追加効果が無い武器は kNone
+    // WeaponTypeの並び順、ヒット時の追加効果が無い武器はkNone
     static const std::array<const WeaponHitBonus*, kWeaponTypeCount> kBonuses = {
         &kSword, // Sword
         &kSpear, // Spear
@@ -146,32 +145,88 @@ AABB GamePlayScene::GetEnemyHitBox() const {
 
 /** @brief 空中の近接判定を上下と左右に広げる（高さが合わずに空振りするのを減らす） */
 void GamePlayScene::WidenAirMeleeRange(AABB& range, const Vector3& center, float halfHeight, float widthPadding) {
-    range.min.y = center.y - halfHeight;
-    range.max.y = center.y + halfHeight;
-    range.min.x -= widthPadding;
-    range.max.x += widthPadding;
+    combatRanges::WidenAirMeleeRange(range, center, halfHeight, widthPadding);
 }
 
 /** @brief 固有技の判定範囲（プレイヤーを中心にした横長の箱）を返す */
 AABB GamePlayScene::SkillRangeAround(const Vector3& center, float radius) {
-    // 高さは調整値の固定値、奥行きは2.5Dステージの厚みいっぱいに取る（奥行きにも動く型では中心の前後）
-    AABB range = {
-        { center.x - radius, center.y - CombatTune().skillRangeHalfHeight, -kStageHalfDepth },
-        { center.x + radius, center.y + CombatTune().skillRangeHalfHeight, kStageHalfDepth }
-    };
-    CombatDepth::Apply(range, center.z);
-    return range;
+    return combatRanges::SkillRangeAround(center, radius);
 }
 
 /** @brief 敵の当たり判定AABBを指定位置から算出する（ボス・道中の敵で共通の大きさ） */
 AABB GamePlayScene::EnemyHitBoxAt(const Vector3& position) {
-    // 横と縦は調整値の半径、奥行きは2.5Dステージの厚みいっぱいに取る
-    const float halfExtent = CombatTune().enemyHitBoxHalfExtent;
-    AABB box = { { position.x - halfExtent, position.y - halfExtent, -kStageHalfDepth },
-        { position.x + halfExtent, position.y + halfExtent, kStageHalfDepth } };
-    // 奥行きにも動く型では、敵の奥行きの前後だけを当たりにする
-    CombatDepth::Apply(box, position.z);
-    return box;
+    return combatRanges::EnemyHitBoxAt(position);
+}
+
+/** @brief ひるんでいるボスだけを吹き飛ばして硬直させる（ひるんでいなければ何もしない） */
+void GamePlayScene::ApplyBossMeleeReaction(const MeleeAttackDef* attack, float knockbackMult, bool skillSequence, bool comboFinisher) {
+    // ボスはふだん吹き飛ばずのけぞらない（ダメージだけ入れ、たまるとひるむ）、ひるんでいる間だけ普通の敵と同じ反応にする
+    if (BossReactsToHits()) {
+        if (skillSequence && attack != nullptr && attack->finisher) {
+            enemy_->ApplyHomeRun(player_->GetLastDirX());
+        } else {
+            const float knockY = (attack ? attack->knockY : CombatTune().defaultKnockY) * knockbackMult;
+            if (attack && attack->airControlled && knockY < float{} && !enemy_->IsDefeated() && enemy_->IsLaunched()) {
+                enemy_->Launch(knockY);
+            }
+            enemy_->ApplyComboReaction(player_->GetLastDirX() * MeleeKnockDirSign(attack) * knockbackMult * CombatTune().meleeKnockXScale,
+                knockY,
+                player_->JustWeaponSwitchHit() || (attack && attack->airSweepRadius > 0.0f), player_->GetPosition().x, comboFinisher);
+        }
+        // ボスは長く拘束しすぎると一方的になるため、雑魚より硬直を短くする
+        enemy_->ApplyHitstun(MeleeHitstunSeconds(attack) * CombatTune().bossHitstunScale, true);
+    }
+}
+
+/** @brief ボスに近接が当たった時の演出と属性・合体の効果を出す（武器が疲れている間は弱め属性は出さない） */
+void GamePlayScene::EmitBossMeleeHitEffects(const MeleeAttackDef* attack, const WeaponData& weapon, bool comboFinisher, float fatigueMult) {
+    // 段が進むほど敵側の弾け方も大きくする（コンボの伸びを敵の見た目でも返す）
+    float hitStrength = player_->JustWeaponSwitchHit()
+        ? CombatTune().weaponSwitchHitStrength
+        : 1.0f + static_cast<float>((std::max)(player_->GetComboStep() - 1, 0)) * CombatTune().comboStepHitStrengthGain;
+    Vector4 hitColor = ColorFromArray(weapon.effectColor);
+    WeaponFatigueTracker::ApplyToHitEffect(fatigueMult, hitColor, hitStrength);
+    EmitEnemyHitEffect(enemy_->GetPosition(), hitColor, hitStrength,
+        weapon.effectBurstCount, weapon.effectRingRadius);
+    EmitWeaponStyleHit(enemy_->GetPosition(), comboFinisher);
+    comboFeel_->OnMeleeHit(attack, comboFinisher, enemy_->GetPosition(), ColorFromArray(weapon.effectColor),
+        player_->GetLastDirX(), camera_.get());
+    // 属性の弾けは効きが落ちていない武器でだけ出す（持ち替えた瞬間に派手さが戻るのを見せる）
+    if (fatigueMult >= 1.0f) {
+        EmitElementalHitEffect(weapon, enemy_->GetPosition(), player_->GetComboStep());
+        ApplyElementStatus(enemy_, weapon.element, ColorFromArray(weapon.effectColor));
+    }
+    ApplyFusionHit(enemy_, 1.0f);
+}
+
+/** @brief 段の締めか一定の連続数に届いた時だけ山の演出を重ねる */
+void GamePlayScene::EmitComboPeakEffects(const WeaponData& weapon, bool comboFinisher, int chainHits) {
+    // 段の締めと一定ヒット刻みを明確な山にして、連続攻撃の途中と成功時の手応えを分ける
+    const bool chainMilestone = chainHits > 0 && (chainHits % CombatTune().comboMilestoneInterval) == 0;
+    if (comboFinisher || chainMilestone) {
+        const std::string recipe = comboFinisher ? "combo_finisher" : "combo_milestone";
+        const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
+        const Vector3 weaponRgb = ColorRgb(weapon.effectColor);
+        fx.Flash(recipe, { .tint = weaponRgb });
+        fx.Impact(recipe);
+        fx.Ring(recipe, enemy_->GetPosition(), { .tint = weaponRgb });
+        if (comboFinisher) {
+            fx.Slash(recipe, enemy_->GetPosition(), player_->GetLastDirX(), { .tint = weaponRgb });
+        }
+    }
+}
+
+/** @brief 装備中の武器の追加効果をボスに当てる（連鎖は道中の武器持ちの敵へ届く） */
+void GamePlayScene::ApplyBossWeaponHitBonus() {
+    const auto* wm = WeaponManager::GetInstance();
+    // 武器ごとの追加効果（周りの敵へ連鎖する等）を、道中の敵も候補にして当てる
+    std::vector<EnemyEntity*> chainCandidates;
+    chainCandidates.reserve(weaponEnemies_.size());
+    for (const auto& entry : weaponEnemies_) {
+        chainCandidates.push_back(entry.enemy);
+    }
+    WeaponHitBonus::For(wm->GetCurrent().type)
+        .Apply({ *enemy_, player_->GetComboStep(), chainCandidates, CombatTune().chainSkillRange });
 }
 
 /** @brief UpdateStyleAndUI()の下請け 近接コンボのヒット判定とスタイル加点・属性追撃を処理する */
@@ -185,14 +240,7 @@ void GamePlayScene::ApplyMeleeComboStyleHit(const AABB& enemyAABB) {
         return;
     }
     const Vector3& ppos = player_->GetPosition();
-    // 前方に厚く、背後は振り抜きぶんだけ（左右対称だと背後の遠い敵にまで当たってしまう）
-    AABB meleeRange = sceneShared::MakeDirectionalRange(
-        ppos, player_->GetLastDirX(), wm->GetCurrent().range,
-        wm->GetCurrent().range * CombatTune().skillRearReachMult);
-    if (!player_->IsOnGround()) {
-        // 空中では上下移動が同時に起きるため、見た目の武器軌跡に合わせて縦判定と先端を少し広げる
-        WidenAirMeleeRange(meleeRange, ppos, CombatTune().airMeleeRangeHalfHeight, CombatTune().airMeleeRangeWidthPadding);
-    }
+    const AABB meleeRange = combatRanges::MeleeRange(*player_, ppos, *wm);
     // 武器の届く範囲のうち、刃が実際に通った所だけを当たりにする
     const std::optional<AABB> bladeRange = NarrowMeleeRangeToBlade(meleeRange);
     if (!bladeRange || !Collision::CheckCollision(*bladeRange, enemyAABB)) {
@@ -220,41 +268,10 @@ void GamePlayScene::ApplyMeleeComboStyleHit(const AABB& enemyAABB) {
     RecordBossMeleeHit(weapon.type);
     enemy_->TakeDamageScaled(static_cast<float>(damage) * fatigueMult);
     weaponFatigue_->RegisterHit(fatigueIndex, CombatTune().weaponFatiguePerHit);
-    // ボスはふだん吹き飛ばずのけぞらない（ダメージだけ入れ、たまるとひるむ）、ひるんでいる間だけ普通の敵と同じ反応にする
-    if (BossReactsToHits()) {
-        if (skillSequence && attack != nullptr && attack->finisher) {
-            enemy_->ApplyHomeRun(player_->GetLastDirX());
-        } else {
-            const float knockY = (attack ? attack->knockY : CombatTune().defaultKnockY) * knockbackMult;
-            if (attack && attack->airControlled && knockY < float{} && !enemy_->IsDefeated() && enemy_->IsLaunched()) {
-                enemy_->Launch(knockY);
-            }
-            enemy_->ApplyComboReaction(player_->GetLastDirX() * MeleeKnockDirSign(attack) * knockbackMult * CombatTune().meleeKnockXScale,
-                knockY,
-                player_->JustWeaponSwitchHit() || (attack && attack->airSweepRadius > 0.0f), ppos.x, comboFinisher);
-        }
-        // ボスは長く拘束しすぎると一方的になるため、雑魚より硬直を短くする
-        enemy_->ApplyHitstun(MeleeHitstunSeconds(attack) * CombatTune().bossHitstunScale, true);
-    }
+    ApplyBossMeleeReaction(attack, knockbackMult, skillSequence, comboFinisher);
     const int chainHits = styleRankHud_->GetHitCount();
 
-    // 段が進むほど敵側の弾け方も大きくする（コンボの伸びを敵の見た目でも返す）
-    float hitStrength = player_->JustWeaponSwitchHit()
-        ? CombatTune().weaponSwitchHitStrength
-        : 1.0f + static_cast<float>((std::max)(player_->GetComboStep() - 1, 0)) * CombatTune().comboStepHitStrengthGain;
-    Vector4 hitColor = ColorFromArray(weapon.effectColor);
-    WeaponFatigueTracker::ApplyToHitEffect(fatigueMult, hitColor, hitStrength);
-    EmitEnemyHitEffect(enemy_->GetPosition(), hitColor, hitStrength,
-        weapon.effectBurstCount, weapon.effectRingRadius);
-    EmitWeaponStyleHit(enemy_->GetPosition(), comboFinisher);
-    comboFeel_->OnMeleeHit(attack, comboFinisher, enemy_->GetPosition(), ColorFromArray(weapon.effectColor),
-        player_->GetLastDirX(), camera_.get());
-    // 属性の弾けは効きが落ちていない武器でだけ出す（持ち替えた瞬間に派手さが戻るのを見せる）
-    if (fatigueMult >= 1.0f) {
-        EmitElementalHitEffect(weapon, enemy_->GetPosition(), player_->GetComboStep());
-        ApplyElementStatus(enemy_, weapon.element, ColorFromArray(weapon.effectColor));
-    }
-    ApplyFusionHit(enemy_, 1.0f);
+    EmitBossMeleeHitEffects(attack, weapon, comboFinisher, fatigueMult);
 
     // 段ごとのヒットストップとカメラ揺れ（多段ヒットの2発目以降は軽く）
     if (extraHit) {
@@ -263,28 +280,9 @@ void GamePlayScene::ApplyMeleeComboStyleHit(const AABB& enemyAABB) {
         RequestMeleeHitStopAndShake(attack, comboFinisher, feelTier::HitStopFrames(CombatTune().defaultFeel));
     }
 
-    // 段の締めと一定ヒット刻みを明確な山にして、連続攻撃の途中と成功時の手応えを分ける
-    const bool chainMilestone = chainHits > 0 && (chainHits % CombatTune().comboMilestoneInterval) == 0;
-    if (comboFinisher || chainMilestone) {
-        const std::string recipe = comboFinisher ? "combo_finisher" : "combo_milestone";
-        const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
-        const Vector3 weaponRgb = ColorRgb(weapon.effectColor);
-        fx.Flash(recipe, { .tint = weaponRgb });
-        fx.Impact(recipe);
-        fx.Ring(recipe, enemy_->GetPosition(), { .tint = weaponRgb });
-        if (comboFinisher) {
-            fx.Slash(recipe, enemy_->GetPosition(), player_->GetLastDirX(), { .tint = weaponRgb });
-        }
-    }
+    EmitComboPeakEffects(weapon, comboFinisher, chainHits);
 
-    // 武器ごとの追加効果（周りの敵へ連鎖する等）を、道中の敵も候補にして当てる
-    std::vector<EnemyEntity*> chainCandidates;
-    chainCandidates.reserve(weaponEnemies_.size());
-    for (const auto& entry : weaponEnemies_) {
-        chainCandidates.push_back(entry.enemy);
-    }
-    WeaponHitBonus::For(wm->GetCurrent().type)
-        .Apply({ *enemy_, player_->GetComboStep(), chainCandidates, CombatTune().chainSkillRange });
+    ApplyBossWeaponHitBonus();
 }
 
 /** @brief UpdateStyleAndUI()の下請け 武器固有技（SPACE）のヒット判定とスタイル加点を処理する */
@@ -344,21 +342,17 @@ float GamePlayScene::CurrentDamageMult() const {
 
 /** @brief 固有技の判定半径を返す（覚醒中の武器倍率と、習得済みボス技による叩きつけ強化を含む） */
 float GamePlayScene::SkillRadiusFor(float baseRadius, bool slam) const {
-    float radius = baseRadius * player_->GetAwakenedSkillRadiusMult();
-    if (slam && HasBossSlamTechnique()) {
-        radius *= GameRules::GetInstance()->Get().bossTechniqueRadiusMult;
-    }
-    return radius;
+    return combatRanges::SkillRadiusFor(*player_, baseRadius, slam);
 }
 
 /** @brief 近接ヒットで敵に与える被弾硬直の秒数（次の段が出るまで拘束できる長さ） */
 float GamePlayScene::MeleeHitstunSeconds(const MeleeAttackDef* attack) const {
-    return attack != nullptr ? attack->duration + CombatTune().hitstunPadding : CombatTune().defaultHitstunSeconds;
+    return WeaponCombatEffects::MeleeHitstunSeconds(attack);
 }
 
 /** @brief 近接ヒットのヒットストップとカメラ揺れを要求する（止めは段の手応え、揺れは締めだけ大きく） */
 void GamePlayScene::RequestMeleeHitStopAndShake(const MeleeAttackDef* attack, bool finisher, int defaultFrames) {
-    // 止めは段に書いた手応えの段のまま（締めの重さも武器ごとの段で決まる）、揺れは途中の段を控えめにし、締めで山を作る
+    // 止めは段に書いた手応えの段のまま（締めの重さも武器ごとの段で決まる）、揺れは途中の段を控えめにして締めで山を作る
     const int hitStopFrames = attack != nullptr
         ? (attack->launcher ? feelTier::HitStopFrames(HitEffectLibrary::GetInstance()->SceneParticles().hitStopLaunch)
                             : feelTier::HitStopFrames(attack->hitFeel))
@@ -374,50 +368,6 @@ bool GamePlayScene::HasBossSlamTechnique() const {
     return RunData::GetInstance()->HasBossTechnique(GameRules::GetInstance()->Get().bossTechnique);
 }
 
-/** @brief UpdateStyleAndUI()の下請け 銃コンボのヒット判定とスタイル加点を処理する */
-void GamePlayScene::ApplyGunShotStyleHit() {
-    // 射撃対象のボスが存在することを、命中判定の前に確認する
-    if (!enemy_) {
-        return;
-    }
-    if (!player_->JustFired()) {
-        return;
-    }
-    const auto* wm = WeaponManager::GetInstance();
-    const RangedWeaponData& gun = wm->GetRanged();
-    // 弾は手前の相手で止まるので、射撃の的に選ばれた時だけ当たる（BuildGunShotTarget()で選択済み）
-    if (!gunShotPicker_->IsTarget(enemy_)) {
-        return;
-    }
-    // 自動テストの網羅のまとめに数える
-    if (testCoverage::IsEnabled()) {
-        testCoverage::Cover("gun", GunTypeName(gun.type));
-    }
-    AwardGunStyle();
-    const float gunFatigueMult = weaponFatigue_->DamageMult(WeaponFatigueTracker::GunIndex());
-    const bool wasDefeated = enemy_->IsDefeated();
-    enemy_->TakeDamageScaled(static_cast<float>((std::max)(1, static_cast<int>(std::round(CombatTune().gunBaseDamage * CurrentDamageMult()))))
-        * gunFatigueMult);
-    // この弾がとどめなら、クリアの決め演出を銃の見せ方にする
-    if (!wasDefeated && enemy_->IsDefeated()) {
-        bossFinishedByGun_ = true;
-    }
-    weaponFatigue_->RegisterHit(WeaponFatigueTracker::GunIndex(), CombatTune().gunFatiguePerHit);
-    // 連射で一方的にならないよう、銃は怯ませるだけで攻撃は潰さない
-    if (BossReactsToHits()) {
-        enemy_->ApplyHitstun(CombatTune().gunHitstunSeconds, false);
-    }
-
-    // 銃は連射するので小さめの弾けで着弾を示す
-    Vector4 gunHitColor = HitEffectLibrary::GetInstance()->Color("gun_hit");
-    float gunHitStrength = CombatTune().gunHitStrength;
-    WeaponFatigueTracker::ApplyToHitEffect(gunFatigueMult, gunHitColor, gunHitStrength);
-    EmitEnemyHitEffect(enemy_->GetPosition(), gunHitColor, gunHitStrength);
-    if (gunFatigueMult >= 1.0f) {
-        EmitElementalHitEffect(gun.element, ColorFromArray(gun.effectColor), enemy_->GetPosition(), CombatTune().gunElementScale);
-        ApplyElementStatus(enemy_, gun.element, ColorFromArray(gun.effectColor));
-    }
-}
 
 /** @brief UpdateStyleAndUI()の下請け 覚醒乱舞ラッシュのヒット判定とスタイル加点を処理する */
 void GamePlayScene::ApplyRampageStyleHit() {
@@ -427,9 +377,7 @@ void GamePlayScene::ApplyRampageStyleHit() {
         return;
     }
     const Vector3& ppos = player_->GetPosition();
-    AABB rushRange = { { ppos.x - CombatTune().rampageRushRadiusX, ppos.y - CombatTune().rampageRushRadiusY, -kStageHalfDepth },
-        { ppos.x + CombatTune().rampageRushRadiusX, ppos.y + CombatTune().rampageRushRadiusY, kStageHalfDepth } };
-    CombatDepth::Apply(rushRange, ppos.z);
+    const AABB rushRange = combatRanges::RushRange(ppos);
     if (!Collision::CheckCollision(rushRange, EnemyHitBoxAt(target->GetPosition()))) {
         return;
     }
@@ -488,15 +436,6 @@ void GamePlayScene::AwardSkillStyle() {
     styleRankHud_->RegisterHit("skill_" + std::to_string(static_cast<int>(wm->GetCurrent().type)), 1.0f);
 }
 
-/** @brief 射撃の一発ぶんのスタイルを加える（ボスにも道中の敵にも共通） */
-void GamePlayScene::AwardGunStyle() {
-    // 段が進むほどスタイルが伸びる（銃コンボを回す動機付け）
-    const GunShotDef* shot = player_->GetActiveGunShot();
-    const float gain = CombatTune().gunBaseStyleGain + ((shot != nullptr) ? player_->GetGunComboStep() * CombatTune().gunComboStepStyleGain : 0.0f);
-    styleMeter_ = std::clamp(styleMeter_ + gain, 0.0f, 1.0f);
-    ChargeAwakenGaugeByStyle(CombatTune().gunAwakenGaugeGain);
-    styleRankHud_->RegisterHit(shot != nullptr ? shot->id : "shot", 1.0f);
-}
 
 /** @brief UpdateStyleAndUI()の下請け スタイルメーターの時間経過による減衰を処理する */
 void GamePlayScene::DecayStyleMeter(float dt) {
@@ -559,10 +498,9 @@ void GamePlayScene::UpdateStyleAndUI(float dt) {
     const AABB enemyAABB = GetEnemyHitBox();
     ApplyMeleeComboStyleHit(enemyAABB);
     ApplyWeaponSkillStyleHit(enemyAABB);
-    ApplyGunShotStyleHit();
     ApplyRampageStyleHit();
     UpdateDodgeStyle();
-    // フィニッシャースラッシュのダメージは UpdateFinisherSlash の本命ヒットで適用する
+    // フィニッシャースラッシュのダメージはUpdateFinisherSlashの本命ヒットで適用する
     DecayStyleMeter(dt);
 
     // 採点はstyleMeter_(0〜1)のまま、右上ランクの表示だけStyleMeterへ渡す
@@ -576,7 +514,7 @@ void GamePlayScene::UpdateStyleAndUI(float dt) {
 // パーティクルとヒット演出
 // ══════════════════════════════════════════════════════
 
-/** @brief 命中演出の段階を時間で戻し、土煙・接触や敵攻撃の当たり・技の粒子などを更新する（時間が止まっているフレームは何もしない） */
+/** @brief 命中演出の段階を時間で戻して土煙・接触や敵攻撃の当たり・技の粒子などを更新する（時間が止まっているフレームは何もしない） */
 void GamePlayScene::UpdateParticles(float dt) {
     if (dt <= 0.0f) {
         return;
@@ -602,13 +540,14 @@ void GamePlayScene::UpdateParticles(float dt) {
         UpdateBossSlamAttack(dt);
         // ドラゴンが火を吐く・コウモリが急降下するなど、モンスターごとの動き
         UpdateMonsterTraits(dt);
+        UpdateEnemyBombCarry(dt);
     }
     UpdateStyleTechniqueParticles(dt);
     // 属性で敵に残った状態（燃焼・凍結など）と、手に入れた武器の名前の表示を進める
     UpdateElementStatuses(dt);
     banner_->Update(dt);
 
-    // 倒した瞬間の演出と、HUD のフィニッシュ!（コンボの締めではなく、倒した時だけ出す）
+    // 倒した瞬間の演出と、HUDのフィニッシュ!（コンボの締めではなく、倒した時だけ出す）
     auto emitDefeat = [this](const Vector3& pos, const std::string& kind) {
         styleRankHud_->RegisterFinisher();
         // 倒した瞬間だけ時間を少しゆっくりにして、とどめの手応えを残す（ラスボスは専用の撃破演出に任せる）
@@ -616,16 +555,8 @@ void GamePlayScene::UpdateParticles(float dt) {
             const auto& visuals = HitEffectLibrary::GetInstance()->SceneParticles();
             engine::Services().time->RequestSlowMotion(visuals.defeatSlowSeconds, visuals.defeatSlowScale);
         }
-        const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
-        fx.Sparks("defeat_shards", pos);
-        fx.Star("defeat", pos);
-        fx.Ring("defeat", pos);
-        fx.Ring("defeat_orb", pos);
-        fx.Sparks("defeat", pos);
-        // 敵の種類ごとの GPU パーティクル（スライムは粘液が飛び散り、骸骨は魂が抜けて昇る など）
-        // 自動テストの網羅のまとめに数える
         testCoverage::Cover("enemy_defeat", kind);
-        EnemyEffectLibrary::EmitDefeat({ pm_, &rng_ }, kind, pos);
+        WeaponEffects().EmitDefeat(pos, kind);
     };
     if (enemy_ && enemy_->IsDefeated() && !mainEnemyDefeatEffectEmitted_) {
         mainEnemyDefeatEffectEmitted_ = true;
@@ -659,8 +590,8 @@ void GamePlayScene::UpdateLandingAndJumpDustParticles() {
 void GamePlayScene::UpdateGhostTrail(float dt) {
     const Vector3& ppos = player_->GetPosition();
 
-    // 残像: 覚醒中/乱舞中の横移動 or 空中 → プレイヤーモデルのゴーストを一定間隔でスポーン
-    // （Player::afterImageRenderer_ と同じ、残像=覚醒時だけの演出という前提に揃える）
+    // 残像: 覚醒中/乱舞中の横移動or空中 → プレイヤーモデルのゴーストを一定間隔でスポーン
+    // （Player::afterImageRenderer_と同じ、残像=覚醒時だけの演出という前提に揃える）
     bool movingX = input_->PushAction(GameAction::kMoveLeft) || input_->PushAction(GameAction::kMoveRight);
     bool awakenActive = player_->IsRampaging();
     if (player_->IsWarping() || (awakenActive && (movingX || !player_->IsOnGround()))) {

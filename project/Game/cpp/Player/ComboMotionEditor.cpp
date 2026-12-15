@@ -101,7 +101,7 @@ std::vector<StepEntry> CollectSteps(WeaponType weaponType) {
     return steps;
 }
 
-/** @brief 武器の種類と技の ID から技の定義を探す（無ければ nullptr） */
+/** @brief 武器の種類と技のIDから技の定義を探す（無ければnullptr） */
 const MeleeAttackDef* FindAttack(WeaponType weaponType, const std::string& id) {
     for (const StepEntry& step : CollectSteps(weaponType)) {
         if (id == step.attack->id) {
@@ -133,10 +133,63 @@ bool IsFingerBone(const std::string& name) {
 
 } // namespace
 
-/** @brief F7で開閉し、開いていればパネルを描いてプレビューを進める（Updateフェーズから呼ぶこと） */
+#ifdef USE_IMGUI
+/** @brief パネルの中身を描いて編集する（選ばれている段を返す） */
+const MeleeAttackDef* ComboMotionEditor::DrawPanelContents(Player& player, WeaponType weaponType) {
+    ComboMotionLibrary* library = ComboMotionLibrary::GetInstance();
+    HandlePlaybackKeys();
+    ImGui::Checkbox("プレビュー（ゲームを止める）", &previewing_);
+    ShowItemHelp("ゲームを止めて選んだ段の動きだけを繰り返し見せます");
+    ImGui::SameLine();
+    bool enabled = library->IsEnabled();
+    if (ImGui::Checkbox("加算モーションを掛ける", &enabled)) {
+        library->SetEnabled(enabled);
+    }
+    ShowItemHelp("作った動きを元の技の動きに足します、切ると元の動きだけになり見比べられます");
+    editorUI::TextDisabledWrapped("武器はQ/Eで切り替え、角度を動かすと今の時刻にキーが打たれます");
+    editorUI::TextDisabledWrapped("Space: 再生/停止  左右キー: 時刻送り  時間軸の黄色いキーはドラッグで移動");
+    // 長い一覧に隠れないよう保存は上に置く
+    editorUI::TextDisabledWrapped("Ctrl+C/V: 姿勢コピー/貼り付け  Ctrl+Z/Y: 元に戻す/やり直す  ,/.: 前後のキー");
+    DrawFileControls();
+
+    // 掛かり具合の確認（データが読めていない・ボーン名が合わない時はここが0になる）
+    int trackCount = 0;
+    int appliedCount = 0;
+    player.GetMotionLayerStats(trackCount, appliedCount);
+    const MeleeAttackDef* playing = player.GetActiveMeleeAttack();
+    const Vector4 statsColor = (trackCount > 0 && appliedCount == trackCount) ? kStatsOkColor : kStatsWarnColor;
+    ImGui::TextColored({ statsColor.x, statsColor.y, statsColor.z, statsColor.w },
+        "リグ %s / 段 %s / トラック %d / 掛かったボーン %d",
+        player.GetMotionRigId(), playing != nullptr ? playing->id : "(攻撃していない)", trackCount, appliedCount);
+
+    // 段を選び、その段のクリップを時間軸・ボーン一覧・キー編集で編集する（最後に保存・読み直し）
+    const MeleeAttackDef* attack = DrawStepList(weaponType);
+    if (attack != nullptr) {
+        library->EditClip(player.GetMotionRigId(), attack->id, [&](MotionClip& clip) {
+            const MotionClip* before = library->Find(player.GetMotionRigId(), attack->id);
+            DrawClipHistoryControls(clip);
+            DrawMotionControls(clip);
+            DrawTimeline(*attack, clip);
+            DrawBoneList(player, clip);
+            DrawKeyEditor(clip);
+            // 履歴で保存時の動きに戻った段は未保存の件数から外す
+            if (before && !SameClip(*before, clip)) {
+                const auto key = std::make_pair(std::string(player.GetMotionRigId()), selectedAttackId_);
+                const auto base = unsavedBases_.try_emplace(key, *before).first;
+                if (SameClip(base->second, clip)) {
+                    unsavedBases_.erase(base);
+                }
+            }
+        });
+    }
+    return attack;
+}
+#endif
+
+/** @brief F7で開閉して開いていればパネルを描いてプレビューを進める（Updateフェーズから呼ぶこと） */
 bool ComboMotionEditor::Update(Input* input, Player& player, WeaponType weaponType) {
 #ifdef USE_IMGUI
-    // F7 か、F8 のエディタ一覧のボタンでエディタの表示を切り替える
+    // F7か、F8のエディタ一覧のボタンでエディタの表示を切り替える
     const bool hubToggle = editor::EditorHub::GetInstance()->Offer("motion", "モーションエディタ", "F7",
         "武器の技ごとに体の動きを時間の流れに沿って直します", open_);
     if ((input != nullptr && input->TriggerKey(DIK_F7)) || hubToggle) {
@@ -154,57 +207,11 @@ bool ComboMotionEditor::Update(Input* input, Player& player, WeaponType weaponTy
             time_ = 0.0f;
         }
     }
-    ComboMotionLibrary* library = ComboMotionLibrary::GetInstance();
-
     // プレビュー・加算モーションの切り替えと、掛かり具合の表示
     if (open_) {
         ImGui::SetNextWindowSize(kInitialWindowSize, ImGuiCond_FirstUseEver);
         if (ImGui::Begin("モーションエディタ (F7)", &open_)) {
-            HandlePlaybackKeys();
-            ImGui::Checkbox("プレビュー（ゲームを止める）", &previewing_);
-            ShowItemHelp("ゲームを止めて選んだ段の動きだけを繰り返し見せます");
-            ImGui::SameLine();
-            bool enabled = library->IsEnabled();
-            if (ImGui::Checkbox("加算モーションを掛ける", &enabled)) {
-                library->SetEnabled(enabled);
-            }
-            ShowItemHelp("作った動きを元の技の動きに足します、切ると元の動きだけになり見比べられます");
-            editorUI::TextDisabledWrapped("武器はQ/Eで切り替え、角度を動かすと今の時刻にキーが打たれます");
-            editorUI::TextDisabledWrapped("Space: 再生/停止  左右キー: 時刻送り  時間軸の黄色いキーはドラッグで移動");
-            // 長い一覧に隠れないよう保存は上に置く
-            editorUI::TextDisabledWrapped("Ctrl+C/V: 姿勢コピー/貼り付け  Ctrl+Z/Y: 元に戻す/やり直す  ,/.: 前後のキー");
-            DrawFileControls();
-
-            // 掛かり具合の確認（データが読めていない・ボーン名が合わない時はここが0になる）
-            int trackCount = 0;
-            int appliedCount = 0;
-            player.GetMotionLayerStats(trackCount, appliedCount);
-            const MeleeAttackDef* playing = player.GetActiveMeleeAttack();
-            const Vector4 statsColor = (trackCount > 0 && appliedCount == trackCount) ? kStatsOkColor : kStatsWarnColor;
-            ImGui::TextColored({ statsColor.x, statsColor.y, statsColor.z, statsColor.w },
-                "リグ %s / 段 %s / トラック %d / 掛かったボーン %d",
-                player.GetMotionRigId(), playing != nullptr ? playing->id : "(攻撃していない)", trackCount, appliedCount);
-
-            // 段を選び、その段のクリップを時間軸・ボーン一覧・キー編集で編集する（最後に保存・読み直し）
-            attack = DrawStepList(weaponType);
-            if (attack != nullptr) {
-                library->EditClip(player.GetMotionRigId(), attack->id, [&](MotionClip& clip) {
-                    const MotionClip* before = library->Find(player.GetMotionRigId(), attack->id);
-                    DrawClipHistoryControls(clip);
-                    DrawMotionControls(clip);
-                    DrawTimeline(*attack, clip);
-                    DrawBoneList(player, clip);
-                    DrawKeyEditor(clip);
-                    // 履歴で保存時の動きに戻った段は未保存の件数から外す
-                    if (before && !SameClip(*before, clip)) {
-                        const auto key = std::make_pair(std::string(player.GetMotionRigId()), selectedAttackId_);
-                        const auto base = unsavedBases_.try_emplace(key, *before).first;
-                        if (SameClip(base->second, clip)) {
-                            unsavedBases_.erase(base);
-                        }
-                    }
-                });
-            }
+            attack = DrawPanelContents(player, weaponType);
         }
         ImGui::End();
     }
@@ -438,7 +445,7 @@ void ComboMotionEditor::MirrorPose(MotionClip& clip) {
     playing_ = false;
 }
 
-/** @brief 段全体を左右反転する（回転と位置のキーを反対側の骨へ移し、位置は左右の向きを逆にする） */
+/** @brief 段全体を左右反転する（回転と位置のキーを反対側の骨へ移して位置は左右の向きを逆にする） */
 void ComboMotionEditor::MirrorClip(MotionClip& clip) {
     if (clip.tracks.empty()) {
         return;
@@ -673,6 +680,26 @@ void ComboMotionEditor::DrawBoneList(const Player& player, const MotionClip& cli
 #endif
 }
 
+#ifdef USE_IMGUI
+/** @brief キーの一覧を枠の中に出す（押すとその時刻へ移る） */
+void ComboMotionEditor::DrawKeyList(const MotionTrack& track) {
+    // キーの一覧（押すとその時刻へ移動する）、下へ伸びすぎないよう枠の中でスクロールする
+    constexpr float kKeyListHeight = 130.0f;
+    ImGui::BeginChild("##keyList", { 0.0f, kKeyListHeight }, ImGuiChildFlags_Borders);
+    for (size_t i = 0; i < track.keys.size(); ++i) {
+        const MotionKey& key = track.keys[i];
+        char label[kKeyLabelSize];
+        snprintf(label, sizeof(label), "%.2f  (%.0f, %.0f, %.0f)##key%zu",
+            key.time, key.eulerDeg.x, key.eulerDeg.y, key.eulerDeg.z, i);
+        if (ImGui::Selectable(label, std::abs(key.time - time_) <= kKeySnap)) {
+            time_ = key.time;
+            playing_ = false;
+        }
+    }
+    ImGui::EndChild();
+}
+#endif
+
 /** @brief 選んだボーンのキーを編集する */
 void ComboMotionEditor::DrawKeyEditor(MotionClip& clip) {
 #ifdef USE_IMGUI
@@ -705,7 +732,7 @@ void ComboMotionEditor::DrawKeyEditor(MotionClip& clip) {
     if (ImGui::IsItemDeactivated()) {
         history.Commit();
     }
-    // SetBoneKey でトラックが作られた時に古いポインタを使わないよう引き直す
+    // SetBoneKeyでトラックが作られた時に古いポインタを使わないよう引き直す
     track = clip.FindTrack(selectedBone_);
     keyHere = (track != nullptr) ? track->FindKey(time_, kKeySnap) : nullptr;
     ImGui::TextDisabled(keyHere != nullptr ? "この時刻のキーを編集中" : "動かすとこの時刻に新しいキーが打たれます");
@@ -739,20 +766,7 @@ void ComboMotionEditor::DrawKeyEditor(MotionClip& clip) {
         return;
     }
 
-    // キーの一覧（押すとその時刻へ移動する）、下へ伸びすぎないよう枠の中でスクロールする
-    constexpr float kKeyListHeight = 130.0f;
-    ImGui::BeginChild("##keyList", { 0.0f, kKeyListHeight }, ImGuiChildFlags_Borders);
-    for (size_t i = 0; i < track->keys.size(); ++i) {
-        const MotionKey& key = track->keys[i];
-        char label[kKeyLabelSize];
-        snprintf(label, sizeof(label), "%.2f  (%.0f, %.0f, %.0f)##key%zu",
-            key.time, key.eulerDeg.x, key.eulerDeg.y, key.eulerDeg.z, i);
-        if (ImGui::Selectable(label, std::abs(key.time - time_) <= kKeySnap)) {
-            time_ = key.time;
-            playing_ = false;
-        }
-    }
-    ImGui::EndChild();
+    DrawKeyList(*track);
 #else
     (void)clip;
 #endif

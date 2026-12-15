@@ -9,13 +9,27 @@
 #include <vector>
 
 namespace engine::game {
-/** @brief JSON の音声割り当てを編集する */
+/** @brief JSONの音声割り当てを編集する */
 class SoundAssignEditor {
 public:
     /** @brief 開いている間だけ音の割り当て画面を描く */
     void Draw(bool* open);
 
 private:
+    /** @brief 音の設定ファイルと素材の一覧と武器の打撃の種類を読む */
+    void LoadConfigs();
+    /** @brief 変更のあった設定ファイルを順に保存して、結果をファイルごとに残す（失敗したらそこで止める） */
+    void SaveConfigs();
+    /** @brief 効果音の場面ごとのファイルと音量の表を出す（削除が押されたらremoveKeyに項目名を入れる） */
+    void DrawSoundTable(nlohmann::json& root, std::string& removeKey);
+    /** @brief 打撃の種類を選んで、武器ごとの音の項目を足す欄を出す */
+    void DrawWeaponSoundAdd(nlohmann::json& root);
+    /** @brief 効果音のタブの中身を出す */
+    void DrawSoundTab();
+    /** @brief BGMのタブの中身を出す */
+    void DrawBgmTab();
+    /** @brief 演出ごとの音のタブの中身を出す */
+    void DrawEffectTab();
     bool initialized_ = false;
     std::vector<nlohmann::json> original_;
     std::vector<nlohmann::json> edited_;

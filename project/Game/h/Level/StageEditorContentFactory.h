@@ -27,8 +27,8 @@ struct StageEditorWaveConfig {
 
 /**
  * @brief 複数の配置物から構成される制作テンプレートを生成するクラス
- * @note StageEditor に足す前の配置物とトリガーの組を作るだけでエディタの状態は触らない
- *       連番は呼び出し側の nextSerial を進めて名前の重複を避ける、足す処理と Undo の記録は StageEditor が行う
+ * @note StageEditorに足す前の配置物とトリガーの組を作るだけでエディタの状態は触らない
+ *       連番は呼び出し側のnextSerialを進めて名前の重複を避ける、足す処理とUndoの記録はStageEditorが行う
  */
 class StageEditorContentFactory {
 public:

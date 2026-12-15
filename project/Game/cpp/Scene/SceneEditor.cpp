@@ -79,7 +79,7 @@ void DrawSmoothFramesSlider(engine::editor::FieldMemory& fields, const SceneEdit
     }
 }
 
-/** @brief 回転体メッシュに共通する位置・回転・拡大率を編集し、変化した値を実体へ反映する */
+/** @brief 回転体メッシュに共通する位置・回転・拡大率を編集して変化した値を実体へ反映する */
 void RenderMeshTransform(engine::editor::FieldMemory& fields, RevolvedMeshBase& mesh, Vector3& position, Vector3& rotation, float& scale) {
     if (fields.Track(ImGui::DragFloat3("位置", &position.x, kDragStepPosition), position, "置く場所です（横・高さ・奥行き）")) {
         mesh.SetPosition(position);
@@ -117,10 +117,10 @@ void SceneEditor::DrawSaveResult() const {
 #endif
 }
 
-// State 遷移
+// State遷移
 
-// Hierarchy でオブジェクトが選ばれたとき、対応する State クラスに切り替える
-// こうすることで Inspector パネルに表示する内容がオブジェクト種別に応じて変わる
+// Hierarchyでオブジェクトが選ばれたとき、対応するStateクラスに切り替える
+// こうすることでInspectorパネルに表示する内容がオブジェクト種別に応じて変わる
 // ══════════════════════════════════════════════════════
 // 状態管理とパネル描画
 // ══════════════════════════════════════════════════════
@@ -130,7 +130,7 @@ void SceneEditor::ChangeState(Selection sel) {
     // 選んだ対象を覚え、UI要素の選択位置は選び直しにする
     selection_ = sel;
     selectionIndex_ = -1;
-    // 対象ごとの編集状態の作り方（Selection の並び順と同じ）
+    // 対象ごとの編集状態の作り方（Selectionの並び順と同じ）
     using StateFactory = std::unique_ptr<IEditorState> (*)();
     static constexpr StateFactory kFactories[] = {
         // 何も選んでいない
@@ -173,11 +173,11 @@ void SceneEditor::ChangeState(Selection sel) {
 
 // メインエントリ
 
-// 毎フレーム呼ばれるUSE_IMGUI ビルドのときだけ各パネルを描画する
+// 毎フレーム呼ばれるUSE_IMGUIビルドのときだけ各パネルを描画する
 // リリースビルドでは引数を無視して何もしない
 void SceneEditor::Update(const EditContext& ctx, engine::Input* input) {
 #ifdef USE_IMGUI
-    // F3 か F8 のエディタ一覧のボタンで開閉する
+    // F3かF8のエディタ一覧のボタンで開閉する
     const bool hubToggle = editor::EditorHub::GetInstance()->Offer("scene", "シーンエディタ", "F3",
         "画面に出ている物の位置やカメラを動かしスコアやシーンの切り替えも試せます", visible_);
     if ((input && input->TriggerKey(DIK_F3)) || hubToggle) {
@@ -201,34 +201,34 @@ void SceneEditor::Update(const EditContext& ctx, engine::Input* input) {
 #endif
 }
 
-// Hierarchy パネル（画面左）
+// Hierarchyパネル（画面左）
 
 // シーン内のオブジェクト一覧を表示する
-// クリックすると Inspector パネルの内容が切り替わる
+// クリックするとInspectorパネルの内容が切り替わる
 void SceneEditor::RenderHierarchy(const EditContext& ctx) {
 #ifdef USE_IMGUI
     ImGui::SetNextWindowPos(ImVec2(kHierarchyX, kHierarchyY), ImGuiCond_Once);
     ImGui::SetNextWindowSize(ImVec2(kHierarchyW, kHierarchyH), ImGuiCond_Once);
     ImGui::Begin("配置一覧###Hierarchy");
 
-    // Selectable を選んだら ChangeState を呼んで Inspector を切り替える
+    // Selectableを選んだらChangeStateを呼んでInspectorを切り替える
     auto selectable = [&](const char* label, Selection type) {
         if (ImGui::Selectable(label, selection_ == type)) {
             ChangeState(type);
         }
     };
 
-    // Ring/Cylinder/Human/White Particles はこのシーンのEditContextに配線されておらず
+    // Ring/Cylinder/Human/White ParticlesはこのシーンのEditContextに配線されておらず
     // 選んでも無効表示にしかならないため、実際に編集できる項目だけを並べる
     selectable("カメラ", Selection::kCamera);
     selectable("空", Selection::kSkydome);
 
-    // UI Elements は可変長リストなのでツリーノードで折りたたみ表示する
+    // UI Elementsは可変長リストなのでツリーノードで折りたたみ表示する
     char uiHeader[textBufferCapacity::kSectionTitle];
     snprintf(uiHeader, sizeof(uiHeader), "画面の部品（%d 件）", (int)uiElements_.size());
     bool uiOpen = ImGui::TreeNodeEx(uiHeader);
     ImGui::SameLine();
-    // + ボタンを押すと新しい UI スプライトを追加する
+    // + ボタンを押すと新しいUIスプライトを追加する
     if (ImGui::SmallButton("+##addUI")) {
         UIEntry entry;
         entry.name = "画面の部品 " + std::to_string(uiElements_.size() + 1);
@@ -254,7 +254,7 @@ void SceneEditor::RenderHierarchy(const EditContext& ctx) {
         ImGui::TreePop();
     }
 
-    // Save ボタン 選択中オブジェクトのパラメータを JSON に保存する
+    // Saveボタン 選択中オブジェクトのパラメータをJSONに保存する
     ImGui::Separator();
     if (savedTimer_ <= 0.0f) {
         // 保存先があるのはカメラとUI要素だけなので、それ以外は押せなくする
@@ -278,13 +278,13 @@ void SceneEditor::RenderHierarchy(const EditContext& ctx) {
 #endif
 }
 
-// Inspector パネル（画面右）
+// Inspectorパネル（画面右）
 
 // 現在選ばれているオブジェクトの詳細プロパティを表示する
-// 描画の実体は currentState_（各 State クラスの RenderInspector）に委譲する
+// 描画の実体はcurrentState_（各StateクラスのRenderInspector）に委譲する
 void SceneEditor::RenderInspector(const EditContext& ctx) {
 #ifdef USE_IMGUI
-    // UIElement を選んでいるのにインデックスが範囲外なら選択を解除する
+    // UIElementを選んでいるのにインデックスが範囲外なら選択を解除する
     if (selection_ == Selection::kUIElement && (selectionIndex_ < 0 || selectionIndex_ >= (int)uiElements_.size())) {
         ChangeState(Selection::kNone);
     }
@@ -296,7 +296,7 @@ void SceneEditor::RenderInspector(const EditContext& ctx) {
     if (currentState_) {
         currentState_->RenderInspector(ctx, *this);
     } else {
-        // State が初期化されていない場合の安全処理
+        // Stateが初期化されていない場合の安全処理
         currentState_ = std::make_unique<NoneState>();
         currentState_->RenderInspector(ctx, *this);
     }
@@ -305,7 +305,7 @@ void SceneEditor::RenderInspector(const EditContext& ctx) {
 #endif
 }
 
-// Scene Controls パネル（画面左下）
+// Scene Controlsパネル（画面左下）
 
 // スコアの確認・ゲーム時刻の表示・シーン切り替えボタンをまとめたパネル
 void SceneEditor::RenderSceneControls(const EditContext& ctx) {
@@ -352,10 +352,10 @@ void SceneEditor::RenderSceneControls(const EditContext& ctx) {
 #endif
 }
 
-// Camera Control パネル（画面上中央）
+// Camera Controlパネル（画面上中央）
 
 // カメラの目標位置・角度・スムージングフレーム数を素早く調整するための簡易パネル
-// Inspector の Camera よりも手軽に操作できるよう別パネルとして用意している
+// InspectorのCameraよりも手軽に操作できるよう別パネルとして用意している
 void SceneEditor::RenderCameraControl(const EditContext& ctx) {
 #ifdef USE_IMGUI
     ImGui::SetNextWindowPos(ImVec2(kCamCtrlX, kCamCtrlY), ImGuiCond_Once);
@@ -381,26 +381,26 @@ void SceneEditor::RenderCameraControl(const EditContext& ctx) {
 
     if (camera.Button("保存##cam")) {
         SaveCameraParams(ctx);
-    } // JSON に現在値を保存
+    } // JSONに現在値を保存
     if (camera.Button("読み込み##cam")) {
         LoadCameraParams(ctx);
-    } // JSON から前回値を復元
+    } // JSONから前回値を復元
     DrawSaveResult();
 
     ImGui::End();
 #endif
 }
 
-// JSON 永続化
+// JSON永続化
 
-// カメラの位置・角度・スムージングフレーム数を JSON ファイルに書き出す
+// カメラの位置・角度・スムージングフレーム数をJSONファイルに書き出す
 // ══════════════════════════════════════════════════════
 // 設定の保存と読み込み
 // ══════════════════════════════════════════════════════
 
-// IEditorState 実装（各オブジェクト種別ごとの Inspector 描画）
+// IEditorState実装（各オブジェクト種別ごとのInspector描画）
 
-// 何も選んでいないときの Inspector 表示
+// 何も選んでいないときのInspector表示
 // ══════════════════════════════════════════════════════
 // 選択状態別の詳細設定
 // ══════════════════════════════════════════════════════
@@ -413,7 +413,7 @@ void SceneEditor::NoneState::RenderInspector(const EditContext&, SceneEditor&) {
 #endif
 }
 
-// Camera を選んでいるときの Inspector 表示
+// Cameraを選んでいるときのInspector表示
 void SceneEditor::CameraState::RenderInspector(const EditContext& ctx, SceneEditor& editor) {
 #ifdef USE_IMGUI
     ImGui::TextColored(ImVec4(1, 1, 0, 1), "カメラ");
@@ -429,7 +429,7 @@ void SceneEditor::CameraState::RenderInspector(const EditContext& ctx, SceneEdit
 #endif
 }
 
-// Ring を選んでいるときの Inspector 表示
+// Ringを選んでいるときのInspector表示
 void SceneEditor::RingState::RenderInspector(const EditContext& ctx, SceneEditor& editor) {
 #ifdef USE_IMGUI
     ImGui::TextColored(kRingHeaderColor, "輪");
@@ -455,7 +455,7 @@ void SceneEditor::RingState::RenderInspector(const EditContext& ctx, SceneEditor
 #endif
 }
 
-// Cylinder を選んでいるときの Inspector 表示
+// Cylinderを選んでいるときのInspector表示
 void SceneEditor::CylinderState::RenderInspector(const EditContext& ctx, SceneEditor& editor) {
 #ifdef USE_IMGUI
     ImGui::TextColored(kCylinderHeaderColor, "円柱");
@@ -489,7 +489,7 @@ void SceneEditor::CylinderState::RenderInspector(const EditContext& ctx, SceneEd
 #endif
 }
 
-// Skydome を選んでいるときの Inspector 表示
+// Skydomeを選んでいるときのInspector表示
 void SceneEditor::SkydomeState::RenderInspector(const EditContext& ctx, SceneEditor& editor) {
 #ifdef USE_IMGUI
     ImGui::TextColored(kSkydomeHeaderColor, "空");
@@ -498,7 +498,7 @@ void SceneEditor::SkydomeState::RenderInspector(const EditContext& ctx, SceneEdi
         if (editor.fields_.Track(ImGui::ColorEdit4("空の色", &ctx.skyColor->x), *ctx.skyColor, "空に掛ける色です")) {
             ctx.skydome->SetSkyColor(*ctx.skyColor);
         }
-        // 天球を Y 軸回転させることで、朝夕方夜のような方角の変化を演出できる
+        // 天球をY軸回転させることで、朝夕方夜のような方角の変化を演出できる
         if (editor.fields_.Track(ImGui::SliderFloat("空の回転", ctx.skyRotOffsetY, -gameConstants::kPi, gameConstants::kPi),
                 *ctx.skyRotOffsetY, "空をぐるりと回して見える方角を変えます")) {
             ctx.skydome->SetRotationOffsetY(*ctx.skyRotOffsetY);
@@ -513,7 +513,7 @@ void SceneEditor::SkydomeState::RenderInspector(const EditContext& ctx, SceneEdi
 #endif
 }
 
-// Human を選んでいるときの Inspector 表示
+// Humanを選んでいるときのInspector表示
 void SceneEditor::HumanState::RenderInspector(const EditContext& ctx, SceneEditor& editor) {
 #ifdef USE_IMGUI
     ImGui::TextColored(kHumanHeaderColor, "人型モデル");
@@ -554,7 +554,7 @@ void SceneEditor::HumanState::RenderInspector(const EditContext& ctx, SceneEdito
 #endif
 }
 
-// White Particles を選んでいるときの Inspector 表示
+// White Particlesを選んでいるときのInspector表示
 void SceneEditor::ParticlesState::RenderInspector(const EditContext& ctx, SceneEditor& editor) {
 #ifdef USE_IMGUI
     ImGui::TextColored(ImVec4(1.0f, 1.0f, 1.0f, 1), "白い粒");
@@ -577,24 +577,9 @@ void SceneEditor::ParticlesState::RenderInspector(const EditContext& ctx, SceneE
     }
 #endif
 }
-// UI Element を選んでいるときの Inspector 表示
-void SceneEditor::UIElementState::RenderInspector(const EditContext& ctx, SceneEditor& editor) {
 #ifdef USE_IMGUI
-    // 選択中の番号が一覧の範囲外なら何もしない
-    const int idx = editor.selectionIndex_;
-    if (idx < 0 || idx >= static_cast<int>(editor.uiElements_.size())) {
-        return;
-    }
-    // 編集はスプライトの値を直接読み書きする
-    UIEntry& entry = editor.uiElements_[idx];
-    Sprite* sp = entry.sprite.get();
-    // 何を編集中か分かるよう色付きの見出しを出す
-    constexpr ImVec4 kHeadingColor = { 1.0f, 0.5f, 1.0f, 1.0f };
-    ImGui::TextColored(kHeadingColor, "画面の部品");
-    if (editor.uiDirty_) {
-        graphics::editorUI::DrawUnsavedMark();
-    }
-    ImGui::Separator();
+/** @brief 元に戻すボタンと画面上のドラッグの設定を出す */
+void SceneEditor::UIElementState::RenderEditTools(SceneEditor& editor) {
     // 元に戻す・やり直す（ウィンドウにフォーカスがある時はキーでも操作できる）
     ImGui::BeginDisabled(!editor.uiHistory_.CanUndo());
     engine::editor::FlowRow history;
@@ -614,6 +599,56 @@ void SceneEditor::UIElementState::RenderInspector(const EditContext& ctx, SceneE
     ImGui::SetNextItemWidth(-1);
     ImGui::SliderInt("##snapStep", &editor.uiSnapStep_, kMinUISnapStep, kMaxUISnapStep, "%d px");
     graphics::editorUI::TextDisabledWrapped("画面上のスプライトをドラッグで移動、枠の四角で大きさ変更\nCtrl: スナップ反転  Shift+角: 縦横比を保つ");
+}
+#endif
+
+#ifdef USE_IMGUI
+/** @brief 削除・保存・読み込みのボタンを出す（削除するとidxの要素は無効になる） */
+void SceneEditor::UIElementState::RenderFileActions(const EditContext& ctx, SceneEditor& editor, int idx) {
+    // Deleteで一覧から削除、Save/LoadでJSONに保存・復元する（削除は保存まで行うので元に戻せず、確認を挟む）
+    engine::editor::FlowRow files;
+    files.Next(engine::editor::FlowRow::ButtonWidth("削除##ui"));
+    if (graphics::editorUI::ConfirmButton("削除##ui", "このUI要素を消してレイアウトを保存しますか？\n元に戻せません")) {
+        // 消した要素を指したままにならないよう、選択を外して名前の編集状態も戻す
+        editor.uiElements_.erase(editor.uiElements_.begin() + idx);
+        editor.ChangeState(Selection::kNone);
+        editor.uiNameEditIndex_ = kNoEditedUiIndex;
+        editor.uiHistory_.Clear();
+        editor.uiDrag_ = UIDragState { };
+        editor.SaveUILayout();
+    } else {
+        if (files.Button("保存##inspUI")) {
+            editor.SaveUILayout();
+        }
+        // 未保存の変更があれば読み込み前に確認する
+        const char* const loadLabel = "読み込み##inspUI";
+        files.Next(engine::editor::FlowRow::ButtonWidth(loadLabel));
+        if (editor.uiDirty_ ? graphics::editorUI::ConfirmButton(loadLabel, "未保存の変更を捨てて読み込みますか？", "読み込む") : ImGui::Button(loadLabel)) {
+            editor.LoadUILayout(ctx);
+        }
+    }
+}
+#endif
+
+// UI Elementを選んでいるときのInspector表示
+void SceneEditor::UIElementState::RenderInspector(const EditContext& ctx, SceneEditor& editor) {
+#ifdef USE_IMGUI
+    // 選択中の番号が一覧の範囲外なら何もしない
+    const int idx = editor.selectionIndex_;
+    if (idx < 0 || idx >= static_cast<int>(editor.uiElements_.size())) {
+        return;
+    }
+    // 編集はスプライトの値を直接読み書きする
+    UIEntry& entry = editor.uiElements_[idx];
+    Sprite* sp = entry.sprite.get();
+    // 何を編集中か分かるよう色付きの見出しを出す
+    constexpr ImVec4 kHeadingColor = { 1.0f, 0.5f, 1.0f, 1.0f };
+    ImGui::TextColored(kHeadingColor, "画面の部品");
+    if (editor.uiDirty_) {
+        graphics::editorUI::DrawUnsavedMark();
+    }
+    ImGui::Separator();
+    RenderEditTools(editor);
     ImGui::Separator();
     // 選択が変わったときだけ名前の入力欄を読み直す
     if (editor.uiNameEditIndex_ != idx) {
@@ -646,7 +681,7 @@ void SceneEditor::UIElementState::RenderInspector(const EditContext& ctx, SceneE
         sp->SetColor(col);
     }
     ImGui::Separator();
-    // テクスチャファイルのパスを表示し、Browse ボタンでファイル選択ダイアログを開く
+    // テクスチャファイルのパスを表示してBrowseボタンでファイル選択ダイアログを開く
     ImGui::TextDisabled("%.40s", entry.texPath.empty() ? "画像なし" : entry.texPath.c_str());
     if (ImGui::Button("画像を選ぶ##uitex")) {
         const std::string selected = OpenFileDialog("PNG Files\0*.png\0All Files\0*.*\0\0", "Resources");
@@ -660,28 +695,7 @@ void SceneEditor::UIElementState::RenderInspector(const EditContext& ctx, SceneE
         }
     }
     ImGui::Separator();
-    // Delete で一覧から削除、Save/Load で JSON に保存・復元する（削除は保存まで行うので元に戻せず、確認を挟む）
-    engine::editor::FlowRow files;
-    files.Next(engine::editor::FlowRow::ButtonWidth("削除##ui"));
-    if (graphics::editorUI::ConfirmButton("削除##ui", "このUI要素を消してレイアウトを保存しますか？\n元に戻せません")) {
-        // 消した要素を指したままにならないよう、選択を外して名前の編集状態も戻す
-        editor.uiElements_.erase(editor.uiElements_.begin() + idx);
-        editor.ChangeState(Selection::kNone);
-        editor.uiNameEditIndex_ = kNoEditedUiIndex;
-        editor.uiHistory_.Clear();
-        editor.uiDrag_ = UIDragState { };
-        editor.SaveUILayout();
-    } else {
-        if (files.Button("保存##inspUI")) {
-            editor.SaveUILayout();
-        }
-        // 未保存の変更があれば読み込み前に確認する
-        const char* const loadLabel = "読み込み##inspUI";
-        files.Next(engine::editor::FlowRow::ButtonWidth(loadLabel));
-        if (editor.uiDirty_ ? graphics::editorUI::ConfirmButton(loadLabel, "未保存の変更を捨てて読み込みますか？", "読み込む") : ImGui::Button(loadLabel)) {
-            editor.LoadUILayout(ctx);
-        }
-    }
+    RenderFileActions(ctx, editor, idx);
     editor.DrawSaveResult();
 #endif
 }
