@@ -1,6 +1,6 @@
 /**
  * @file ScreenCapture.cpp
- * @brief 画面へ出す前のバックバッファの写し取り（PNG の保存・画素の受け渡し）の実装
+ * @brief 画面へ出す前のバックバッファの写し取り（PNGの保存・画素の受け渡し）の実装
  */
 #include "ScreenCapture.h"
 #include "DirectXTex.h"
@@ -27,7 +27,7 @@ void ScreenCapture::CaptureIfRequested(ID3D12CommandQueue* queue, ID3D12Resource
         return;
     }
     if (!path.empty()) {
-        // 保存先のフォルダが無ければ作ってから、PNG で書き出す
+        // 保存先のフォルダが無ければ作ってから、PNGで書き出す
         std::error_code error;
         std::filesystem::create_directories(std::filesystem::path(path).parent_path(), error);
         hr = DirectX::SaveToWICFile(*image.GetImage(0, 0, 0), DirectX::WIC_FLAGS_FORCE_SRGB,

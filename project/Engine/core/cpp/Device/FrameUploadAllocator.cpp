@@ -24,7 +24,7 @@ void FrameUploadAllocator::BeginFrame(UINT frameIndex) {
     }
 }
 
-/** @brief 指定サイズが入るページを今のフレームの中から探し、無ければ追加する */
+/** @brief 指定サイズが入るページを今のフレームの中から探して無ければ追加する */
 FrameUploadAllocator::Page& FrameUploadAllocator::FindOrAddPage(size_t alignedSize) {
     std::vector<Page>& pages = frames_.at(frameIndex_);
     // 空きが足りるページがあればそれを使う
@@ -35,7 +35,7 @@ FrameUploadAllocator::Page& FrameUploadAllocator::FindOrAddPage(size_t alignedSi
         return *found;
     }
 
-    // 足りなければ新しいページを作り、Map したまま保持する
+    // 足りなければ新しいページを作り、Mapしたまま保持する
     Page added;
     added.capacity = (std::max)(kPageBytes, alignedSize);
     added.resource = dxCommon_->CreateBufferResource(added.capacity);
@@ -45,9 +45,9 @@ FrameUploadAllocator::Page& FrameUploadAllocator::FindOrAddPage(size_t alignedSi
     return pages.back();
 }
 
-/** @brief データを今のフレームの領域へコピーし、その GPU アドレスを返す */
+/** @brief データを今のフレームの領域へコピーしてそのGPUアドレスを返す */
 D3D12_GPU_VIRTUAL_ADDRESS FrameUploadAllocator::Allocate(const void* data, size_t size) {
-    // 定数バッファビューの先頭は 256 バイト境界に揃える必要がある
+    // 定数バッファビューの先頭は256バイト境界に揃える必要がある
     constexpr size_t kAlignment = D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT;
     const size_t alignedSize = (size + kAlignment - 1) & ~(kAlignment - 1);
 
@@ -61,7 +61,7 @@ D3D12_GPU_VIRTUAL_ADDRESS FrameUploadAllocator::Allocate(const void* data, size_
         destination = page.data + page.used;
         page.used += alignedSize;
     }
-    // 書き込み先は自分だけの場所なので、コピーは順番待ちの外で行う（ページの一覧が増えても Map 先の場所は変わらない）
+    // 書き込み先は自分だけの場所なので、コピーは順番待ちの外で行う（ページの一覧が増えてもMap先の場所は変わらない）
     std::memcpy(destination, data, size);
     return address;
 }

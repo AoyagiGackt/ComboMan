@@ -14,11 +14,9 @@ enum class GameAction {
     kJump,
     kDown,
     kAttack,
-    kShoot,
     kSkill,
     kAwaken,
     kFinisher,
-    kGunSwitch,
     kDodge,
     kWarp,
     kSteal,
@@ -31,6 +29,7 @@ enum class GameAction {
     kArenaRight, ///< 闘技場で右へ回り込む
     kArenaJump, ///< 闘技場でのジャンプ（前進と同じキーにしない）
     kThrowWeapon,
+    kHitboxView, ///< 実戦トレーニングで当たり判定の表示を切り替える
     kCount
 };
 

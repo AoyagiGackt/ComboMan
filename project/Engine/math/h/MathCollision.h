@@ -13,7 +13,7 @@ namespace engine {
  * @param radius 球体の半径
  * @param aabbMin AABBの最小座標
  * @param aabbMax AABBの最大座標
- * @return bool 接触していれば true
+ * @return bool接触していればtrue
  */
 inline bool IsCollisionSphereAABB(const Vector3& spherePos, float radius, const Vector3& aabbMin, const Vector3& aabbMax) {
     // AABB上で球の中心に最も近い点を探す
@@ -36,7 +36,7 @@ inline bool IsCollisionSphereAABB(const Vector3& spherePos, float radius, const 
  * @param max1 物体1の最大座標（右上おもて）
  * @param min2 物体2の最小座標
  * @param max2 物体2の最大座標
- * @return bool 接触していれば true
+ * @return bool接触していればtrue
  */
 inline bool IsCollisionAABB(const Vector3& min1, const Vector3& max1, const Vector3& min2, const Vector3& max2) {
     // 1つでも重なっていない軸があれば当たっていない
@@ -60,7 +60,7 @@ inline bool IsCollisionAABB(const Vector3& min1, const Vector3& max1, const Vect
  * @param rayDirection レイの飛んでいく方向（必ずNormalizeしてないとバグ）
  * @param spherePos 球の中心座標
  * @param radius 球の半径
- * @return bool レイが球に当たっていれば true
+ * @return boolレイが球に当たっていればtrue
  */
 inline bool IsCollisionRaySphere(const Vector3& rayOrigin, const Vector3& rayDirection, const Vector3& spherePos, float radius) {
     // レイの始点から球の中心へのベクトル

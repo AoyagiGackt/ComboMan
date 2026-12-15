@@ -1,7 +1,7 @@
 /**
  * @file SceneEffectBridge.h
  * @brief シーンが所有する演出（カメラシェイク等）をノードグラフから呼ぶための橋渡し
- * @note CameraShakerは各シーンのメンバなので、シーンがInitializeでハンドラを登録し、Finalizeで解除する
+ * @note CameraShakerは各シーンのメンバなので、シーンがInitializeでハンドラを登録してFinalizeで解除する
  * 登録が無い間に呼ばれても何もしない（グラフ側はシーンの種類を知らなくてよい）
  */
 #pragma once
@@ -10,9 +10,9 @@
 namespace engine::game {
 
 /**
- * @brief シーン側の演出ハンドラを保持し、グラフのノードから呼び出すシングルトン
+ * @brief シーン側の演出ハンドラを保持してグラフのノードから呼び出すシングルトン
  * @note カメラの揺れや画面の文字はシーンが持つのでノードグラフからはここに登録された処理を通して頼む
- *       シーンが初期化で各 Set～Handler を登録し終了処理で空に戻す、登録の無い間の Request～ は何もしない
+ *       シーンが初期化で各Set～Handlerを登録し終了処理で空に戻す、登録の無い間のRequest～ は何もしない
  */
 class SceneEffectBridge {
 public:
@@ -95,9 +95,9 @@ private:
     SceneEffectBridge& operator=(const SceneEffectBridge&) = delete;
 
     CameraShakeHandler cameraShake_;
-    MessageHandler message_; ///< ShowMessage ノードの出し先
-    CameraFocusHandler cameraFocus_; ///< FocusCamera ノードの出し先
-    ControlLockHandler controlLock_; ///< LockPlayerControl ノードの出し先
+    MessageHandler message_; ///< ShowMessageノードの出し先
+    CameraFocusHandler cameraFocus_; ///< FocusCameraノードの出し先
+    ControlLockHandler controlLock_; ///< LockPlayerControlノードの出し先
 };
 
 } // namespace engine::game

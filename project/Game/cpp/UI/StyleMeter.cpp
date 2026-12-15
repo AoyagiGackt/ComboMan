@@ -23,7 +23,7 @@ namespace {
 /** @brief スタイルランクのしきい値と表示情報 */
 struct RankDef {
     const char* letter;
-    float threshold; ///< このポイント以上でこのランク（style_meter.json の rankThresholds で上書きできる）
+    float threshold; ///< このポイント以上でこのランク（style_meter.jsonのrankThresholdsで上書きできる）
     Vector4 color;
 };
 constexpr RankDef kRanks[StyleMeter::kRankCount] = {
@@ -82,7 +82,7 @@ constexpr JsonField<StyleTuning> kStyleFields[] = {
     { nullptr, "rankWhiteFlashStart", &StyleTuning::rankWhiteFlashStart },
 };
 
-/** @brief style_meter.json からスタイルの調整値を読み込む */
+/** @brief style_meter.jsonからスタイルの調整値を読み込む */
 StyleTuning LoadStyleTuning() {
     StyleTuning tuning;
     for (int i = 0; i < StyleMeter::kRankCount; ++i) {
@@ -133,13 +133,13 @@ const StyleTuning& StyleTune() {
     return MutableStyleTune();
 }
 
-// HUD レイアウト（既定値、全シーン共通のHUDレイアウト Resources/Config/UI/hud.json で上書きできる）
+// HUDレイアウト（既定値、全シーン共通のHUDレイアウトResources/Config/UI/hud.jsonで上書きできる）
 constexpr const char* kLayoutName = "hud";
 constexpr Vector2 kRankAnchor = { 1256.0f, 56.0f }; // ランク文字の右端X・上端Y
 constexpr float kRankScale = 5.0f;
 constexpr Vector2 kBarSize = { 190.0f, 7.0f };
 constexpr float kBarOffsetY = 84.0f; // ランク文字の上端から進捗バーまでの距離
-constexpr float kBarForegroundAlpha = 0.95f; // 進捗バーの中身の不透明度（色はランクの色、下地と縁は UiTheme のゲージ）
+constexpr float kBarForegroundAlpha = 0.95f; // 進捗バーの中身の不透明度（色はランクの色、下地と縁はUiThemeのゲージ）
 
 // ランク変動の演出
 constexpr float kRankPopMinScale = 0.75f; // 弾み始めの大きさ（通常サイズ比）
@@ -228,7 +228,7 @@ Vector4 StyleMeter::GetRankColor() const {
     return UILayout::Get(kLayoutName).Color(std::string("style_rank.color_") + rank.letter, rank.color);
 }
 
-/** @brief ランクの文字（"S" など）に対応する表示色を返す（知らない文字なら D の色） */
+/** @brief ランクの文字（"S"など）に対応する表示色を返す（知らない文字ならDの色） */
 Vector4 StyleMeter::ColorForRank(const std::string& letter) {
     const RankDef* found = &kRanks[0];
     for (const RankDef& rank : kRanks) {
@@ -283,15 +283,75 @@ void StyleMeter::Update(float dt) {
     }
 }
 
+/** @brief ヒット数と残り時間を積む（その下に続く最高記録の高さを返す） */
+float StyleMeter::UpdateHitChain(FontRenderer& font, const Vector2& anchor, float hitScaleBase, float hitTextOffsetY, float bestChainY) {
+    const StyleTuning& tune = StyleTune();
+    const UiTheme& theme = Theme();
+    UILayout& layout = UILayout::Get(kLayoutName);
+    const float hitPopSeconds = tune.hitPopSeconds;
+    const int hitHighlightCount = tune.hitHighlightCount;
+    if (hitCount_ > 0) {
+        const std::wstring hitText = std::to_wstring(hitCount_)
+            + (hitCount_ >= hitHighlightCount ? L" ヒット!" : L" ヒット");
+        const float scalePerHit = layout.Float("hit.scale_per_hit", kHitScalePerHit);
+        const float maxGrowth = layout.Float("hit.max_growth", kHitScaleMaxGrowth);
+        const float popScale = layout.Float("hit.pop_scale", kHitPopScale);
+        const float chainScale = (std::min)(static_cast<float>(hitCount_) * scalePerHit, maxGrowth);
+        float hs = hitScaleBase + chainScale + ((hitPopTimer_ > 0.0f)
+            ? popScale * (1.0f - easing::EaseOutElastic(1.0f - hitPopTimer_ / hitPopSeconds)) : 0.0f);
+        const float hw = FontRenderer::MeasureStringW(hitText, hs).x;
+        Vector4 hitColor = hitCount_ >= hitHighlightCount ? layout.Color("hit.highlight_color", theme.accent) : theme.text;
+        hitColor.w *= hudAlpha_;
+        uiDraw::ShadowText(font, hitText, anchor.x - hw, anchor.y + hitTextOffsetY, hs, hitColor);
+
+        // 文字の弾みに追従して直下に残り時間を表示する
+        const Vector2 timerSize = layout.Vec2("hit.timer_bar_size", kHitTimerBarSize);
+        const Vector2 timerOffset = layout.Vec2("hit.timer_bar_offset", kHitTimerBarOffset);
+        const Vector2 timerPos = { anchor.x - timerSize.x + timerOffset.x,
+            anchor.y + hitTextOffsetY + FontRenderer::kCharH * hs + timerOffset.y };
+        const float remaining = std::clamp(chainTimer_ / tune.chainKeep, 0.0f, 1.0f);
+        Vector4 timerColor = layout.Color("hit.timer_bar_color", theme.accent);
+        if (remaining <= tune.timerBarWarningRatio) {
+            timerColor = layout.Color("hit.timer_bar_warning_color", theme.danger);
+            const float blink = (1.0f + std::cos(chainTimer_ / tune.timerBarBlinkSeconds * gameConstants::kTwoPi)) * 0.5f;
+            const float minAlpha = std::clamp(layout.Float("hit.timer_bar_blink_min_alpha", kHitTimerBarMinAlpha), 0.0f, 1.0f);
+            timerColor.w *= minAlpha + (1.0f - minAlpha) * blink;
+        }
+        timerColor.w *= hudAlpha_;
+        // 縁と下地はほかのゲージと同じ体裁にして消えていく間は下地も一緒に薄くする
+        uiDraw::LayoutGauge(*hitTimerBarBg_, *hitTimerBarFg_, timerPos, timerSize, remaining, timerColor);
+        hitTimerBarBg_->SetColor(uiDraw::Faded(theme.gaugeBack, hudAlpha_));
+        bestChainY = (std::max)(bestChainY, timerPos.y + timerSize.y
+            + layout.Float("hit.timer_bar_best_gap", kBestChainTimerGap));
+    }
+    return bestChainY;
+}
+
+/** @brief 締めの文字を弾ませて積む */
+void StyleMeter::DrawFinisherText(FontRenderer& font, const Vector2& anchor) const {
+    const StyleTuning& tune = StyleTune();
+    const UiTheme& theme = Theme();
+    UILayout& layout = UILayout::Get(kLayoutName);
+    const float progress = std::clamp((tune.finisherSeconds - finisherTimer_) / tune.finisherPopSeconds, 0.0f, 1.0f);
+    const float finishScale = layout.Float("hit.finisher_scale", kFinisherScale)
+        * (1.0f + layout.Float("hit.finisher_pop_scale", kFinisherPopScale) * (1.0f - easing::EaseOutElastic(progress)));
+    const Vector2 offset = layout.Vec2("hit.finisher_offset", kFinisherOffset);
+    Vector4 color = layout.Color("hit.highlight_color", theme.accent);
+    const float flash = 1.0f - progress;
+    color = { color.x + (1.0f - color.x) * flash, color.y + (1.0f - color.y) * flash,
+        color.z + (1.0f - color.z) * flash,
+        color.w * std::clamp(finisherTimer_ / tune.finisherFadeSeconds, 0.0f, 1.0f) };
+    const float width = FontRenderer::MeasureStringW(kFinisherText, finishScale).x;
+    uiDraw::ShadowText(font, kFinisherText, anchor.x + offset.x - width, anchor.y + offset.y, finishScale, color);
+}
+
 /** @brief 右上HUDの文字列をフォントレンダラーへ積み、バースプライトの位置を更新する */
 void StyleMeter::UpdateHud(FontRenderer& font) {
-    // 演出の時間は調整値から、表示位置・大きさ・色は UI レイアウトから読む
+    // 演出の時間は調整値から、表示位置・大きさ・色はUIレイアウトから読む
     const StyleTuning& tune = StyleTune();
     const float rankUpFlash = tune.rankUpFlashSeconds;
     const float rankWhiteStart = tune.rankWhiteFlashStart;
-    const float hitPopSeconds = tune.hitPopSeconds;
-    const int hitHighlightCount = tune.hitHighlightCount;
-    // 色の既定は UiTheme の役割から取る（ヒット数の強調・残り時間=金、切れかけ=危険、最高記録=控えめ）
+    // 色の既定はUiThemeの役割から取る（ヒット数の強調・残り時間=金、切れかけ=危険、最高記録=控えめ）
     const UiTheme& theme = Theme();
     UILayout& layout = UILayout::Get(kLayoutName);
     const float barForegroundAlpha = layout.Float("bar.foreground_alpha", kBarForegroundAlpha);
@@ -331,53 +391,9 @@ void StyleMeter::UpdateHud(FontRenderer& font) {
     uiDraw::BackedText(font, std::wstring(def.letter, def.letter + std::strlen(def.letter)), anchor.x - rankW, anchor.y, scale, rc);
 
     // ヒットチェーン数（加算の瞬間だけ少し大きく）
-    float bestChainY = anchor.y + bestChainOffsetY;
-    if (hitCount_ > 0) {
-        const std::wstring hitText = std::to_wstring(hitCount_)
-            + (hitCount_ >= hitHighlightCount ? L" ヒット!" : L" ヒット");
-        const float scalePerHit = layout.Float("hit.scale_per_hit", kHitScalePerHit);
-        const float maxGrowth = layout.Float("hit.max_growth", kHitScaleMaxGrowth);
-        const float popScale = layout.Float("hit.pop_scale", kHitPopScale);
-        const float chainScale = (std::min)(static_cast<float>(hitCount_) * scalePerHit, maxGrowth);
-        float hs = hitScaleBase + chainScale + ((hitPopTimer_ > 0.0f)
-            ? popScale * (1.0f - easing::EaseOutElastic(1.0f - hitPopTimer_ / hitPopSeconds)) : 0.0f);
-        const float hw = FontRenderer::MeasureStringW(hitText, hs).x;
-        Vector4 hitColor = hitCount_ >= hitHighlightCount ? layout.Color("hit.highlight_color", theme.accent) : theme.text;
-        hitColor.w *= hudAlpha_;
-        uiDraw::ShadowText(font, hitText, anchor.x - hw, anchor.y + hitTextOffsetY, hs, hitColor);
-
-        // 文字の弾みに追従して直下に残り時間を表示する
-        const Vector2 timerSize = layout.Vec2("hit.timer_bar_size", kHitTimerBarSize);
-        const Vector2 timerOffset = layout.Vec2("hit.timer_bar_offset", kHitTimerBarOffset);
-        const Vector2 timerPos = { anchor.x - timerSize.x + timerOffset.x,
-            anchor.y + hitTextOffsetY + FontRenderer::kCharH * hs + timerOffset.y };
-        const float remaining = std::clamp(chainTimer_ / tune.chainKeep, 0.0f, 1.0f);
-        Vector4 timerColor = layout.Color("hit.timer_bar_color", theme.accent);
-        if (remaining <= tune.timerBarWarningRatio) {
-            timerColor = layout.Color("hit.timer_bar_warning_color", theme.danger);
-            const float blink = (1.0f + std::cos(chainTimer_ / tune.timerBarBlinkSeconds * gameConstants::kTwoPi)) * 0.5f;
-            const float minAlpha = std::clamp(layout.Float("hit.timer_bar_blink_min_alpha", kHitTimerBarMinAlpha), 0.0f, 1.0f);
-            timerColor.w *= minAlpha + (1.0f - minAlpha) * blink;
-        }
-        timerColor.w *= hudAlpha_;
-        // 縁と下地はほかのゲージと同じ体裁にし、消えていく間は下地も一緒に薄くする
-        uiDraw::LayoutGauge(*hitTimerBarBg_, *hitTimerBarFg_, timerPos, timerSize, remaining, timerColor);
-        hitTimerBarBg_->SetColor(uiDraw::Faded(theme.gaugeBack, hudAlpha_));
-        bestChainY = (std::max)(bestChainY, timerPos.y + timerSize.y
-            + layout.Float("hit.timer_bar_best_gap", kBestChainTimerGap));
-    }
+    const float bestChainY = UpdateHitChain(font, anchor, hitScaleBase, hitTextOffsetY, anchor.y + bestChainOffsetY);
     if (finisherTimer_ > 0.0f) {
-        const float progress = std::clamp((tune.finisherSeconds - finisherTimer_) / tune.finisherPopSeconds, 0.0f, 1.0f);
-        const float finishScale = layout.Float("hit.finisher_scale", kFinisherScale)
-            * (1.0f + layout.Float("hit.finisher_pop_scale", kFinisherPopScale) * (1.0f - easing::EaseOutElastic(progress)));
-        const Vector2 offset = layout.Vec2("hit.finisher_offset", kFinisherOffset);
-        Vector4 color = layout.Color("hit.highlight_color", theme.accent);
-        const float flash = 1.0f - progress;
-        color = { color.x + (1.0f - color.x) * flash, color.y + (1.0f - color.y) * flash,
-            color.z + (1.0f - color.z) * flash,
-            color.w * std::clamp(finisherTimer_ / tune.finisherFadeSeconds, 0.0f, 1.0f) };
-        const float width = FontRenderer::MeasureStringW(kFinisherText, finishScale).x;
-        uiDraw::ShadowText(font, kFinisherText, anchor.x + offset.x - width, anchor.y + offset.y, finishScale, color);
+        DrawFinisherText(font, anchor);
     }
     if (bestChain_ > 0) {
         const std::wstring bestText = L"最高 " + std::to_wstring(bestChain_) + L" 連続";
@@ -398,7 +414,7 @@ void StyleMeter::UpdateHud(FontRenderer& font) {
     barBg_->SetColor(uiDraw::Faded(theme.gaugeBack, hudAlpha_));
 }
 
-/** @brief ランクゲージのバースプライトを描画する（SpriteCommon 設定済みの状態で呼ぶ） */
+/** @brief ランクゲージのバースプライトを描画する（SpriteCommon設定済みの状態で呼ぶ） */
 void StyleMeter::DrawHud() {
     if (hudAlpha_ <= 0.0f) {
         return;

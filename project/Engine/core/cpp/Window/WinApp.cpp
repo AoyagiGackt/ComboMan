@@ -18,7 +18,7 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hwnd, UINT msg
 
 namespace engine {
 namespace {
-constexpr UINT kTimerResolutionMs = 1; // Sleep などの待ち時間の精度（ミリ秒）
+constexpr UINT kTimerResolutionMs = 1; // Sleepなどの待ち時間の精度（ミリ秒）
 constexpr const wchar_t* kBugHuntFlag = L"--bug-hunt"; // バグ探しの起動（窓を後ろに出して、作業中の窓から前を奪わない）
 
 /** @brief 画面上のウィンドウの位置と大きさ */
@@ -29,7 +29,7 @@ struct WindowPlacement {
     int height;
 };
 
-/** @brief クライアント領域が kClientWidth×kClientHeight になる通常ウィンドウを、画面中央に置く位置と大きさを返す */
+/** @brief クライアント領域がkClientWidth×kClientHeightになる通常ウィンドウを、画面中央に置く位置と大きさを返す */
 WindowPlacement CenteredWindowPlacement() {
     RECT wr = { 0, 0, WinApp::kClientWidth, WinApp::kClientHeight };
     AdjustWindowRect(&wr, WS_OVERLAPPEDWINDOW, FALSE);
@@ -54,7 +54,7 @@ LRESULT CALLBACK WinApp::WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM 
 
     switch (uMsg) {
     case WM_DESTROY:
-        // ProcessMessage が WM_QUIT を検出してメインループを終了できるようにする
+        // ProcessMessageがWM_QUITを検出してメインループを終了できるようにする
         PostQuitMessage(0);
         return 0;
 
@@ -79,7 +79,7 @@ LRESULT CALLBACK WinApp::WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM 
 
 /** @brief 描画対象を既定のクライアントサイズで生成し表示の有無を起動用途に合わせる */
 void WinApp::Initialize(bool visible) {
-    // モニターごとの DPI をウィンドウ生成前に有効にし描画領域を実ピクセルで扱う
+    // モニターごとのDPIをウィンドウ生成前に有効にし描画領域を実ピクセルで扱う
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 
     HRESULT hr = CoInitializeEx(0, COINIT_MULTITHREADED);
@@ -99,7 +99,7 @@ void WinApp::Initialize(bool visible) {
     // 後でインスタンスハンドルを返せるよう、登録した設定をメンバに写しておく
     wndClass_ = wc;
 
-    // クライアント領域が kClientWidth×kClientHeight になる大きさで、画面中央に出す
+    // クライアント領域がkClientWidth×kClientHeightになる大きさで、画面中央に出す
     const WindowPlacement placement = CenteredWindowPlacement();
 
     hwnd_ = CreateWindowW(
@@ -135,11 +135,11 @@ void WinApp::Initialize(bool visible) {
     timeBeginPeriod(kTimerResolutionMs);
 }
 
-/** @brief フレーム更新用の空のフック、メッセージの取得は ProcessMessage が担う */
+/** @brief フレーム更新用の空のフック、メッセージの取得はProcessMessageが担う */
 void WinApp::Update() {
 }
 
-/** @brief 起動時に要求したタイマー分解能を戻し COM の利用を終了する */
+/** @brief 起動時に要求したタイマー分解能を戻しCOMの利用を終了する */
 void WinApp::Finalize() {
     timeEndPeriod(kTimerResolutionMs);
     CloseWindow(hwnd_);

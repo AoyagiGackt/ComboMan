@@ -2,12 +2,12 @@
  * @file SmokeTestGame.h
  * @brief ゲーム固有の自動テスト処理の窓口
  * @note 別のゲームで使う手順
- * - SmokeTestGame を継承し、設定、画面の問い合わせと切り替え、状態の指紋を実装する、専用の手順は UpdateAction で扱う
- * - 状態の指紋は SmokeTestFingerprint に画面の名前や体力・位置などを毎回同じ順で混ぜて作る
- * - ゲーム本体で進行役と実装を所有し、初期化の最初に ApplySeedFromCommandLine、入力の準備後に StartIfRequested を呼ぶ
- * - 更新の前後で BeginUpdate と Update を呼び、Update が真なら終了する、速回しは GetUpdatesPerDraw と WantsRealtime に従う
- * - 手順の表は steps 配列に並べる、例として {"action":"wait","seconds":1} は1秒待つ、専用の欄は raw から読む
- * - 不具合は SmokeTestRunner::ReportIssue で知らせ、網羅の候補は testCoverage::Declare、実際に試した物は Cover で記録する
+ * - SmokeTestGameを継承して設定、画面の問い合わせと切り替え、状態の指紋を実装する、専用の手順はUpdateActionで扱う
+ * - 状態の指紋はSmokeTestFingerprintに画面の名前や体力・位置などを毎回同じ順で混ぜて作る
+ * - ゲーム本体で進行役と実装を所有して初期化の最初にApplySeedFromCommandLine、入力の準備後にStartIfRequestedを呼ぶ
+ * - 更新の前後でBeginUpdateとUpdateを呼び、Updateが真なら終了する、速回しはGetUpdatesPerDrawとWantsRealtimeに従う
+ * - 手順の表はsteps配列に並べる、例として{"action":"wait","seconds":1}は1秒待つ、専用の欄はrawから読む
+ * - 不具合はSmokeTestRunner::ReportIssueで知らせ、網羅の候補はtestCoverage::Declare、実際に試した物はCoverで記録する
  */
 #pragma once
 #include "BugHuntChanges.h"
@@ -19,9 +19,9 @@ namespace engine {
 
 /** @brief ゲームが用意する手順の場所とステージの画面名 */
 struct SmokeTestConfig {
-    std::string defaultScriptPath; ///< --smoke-test の時に読む手順の表の場所
-    std::string bugHuntScriptPath; ///< --bug-hunt の時に読む手順の表の場所（--script で別の場所も指定できる）
-    std::string stageScene; ///< ステージを遊ぶ画面の名前（sameStage の手順と、ステージに入るのを待つ手順の目安）
+    std::string defaultScriptPath; ///< --smoke-testの時に読む手順の表の場所
+    std::string bugHuntScriptPath; ///< --bug-huntの時に読む手順の表の場所（--scriptで別の場所も指定できる）
+    std::string stageScene; ///< ステージを遊ぶ画面の名前（sameStageの手順と、ステージに入るのを待つ手順の目安）
 };
 
 /** @brief 自動テスト中にゲームへ問い合わせる処理 */
@@ -37,12 +37,16 @@ public:
     virtual std::vector<SmokeTestAgentAction> GetAgentActions() const { return {}; }
     /** @brief ステージ内の進み具合を返す */
     virtual float GetAgentProgress() const { return 0.0f; }
+    /** @brief 新しく試した場所だけを報酬にするため累計を返す */
+    virtual size_t GetAgentHotspotCount() const { return 0; }
     /** @brief 設定を返す */
     virtual SmokeTestConfig GetConfig() const = 0;
     /** @brief 現在の画面の名前を返す */
     virtual const std::string& GetCurrentSceneName() const = 0;
     /** @brief 画面の切り替え中かを返す */
     virtual bool IsChangingScene() const = 0;
+    /** @brief 選ぶ画面を重ねて後ろを暗くしているか（暗くした後ろの文字は見づらくて当然なので、画面の見やすさを調べない） */
+    virtual bool IsBackgroundDimmed() const { return false; }
     /** @brief 画面を切り替えた回数を返す */
     virtual uint32_t GetSceneSwitchCount() const = 0;
     /** @brief 画面の切り替えを頼む */
@@ -59,7 +63,7 @@ public:
     virtual void AfterAction(const SmokeTestStep&) {}
     /** @brief 手順終了時に残った要求を片付ける */
     virtual void OnStepFinished() {}
-    /** @brief ゲーム固有の手順なら真を返し、完了したかを done に入れる */
+    /** @brief ゲーム固有の手順なら真を返して完了したかをdoneに入れる */
     virtual bool UpdateAction(const SmokeTestStep&, bool&) { return false; }
     /** @brief 状態の指紋を作る */
     virtual SmokeTestReplay::Checkpoint Capture(uint64_t frame) const = 0;

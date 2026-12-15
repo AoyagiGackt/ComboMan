@@ -1,7 +1,7 @@
 /**
  * @file SmokeTestRunnerSpeed.cpp
  * @brief 自動テストプレイの速回しの速さ（キーで上げ下げ・窓の題名に出す・選んだ速さを覚える）を実装するファイル
- * @note SmokeTestRunner の速さまわりだけを SmokeTestRunner.cpp から分けて置いている（クラスは SmokeTestRunner のまま）
+ * @note SmokeTestRunnerの速さまわりだけをSmokeTestRunner.cppから分けて置いている（クラスはSmokeTestRunnerのまま）
  */
 #include "SmokeTestRunner.h"
 #include "Input.h"
@@ -17,13 +17,13 @@
 namespace engine {
 
 namespace {
-constexpr int kAsyncKeyHeldBit = 0x8000; // GetAsyncKeyState で、今押されていることを表すビット
+constexpr int kAsyncKeyHeldBit = 0x8000; // GetAsyncKeyStateで、今押されていることを表すビット
 constexpr int kSpeedSteps[] = { 1, 2, 4, 8, 16, 32, SmokeTestRunner::kMaxUpdatesPerDraw }; // 速さのキーで切り替える段（この下に 等速 がある）
 constexpr const char* kSpeedMemoryDirectory = "smoke_test";
 constexpr const char* kSpeedMemoryPath = "smoke_test/test_speed.txt"; // 速さのキーで最後に選んだ速さ（次に始める時もこの速さ）
 constexpr int kRealtimeSpeedValue = 0; // 覚えた速さのうち等速を表す値
 
-/** @brief 前に速さのキーで選んだ速さを読む（無い・読めない時は空、kRealtimeSpeedValue は等速） */
+/** @brief 前に速さのキーで選んだ速さを読む（無い・読めない時は空、kRealtimeSpeedValueは等速） */
 std::optional<int> LoadRememberedSpeed() {
     std::ifstream file(kSpeedMemoryPath);
     int speed = -1;
@@ -33,7 +33,7 @@ std::optional<int> LoadRememberedSpeed() {
     return speed;
 }
 
-/** @brief 速さのキーで選んだ速さを覚える（等速は kRealtimeSpeedValue） */
+/** @brief 速さのキーで選んだ速さを覚える（等速はkRealtimeSpeedValue） */
 void SaveRememberedSpeed(int speed) {
     std::error_code error;
     std::filesystem::create_directories(kSpeedMemoryDirectory, error);
@@ -42,7 +42,7 @@ void SaveRememberedSpeed(int speed) {
 }
 } // namespace
 
-/** @brief 前に速さのキーで選んだ速さがあれば、それで始める（再生と --realtime の時は決まった速さのまま） */
+/** @brief 前に速さのキーで選んだ速さがあれば、それで始める（再生と--realtimeの時は決まった速さのまま） */
 void SmokeTestRunner::ApplyRememberedSpeed() {
     if (replay_.IsPlaying() || realtimeRequested_) {
         return;
@@ -63,7 +63,7 @@ void SmokeTestRunner::UpdateSpeedKeys() {
         return;
     }
     // ゲームの窓か起動役のコンソールが前に出ている時だけ読む
-    // （DirectInput はゲームの窓が前に出ている時しか読めないので、Windows から直接読む）
+    // （DirectInputはゲームの窓が前に出ている時しか読めないので、Windowsから直接読む）
     const HWND foreground = GetForegroundWindow();
     const bool focused = foreground != nullptr
         && (foreground == input_->GetWindowHandle() || foreground == static_cast<HWND>(launcherWindow_));
@@ -80,7 +80,7 @@ void SmokeTestRunner::UpdateSpeedKeys() {
         return;
     }
     if (up) {
-        // 等速からは x1 へ、それ以外は今より大きい段のうち一番小さい段へ（一番上ならそのまま）
+        // 等速からはx1へ、それ以外は今より大きい段のうち一番小さい段へ（一番上ならそのまま）
         if (realtimeRequested_) {
             realtimeRequested_ = false;
             updatesPerDraw_ = kSpeedSteps[0];
@@ -89,7 +89,7 @@ void SmokeTestRunner::UpdateSpeedKeys() {
             updatesPerDraw_ = next != std::end(kSpeedSteps) ? *next : kMaxUpdatesPerDraw;
         }
     } else if (!realtimeRequested_) {
-        // x1 からは等速へ、それ以外は今より小さい段のうち一番大きい段へ
+        // x1からは等速へ、それ以外は今より小さい段のうち一番大きい段へ
         const auto lower = std::lower_bound(std::begin(kSpeedSteps), std::end(kSpeedSteps), updatesPerDraw_);
         if (lower == std::begin(kSpeedSteps)) {
             realtimeRequested_ = true;

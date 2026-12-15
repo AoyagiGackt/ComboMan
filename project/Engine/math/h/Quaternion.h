@@ -8,7 +8,7 @@
 
 namespace engine {
 
-/** @brief 回転の合成と補間に使う四元数、単位回転ではベクトル部が 0 で w が 1 */
+/** @brief 回転の合成と補間に使う四元数、単位回転ではベクトル部が0でwが1 */
 struct Quaternion {
     float x;
     float y;
@@ -37,7 +37,7 @@ inline Quaternion MakeRotateXYZQuaternion(const Vector3& eulerRadians) {
             a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z
         };
     };
-    // 合成順序は @note の通り qz * qy * qx（qxを最初に、qzを最後に適用）
+    // 合成順序は@noteの通りqz * qy * qx（qxを最初に、qzを最後に適用）
     return mul(mul(qz, qy), qx);
 }
 
@@ -45,7 +45,7 @@ inline Quaternion MakeRotateXYZQuaternion(const Vector3& eulerRadians) {
  * @brief 単位クォータニオン間を短い回転経路に沿って補間し向きが近い場合は線形補間する
  * @param q1 開始クォータニオン
  * @param target 終了クォータニオン
- * @param t  補間係数 (0.0f ~ 1.0f)
+ * @param t  補間係数(0.0f ~ 1.0f)
  */
 inline Quaternion Slerp(const Quaternion& q1, const Quaternion& target, float t) {
     Quaternion q2 = target;
@@ -86,7 +86,7 @@ inline Quaternion Slerp(const Quaternion& q1, const Quaternion& target, float t)
 
 /**
  * @brief クォータニオンの積（ハミルトン積）
- * @note 結果は q2 の回転を先に、q1 の回転を後に適用する合成になる（MakeRotateXYZQuaternion と同じ規約）
+ * @note 結果はq2の回転を先に、q1の回転を後に適用する合成になる（MakeRotateXYZQuaternionと同じ規約）
  */
 inline Quaternion Multiply(const Quaternion& q1, const Quaternion& q2) {
     return {
@@ -112,9 +112,9 @@ inline Quaternion Conjugate(const Quaternion& q) {
     return { -q.x, -q.y, -q.z, q.w };
 }
 
-/** @brief ベクトルを単位クォータニオンで回す（q * v * q の共役と同じ） */
+/** @brief ベクトルを単位クォータニオンで回す（q * v * qの共役と同じ） */
 inline Vector3 RotateVector(const Quaternion& q, const Vector3& v) {
-    // v + 2w(u×v) + 2u×(u×v)（u はクォータニオンのベクトル部）で、行列を作らずに回す
+    // v + 2w(u×v) + 2u×(u×v)（uはクォータニオンのベクトル部）で、行列を作らずに回す
     const Vector3 u = { q.x, q.y, q.z };
     const Vector3 uv = Cross(u, v);
     const Vector3 uuv = Cross(u, uv);
@@ -126,8 +126,8 @@ inline Vector3 RotateVector(const Quaternion& q, const Vector3& v) {
 }
 
 /**
- * @brief from の向きを to の向きへ最短で回すクォータニオンを作る
- * @note どちらかの長さがほぼ0なら単位回転、真逆の向きの時は from に垂直な軸で半回転する
+ * @brief fromの向きをtoの向きへ最短で回すクォータニオンを作る
+ * @note どちらかの長さがほぼ0なら単位回転、真逆の向きの時はfromに垂直な軸で半回転する
  */
 inline Quaternion MakeRotationFromTo(const Vector3& from, const Vector3& to) {
     constexpr float kMinLength = 1.0e-6f;
@@ -139,12 +139,12 @@ inline Quaternion MakeRotationFromTo(const Vector3& from, const Vector3& to) {
     const Vector3 b = Normalize(to);
     const float dot = Dot(a, b);
     if (dot < kOppositeThreshold) {
-        // 真逆なら外積が決まらないので、from と垂直な軸（X軸と平行に近ければY軸から作る）で180度回す
+        // 真逆なら外積が決まらないので、fromと垂直な軸（X軸と平行に近ければY軸から作る）で180度回す
         const Vector3 helper = std::fabs(a.x) < 0.5f ? Vector3 { 1.0f, 0.0f, 0.0f } : Vector3 { 0.0f, 1.0f, 0.0f };
         const Vector3 axis = Normalize(Cross(a, helper));
         return { axis.x, axis.y, axis.z, 0.0f };
     }
-    // 半角の公式: 軸は外積、w は 1 + cos で、最後に正規化して長さを揃える
+    // 半角の公式: 軸は外積、wは1 + cosで、最後に正規化して長さを揃える
     const Vector3 axis = Cross(a, b);
     return Normalize(Quaternion { axis.x, axis.y, axis.z, 1.0f + dot });
 }

@@ -30,9 +30,59 @@ using stageEditorUiStyle::kZDragPerPixel;
 using stageEditorUiStyle::kPickRadiusPx;
 using stageEditorUiStyle::kPickMarkerPriorityPx;
 using stageEditorUiStyle::kDragStartThresholdPx;
+
+/** @brief 全頂点を画面へ投影して外接矩形を求める、1つも映らなければfalseを返す */
+bool ProjectModelBounds(const std::vector<Model::VertexData>& vertices, const Matrix4x4& worldMatrix,
+    float& outMinX, float& outMinY, float& outMaxX, float& outMaxY) {
+    outMinX = FLT_MAX;
+    outMinY = FLT_MAX;
+    outMaxX = -FLT_MAX;
+    outMaxY = -FLT_MAX;
+    bool projected = false;
+    for (const auto& vertex : vertices) {
+        const Vector4& p = vertex.position;
+        const Vector3 worldVertex = TransformPoint({ p.x, p.y, p.z }, worldMatrix);
+        ImVec2 screen;
+        if (!diagnosticsDraw::WorldToScreen(worldVertex, screen)) {
+            continue;
+        }
+        projected = true;
+        outMinX = (std::min)(outMinX, screen.x);
+        outMinY = (std::min)(outMinY, screen.y);
+        outMaxX = (std::max)(outMaxX, screen.x);
+        outMaxY = (std::max)(outMaxY, screen.y);
+    }
+    return projected;
+}
 } // namespace
 
-/** @brief クリック位置の対象を探す（印のすぐ近くの物を最優先し、次にモデル外形に重なる物のうち画面上で小さい物、最後に kPickRadiusPx 以内で最も近い物） */
+/** @brief マウスが配置物のモデルの画面上の外接矩形に重なっているかを返す、重なっていればoutAreaに矩形の面積を入れる */
+bool StageEditor::FindModelHitArea(const ObjectEntry& entry, float mouseX, float mouseY, float& outArea) const {
+    // モデルを持つ配置物/外部オブジェクトは、原点との距離ではなく画面上の外形バウンディングボックスに
+    // マウスが重なっているかで判定する（大きいモデルほど原点から離れた場所もクリックできるようにするため）
+    // 最初の実体のモデルの頂点を使う（列配置でも先頭の1つで判定する）
+    if (entry.instances.empty() || !entry.instances.front()->GetModel()) {
+        return false;
+    }
+    const auto& vertices = entry.instances.front()->GetModel()->GetVertices();
+    if (vertices.empty()) {
+        return false;
+    }
+    const ObjectDesc& desc = entry.desc;
+    // 外接矩形に少し余白を足した中にマウスがあれば直接当たった扱いにする
+    const Matrix4x4 worldMatrix = MakeAffineMatrix(desc.scale, desc.rotation, WorldPositionOf(desc));
+    float minX, minY, maxX, maxY;
+    constexpr float kPickPadding = 4.0f;
+    if (ProjectModelBounds(vertices, worldMatrix, minX, minY, maxX, maxY)
+        && mouseX >= minX - kPickPadding && mouseX <= maxX + kPickPadding
+        && mouseY >= minY - kPickPadding && mouseY <= maxY + kPickPadding) {
+        outArea = (maxX - minX) * (maxY - minY);
+        return true;
+    }
+    return false;
+}
+
+/** @brief クリック位置の対象を探す（印のすぐ近くの物を最優先して次にモデル外形に重なる物のうち画面上で小さい物、最後にkPickRadiusPx以内で最も近い物） */
 bool StageEditor::PickViewportTarget(float mouseX, float mouseY, SelKind& outKind, int& outIdx) const {
     float bestDist = kPickRadiusPx;
     float bestArea = FLT_MAX; // 外形や印で直接当たった候補の大きさ（小さい物ほど優先する）
@@ -72,50 +122,10 @@ bool StageEditor::PickViewportTarget(float mouseX, float mouseY, SelKind& outKin
         considerScreen(s.x, s.y, kind, index);
     };
 
-    // モデルを持つ配置物/外部オブジェクトは、原点との距離ではなく画面上の外形バウンディングボックスに
-    // マウスが重なっているかで判定する（大きいモデルほど原点から離れた場所もクリックできるようにするため）
-    auto projectedBounds = [&](const std::vector<Model::VertexData>& vertices, const Matrix4x4& worldMatrix,
-                                float& outMinX, float& outMinY, float& outMaxX, float& outMaxY) {
-        // 全頂点を画面へ投影し、画面上の外接矩形を求める（1つも映らなければ false）
-        outMinX = FLT_MAX;
-        outMinY = FLT_MAX;
-        outMaxX = -FLT_MAX;
-        outMaxY = -FLT_MAX;
-        bool projected = false;
-        for (const auto& vertex : vertices) {
-            const Vector4& p = vertex.position;
-            const Vector3 worldVertex = TransformPoint({ p.x, p.y, p.z }, worldMatrix);
-            ImVec2 screen;
-            if (!diagnosticsDraw::WorldToScreen(worldVertex, screen)) {
-                continue;
-            }
-            projected = true;
-            outMinX = (std::min)(outMinX, screen.x);
-            outMinY = (std::min)(outMinY, screen.y);
-            outMaxX = (std::max)(outMaxX, screen.x);
-            outMaxY = (std::max)(outMaxY, screen.y);
-        }
-        return projected;
-    };
-
     auto considerModelBounds = [&](const ObjectEntry& entry, int index) {
-        // 最初の実体のモデルの頂点を使う（列配置でも先頭の1つで判定する）
-        if (entry.instances.empty() || !entry.instances.front()->GetModel()) {
-            return;
-        }
-        const auto& vertices = entry.instances.front()->GetModel()->GetVertices();
-        if (vertices.empty()) {
-            return;
-        }
-        const ObjectDesc& desc = entry.desc;
-        // 外接矩形に少し余白を足した中にマウスがあれば直接当たった扱いにする
-        const Matrix4x4 worldMatrix = MakeAffineMatrix(desc.scale, desc.rotation, WorldPositionOf(desc));
-        float minX, minY, maxX, maxY;
-        constexpr float kPickPadding = 4.0f;
-        if (projectedBounds(vertices, worldMatrix, minX, minY, maxX, maxY)
-            && mouseX >= minX - kPickPadding && mouseX <= maxX + kPickPadding
-            && mouseY >= minY - kPickPadding && mouseY <= maxY + kPickPadding) {
-            considerDirectHit((maxX - minX) * (maxY - minY), SelKind::kObject, index);
+        float area = 0.0f;
+        if (FindModelHitArea(entry, mouseX, mouseY, area)) {
+            considerDirectHit(area, SelKind::kObject, index);
         }
     };
 
@@ -140,7 +150,7 @@ bool StageEditor::PickViewportTarget(float mouseX, float mouseY, SelKind& outKin
         }
     }
 
-    // 一番近かったもの（何も無ければ None と -1）を返す
+    // 一番近かったもの（何も無ければNoneと-1）を返す
     outKind = bestKind;
     outIdx = bestIdx;
     return bestIdx >= 0;
@@ -193,7 +203,7 @@ void StageEditor::HandleViewportClick(float mouseX, float mouseY) {
     }
 
     // 4. 配置物など: 選択してドラッグの準備をする
-    // 選択中の物を押した時は、まとめて動かせるよう今の選択を保つ（動かさず離した時に FinishViewportDrag で確定する）
+    // 選択中の物を押した時は、まとめて動かせるよう今の選択を保つ（動かさず離した時にFinishViewportDragで確定する）
     const bool additive = ImGui::GetIO().KeyCtrl;
     const bool alreadySelected = selKind_ == SelKind::kObject && bestKind == SelKind::kObject
         && std::find(selectedObjectIndices_.begin(), selectedObjectIndices_.end(), bestIdx) != selectedObjectIndices_.end();
@@ -267,7 +277,7 @@ void StageEditor::CaptureDragStart(float mouseX, float mouseY) {
     viewDrag_.dragRawZ = viewDrag_.dragStarts.front().localZ;
 
     // クリックした位置がオブジェクト原点とずれていても、その場で原点まで飛ばないよう、
-    // 掴んだ瞬間の(オブジェクト位置 - マウス位置)のオフセットを控えておく
+    // 掴んだ瞬間の(オブジェクト位置- マウス位置)のオフセットを控えておく
     // （"screen"座標のui_textはワールド平面と無関係なので、ゲーム画面のpx位置を基準にする）
     if (selected.IsScreenAnchor(*this, selIndex_)) {
         const Vector3 logicalMouse = viewport_.ImageToScreen(mouseX, mouseY);
@@ -341,7 +351,7 @@ void StageEditor::FinishViewportDrag(float mouseX, float mouseY) {
     if (viewDrag_.boxSelecting) {
         FinishBoxSelect(mouseX, mouseY);
     }
-    // 選択中の物を動かさずに離した: Ctrl付きなら選択から外し、Ctrl無しならその1つだけを選択する
+    // 選択中の物を動かさずに離した: Ctrl付きなら選択から外してCtrl無しならその1つだけを選択する
     if (viewDrag_.clickPendingIndex >= 0 && !viewDrag_.dragThresholdPassed) {
         SelectClickedObject(viewDrag_.clickPendingIndex, viewDrag_.clickPendingAdditive);
     }
@@ -387,7 +397,7 @@ void StageEditor::UpdateViewportDrag(float mouseX, float mouseY) {
     // ハンドルの軸矢印を掴んだ場合はその軸、そうでなければワークフローパネルの軸制限に従う
     const int axis = viewDrag_.activeDragAxis != 0 ? viewDrag_.activeDragAxis : viewDrag_.gizmoAxis;
     if (io.KeyShift || axis == stageEditorUiStyle::kGizmoAxisZ) {
-        // カメラが遠いほど1pxあたりの移動量を増やし、近くでも遠くでも同じ操作感にする
+        // カメラが遠いほど1pxあたりの移動量を増やして近くでも遠くでも同じ操作感にする
         constexpr float kDefaultCameraDistance = 10.0f; // カメラ未設定時に操作量の基準にする距離
         float camDist = kDefaultCameraDistance;
         if (camera_) {
@@ -470,7 +480,7 @@ void StageEditor::PlayFromHere() {
     StartPlayTestOrWarn(start);
 }
 
-/** @brief 配置物を指定の位置へ追加し、操作を一回分として記録する */
+/** @brief 配置物を指定の位置へ追加して操作を一回分として記録する */
 void StageEditor::PlacePart(const ObjectDesc& part, const Vector3& position, bool activateOnFlag) {
     RecordUndoSnapshotNow();
     ObjectEntry entry;
@@ -585,7 +595,7 @@ void StageEditor::DropSelectionToFloor() {
     }
 }
 
-/** @brief 種類に応じた既定値で配置物を指定位置へ追加し、選択する */
+/** @brief 種類に応じた既定値で配置物を指定位置へ追加して選択する */
 int StageEditor::AddObjectAt(const std::string& kind, const Vector3& position) {
     RecordUndoSnapshotNow();
     ObjectEntry entry;
@@ -605,7 +615,7 @@ int StageEditor::AddObjectAt(const std::string& kind, const Vector3& position) {
     return index;
 }
 
-/** @brief 指定したワールド座標にUI文字を追加し、その番号を返す */
+/** @brief 指定したワールド座標にUI文字を追加してその番号を返す */
 int StageEditor::AddUITextAt(const Vector3& position, bool screenSpace) {
     const int index = AddObjectAt("ui_text", position);
     auto& entry = objects_[index];
@@ -649,7 +659,7 @@ bool StageEditor::IsHiddenUIText(const ObjectDesc& desc) const {
     return desc.kind == objectKindName::kUIText && !showUIText_;
 }
 
-/** @brief 隠している文章UIを除いた配置物すべてに visit(番号, 配置情報) を呼ぶ（中央ビューで扱う物だけを回す） */
+/** @brief 隠している文章UIを除いた配置物すべてにvisit(番号, 配置情報)を呼ぶ（中央ビューで扱う物だけを回す） */
 void StageEditor::VisitShownObjects(const std::function<void(int, const ObjectDesc&)>& visit) const {
     for (int i = 0; i < static_cast<int>(objects_.size()); ++i) {
         // 配置物の陰になって邪魔な時は、テキスト表示チェックボックスで文章UIだけ一時的に隠せる

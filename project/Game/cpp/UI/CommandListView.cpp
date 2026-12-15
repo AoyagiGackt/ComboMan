@@ -40,7 +40,7 @@ namespace {
 constexpr const char* kDataPath = "Resources/Config/command_list.json";
 constexpr const char* kLayoutName = "command_list";
 
-// 画面の配置（UILayout の command_list で F2 から動かせる）
+// 画面の配置（UILayoutのcommand_listでF2から動かせる）
 constexpr Vector2 kTitlePos = { 60.0f, 36.0f };
 constexpr float kTitleScale = 2.0f;
 constexpr Vector2 kTabsPos = { 60.0f, 96.0f };
@@ -81,7 +81,7 @@ const std::wstring kLockedTagline = L"まだ手に入れていない武器";
 const std::wstring kPreviewLabel = L"見本";
 const std::wstring kPreviewEmptyText = L"この技の見本はありません";
 
-// 技の見本の再生（preview に書く skill は、その武器の固有技の連撃をまるごと再生する）
+// 技の見本の再生（previewに書くskillは、その武器の固有技の連撃をまるごと再生する）
 constexpr const char* kSkillPreviewId = "skill";
 constexpr float kPreviewLoopPause = 0.5f; // 最後の段を出し切ってから最初に戻るまで止めておく秒数
 
@@ -98,7 +98,7 @@ constexpr Vector4 kTargetFlashColor = { 1.6f, 1.6f, 1.6f, 1.0f };
 constexpr Vector4 kTargetNormalColor = { 1.0f, 1.0f, 1.0f, 1.0f };
 constexpr float kHalf = 0.5f;
 
-// 見本の見せ方の既定値（command_list.json の preview_camera / preview_target に項目が無い時に使う）
+// 見本の見せ方の既定値（command_list.jsonのpreview_camera / preview_targetに項目が無い時に使う）
 constexpr float kDefaultCameraDistance = 9.0f;
 constexpr float kDefaultCameraHeight = 0.5f;
 constexpr float kDefaultCameraPitch = 0.06f;
@@ -113,7 +113,7 @@ constexpr float kDefaultAirHeight = 1.2f;
 
 /**
  * @brief その武器の近接の段をIDで探す（地上・空中・打ち上げ、見つからなければnullptr）
- * @param outAir 見つかった段が空中コンボの段なら true
+ * @param outAir 見つかった段が空中コンボの段ならtrue
  */
 const MeleeAttackDef* FindMeleeStep(WeaponType type, const std::string& id, bool& outAir) {
     const MeleeComboSet& set = GetMeleeComboSet(type);
@@ -135,10 +135,10 @@ const MeleeAttackDef* FindMeleeStep(WeaponType type, const std::string& id, bool
 /** @brief 見本を描く時の深度と画面全体にあたるビューポート */
 struct PreviewTarget {
     D3D12_CPU_DESCRIPTOR_HANDLE dsv; ///< 描画先と組になる深度
-    D3D12_VIEWPORT screen; ///< UI の座標 (0,0)〜(画面幅,画面高さ) にあたる範囲
+    D3D12_VIEWPORT screen; ///< UIの座標(0,0)〜(画面幅,画面高さ)にあたる範囲
 };
 
-/** @brief 描画先がバックバッファかどうかで、深度とビューポートを選ぶ（SetupSceneRenderTarget と同じ選び方） */
+/** @brief 描画先がバックバッファかどうかで、深度とビューポートを選ぶ（SetupSceneRenderTargetと同じ選び方） */
 PreviewTarget SelectPreviewTarget(engine::DirectXCommon* dxCommon, D3D12_CPU_DESCRIPTOR_HANDLE rtv) {
     if (rtv.ptr == dxCommon->GetCurrentBackBufferHandle().ptr) {
         return { dxCommon->GetBackBufferDsvHandle(), dxCommon->GetCenteredClientViewport() };
@@ -148,7 +148,7 @@ PreviewTarget SelectPreviewTarget(engine::DirectXCommon* dxCommon, D3D12_CPU_DES
     return { dxCommon->GetDsvHandle(), full };
 }
 
-/** @brief JSON の文字列項目を表示用の文字列で返す（無ければ空） */
+/** @brief JSONの文字列項目を表示用の文字列で返す（無ければ空） */
 std::wstring ReadText(const nlohmann::json& j, const char* key) {
     if (!j.is_object() || !j.contains(key) || !j[key].is_string()) {
         return { };
@@ -184,10 +184,10 @@ std::vector<CommandMove> ReadMoves(const nlohmann::json& list) {
 CommandListView::CommandListView() : previewCamera_(std::make_unique<Camera>()) {
 }
 
-/** @brief 見本のカメラを片付ける（Camera の定義が見えるここで破棄する） */
+/** @brief 見本のカメラを片付ける（Cameraの定義が見えるここで破棄する） */
 CommandListView::~CommandListView() = default;
 
-/** @brief 文字の描画先と効果音の再生先を受け取り、JSON を読み込む */
+/** @brief 文字の描画先と効果音の再生先を受け取り、JSONを読み込む */
 void CommandListView::Initialize(FontRenderer* fontRenderer, Audio* audio) {
     fontRenderer_ = fontRenderer;
     audio_ = audio;
@@ -228,11 +228,13 @@ void CommandListView::Initialize(FontRenderer* fontRenderer, Audio* audio) {
     }
 }
 
-/** @brief 見本で技を受ける的のモデルを読み込む（シーンの初期化で1回） */
+/** @brief 見本を演じるプレイヤーと技を受ける的を用意する（シーンの初期化で1回） */
 void CommandListView::InitializePreview(engine::graphics::ModelCommon* modelCommon) {
     if (modelCommon == nullptr || previewTarget_ != nullptr) {
         return;
     }
+    previewActor_ = std::make_unique<Player>();
+    previewActor_->Initialize(modelCommon);
     previewTarget_ = std::make_unique<Object3d>();
     previewTarget_->Initialize(modelCommon);
     previewTarget_->SetModel(engine::Services().models->GetOrLoad(modelCommon, kTargetModelPath, kTargetTexturePath));
@@ -252,7 +254,7 @@ void CommandListView::ResetPreviewScene() {
     targetFlash_ = 0.0f;
 }
 
-/** @brief 見本の欄の範囲を UI の座標から描画先の座標へ直して描画範囲にし、深度を消す */
+/** @brief 見本の欄の範囲をUIの座標から描画先の座標へ直して描画範囲にして深度を消す */
 void BeginPreviewArea(const CommandPreviewRenderer& renderer, const Vector2& position, const Vector2& size) {
     ID3D12GraphicsCommandList* commandList = renderer.dxCommon->GetCommandList();
     const PreviewTarget target = SelectPreviewTarget(renderer.dxCommon, renderer.rtv);
@@ -282,7 +284,7 @@ void CommandListView::Close() {
     previewPosed_ = false;
 }
 
-/** @brief 選んでいる技の見本で再生する段を選び直し、最初から再生する */
+/** @brief 選んでいる技の見本で再生する段を選び直して最初から再生する */
 void CommandListView::RebuildPreview() {
     previewSteps_.clear();
     previewAirSteps_.clear();
@@ -362,7 +364,7 @@ void CommandListView::AdvancePreviewClock() {
     }
 }
 
-/** @brief 段の当たる時刻に的を吹き飛ばし、的の動きを1フレーム進める */
+/** @brief 段の当たる時刻に的を吹き飛ばして的の動きを1フレーム進める */
 void CommandListView::UpdatePreviewTarget(const MeleeAttackDef& step, float knockbackMult) {
     targetFlash_ = (std::max)(targetFlash_ - gameConstants::kFrameDeltaTime, 0.0f);
     if (!previewHitDone_ && previewTime_ >= step.hitTime) {
@@ -495,52 +497,17 @@ std::wstring CommandListView::WrapText(const std::wstring& text, float maxWidth,
     return result + line;
 }
 
-/** @brief 文字とパネルを積む（毎フレーム、FontRenderer::Reset() の後に呼ぶ） */
-void CommandListView::Draw(const Input* input) {
-    if (fontRenderer_ == nullptr) {
-        return;
-    }
+namespace {
+/** @brief 文の中の操作名を、最後に使った機器のボタン名に直す */
+std::wstring ExpandInput(const Input* input, const std::wstring& text) {
+    return input != nullptr ? input->ExpandPrompts(text) : text;
+}
+} // namespace
+
+/** @brief 技の一覧を積む */
+void CommandListView::DrawMoveList(const engine::Input* input) {
     FontRenderer& font = *fontRenderer_;
     UILayout& layout = UILayout::Get(kLayoutName);
-    auto expand = [input](const std::wstring& text) {
-        return input != nullptr ? input->ExpandPrompts(text) : text;
-    };
-
-    // ── 見出し ──
-    const Vector2 titlePos = layout.Pos("title.pos", kTitlePos);
-    font.DrawStringW(L"コマンド表", titlePos.x, titlePos.y, layout.Float("title.scale", kTitleScale), layout.Color("title.color", Theme().accent));
-
-    // ── 武器の切り替え（持っていない武器は伏せる） ──
-    const auto& list = WeaponManager::GetInstance()->GetList();
-    const Vector2 tabsPos = layout.Pos("tabs.pos", kTabsPos);
-    const float tabScale = layout.Float("tabs.scale", kTabScale);
-    float tabX = tabsPos.x;
-    for (int i = 0; i < static_cast<int>(list.size()); ++i) {
-        const bool unlocked = WeaponManager::GetInstance()->IsUnlocked(i);
-        const std::wstring name = unlocked ? WeaponManager::GetDisplayName(list[i]) : kLockedName;
-        const Vector2 size = FontRenderer::MeasureStringW(name, tabScale);
-        if (i == weaponIndex_) {
-            font.DrawPanel(tabX - kTabPadding, tabsPos.y - kTabPadding, size.x + kTabPadding * 2.0f, size.y + kTabPadding * 2.0f,
-                layout.Color("tabs.selected_panel", Theme().panelSelected));
-        }
-        const Vector4 color = (i == weaponIndex_) ? Theme().text : (unlocked ? Theme().textDim : Theme().textDim);
-        font.DrawStringW(name, tabX, tabsPos.y, tabScale, color);
-        tabX += size.x + kTabGap;
-    }
-
-    // ── 武器の一言説明 ──
-    const bool weaponValid = weaponIndex_ >= 0 && weaponIndex_ < static_cast<int>(list.size());
-    std::wstring tagline;
-    if (weaponValid && WeaponManager::GetInstance()->IsUnlocked(weaponIndex_)) {
-        const auto sheet = sheets_.find(list[weaponIndex_].type);
-        tagline = (sheet != sheets_.end()) ? sheet->second.tagline : std::wstring { };
-    } else {
-        tagline = kLockedTagline;
-    }
-    const Vector2 taglinePos = layout.Pos("tagline.pos", kTaglinePos);
-    font.DrawStringW(tagline, taglinePos.x, taglinePos.y, layout.Float("tagline.scale", kTaglineScale), layout.Color("tagline.color", Theme().textDim));
-
-    // ── 技の一覧 ──
     const Vector2 listPos = layout.Pos("list.pos", kListPos);
     // 見本を出さない画面では、右の見本の欄のぶんまで一覧を広げる
     const float listWidth = (previewActor_ != nullptr) ? layout.Float("list.width", kListWidth) : layout.Float("detail.width", kDetailWidth);
@@ -559,22 +526,26 @@ void CommandListView::Draw(const Input* input) {
         const float textY = rowY + kRowTextOffsetY;
         font.DrawStringW(L"[" + move.category + L"]", listPos.x + kRowTextInset, textY, rowScale, Theme().accent);
         font.DrawStringW(move.name, listPos.x + kNameColumn, textY, rowScale, Theme().text);
-        // 入力は右端にそろえる（{Attack} などは最後に使った機器のボタン名になる）
-        const std::wstring inputText = expand(move.input);
+        // 入力は右端にそろえる（{Attack}などは最後に使った機器のボタン名になる）
+        const std::wstring inputText = ExpandInput(input, move.input);
         const float inputWidth = FontRenderer::MeasureStringW(inputText, rowScale).x;
         font.DrawStringW(inputText, listPos.x + listWidth - kRowTextInset - inputWidth, textY, rowScale, Theme().info);
     }
+}
 
-    // ── 選んでいる技の説明 ──
+/** @brief 選んでいる技の説明を積む */
+void CommandListView::DrawMoveDetail(const engine::Input* input) {
+    FontRenderer& font = *fontRenderer_;
+    UILayout& layout = UILayout::Get(kLayoutName);
     const Vector2 detailPos = layout.Pos("detail.pos", kDetailPos);
     const float detailScale = layout.Float("detail.scale", kDetailScale);
     const float detailWidth = layout.Float("detail.width", kDetailWidth);
-    // 説明の行数に合わせて欄を下へ伸ばし、画面の下端を越える時だけ収まるまで文字を小さくする
+    // 説明の行数に合わせて欄を下へ伸ばして画面の下端を越える時だけ収まるまで文字を小さくする
     std::wstring detail;
     float detailTextScale = detailScale;
     float panelHeight = kDetailHeight;
     if (cursor_ >= 0 && cursor_ < static_cast<int>(rows_.size())) {
-        const std::wstring source = expand(rows_[cursor_]->detail);
+        const std::wstring source = ExpandInput(input, rows_[cursor_]->detail);
         const float maxPanelHeight = layout.Pos("help.pos", kHelpPos).y - kDetailBottomMargin - detailPos.y;
         while (true) {
             detail = WrapText(source, detailWidth - kDetailPadding * 2.0f, detailTextScale);
@@ -589,8 +560,57 @@ void CommandListView::Draw(const Input* input) {
     if (!detail.empty()) {
         font.DrawStringW(detail, detailPos.x + kDetailPadding, detailPos.y + kDetailPadding, detailTextScale, Theme().text);
     }
+}
 
-    // ── 技の見本の欄（プレイヤーの3D描画は DrawPreview() がこの上へ重ねる） ──
+/** @brief 文字とパネルを積む（毎フレーム、FontRenderer::Reset()の後に呼ぶ） */
+void CommandListView::Draw(const Input* input) {
+    if (fontRenderer_ == nullptr) {
+        return;
+    }
+    FontRenderer& font = *fontRenderer_;
+    UILayout& layout = UILayout::Get(kLayoutName);
+
+    // ── 見出し ──
+    const Vector2 titlePos = layout.Pos("title.pos", kTitlePos);
+    font.DrawStringW(L"コマンド表", titlePos.x, titlePos.y, layout.Float("title.scale", kTitleScale), layout.Color("title.color", Theme().accent));
+
+    // ── 武器の切り替え（持っていない武器は伏せる） ──
+    const auto& list = WeaponManager::GetInstance()->GetList();
+    const Vector2 tabsPos = layout.Pos("tabs.pos", kTabsPos);
+    const float tabScale = layout.Float("tabs.scale", kTabScale);
+    float tabX = tabsPos.x;
+    for (int i = 0; i < static_cast<int>(list.size()); ++i) {
+        const bool unlocked = WeaponManager::GetInstance()->IsUnlocked(i);
+        const std::wstring name = unlocked ? WeaponManager::GetDisplayName(list[i]) : kLockedName;
+        const Vector2 size = FontRenderer::MeasureStringW(name, tabScale);
+        if (i == weaponIndex_) {
+            font.DrawPanel(tabX - kTabPadding, tabsPos.y - kTabPadding, size.x + kTabPadding * 2.0f, size.y + kTabPadding * 2.0f,
+                layout.Color("tabs.selected_panel", Theme().panelSelected));
+        }
+        const Vector4 color = (i == weaponIndex_) ? Theme().text : Theme().textDim;
+        font.DrawStringW(name, tabX, tabsPos.y, tabScale, color);
+        tabX += size.x + kTabGap;
+    }
+
+    // ── 武器の一言説明 ──
+    const bool weaponValid = weaponIndex_ >= 0 && weaponIndex_ < static_cast<int>(list.size());
+    std::wstring tagline;
+    if (weaponValid && WeaponManager::GetInstance()->IsUnlocked(weaponIndex_)) {
+        const auto sheet = sheets_.find(list[weaponIndex_].type);
+        tagline = (sheet != sheets_.end()) ? sheet->second.tagline : std::wstring { };
+    } else {
+        tagline = kLockedTagline;
+    }
+    const Vector2 taglinePos = layout.Pos("tagline.pos", kTaglinePos);
+    font.DrawStringW(tagline, taglinePos.x, taglinePos.y, layout.Float("tagline.scale", kTaglineScale), layout.Color("tagline.color", Theme().textDim));
+
+    // ── 技の一覧 ──
+    DrawMoveList(input);
+
+    // ── 選んでいる技の説明 ──
+    DrawMoveDetail(input);
+
+    // ── 技の見本の欄（プレイヤーの3D描画はDrawPreview()がこの上へ重ねる） ──
     if (previewActor_ != nullptr) {
         previewPos_ = layout.Pos("preview.pos", kPreviewPos);
         previewSize_ = layout.Vec2("preview.size", kPreviewSize);
@@ -605,7 +625,7 @@ void CommandListView::Draw(const Input* input) {
 
     // ── 操作の案内 ──
     const Vector2 helpPos = layout.Pos("help.pos", kHelpPos);
-    // 戻るは Backspace（パッドは B）、ESC はアプリの終了に使われているので案内しない
+    // 戻るはBackspace（パッドはB）、ESCはアプリの終了に使われているので案内しない
     const bool gamepad = (input != nullptr) && input->IsUsingGamepad();
     const std::wstring backLabel = gamepad ? L"B" : L"Backspace";
     // 下の地面や景色が明るくても読めるよう板に載せる
@@ -613,7 +633,7 @@ void CommandListView::Draw(const Input* input) {
         layout.Float("help.scale", kHelpScale), layout.Color("help.color", Theme().text));
 }
 
-/** @brief 見本の欄にプレイヤーを3Dで描く（FontRenderer::Draw() の後に呼ぶ、見本が無ければ何もしない） */
+/** @brief 見本の欄にプレイヤーを3Dで描く（FontRenderer::Draw()の後に呼ぶ、見本が無ければ何もしない） */
 void CommandListView::DrawPreview(const CommandPreviewRenderer& renderer) {
     if (!previewPosed_ || previewActor_ == nullptr || !renderer.IsReady() || previewSize_.x <= 0.0f || previewSize_.y <= 0.0f) {
         return;
@@ -631,7 +651,7 @@ void CommandListView::DrawPreview(const CommandPreviewRenderer& renderer) {
     previewCamera_->SetRotate({ tuning_.cameraPitch, 0.0f, 0.0f });
     previewCamera_->SetTranslate({ centerX, origin.y + tuning_.cameraHeight, origin.z - tuning_.cameraDistance });
 
-    // 共通カメラを一時的に見本のカメラへ差し替えて行列を作り直し、描いたら元のカメラで作り直す
+    // 共通カメラを一時的に見本のカメラへ差し替えて行列を作り直して描いたら元のカメラで作り直す
     Camera* const sceneObjectCamera = Object3d::GetCommonCamera();
     Camera* const sceneSkinnedCamera = SkinnedObject3d::GetCommonCamera();
     Object3d::SetCommonCamera(previewCamera_.get());

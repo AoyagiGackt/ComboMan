@@ -14,7 +14,7 @@ namespace engine::graphics {
 /** @brief 生成予約を別スレッドで1件ずつ処理する縮小画像生成器 */
 class ModelThumbnailBaker {
 public:
-    /** @brief 未登録なら予約し、完成済みのテクスチャIDまたは0を返す */
+    /** @brief 未登録なら予約して完成済みのテクスチャIDまたは0を返す */
     uint64_t RequestThumbnail(const std::string& model, const std::string& texture);
     /** @brief 1フレームに1回呼び、作り終えた1件をGPUへ送って次の1件を別スレッドで作り始める */
     void Update();
@@ -33,6 +33,6 @@ private:
     };
     std::deque<Request> pending_; ///< まだ作っていない予約
     std::future<Result> inFlight_; ///< 別スレッドで作っている途中の1件
-    std::unordered_map<std::string, uint64_t> cache_; ///< 登録名 → ImGui に渡すテクスチャID（作れなかったものは0のまま残す）
+    std::unordered_map<std::string, uint64_t> cache_; ///< 登録名 → ImGuiに渡すテクスチャID（作れなかったものは0のまま残す）
 };
 } // namespace engine::graphics

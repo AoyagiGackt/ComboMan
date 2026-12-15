@@ -44,7 +44,7 @@ bool DeserializeAnimation(const std::vector<uint8_t>& bytes, Animation& animatio
     return reader.IsValid();
 }
 
-/** @brief assimp のアニメ1本を、秒単位・左手系のキーフレームへ直す */
+/** @brief assimpのアニメ1本を、秒単位・左手系のキーフレームへ直す */
 Animation ConvertAnimation(const aiAnimation* animationAssimp) {
     Animation animation;
     // 時間単位をtick→秒に変換した尺を記録
@@ -70,7 +70,7 @@ Animation ConvertAnimation(const aiAnimation* animationAssimp) {
             aiQuatKey& keyAssimp = nodeAnimationAssimp->mRotationKeys[keyIndex];
             KeyframeQuaternion keyframe;
             keyframe.time = float(keyAssimp.mTime / animationAssimp->mTicksPerSecond);
-            // y, z を反転する
+            // y, zを反転する
             keyframe.value = {
                 keyAssimp.mValue.x,
                 -keyAssimp.mValue.y,
@@ -102,7 +102,7 @@ std::string ShortAnimationName(const aiAnimation* animationAssimp) {
 
 // ファイル読み込み
 
-/** @brief assimp で glTF 等からアニメーションを読み込む（同じファイルと名前の結果は使い回す） */
+/** @brief assimpでglTF等からアニメーションを読み込む（同じファイルと名前の結果は使い回す） */
 Animation LoadAnimationFile(const std::string& directoryPath, const std::string& filename, const std::string& animationName) {
     // 同じ敵種別を複数体・複数レベルで生成する際にassimpの再解析を避けるため、結果を使い回す
     static std::map<std::string, Animation> sCache;
@@ -142,7 +142,7 @@ Animation LoadAnimationFile(const std::string& directoryPath, const std::string&
             continue;
         }
         // 1つのファイルからアニメを何本も読むので、解析したついでに同じファイルの他のアニメも覚えておく
-        // （pak を作る時は頼まれたアニメだけを記録するので、ここでは覚えない）
+        // （pakを作る時は頼まれたアニメだけを記録するので、ここでは覚えない）
         const std::string otherKey = directoryPath + "/" + filename + "|" + name;
         if (!cooking && !sCache.contains(otherKey)) {
             sCache[otherKey] = ConvertAnimation(candidate);
@@ -159,9 +159,9 @@ Animation LoadAnimationFile(const std::string& directoryPath, const std::string&
 
 namespace {
 /**
- * @brief キーフレームの曲線を時刻 time で評価する（補間のしかたは blend で決める）
+ * @brief キーフレームの曲線を時刻timeで評価する（補間のしかたはblendで決める）
  * @param emptyValue キーが1つも無い時に返す値
- * @param blend 前後のキーの値と補間係数 t から値を作る関数（線形補間・球面線形補間など）
+ * @param blend 前後のキーの値と補間係数tから値を作る関数（線形補間・球面線形補間など）
  */
 template <class T, class Blend>
 T EvaluateCurve(const AnimationCurve<T>& curve, float time, const T& emptyValue, const Blend& blend) {
@@ -178,7 +178,7 @@ T EvaluateCurve(const AnimationCurve<T>& curve, float time, const T& emptyValue,
     for (size_t index = 0; index < curve.keyframes.size() - 1; ++index) {
         size_t nextIndex = index + 1;
         if (curve.keyframes[index].time <= time && time <= curve.keyframes[nextIndex].time) {
-            // 区間内にある → 正規化した補間係数 t を求めて補間
+            // 区間内にある → 正規化した補間係数tを求めて補間
             float t = (time - curve.keyframes[index].time)
                 / (curve.keyframes[nextIndex].time - curve.keyframes[index].time);
             return blend(curve.keyframes[index].value, curve.keyframes[nextIndex].value, t);

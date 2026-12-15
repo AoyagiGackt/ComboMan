@@ -19,8 +19,8 @@ using scripting::NodeTypeSpec;
  * @brief 1ノード分の実行ロジック
  * @param rt        実行中のグラフインスタンス（変数の読み書き・Wait開始に使う）
  * @param node      実行するノード本体（params・next系フィールド）
- * @param outNextId [out] 次に進むノードID（空文字列ならそこでHalt）
- * @note Suspend を返す場合も outNextId は待機完了後に進むノードを必ず設定すること
+ * @param outNextId [out]次に進むノードID（空文字列ならそこでHalt）
+ * @note Suspendを返す場合もoutNextIdは待機完了後に進むノードを必ず設定すること
  * （Waitノードの実装を参照）
  */
 using NodeExecuteFn = std::function<NodeResult(GraphRuntime& rt, const GraphNode& node, std::string& outNextId)>;
@@ -32,11 +32,13 @@ public:
     static NodeRegistry* GetInstance();
 
 private:
-    /** @brief ゲームのノードの定義と実行関数を登録する（GetInstance が初めて呼ばれた時に1回だけ呼ぶ） */
+    /** @brief ゲームのノードの定義と実行関数を登録する（GetInstanceが初めて呼ばれた時に1回だけ呼ぶ） */
     void RegisterBuiltins();
     NodeRegistry() = default;
     NodeRegistry(const NodeRegistry&) = delete;
     NodeRegistry& operator=(const NodeRegistry&) = delete;
+    /** @brief 演出・音声・配置物・進行のノードを登録する */
+    void RegisterStageNodes();
     /** @brief 進行と演出を扱うノードを登録する */
     void RegisterProgressNodes();
     /** @brief 勝ち負けの条件を作るノードを登録する（NodeRegistryRuleNodes.cpp） */

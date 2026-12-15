@@ -21,14 +21,14 @@ constexpr const char* kGlobalKey = "global"; // 記録の中の全部に効く�
 constexpr const char* kStagesKey = "stages"; // 記録の中のステージごとの様子
 constexpr const char* kFilesKey = "files";
 constexpr const char* kObjectsKey = "objects";
-constexpr const char* kExeKey = "exe"; // 記録の中で exe の印に使う名前
+constexpr const char* kExeKey = "exe"; // 記録の中でexeの印に使う名前
 constexpr const char* kUnnamedPrefix = "#"; // 名前の無い配置物は並びの番号で見分ける
 constexpr const char* kMissingMark = "none"; // ファイルが無い時の印
-constexpr int kJsonIndent = 1; // 記録の JSON の字下げ
+constexpr int kJsonIndent = 1; // 記録のJSONの字下げ
 // 中身が変わると、どのステージにも効くフォルダ（設定とシェーダー）
 constexpr const char* kGlobalFolders[] = { "Resources/Config", "Resources/shaders" };
 
-/** @brief ファイルの更新時刻と大きさを1つの印にする（無ければ none） */
+/** @brief ファイルの更新時刻と大きさを1つの印にする（無ければnone） */
 std::string FileMark(const fs::path& path) {
     std::error_code error;
     const auto time = fs::last_write_time(path, error);
@@ -44,7 +44,7 @@ std::string HashMark(const std::string& text) {
     return std::to_string(std::hash<std::string> {}(text));
 }
 
-/** @brief json の key がオブジェクトならそれを、違えば空のオブジェクトを返す（壊れた記録で落ちないように） */
+/** @brief jsonのkeyがオブジェクトならそれを、違えば空のオブジェクトを返す（壊れた記録で落ちないように） */
 nlohmann::json ObjectAt(const nlohmann::json& json, const std::string& key) {
     if (!json.is_object()) {
         return nlohmann::json::object();
@@ -53,7 +53,7 @@ nlohmann::json ObjectAt(const nlohmann::json& json, const std::string& key) {
     return found != json.end() && found->is_object() ? *found : nlohmann::json::object();
 }
 
-/** @brief json の key が文字列ならそれを、違えば空を返す */
+/** @brief jsonのkeyが文字列ならそれを、違えば空を返す */
 std::string StringAt(const nlohmann::json& json, const std::string& key) {
     if (!json.is_object()) {
         return std::string();
@@ -62,7 +62,7 @@ std::string StringAt(const nlohmann::json& json, const std::string& key) {
     return found != json.end() && found->is_string() ? found->get<std::string>() : std::string();
 }
 
-/** @brief この exe の場所 */
+/** @brief このexeの場所 */
 fs::path ExecutablePath() {
     std::wstring buffer(MAX_PATH, L'\0');
     const DWORD length = GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
@@ -71,7 +71,7 @@ fs::path ExecutablePath() {
 }
 } // namespace
 
-/** @brief レベルの JSON とそのグラフから、ステージ1つ分の様子を作る */
+/** @brief レベルのJSONとそのグラフから、ステージ1つ分の様子を作る */
 BugHuntChanges::StageState BugHuntChanges::ReadStage(const std::string& levelPath) {
     StageState state;
     state.files = FileMark(levelPath);
@@ -151,6 +151,13 @@ void BugHuntChanges::Prepare(const std::vector<Stage>& stages, bool forceAll, co
             return;
         }
     }
+    // 今のファイルだけを見ると消した物に気づけないので記録にあって今は無い物も調べる
+    for (const auto& [path, mark] : previousGlobal.items()) {
+        if (!currentGlobal_.contains(path)) {
+            allReason_ = path + " が無くなったので全部";
+            return;
+        }
+    }
     selectAll_ = false;
     const nlohmann::json previousStages = ObjectAt(previous_, kStagesKey);
     for (const Stage& stage : stages_) {
@@ -163,7 +170,7 @@ void BugHuntChanges::Prepare(const std::vector<Stage>& stages, bool forceAll, co
     }
 }
 
-/** @brief このステージを遊ぶか（Prepare していなければ全部遊ぶ） */
+/** @brief このステージを遊ぶか（Prepareしていなければ全部遊ぶ） */
 bool BugHuntChanges::IsStageSelected(const std::string& levelPath) const {
     if (!prepared_ || selectAll_) {
         return true;
@@ -216,7 +223,7 @@ std::string BugHuntChanges::Summary() const {
     return "変えた所だけ（" + labels + "）";
 }
 
-/** @brief 今の様子を記録の JSON にする */
+/** @brief 今の様子を記録のJSONにする */
 nlohmann::json BugHuntChanges::ToJson() const {
     nlohmann::json state = nlohmann::json::object();
     state[kGlobalKey] = currentGlobal_;

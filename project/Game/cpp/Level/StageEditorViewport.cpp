@@ -35,7 +35,7 @@ constexpr float kPanPerPixelPerDepth = 0.00064f; // ゲーム画面1px・奥行�
 constexpr float kWheelMinStep = 0.5f; // ホイール1回で動く最小の距離
 constexpr float kWheelStepPerDistance = 0.12f; // ホイール1回で動くカメラと地面の距離に対する割合
 constexpr float kWheelMinDistance = 1.0f; // ホイールで地面へ寄れる限界の距離（これ以上は寄らない）
-constexpr float kMinUnprojectW = 1e-8f; // 逆投影の w がこれより小さい時は0除算を避けてこの値にする
+constexpr float kMinUnprojectW = 1e-8f; // 逆投影のwがこれより小さい時は0除算を避けてこの値にする
 constexpr float kMinDepthDelta = 1e-6f; // 手前と奥の点の奥行きの差がこれより小さければ平面と交わらないとみなす
 }
 
@@ -151,7 +151,7 @@ void StageEditorViewport::ZoomAtCursor(float wheel, float mouseX, float mouseY) 
     }
     Vector3 position = camera_->GetTranslate();
     float step = (std::max)(kWheelMinStep, std::abs(position.z) * kWheelStepPerDistance) * wheel;
-    // 寄る時は地面を突き抜けないよう手前で止める（カメラは z の負の側にある）
+    // 寄る時は地面を突き抜けないよう手前で止める（カメラはzの負の側にある）
     if (step > 0.0f && position.z < 0.0f) {
         step = (std::min)(step, (std::max)(-position.z - kWheelMinDistance, 0.0f));
     }
@@ -193,13 +193,13 @@ bool StageEditorViewport::ScreenToGround(float mouseX, float mouseY, Vector3& ou
         return false;
     }
 
-    // 画面のレイを逆ビュー射影行列で復元し、ゲーム平面との交点を求める
+    // 画面のレイを逆ビュー射影行列で復元してゲーム平面との交点を求める
     const Matrix4x4 inverseViewProjection = Inverse(camera_->GetViewProjectionMatrix());
     const Vector3 screen = ImageToScreen(mouseX, mouseY);
     const float ndcX = screen.x / static_cast<float>(WinApp::kClientWidth) * 2.0f - 1.0f;
     const float ndcY = 1.0f - screen.y / static_cast<float>(WinApp::kClientHeight) * 2.0f;
 
-    // NDC の点を逆ビュー射影でワールドへ戻す（w が0に近い時は割り算が飛ばないよう下限を置く）
+    // NDCの点を逆ビュー射影でワールドへ戻す（wが0に近い時は割り算が飛ばないよう下限を置く）
     auto unproject = [&](float ndcZ) -> Vector3 {
         float x = ndcX * inverseViewProjection.m[0][0] + ndcY * inverseViewProjection.m[1][0]
             + ndcZ * inverseViewProjection.m[2][0] + inverseViewProjection.m[3][0];
@@ -215,7 +215,7 @@ bool StageEditorViewport::ScreenToGround(float mouseX, float mouseY, Vector3& ou
         return { x / w, y / w, z / w };
     };
 
-    // 手前と奥の2点を結ぶ線が z=0 の平面と交わる位置を求める（平行ならあきらめる）
+    // 手前と奥の2点を結ぶ線が、z=0の平面と交わる位置を求める（平行ならあきらめる）
     const Vector3 nearPoint = unproject(0.0f);
     const Vector3 farPoint = unproject(1.0f);
     const float depthDelta = farPoint.z - nearPoint.z;
@@ -310,7 +310,7 @@ void StageEditor::UpdateRotateScaleDrag(float mouseX, float mouseY) {
         if (offsetX * offsetX + offsetY * offsetY >= kRotateMinRadiusPx * kRotateMinRadiusPx) {
             const float angle = std::atan2(offsetY, offsetX);
             if (viewDrag_.rotateAngleValid) {
-                // 角度が -π と π の境目をまたいでも、差が短い向きになるよう直す
+                // 角度が-π と π の境目をまたいでも、差が短い向きになるよう直す
                 float delta = angle - viewDrag_.rotateLastAngle;
                 if (delta > kPi) {
                     delta -= kPi * 2.0f;

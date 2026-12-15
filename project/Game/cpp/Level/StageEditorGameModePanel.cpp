@@ -22,7 +22,7 @@
 
 namespace engine::game {
 namespace {
-constexpr float kPathExtendStep = 8.0f; ///< 最後の点の先に足す時に離す距離（+X 方向）
+constexpr float kPathExtendStep = 8.0f; ///< 最後の点の先に足す時に離す距離（+X方向）
 constexpr float kPathDrawStep = 0.5f; ///< 道の線を描く時に区切る道のり
 constexpr float kPathPointCrossSize = 0.6f; ///< 道の点に描く印の大きさ（ワールド単位）
 constexpr float kPathSpeedDragStep = 0.05f; ///< 速さの入力のドラッグ幅
@@ -38,7 +38,7 @@ constexpr size_t kPathLabelCapacity = 48; ///< 点の一覧の1行の文字の�
 constexpr float kPathPickRadiusPx = 12.0f; ///< 道の点を掴めるマウスとの距離（ピクセル）
 constexpr float kHalfExtentRatio = 0.5f; ///< 大きさから半分の幅を出す割合
 
-/** @brief 型の表からこの id の型が本当にあるか */
+/** @brief 型の表からこのidの型が本当にあるか */
 bool ModeExists(const std::string& id) {
     const auto& modes = GameModeLibrary::GetInstance()->All();
     return std::any_of(modes.begin(), modes.end(), [&id](const GameModeDesc& mode) {
@@ -65,6 +65,16 @@ void StageEditorGameModePanel::Render(StageEditor& editor) {
     GameModeLibrary* library = GameModeLibrary::GetInstance();
     // 下の型を作る欄で保存すると型の一覧が読み直されるので、参照ではなく写しを持つ
     const GameModeDesc mode = library->Find(editor.gameMode_);
+    RenderGameModeSelector(editor, mode);
+    RenderGameModeChecks(editor);
+    StageEditorLevelPanel::RenderLevelTemplates(editor);
+    RenderGameModeMaker(editor);
+    RenderPathEditor(editor, mode);
+}
+
+/** @brief ゲームの型の切り替え欄と説明文と操作一覧を描画する */
+void StageEditorGameModePanel::RenderGameModeSelector(StageEditor& editor, const GameModeDesc& mode) {
+    GameModeLibrary* library = GameModeLibrary::GetInstance();
     // 型を変える（元に戻せるよう、変える前に履歴を取る、既定の型は書かずに空にしておく）
     auto choose = [&editor](const std::string& id) {
         const std::string stored = id == GameModeLibrary::kDefaultId ? std::string() : id;
@@ -95,7 +105,7 @@ void StageEditorGameModePanel::Render(StageEditor& editor) {
     for (const std::string& tip : mode.tips) {
         graphics::editorUI::BulletWrapped("%s", tip.c_str());
     }
-    // この型の操作（{操作名} を今のキーの名前に置き換えて出す）
+    // この型の操作（{操作名}を今のキーの名前に置き換えて出す）
     if (!mode.controls.empty()) {
         ImGui::SeparatorText("この型の操作");
         for (const GameModeControl& control : mode.controls) {
@@ -106,10 +116,10 @@ void StageEditorGameModePanel::Render(StageEditor& editor) {
         }
         graphics::editorUI::TextDisabledWrapped("本編ではこの型を初めて遊ぶ時に操作説明として出ます");
     }
-    RenderGameModeChecks(editor);
-    StageEditorLevelPanel::RenderLevelTemplates(editor);
-    RenderGameModeMaker(editor);
+}
 
+/** @brief 道を使う型では道の概要と操作欄と点の一覧を描画し使わない型では残存する道の削除欄を出す */
+void StageEditorGameModePanel::RenderPathEditor(StageEditor& editor, const GameModeDesc& mode) {
     // 道を使わない型では、残っている道を消せるようにだけしておく
     if (!mode.path.follow) {
         if (!editor.path_.empty()) {
@@ -133,6 +143,13 @@ void StageEditorGameModePanel::Render(StageEditor& editor) {
 
     // 点を足す・挟む・消す（どれも元に戻せる、ボタンは入りきる分だけ横に並べる）
     ImGui::BeginDisabled(editor.playTestMode_);
+    RenderPathActionButtons(editor);
+    RenderPathPointList(editor);
+    ImGui::EndDisabled();
+}
+
+/** @brief 道の点の追加と挿入と削除と視点移動の操作ボタンを描画して編集結果を履歴付きで反映する */
+void StageEditorGameModePanel::RenderPathActionButtons(StageEditor& editor) {
     engine::editor::FlowRow pathRow;
     if (pathRow.Button("画面中央に点を足す")) {
         editor.RecordUndoSnapshotNow();
@@ -172,7 +189,10 @@ void StageEditorGameModePanel::Render(StageEditor& editor) {
         editor.FocusCameraOn(editor.path_[static_cast<size_t>(editor.selectedPathPoint_)].position);
     }
     ImGui::EndDisabled();
+}
 
+/** @brief 道の点の一覧を描画して選択中の点の位置と速さを編集できるようにする */
+void StageEditorGameModePanel::RenderPathPointList(StageEditor& editor) {
     // 点の一覧、選んだ点だけ位置と速さを直せる
     for (int index = 0; index < static_cast<int>(editor.path_.size()); ++index) {
         ImGui::PushID(index);
@@ -193,7 +213,6 @@ void StageEditorGameModePanel::Render(StageEditor& editor) {
         }
         ImGui::PopID();
     }
-    ImGui::EndDisabled();
 }
 
 /** @brief 選んでいる型でよく使う部品を、押すと画面中央に置けるボタンで並べる */
@@ -246,7 +265,7 @@ void StageEditor::DrawPathOverlay() const {
     }
 }
 
-/** @brief ゲームの型に合っていない所を普通の言葉で返す（ValidateLevel 用に、文だけを取り出す） */
+/** @brief ゲームの型に合っていない所を普通の言葉で返す（ValidateLevel用に、文だけを取り出す） */
 std::vector<std::string> StageEditorGameModePanel::CollectGameModeIssues(const StageEditor& editor) {
     std::vector<std::string> issues;
     for (GameModeCheck& check : CollectGameModeChecks(editor)) {
@@ -432,7 +451,7 @@ bool StageEditor::BeginPathPointDrag(float mouseX, float mouseY) {
     return true;
 }
 
-/** @brief 掴んでいる道の点をマウスに付いて動かし、離したら確定する */
+/** @brief 掴んでいる道の点をマウスに付いて動かして離したら確定する */
 bool StageEditor::UpdatePathPointDrag() {
     if (draggingPathPoint_ < 0) {
         return false;
@@ -448,7 +467,7 @@ bool StageEditor::UpdatePathPointDrag() {
         CommitUndoCapture();
         return true;
     }
-    // 横と高さだけを動かし、奥行きはそのまま（吸着が入っていれば格子にそろえる）
+    // 横と高さだけを動かして奥行きはそのまま（吸着が入っていれば格子にそろえる）
     const ImVec2 mouse = ImGui::GetMousePos();
     Vector3 ground;
     if (MouseToGround(mouse.x, mouse.y, ground)) {

@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "HudLayer.h"
+#include "WarpCrystalPortal.h"
 #include <array>
 #include <memory>
 #include <optional>
@@ -14,7 +15,6 @@
 #include "BladeFlashEffect.h"
 #include "ComboFeelDirector.h"
 #include "ComboMotionEditor.h"
-#include "ShotTargetPicker.h"
 #include "BulletPool.h"
 #include "Camera.h"
 #include "DirectXCommon.h"
@@ -33,6 +33,7 @@
 #include "Object3dCommon.h"
 #include "ParticleManager.h"
 #include "ComboTrial.h"
+#include "HitboxOverlay.h"
 #include "PauseMenu.h"
 #include "Player.h"
 #include "SceneShared.h"
@@ -51,6 +52,9 @@ class HsvFilter;
 }
 
 namespace engine::game {
+class HitboxOverlay;
+class SwingGrab;
+class MeleeBladeSweep;
 class BattleTestSceneRenderer;
 using engine::Audio;
 using engine::DirectXCommon;
@@ -78,9 +82,14 @@ using engine::graphics::SrvManager;
 
 /** @brief 訓練マネキン相手にコンボ・武器を試せるデバッグ用シーン */
 class BattleTestScene : public BaseScene {
+    friend class HitboxOverlay;
     friend class BattleTestSceneRenderer;
 
 public:
+    /** @brief 戦闘部品の実装をシーン利用側から隠す */
+    BattleTestScene();
+    /** @brief 所有する戦闘部品をシーンと一緒に解放する */
+    ~BattleTestScene() override;
     /**
      * @brief 訓練用のゲーム実体と描画資源を初期化する
      * @param dxCommon DirectXの共通処理
@@ -115,7 +124,11 @@ public:
      * @return コライダー表示のホットキー文字列
      */
     const char* GetHotkeyOverlayExtra() const override {
-        return "F3: コライダー表示\nF6: コンボ演出の調整\nF7: モーションエディタ";
+#ifdef USE_IMGUI
+        return "F6: コンボ演出の調整\nF7: モーションエディタ";
+#else
+        return "";
+#endif
     }
     /** @brief 共通のホットキー案内を表示するかを返す */
     bool ShouldShowHotkeyOverlay() const override {
@@ -163,7 +176,7 @@ private:
     void InitializeDummyEnemies();
     /** @brief Initialize()の下請け プレイヤーと弾丸プールを初期化する */
     void InitializePlayerAndBullets();
-    /** @brief Initialize()の下請け HUD（覚醒ゲージ・武器スロット・スタイルメーター・フォント等）を初期化する */
+    /** @brief Initialize()の下請けHUD（覚醒ゲージ・武器スロット・スタイルメーター・フォント等）を初期化する */
     void InitializeHud();
     /** @brief Initialize()の下請け 画面演出エフェクト（ガラス割れ・刃・空間歪み・切断・世界割れ）を初期化する */
     void InitializeEffects();
@@ -173,7 +186,7 @@ private:
     // Slimeモデルの実寸(高さ約1.93)を、これまでのブロック(1x1x1)に近い見た目サイズへ縮小する
     // （見た目・切断演出の両方で使うのでここで共有する）
     static constexpr float kDummyModelScale = 0.55f;
-    // d.pos は当たり判定AABB(DummyBounds、1x1x1)の中心、ブロックはそれ自体が中心原点なので
+    // d.posは当たり判定AABB(DummyBounds、1x1x1)の中心、ブロックはそれ自体が中心原点なので
     // ずれないが、Slimeモデルの原点は足元(ローカルY≒0)にあるため、そのままd.posへ置くと
     // 半分(0.5)ぶん宙に浮いて見える、見た目だけ下げてAABB下端＝地面に足元を合わせる
     // -0.5だけでは僅かに浮いて見えるので、少し多めに下げている
@@ -187,21 +200,21 @@ private:
         float hp;
         float maxHp;
         float hitFlash = 0.0f; // 被弾時の白フラッシュタイマー
-        float hpDisplay = 1.0f; // HP バー表示用（0→1 に回復する演出値）
+        float hpDisplay = 1.0f; // HPバー表示用（0→1に回復する演出値）
         float knockVelX = 0.0f;
         float knockVelY = 0.0f;
         float returnTimer = 0.0f; // 最後に被弾してからの秒数（超えたら中央へ戻る）
         bool sliced = false; // 切断演出中は本体モデルを非表示にする
         float yaw = 0.0f; // 今の向き（縦軸まわり、プレイヤーの方へなめらかに振り向く）
 
-        // HP バー用スプライト
+        // HPバー用スプライト
         std::unique_ptr<Sprite> hpBarBg;
         std::unique_ptr<Sprite> hpBarFg;
     };
 
     /** @brief 指定座標にヒットエフェクト（パーティクル）を生成する */
     void SpawnHitEffect(const Vector3& pos);
-    /** @brief 指定座標に水しぶきエフェクト（パーティクル）を生成する StageEditorのトリガー(spawnsWaterSplash)から呼ばれる */
+    /** @brief 指定座標に水しぶきエフェクト（パーティクル）を生成するStageEditorのspawnsWaterSplashのトリガーから呼ばれる */
     void SpawnWaterSplashEffect(const Vector3& pos);
     /** @brief 全マネキンのHPバースプライトを現在HPに合わせて更新する */
     void UpdateHpBars();
@@ -212,9 +225,13 @@ private:
 
     /** @brief プレイヤーを更新しカメラをプレイヤーに追従させる */
     void UpdatePlayerAndCamera();
+    /** @brief 生きている練習相手から乱舞中に追い続ける位置を選ぶ */
+    Vector3 UpdateRampageTarget(const std::vector<AABB>& terrain);
+    /** @brief 通常の戦闘判定を終えてから投げた武器が最初に触れた相手を探す */
+    void UpdateThrownWeaponHit();
     /** @brief 影・境界ブロック・ワープポータルの演出を更新する */
     void UpdateEnvironment();
-    /** @brief 格闘/射撃/乱舞/弾丸の当たり判定を処理する命中があれば true を返す */
+    /** @brief 格闘/乱舞/弾丸の当たり判定を処理する命中があればtrueを返す */
     bool UpdateCombat();
     /** @brief ダミー1体のAABBを返す（当たり判定用） */
     static AABB DummyBounds(const Dummy& d);
@@ -230,29 +247,25 @@ private:
     };
     /** @brief 命中判定の材料を今の状態からまとめて取る */
     AttackFrame CaptureAttackFrame() const;
-    /** @brief 格闘コンボのヒット判定を処理し、命中があれば true を返す */
+    /** @brief 格闘コンボのヒット判定を処理して命中があればtrueを返す */
     bool UpdateMeleeComboHit();
-    /** @brief 武器固有技（Space キー）のヒット判定を処理し、命中があれば true を返す */
+    /** @brief 武器固有技（Spaceキー）のヒット判定を処理して命中があればtrueを返す */
     bool UpdateWeaponSkillHits();
-    /** @brief グレートソード 投げ回転斬りの渦（吸い込み+多段ヒット）を処理する命中があれば true を返す */
-    bool UpdateGreatswordSpin();
-    /** @brief 射撃コンボのヒットスキャン判定を処理する命中があれば true を返す */
-    bool UpdateGunShotHit();
-    /** @brief 覚醒乱舞のヒット判定を処理し、命中があれば true を返す */
+    /** @brief 投げ回転の開始と持続中に本編と同じ渦の位置を示す */
+    void UpdateGreatswordSpin();
+    /** @brief 覚醒乱舞のヒット判定を処理して命中があればtrueを返す */
     bool UpdateRampageHit();
     /** @brief フィニッシャースラッシュの発動演出をトリガーする */
     void TriggerFinisherSlash();
     /** @brief スペースキー スピン連射の発射処理を行う */
     void UpdateSpinShotFire();
-    /** @brief 弾丸の移動と衝突判定を処理する命中があれば true を返す */
-    bool UpdateBulletHits();
-    /** @brief フィニッシャースラッシュ演出（斬撃線を1本ずつ表示→本命ヒット）を更新する本命ヒットの瞬間なら true を返す */
+    /** @brief フィニッシャースラッシュ演出（斬撃線を1本ずつ表示→本命ヒット）を更新する本命ヒットの瞬間ならtrueを返す */
     bool UpdateFinisherSlash();
-    /** @brief UpdateFinisherSlash()の下請け 斬撃線を1本表示し、全マネキンに拘束ヒットを与える */
+    /** @brief UpdateFinisherSlash()の下請け 斬撃線を1本表示して画面内の練習相手に拘束ヒットを与える */
     void UpdateFinisherSlashLine();
-    /** @brief UpdateFinisherSlash()の下請け 解放の瞬間に距離を問わず全マネキンへヒットを適用する */
+    /** @brief UpdateFinisherSlash()の下請け 解放の瞬間に画面内の練習相手へヒットを適用する */
     void ApplyFinisherReleaseHits();
-    /** @brief 全マネキンにフィニッシャーの浮かせ・ノックバックとヒット演出を適用する */
+    /** @brief 画面内の練習相手にフィニッシャーの浮かせ・ノックバックとヒット演出を適用する */
     void ApplyFinisherHits(float hitFlash, float knockX, float knockY);
     /** @brief UpdateFinisherSlash()の下請け 解放演出（斬撃線・画面フラッシュ・刃の放出・ダミー切断）を再生する */
     void PlayFinisherReleaseEffects();
@@ -280,8 +293,6 @@ private:
     void DrawHud(bool nearReturnPortal);
     /** @brief 武器一覧と戻りポータルのラベルを描画する */
     void DrawWeaponHud(bool nearReturnPortal);
-    /** @brief F3で表示切替、プレイヤー/ダミー/ナイト/solidブロックの当たり判定をワイヤーフレームで描く */
-    void DrawColliderOverlay();
 
     DirectXCommon* dxCommon_ = nullptr;
     Input* input_ = nullptr;
@@ -305,11 +316,9 @@ private:
     ComboFeelDirector comboFeel_;
     /** @brief 段ごとの加算モーションの編集パネル（F7、プレビュー中はゲームを止める） */
     ComboMotionEditor motionEditor_;
-    /** @brief 射撃が当たる相手（銃口に一番近い1体、弾が敵を貫通しないようにする） */
-    ShotTargetPicker gunShotPicker_;
     /** @brief プレイヤー中心の空間歪み（レンズ歪み+色収差） */
     SpaceDistortionEffect spaceWarp_;
-    /** @brief 3D の後・UI の前に画面全体へ掛けるエフェクトの列（順番は post_process.json） */
+    /** @brief 3Dの後・UIの前に画面全体へ掛けるエフェクトの列（順番はpost_process.json） */
     PostProcessStack postProcess_;
     /** @brief 解放時にダミーを切断破片へ差し替える演出 */
     MeshSliceEffect dummySlice_;
@@ -324,13 +333,13 @@ private:
     /** @brief ステージの空を描く天球 */
     std::unique_ptr<Skydome> skydome_;
 
-    // 境界ブロック（level01.json から読み込む、本番ステージと共通の形状）
+    // 境界ブロック（level01.jsonから読み込む、本番ステージと共通の形状）
     Model* modelBlock_ = nullptr; // 実体はModelManagerが所有・共有する
     // 背景の街並みはStageEditorのkind="background"配置物（battletest.json）として管理する
     // C++側では生成しないため、エディタでの追加・削除がそのまま保存される
 
     // ワープポータル（トレーニングルームへ戻る）
-    std::vector<std::unique_ptr<Object3d>> warpPortalBlocks_;
+    WarpCrystalPortal warpPortal_;
 
     // プレイヤー
     std::unique_ptr<Player> player_;
@@ -359,7 +368,7 @@ private:
     // スタイリッシュランク（右上表示、実際に命中した時だけ加点、同じ技の連発は減衰）
     StyleMeter styleMeter_;
 
-    // 覚醒ゲージ UI
+    // 覚醒ゲージUI
     HudLayer hud_;
 
     // フィニッシャースラッシュ演出の進行状態
@@ -371,8 +380,14 @@ private:
     /** @brief 大技演出中の画面暗転オーバーレイ */
     std::unique_ptr<Sprite> finisherOverlay_;
 
-    // F3で切り替える当たり判定デバッグ表示（ステージエディタの表示状態とは独立）
-    bool showColliders_ = false;
+    std::unique_ptr<SwingGrab> swingGrab_;
+    std::unique_ptr<MeleeBladeSweep> bladeSweep_;
+    const void* rampageTarget_ = nullptr; ///< 連撃の間に別の的へ乗り移らないための識別子
+    std::optional<AABB> meleeHitRange_;
+    std::optional<AABB> skillHitRange_;
+    std::unique_ptr<HitboxOverlay> hitboxOverlay_; ///< 当たり判定の線と凡例
+    bool showColliders_ = false; ///< 当たり判定を出すか（HitboxViewの操作とポーズメニューで切り替える）
+    HitboxViewParts hitboxParts_; ///< 当たり判定のどの種類を出すか（ポーズメニューの内訳で切り替える）
     bool showHud_ = true; // F4でテスト用HUDを一括表示・非表示
 
     FontRenderer fontRenderer_;

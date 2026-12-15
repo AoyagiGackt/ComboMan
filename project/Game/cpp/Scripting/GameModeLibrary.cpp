@@ -28,7 +28,7 @@ std::vector<std::string> ReadStrings(const nlohmann::json& root, const char* key
     return result;
 }
 
-/** @brief 種類の配列を読む（"種類名" か {"kind":..., "label":...} のどちらでも書ける） */
+/** @brief 種類の配列を読む（"種類名"か{"kind":..., "label":...}のどちらでも書ける） */
 std::vector<GameModeKind> ReadKinds(const nlohmann::json& root, const char* key) {
     std::vector<GameModeKind> result;
     const auto found = root.find(key);
@@ -46,7 +46,7 @@ std::vector<GameModeKind> ReadKinds(const nlohmann::json& root, const char* key)
     return result;
 }
 
-/** @brief 1つのファイルから型を読む（id が無ければファイル名を id にする） */
+/** @brief 1つのファイルから型を読む（idが無ければファイル名をidにする） */
 GameModeDesc ReadMode(const nlohmann::json& root, const std::string& fileStem) {
     GameModeDesc mode;
     mode.id = root.value("id", fileStem);
@@ -81,7 +81,7 @@ GameModeDesc ReadMode(const nlohmann::json& root, const std::string& fileStem) {
     mode.requiredKinds = ReadKinds(root, "requiredKinds");
     mode.recommendedKinds = ReadKinds(root, "recommendedKinds");
     mode.tips = ReadStrings(root, "tips");
-    // 操作の表（keys と label の組）
+    // 操作の表（keysとlabelの組）
     if (const auto controls = root.find("controls"); controls != root.end() && controls->is_array()) {
         for (const auto& item : *controls) {
             if (item.is_object()) {
@@ -109,7 +109,7 @@ GameModeLibrary::GameModeLibrary() {
 /** @brief 一覧のファイルに書いた型と、フォルダに置いた型をまとめて読み直す（壊れたファイルは飛ばす） */
 void GameModeLibrary::Reload() {
     modes_.clear();
-    // 一覧のファイルに書いた順を先にし、フォルダにだけある物はファイル名の順で後ろに足す
+    // 一覧のファイルに書いた順を先にしてフォルダにだけある物はファイル名の順で後ろに足す
     std::vector<std::filesystem::path> files;
     const auto addFile = [&files](const std::filesystem::path& file) {
         if (file.filename() != kIndexFileName && std::find(files.begin(), files.end(), file) == files.end()) {
@@ -145,7 +145,7 @@ void GameModeLibrary::Reload() {
 }
 
 namespace {
-/** @brief 種類の一覧を JSON の配列にする */
+/** @brief 種類の一覧をJSONの配列にする */
 nlohmann::json KindsToJson(const std::vector<GameModeKind>& kinds) {
     nlohmann::json list = nlohmann::json::array();
     for (const GameModeKind& kind : kinds) {
@@ -155,13 +155,13 @@ nlohmann::json KindsToJson(const std::vector<GameModeKind>& kinds) {
 }
 } // namespace
 
-/** @brief 型を読み込みと同じ形の JSON にして書き、一覧のファイルにも足してから読み直す */
+/** @brief 型を読み込みと同じ形のJSONにして書き、一覧のファイルにも足してから読み直す */
 bool GameModeLibrary::Save(const GameModeDesc& mode) {
     if (mode.id.empty()) {
         return false;
     }
     nlohmann::json root = nlohmann::json::object();
-    root["_comment"] = "エディタの型を作る欄で作った型（書き方は side_action.json の _comment）";
+    root["_comment"] = "エディタの型を作る欄で作った型（書き方はside_action.jsonの_comment）";
     root["id"] = mode.id;
     root["name"] = mode.name;
     root["description"] = mode.description;
@@ -203,14 +203,14 @@ bool GameModeLibrary::Save(const GameModeDesc& mode) {
     return true;
 }
 
-/** @brief この id の型がもうあるか */
+/** @brief このidの型がもうあるか */
 bool GameModeLibrary::Contains(const std::string& id) const {
     return std::any_of(modes_.begin(), modes_.end(), [&id](const GameModeDesc& mode) {
         return mode.id == id;
     });
 }
 
-/** @brief id の型を返す（無ければ既定の型、それも無ければ組み込みの型） */
+/** @brief idの型を返す（無ければ既定の型、それも無ければ組み込みの型） */
 const GameModeDesc& GameModeLibrary::Find(const std::string& id) const {
     const std::string& wanted = id.empty() ? std::string(kDefaultId) : id;
     // 探す名前と既定の名前の順に一覧から探す

@@ -14,7 +14,7 @@ ScreenFlash* ScreenFlash::GetInstance() {
     return &sInstance;
 }
 
-/** @brief 画面全体を覆う不透明スプライトを生成する（Game::Initialize()で1回呼ぶ） */
+/** @brief 画面全体を覆う不透明スプライトを生成する（MyGame::Initialize()で1回呼ぶ） */
 void ScreenFlash::Initialize(DirectXCommon* dxCommon) {
     spriteCommon_ = std::make_unique<SpriteCommon>();
     spriteCommon_->Initialize(dxCommon);
@@ -34,7 +34,7 @@ void ScreenFlash::Request(const Vector4& color, float duration) {
     timer_ = duration;
 }
 
-/** @brief 残り時間を減らし、経過に応じてスプライトの不透明度を線形フェードさせる */
+/** @brief 残り時間を減らして経過に応じてスプライトの不透明度を線形フェードさせる */
 void ScreenFlash::Update(float dt) {
     if (timer_ <= 0.0f) {
         return;

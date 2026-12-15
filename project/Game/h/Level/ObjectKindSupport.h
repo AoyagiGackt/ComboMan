@@ -31,7 +31,7 @@ inline bool InputString(const char* label, std::string& value, const ObjectKind:
  */
 /**
  * @brief 実行時に作った選択肢から文字列を選ぶ（先頭の項目は空として扱う、表から選択肢を作る時用）
- * @param labels 表示名（values と同じ並び）
+ * @param labels 表示名（valuesと同じ並び）
  * @param values 選んだ時に入る値
  */
 inline bool ComboFromList(const char* label, const std::string& current,
@@ -84,7 +84,7 @@ const ObjectKind& EventCondition();
 const ObjectKind& UIText();
 
 /**
- * @brief 有効化フラグで働く、実体を描画しない編集用地点の性質を Base に足す（カメラ地点・敵の出現地点）
+ * @brief 有効化フラグで働く、実体を描画しない編集用地点の性質をBaseに足す（カメラ地点・敵の出現地点）
  * @tparam Base 元にする種類のクラス
  */
 template <class Base>

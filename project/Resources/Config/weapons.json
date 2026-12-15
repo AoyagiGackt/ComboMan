@@ -1,73 +1,4 @@
 {
-    "rangedWeapons": [
-        {
-            "name": "Handgun",
-            "nameJp": "ハンドガン",
-            "type": "Pistol",
-            "damage": 12.0,
-            "range": 6.0,
-            "attackInterval": 0.18,
-            "description": "軽快な速射コンボの基準銃",
-            "color": [0.75, 0.75, 0.80, 1.0],
-            "element": "Water",
-            "effectColor": [0.2, 0.6, 1.0, 1.0],
-            "commands": [
-                { "key": "K", "desc": "4段速射" }
-            ]
-        },
-        {
-            "name": "Magnum",
-            "nameJp": "マグナム",
-            "type": "Magnum",
-            "damage": 26.0,
-            "range": 6.5,
-            "attackInterval": 0.55,
-            "description": "溜めて撃つ大口径、締めは打ち上げ",
-            "color": [0.95, 0.90, 0.70, 1.0],
-            "commands": [
-                { "key": "K", "desc": "重い2段(締めは打ち上げ)" }
-            ]
-        },
-        {
-            "name": "SMG",
-            "nameJp": "マシンピストル",
-            "type": "SMG",
-            "damage": 6.0,
-            "range": 5.5,
-            "attackInterval": 0.11,
-            "description": "2発ずつばらまく超高速コンボ",
-            "color": [0.45, 0.60, 0.85, 1.0],
-            "commands": [
-                { "key": "K", "desc": "高速6段連射" }
-            ]
-        },
-        {
-            "name": "Shotgun",
-            "nameJp": "ショットガン",
-            "type": "Shotgun",
-            "damage": 20.0,
-            "range": 3.5,
-            "attackInterval": 0.45,
-            "description": "近距離特化の散弾、締めはゼロ距離打ち上げ",
-            "color": [0.90, 0.50, 0.25, 1.0],
-            "commands": [
-                { "key": "K", "desc": "散弾3段(踏み込み)" }
-            ]
-        },
-        {
-            "name": "Railgun",
-            "nameJp": "レールガン",
-            "type": "Railgun",
-            "damage": 40.0,
-            "range": 9.0,
-            "attackInterval": 0.85,
-            "description": "長い構えから貫く最長射程の一撃",
-            "color": [0.30, 0.85, 0.90, 1.0],
-            "commands": [
-                { "key": "K", "desc": "チャージ2段(貫通)" }
-            ]
-        }
-    ],
     "weapons": [
         {
             "name": "Sword",
@@ -86,7 +17,6 @@
                 { "key": "L",     "desc": "4段コンボ" },
                 { "key": "S+L",   "desc": "打ち上げ" },
                 { "key": "Space", "desc": "剣舞(回転連撃、締めで打ち飛ばす)" },
-                { "key": "K",     "desc": "銃コンボ" },
                 { "key": "R",     "desc": "覚醒" }
             ]
         },
@@ -106,8 +36,7 @@
             "commands": [
                 { "key": "L",     "desc": "突き3段" },
                 { "key": "S+L",   "desc": "掬い上げ" },
-                { "key": "Space", "desc": "百裂突き(連続突き締めで打ち飛ばす)" },
-                { "key": "K",     "desc": "銃コンボ" }
+                { "key": "Space", "desc": "百裂突き(連続突き締めで打ち飛ばす)" }
             ]
         },
         {
@@ -126,8 +55,7 @@
             "commands": [
                 { "key": "L",     "desc": "高速5段" },
                 { "key": "S+L",   "desc": "打ち上げ" },
-                { "key": "Space", "desc": "乱れ斬り(地上) / 空中ダッシュ(空中)" },
-                { "key": "K",     "desc": "銃コンボ" }
+                { "key": "Space", "desc": "乱れ斬り(地上) / 空中ダッシュ(空中)" }
             ]
         },
         {
@@ -167,8 +95,7 @@
                 { "key": "L",     "desc": "剛剣3段" },
                 { "key": "S+L",   "desc": "打ち上げ" },
                 { "key": "空中L", "desc": "落下斬り" },
-                { "key": "Space", "desc": "投げ回転斬り(渦が吸い込み多段ヒット、再度Spaceか10秒で帰還)" },
-                { "key": "K",     "desc": "銃コンボ" }
+                { "key": "Space", "desc": "投げ回転斬り(渦が吸い込み多段ヒット、再度Spaceか10秒で帰還)" }
             ]
         },
         {
@@ -187,8 +114,7 @@
             "commands": [
                 { "key": "L",     "desc": "刈り取り3段" },
                 { "key": "S+L",   "desc": "魂刈り(最強打上)" },
-                { "key": "Space", "desc": "滞空ホバー(空中)" },
-                { "key": "K",     "desc": "銃コンボ" }
+                { "key": "Space", "desc": "滞空ホバー(空中)" }
             ]
         },
         {
@@ -207,8 +133,7 @@
             "commands": [
                 { "key": "L",     "desc": "斧撃3段" },
                 { "key": "S+L",   "desc": "打ち上げ" },
-                { "key": "Space", "desc": "バーサーク突進(一定時間強化)" },
-                { "key": "K",     "desc": "銃コンボ" }
+                { "key": "Space", "desc": "バーサーク突進(一定時間強化)" }
             ]
         }
     ]

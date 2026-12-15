@@ -16,7 +16,7 @@ namespace engine::graphics {
 
 /**
  * @brief ImGuiの統合管理クラス
- * @note マクロ USE_IMGUI が定義されている場合のみ有効に機能
+ * @note マクロUSE_IMGUIが定義されている場合のみ有効に機能
  */
 class ImGuiManager {
 public:
@@ -36,13 +36,13 @@ public:
     /**
      * @brief ImGuiのフレーム終了（UI構築完了）処理
      * @note 毎フレームの更新（Update）処理の最後、かつ描画（Draw）の前に呼び出すこと
-     * 内部で ImGui::Render() を呼び出し、描画用のコマンドデータを生成します
+     * 内部でImGui::Render()を呼び出して描画用のコマンドデータを生成します
      */
     void End();
 
     /**
      * @brief 描かずにImGuiのフレームを閉じる
-     * @note 1回の描画の間に更新を何回か進める時（自動テストの速回しなど）、次の Begin の前に呼ぶ
+     * @note 1回の描画の間に更新を何回か進める時（自動テストの速回しなど）、次のBeginの前に呼ぶ
      */
     void EndFrameWithoutRender();
 

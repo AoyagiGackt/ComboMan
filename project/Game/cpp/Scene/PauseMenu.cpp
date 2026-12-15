@@ -19,14 +19,15 @@ using namespace engine::graphics;
 namespace engine::game {
 namespace {
 constexpr const char* kWhiteTexture = "Resources/white.png";
-// 本編のポーズは9行（合体図鑑の行がある）になるので、画面の高さ 720 に収まるよう行を少し詰めている
+// 本編のポーズは9行（合体図鑑の行がある）になるので、画面の高さ720に収まるよう行を少し詰めている
 constexpr Vector2 kMenuPosition = { 440.0f, 180.0f };
 constexpr Vector2 kMenuItemSize = { 400.0f, 54.0f };
 constexpr float kValueTextX = 900.0f; // 行の右に出す今の値の左端
 constexpr float kValueTextOffsetY = 8.0f; // 行の上端から今の値までの縦の距離
-constexpr int kBgmVolumeRow = 1; // 今の値を出す行の番号（RebuildItems の並び）
+constexpr int kBgmVolumeRow = 1; // 今の値を出す行の番号（RebuildItemsの並び）
 constexpr int kSeVolumeRow = 2;
 constexpr int kAutoComboRow = 3;
+constexpr int kHitboxViewRow = 4; // オートコンボの下、武器の合体とは別の場面でだけ出す
 constexpr int kWeaponFusionRow = 4;
 
 /** @brief 行の右に出す今の値の位置（行の位置から決めるので、行の大きさを変えてもずれない） */
@@ -37,7 +38,7 @@ constexpr Vector2 kBgmVolumeTextPosition = ValueTextPosition(kBgmVolumeRow);
 constexpr Vector2 kSeVolumeTextPosition = ValueTextPosition(kSeVolumeRow);
 constexpr Vector2 kAutoComboTextPosition = ValueTextPosition(kAutoComboRow);
 constexpr Vector2 kWeaponFusionTextPosition = ValueTextPosition(kWeaponFusionRow);
-// 色と見出しの大きさは UiTheme（暗幕=幕、見出し=金、設定の今の値=案内の色）
+// 色と見出しの大きさはUiTheme（暗幕=幕、見出し=金、設定の今の値=案内の色）
 constexpr float kValueTextScale = 1.5f;
 constexpr float kTitleY = 120.0f; // 見出しの上端（左右は画面の中央にそろえる）
 constexpr float kHalf = 0.5f; // 文字を左右の中央にそろえる時に幅へ掛ける割合
@@ -57,6 +58,14 @@ constexpr const char* kStopTrialLabel = "練習をやめる";
 constexpr const char* kBackLabel = "もどる";
 constexpr const char* kConfirmNoLabel = "いいえ";
 constexpr const char* kConfirmYesLabel = "はい";
+// 当たり判定の内訳（種類が多いので、ほかの一覧より上から詰めて並べる）
+constexpr const wchar_t* kHitboxPartsTitle = L"当たり判定の内訳";
+constexpr Vector2 kHitboxPartsPosition = { 440.0f, 200.0f };
+constexpr Vector2 kHitboxPartsItemSize = { 400.0f, 52.0f };
+constexpr float kHitboxPartsTitleY = 140.0f;
+constexpr float kHitboxPartsValueX = 860.0f; // 行の右に出すON/OFFの左端
+constexpr const char* kOnLabel = "< ON >";
+constexpr const char* kOffLabel = "< OFF >";
 constexpr int kConfirmYesRow = 1; // いいえを先に置き、うっかり決定しても戻らないようにする
 }
 
@@ -168,6 +177,23 @@ public:
     }
 };
 
+/** @brief 当たり判定の種類ごとのON/OFFのページ（戻るでメニューへ） */
+class PauseMenu::HitboxPartsPage : public PauseMenu::IPage {
+public:
+    /** @brief 一覧の入力を処理する */
+    void Update(PauseMenu& pause, Input* input) const override {
+        pause.UpdateHitboxParts(input);
+    }
+    /** @brief 見出しと一覧と今の値を描画する */
+    void Draw(PauseMenu& pause, const Input*) const override {
+        pause.DrawHitboxParts();
+    }
+    // 戻るボタンは一覧を閉じるのに使う（一時停止は解除しない）
+    bool HandlesBack() const override {
+        return true;
+    }
+};
+
 /** @brief 退出してよいかを聞くページ（戻るでメニューへ） */
 class PauseMenu::ConfirmExitPage : public PauseMenu::IPage {
 public:
@@ -215,6 +241,12 @@ const PauseMenu::IPage& PauseMenu::ComboTrialList() {
     return kPage;
 }
 
+/** @brief 当たり判定の内訳のページの共有インスタンスを返す */
+const PauseMenu::IPage& PauseMenu::HitboxParts() {
+    static const HitboxPartsPage kPage;
+    return kPage;
+}
+
 /** @brief 退出の確認のページの共有インスタンスを返す */
 const PauseMenu::IPage& PauseMenu::ConfirmExit() {
     static const ConfirmExitPage kPage;
@@ -252,6 +284,10 @@ void PauseMenu::Initialize(SpriteCommon* spriteCommon, FontRenderer* fontRendere
     confirmMenu_.Initialize(spriteCommon, fontRenderer, audio);
     confirmMenu_.BindLayout(layoutName_, "pause_confirm_menu", kSubMenuPosition, kSubMenuItemSize, subStyle);
     confirmMenu_.SetItems({ { kConfirmNoLabel }, { kConfirmYesLabel } });
+    UIMenuStyle partsStyle;
+    partsStyle.labelScale = kSubMenuLabelScale;
+    hitboxPartsMenu_.Initialize(spriteCommon, fontRenderer, audio);
+    hitboxPartsMenu_.BindLayout(layoutName_, "pause_hitbox_menu", kHitboxPartsPosition, kHitboxPartsItemSize, partsStyle);
     page_ = &Menu();
 }
 
@@ -261,7 +297,21 @@ void PauseMenu::EnableComboTrial(ComboTrial* trial) {
     RebuildItems();
 }
 
-/** @brief 武器の合体の ON/OFF の項目を出す（オートコンボの下、本編のポーズだけで使う） */
+/** @brief 当たり判定の表示のON/OFFの項目を出す（実戦トレーニングだけで使う） */
+void PauseMenu::EnableHitboxOptions(bool& visible, const std::vector<Toggle>& parts) {
+    hitboxView_ = &visible;
+    hitboxParts_ = parts;
+    // 行の並びはここで1回だけ決める（切り替えのたびに並べ直すと、ハイライトの画像を描画の途中で作り直してしまう）
+    std::vector<UIButton> items;
+    for (const Toggle& part : hitboxParts_) {
+        items.push_back({ part.label });
+    }
+    items.push_back({ kBackLabel });
+    hitboxPartsMenu_.SetItems(items);
+    RebuildItems();
+}
+
+/** @brief 武器の合体のON/OFFの項目を出す（オートコンボの下、本編のポーズだけで使う） */
 void PauseMenu::EnableWeaponFusionOption() {
     weaponFusionOption_ = true;
     RebuildItems();
@@ -271,6 +321,12 @@ void PauseMenu::EnableWeaponFusionOption() {
 void PauseMenu::RebuildItems() {
     rows_ = { Row::kResume, Row::kBgmVolume, Row::kSeVolume, Row::kAutoCombo };
     std::vector<UIButton> items = { { "ゲームに戻る" }, { "BGM音量" }, { "SE音量" }, { "オートコンボ" } };
+    if (hitboxView_) {
+        rows_.push_back(Row::kHitboxView);
+        items.push_back({ "当たり判定の表示" });
+        rows_.push_back(Row::kHitboxParts);
+        items.push_back({ "当たり判定の内訳" });
+    }
     if (weaponFusionOption_) {
         rows_.push_back(Row::kWeaponFusion);
         items.push_back({ "武器の合体" });
@@ -372,10 +428,14 @@ void PauseMenu::UpdateMenu(Input* input) {
     }
 
     const bool confirmed = menu_.ConsumeConfirm(input);
-    if (row == Row::kAutoCombo && (confirmed || input->TriggerMenuLeft() || input->TriggerMenuRight())) {
+    const bool toggle = confirmed || input->TriggerMenuLeft() || input->TriggerMenuRight();
+    if (toggle && row == Row::kHitboxView) {
+        *hitboxView_ = !*hitboxView_;
+    }
+    if (toggle && row == Row::kAutoCombo) {
         sceneShared::ToggleAutoCombo(audio_);
     }
-    if (row == Row::kWeaponFusion && (confirmed || input->TriggerMenuLeft() || input->TriggerMenuRight())) {
+    if (toggle && row == Row::kWeaponFusion) {
         sceneShared::ToggleWeaponFusion(audio_);
     }
     if (!confirmed) {
@@ -391,6 +451,8 @@ void PauseMenu::UpdateMenu(Input* input) {
     } else if (row == Row::kFusionBook) {
         fusionBook_.Open();
         page_ = &FusionBook();
+    } else if (row == Row::kHitboxParts) {
+        page_ = &HitboxParts();
     } else if (row == Row::kComboTrial) {
         OpenComboTrialList();
     } else if (row == Row::kExit) {
@@ -434,6 +496,39 @@ void PauseMenu::UpdateComboTrialList(Input* input) {
         controller_.Resume();
     } else {
         page_ = &Menu();
+    }
+}
+
+/** @brief 当たり判定の内訳の入力（決定と左右でON/OFF、もどる・戻るでメニューへ） */
+void PauseMenu::UpdateHitboxParts(Input* input) {
+    hitboxPartsMenu_.Update(input);
+    if (input->TriggerMenuCancel()) {
+        page_ = &Menu();
+        return;
+    }
+    const size_t index = static_cast<size_t>(hitboxPartsMenu_.GetSelectedIndex());
+    const bool confirmed = hitboxPartsMenu_.ConsumeConfirm(input);
+    if (index >= hitboxParts_.size()) {
+        if (confirmed) {
+            page_ = &Menu();
+        }
+        return;
+    }
+    if (confirmed || input->TriggerMenuLeft() || input->TriggerMenuRight()) {
+        *hitboxParts_[index].value = !*hitboxParts_[index].value;
+    }
+}
+
+/** @brief 当たり判定の内訳の見出しと一覧、各行の右に今のON/OFFを積む */
+void PauseMenu::DrawHitboxParts() {
+    UILayout& layout = UILayout::Get(layoutName_);
+    hitboxPartsMenu_.Draw();
+    DrawCenteredTitle(kHitboxPartsTitle, layout.Float("pause.hitbox_title_y", kHitboxPartsTitleY));
+    const float scale = layout.Float("pause.volume_scale", kValueTextScale);
+    const Vector4 color = layout.Color("pause.volume_color", Theme().info);
+    for (size_t i = 0; i < hitboxParts_.size(); ++i) {
+        const float y = kHitboxPartsPosition.y + kHitboxPartsItemSize.y * static_cast<float>(i) + kValueTextOffsetY;
+        fontRenderer_->DrawString(*hitboxParts_[i].value ? kOnLabel : kOffLabel, kHitboxPartsValueX, y, scale, color);
     }
 }
 
@@ -528,11 +623,18 @@ void PauseMenu::DrawMenu() {
     drawVolume("pause.bgm_volume_pos", kBgmVolumeTextPosition, settings.bgmVolume);
     drawVolume("pause.se_volume_pos", kSeVolumeTextPosition, settings.seVolume);
     const Vector2 autoComboPosition = layout.Pos("pause.auto_combo_pos", kAutoComboTextPosition);
-    // コンボ練習の間はオートコンボを止めているので、設定が ON でも今は切れていると分かるように出す
+    // コンボ練習の間はオートコンボを止めているので、設定がONでも今は切れていると分かるように出す
     if (comboTrial_ != nullptr && comboTrial_->IsActive()) {
         fontRenderer_->DrawStringW(L"< OFF >（練習中）", autoComboPosition.x, autoComboPosition.y, valueScale, valueColor);
     } else {
         fontRenderer_->DrawString(sceneShared::AutoComboLabel(), autoComboPosition.x, autoComboPosition.y, valueScale, valueColor);
+    }
+    if (hitboxView_) {
+        const auto drawToggle = [&](const char* key, int row, bool enabled) {
+            const Vector2 pos = layout.Pos(key, ValueTextPosition(row));
+            fontRenderer_->DrawString(enabled ? "< ON >" : "< OFF >", pos.x, pos.y, valueScale, valueColor);
+        };
+        drawToggle("pause.hitbox_view_pos", kHitboxViewRow, *hitboxView_);
     }
     if (weaponFusionOption_) {
         const Vector2 fusionPosition = layout.Pos("pause.weapon_fusion_pos", kWeaponFusionTextPosition);

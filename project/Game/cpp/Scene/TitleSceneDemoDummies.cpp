@@ -1,6 +1,6 @@
 /** @file TitleSceneDemoDummies.cpp
  * @brief タイトルの自動戦闘デモの的（復帰・接近と攻撃・体の押し出し・見た目の反映）
- * @note 分割ファイル、クラスは TitleScene のまま、的の処理だけをここに置く
+ * @note 分割ファイル、クラスはTitleSceneのまま、的の処理だけをここに置く
  */
 #include "TitleScene.h"
 #include "GameConstants.h"
@@ -12,9 +12,8 @@ using namespace engine::graphics;
 
 namespace engine::game {
 namespace {
-constexpr Vector4 kDummyNormalColor = { 1.0f, 1.0f, 1.0f, 1.0f };
 
-/** @brief x が bodyX から gap 未満なら、今いる側へ gap の距離まで押し出した位置を返す */
+/** @brief xがbodyXからgap未満なら、今いる側へgapの距離まで押し出した位置を返す */
 float KeepOutOfBody(float x, float bodyX, float gap) {
     const float delta = x - bodyX;
     if (std::abs(delta) >= gap) {
@@ -35,7 +34,7 @@ void TitleScene::RespawnDefeatedDummies(float arenaLeft, float arenaRight) {
     std::bernoulli_distribution sideDist(std::clamp(tune.respawnRightChance, 0.0f, 1.0f));
     for (auto& dummy : demoDummies_) {
         // 倒されていて、復帰の待ち時間が終わった的だけを出し直す
-        if (!dummy.defeated) {
+        if (!dummy.defeated || !dummy.enemy->IsCorpseResting()) {
             continue;
         }
         dummy.respawnTimer -= gameConstants::kFrameDeltaTime;
@@ -50,7 +49,7 @@ void TitleScene::RespawnDefeatedDummies(float arenaLeft, float arenaRight) {
             : (sideDist(demoRng_) ? 1.0f : -1.0f);
         dummy.x = std::clamp(player_->GetPosition().x + side * respawnDistanceDist(demoRng_), arenaLeft, arenaRight);
         dummy.airborne = false;
-        dummy.baseY = tune.groundY + tune.dummyFootOffsetY;
+        dummy.baseY = DemoEnemyGroundY();
         dummy.currentY = dummy.baseY;
         dummy.bobPhase = phaseDist(demoRng_);
         dummy.moveSpeed = moveSpeedDist(demoRng_);
@@ -58,14 +57,16 @@ void TitleScene::RespawnDefeatedDummies(float arenaLeft, float arenaRight) {
         // 撃破前の攻撃・被弾の途中状態を消す
         dummy.attackAnimTimer = 0.0f;
         dummy.lungeOffset = 0.0f;
-        dummy.hitFlashTimer = 0.0f;
         dummy.defeated = false;
-        // 見た目を通常の色・大きさに戻して新しい位置へ置く
-        dummy.object->SetColor(kDummyNormalColor);
-        dummy.object->SetScale({ tune.dummyScale, tune.dummyScale, tune.dummyScale });
-        dummy.object->SetPosition({ dummy.x, dummy.currentY, 0.0f });
-        dummy.object->Update();
+        SpawnDemoDummy(dummy);
     }
+}
+
+/** @brief 復帰位置と向きを決めて候補から装備を引き直す */
+void TitleScene::SpawnDemoDummy(DemoDummy& dummy) {
+    std::uniform_int_distribution<size_t> pick(0, demoEnemyWeapons_.size() - 1);
+    dummy.enemy->SpawnScripted(demoEnemyWeapons_[pick(demoRng_)], {dummy.x, dummy.currentY, 0.0f},
+        dummy.airborne, player_->GetPosition().x);
 }
 
 /** @brief 生きている的をそれぞれの速度でプレイヤーへ近づけ、間合いに入ったら攻撃動作を始めさせる */
@@ -85,8 +86,17 @@ void TitleScene::UpdateDummyBehavior(float playerX) {
         const float distance = std::abs(delta);
         const float preferredDistance = tune.dummyPreferredDistanceBase
             + static_cast<float>(static_cast<int>(i) % distanceVariants) * tune.dummyPreferredDistanceStep;
+        const float previousX = dummy.x;
         dummy.attackCooldown = (std::max)(0.0f,
             dummy.attackCooldown - gameConstants::kFrameDeltaTime);
+        // 被弾硬直中は歩きと攻撃を止めてのけぞり姿勢を見せる
+        if (dummy.enemy->IsInHitstun()) {
+            dummy.attackAnimTimer = 0.0f;
+            dummy.lungeOffset = 0.0f;
+            dummy.enemy->SetScriptedAttackPhase(false, false);
+            dummy.enemy->PlayHeldAnimation(false);
+            continue;
+        }
         dummy.attackAnimTimer = (std::max)(0.0f,
             dummy.attackAnimTimer - gameConstants::kFrameDeltaTime);
         // 遠ければ近づき、止まる距離まで来たら待ち時間が明けしだい攻撃を始める
@@ -99,7 +109,13 @@ void TitleScene::UpdateDummyBehavior(float playerX) {
             std::uniform_real_distribution<float> nextAttackDist(tune.dummyNextAttackMin, tune.dummyNextAttackMax);
             dummy.attackCooldown = nextAttackDist(demoRng_);
         }
-        // 攻撃動作中はプレイヤー側へ半周期の sin で踏み込んで戻る
+        const bool preparing = dummy.attackAnimTimer > tune.incomingStrikeWindowEnd;
+        const bool striking = dummy.attackAnimTimer > 0.0f && !preparing;
+        dummy.enemy->SetScriptedAttackPhase(preparing, striking);
+        if (!striking) {
+            dummy.enemy->PlayHeldAnimation(dummy.x != previousX);
+        }
+        // 攻撃動作中はプレイヤー側へ半周期のsinで踏み込んで戻る
         const float attackPhase = 1.0f - dummy.attackAnimTimer / attackAnimSeconds;
         const float lungeDirection = delta >= 0.0f ? 1.0f : -1.0f;
         dummy.lungeOffset = dummy.attackAnimTimer > 0.0f
@@ -130,43 +146,52 @@ void TitleScene::SeparateDummies() {
     // プレイヤーとの重なりは最後に解消する（プレイヤーを押すと端へ追いやられるので、的の方を動かす）
     for (DemoDummy& dummy : demoDummies_) {
         if (!dummy.defeated && std::abs(dummy.currentY - playerPosition.y) < tune.dummyBodyHeight) {
-            dummy.x = KeepOutOfBody(dummy.x, playerPosition.x, tune.dummyBodyGap);
+            dummy.x = std::clamp(KeepOutOfBody(dummy.x, playerPosition.x, tune.dummyBodyGap), tune.arenaMinX, tune.arenaMaxX);
         }
     }
 }
 
-/** @brief 的の上下の揺れ・被弾時の点滅・向き・位置をモデルへ反映する */
+/** @brief 的の上下の揺れ・向き・位置・倒れ演出をEnemyEntityへ反映する */
 void TitleScene::UpdateDummyVisuals() {
     const TitleDemoTuning& tune = TitleDemoTune();
     for (auto& dummy : demoDummies_) {
-        dummy.hitFlashTimer = (std::max)(dummy.hitFlashTimer - gameConstants::kFrameDeltaTime, 0.0f);
         if (dummy.defeated) {
+            dummy.enemy->Update(player_->GetPosition().x);
+            Vector3 position = dummy.enemy->GetPosition();
+            const float bounded = std::clamp(position.x, tune.arenaMinX, tune.arenaMaxX);
+            if (bounded != position.x) {
+                position.x = bounded;
+                dummy.enemy->SetPosition(position);
+                dummy.enemy->SetKnockVelX(0.0f);
+                dummy.enemy->RefreshVisualTransforms();
+            }
             continue;
         }
-        // 空中の的だけ sin で上下に揺らす
+        // 空中の的だけsinで上下に揺らす
         if (dummy.airborne) {
             dummy.bobPhase += gameConstants::kFrameDeltaTime * dummy.bobSpeed;
             dummy.currentY = dummy.baseY + std::sin(dummy.bobPhase) * tune.dummyBobAmplitude;
         } else {
             dummy.currentY = dummy.baseY;
         }
-        // 被弾直後は色を変えて少し縮め当たったことを見せる
-        const bool flashing = dummy.hitFlashTimer > 0.0f;
-        dummy.object->SetColor(flashing ? tune.dummyFlashColor : kDummyNormalColor);
-        const float shrink = flashing ? tune.dummyFlashShrink : 1.0f;
-        dummy.object->SetScale({ tune.dummyScale * shrink, tune.dummyScale * shrink, tune.dummyScale * shrink });
-        // プレイヤーのいる側を向かせ、攻撃の踏み込みぶんずらして置く（踏み込んでも体には重ならない）
-        const float facingYaw = player_->GetPosition().x >= dummy.x
-            ? 0.0f
-            : gameConstants::kPi;
-        dummy.object->SetRotation({ 0.0f, facingYaw, 0.0f });
+        dummy.enemy->SetScriptedFacing(player_->GetPosition().x >= dummy.x ? 1.0f : -1.0f);
         const Vector3 playerPosition = player_->GetPosition();
         const float lungedX = dummy.x + dummy.lungeOffset;
         const float visualX = std::abs(dummy.currentY - playerPosition.y) < tune.dummyBodyHeight
             ? KeepOutOfBody(lungedX, playerPosition.x, tune.dummyBodyGap)
             : lungedX;
-        dummy.object->SetPosition({ visualX, dummy.currentY, 0.0f });
-        dummy.object->Update();
+        const float bounded = std::clamp(visualX, tune.arenaMinX, tune.arenaMaxX);
+        const float height = dummy.enemy->IsLaunched() ? dummy.enemy->GetPosition().y : dummy.currentY;
+        dummy.enemy->SetPosition({bounded, height, 0.0f});
+        dummy.enemy->Update(playerPosition.x);
+        Vector3 reacted = dummy.enemy->GetPosition();
+        reacted.x = std::clamp(reacted.x, tune.arenaMinX, tune.arenaMaxX);
+        dummy.x = std::clamp(dummy.x + reacted.x - bounded, tune.arenaMinX, tune.arenaMaxX);
+        dummy.currentY = reacted.y;
+        if (reacted.x != dummy.enemy->GetPosition().x) {
+            dummy.enemy->SetPosition(reacted);
+            dummy.enemy->RefreshVisualTransforms();
+        }
     }
 }
 

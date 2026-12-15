@@ -28,7 +28,7 @@ constexpr float kDuplicateOffset = 30.0f; // 複製したノードを元から�
 // ファイル操作とエディタ更新
 // ══════════════════════════════════════════════════════
 
-/** @brief 唯一の GraphEditor インスタンスを返す */
+/** @brief 唯一のGraphEditorインスタンスを返す */
 GraphEditor* GraphEditor::GetInstance() {
     static GraphEditor sInstance;
     return &sInstance;
@@ -108,13 +108,13 @@ void GraphEditor::Update(Input* input) {
 // 編集履歴
 // ══════════════════════════════════════════════════════
 
-/** @brief 今のグラフをすぐ Undo 履歴に積み、未保存にする（追加・削除・配線など単発の変更の前に呼ぶ） */
+/** @brief 今のグラフをすぐUndo履歴に積み、未保存にする（追加・削除・配線など単発の変更の前に呼ぶ） */
 void GraphEditor::RecordUndoSnapshotNow() {
     history_.Record(graph_);
     dirty_ = true;
 }
 
-/** @brief ドラッグ/テキスト編集の開始時に変更前を仮記録する、IsItemActivated() の直後に呼ぶ */
+/** @brief ドラッグ/テキスト編集の開始時に変更前を仮記録する、IsItemActivated()の直後に呼ぶ */
 void GraphEditor::BeginUndoCapture() {
     if (!history_.IsCapturing()) {
         history_.Begin(graph_);
@@ -127,14 +127,14 @@ void GraphEditor::MarkUndoDirty() {
     dirty_ = true;
 }
 
-/** @brief ドラッグ/テキスト編集の終了時に呼ぶ、実際に変化していた場合だけ Undo スタックへ確定する */
+/** @brief ドラッグ/テキスト編集の終了時に呼ぶ、実際に変化していた場合だけUndoスタックへ確定する */
 void GraphEditor::CommitUndoCapture() {
     history_.Commit();
 }
 
-/** @brief 直前のImGui項目の操作開始・変更・終了に合わせて Begin/Mark/Commit をまとめて呼ぶ */
+/** @brief 直前のImGui項目の操作開始・変更・終了に合わせてBegin/Mark/Commitをまとめて呼ぶ */
 bool GraphEditor::CaptureItemUndo(bool changed) {
-    // 操作を始めた時に変更前を記録し、値が変わったら印を付け、操作を終えた時に確定する
+    // 操作を始めた時に変更前を記録して値が変わったら印を付け、操作を終えた時に確定する
     if (ImGui::IsItemActivated()) {
         BeginUndoCapture();
     }
@@ -147,7 +147,7 @@ bool GraphEditor::CaptureItemUndo(bool changed) {
     return changed;
 }
 
-/** @brief 復元可能なスナップショットだけを反映し、操作結果を表示する */
+/** @brief 復元可能なスナップショットだけを反映して操作結果を表示する */
 void GraphEditor::ApplyHistorySnapshot(std::optional<GraphDesc> snapshot, const std::string& message) {
     if (!snapshot) {
         return;
@@ -173,7 +173,7 @@ void GraphEditor::Undo() {
     ApplyHistorySnapshot(history_.Undo(graph_), "元に戻しました");
 }
 
-/** @brief Undo で戻した状態をやり直す */
+/** @brief Undoで戻した状態をやり直す */
 void GraphEditor::Redo() {
     if (drag_.kind != CanvasDragKind::kNone) {
         return;
@@ -185,7 +185,7 @@ void GraphEditor::Redo() {
 // ノードとコメントの編集
 // ══════════════════════════════════════════════════════
 
-/** @brief 指定ノードへ向かう実行の配線をすべて外す（外した物があれば true） */
+/** @brief 指定ノードへ向かう実行の配線をすべて外す（外した物があればtrue） */
 bool ClearExecLinksTo(GraphDesc& graph, const std::string& nodeId) {
     bool changed = false;
     for (auto& [otherId, node] : graph.nodes) {
@@ -199,7 +199,7 @@ bool ClearExecLinksTo(GraphDesc& graph, const std::string& nodeId) {
     return changed;
 }
 
-/** @brief 指定ノードを供給元にするデータ配線をすべて外す（外した物があれば true） */
+/** @brief 指定ノードを供給元にするデータ配線をすべて外す（外した物があればtrue） */
 bool ClearDataLinksFrom(GraphDesc& graph, const std::string& nodeId) {
     size_t removed = 0;
     for (auto& [otherId, node] : graph.nodes) {

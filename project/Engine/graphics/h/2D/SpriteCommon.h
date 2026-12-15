@@ -10,7 +10,7 @@
 namespace engine::graphics {
 
 /**
- * @brief スプライト間でルートシグネチャと PSO を共有し個々のスプライトを描く前にコマンドリストへ設定する
+ * @brief スプライト間でルートシグネチャとPSOを共有し個々のスプライトを描く前にコマンドリストへ設定する
  * @note 全てのスプライトで共有されるルートシグネチャ、パイプラインステート、
  * および正投影（プロジェクション）行列などの設定を管理
  */
@@ -28,7 +28,7 @@ public:
      */
     void CommonDrawSettings();
 
-    /** @brief 初期化時に渡された DirectX 基盤を参照する */
+    /** @brief 初期化時に渡されたDirectX基盤を参照する */
     engine::DirectXCommon* GetDxCommon() const {
         return dxCommon_;
     }
@@ -50,14 +50,14 @@ public:
 
     /**
      * @brief テクスチャをバインドレスで渡すか（ルート定数の番号でシェーダーがヒープから直接引く）
-     * @note GPU がシェーダーモデル 6.6 とリソースバインディングの段階3に対応している時だけ true
-     *       false の時は今までどおり記述子テーブルで渡す
+     * @note GPUがシェーダーモデル6.6とリソースバインディングの段階3に対応している時だけtrue
+     *       falseの時は今までどおり記述子テーブルで渡す
      */
     bool IsBindless() const {
         return bindless_;
     }
 
-    /** @brief スプライト描画用の共有 PSO を所有権を移さずに返す */
+    /** @brief スプライト描画用の共有PSOを所有権を移さずに返す */
     ID3D12PipelineState* GetPipelineState() const {
         return graphicsPipelineState_.Get();
     }

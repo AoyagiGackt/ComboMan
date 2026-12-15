@@ -1,6 +1,6 @@
 /**
  * @file EditorHub.h
- * @brief 今のシーンで使えるエディタを一覧にし、キーを覚えなくてもボタンで開け閉めできるようにする入口
+ * @brief 今のシーンで使えるエディタを一覧にしてキーを覚えなくてもボタンで開け閉めできるようにする入口
  */
 #pragma once
 #ifdef USE_IMGUI
@@ -12,8 +12,8 @@ namespace engine::editor {
 
 /**
  * @brief エディタの一覧と開閉の頼みを受け持つ
- * @note 各エディタは毎フレーム Offer で自分の名前と開閉の状態を知らせ、戻り値が true なら開閉を切り替える
- *       一覧で押したボタンは次のフレームの Offer で受け取るので、呼ぶ順番を気にしなくてよい
+ * @note 各エディタは毎フレームOfferで自分の名前と開閉の状態を知らせ、戻り値がtrueなら開閉を切り替える
+ *       一覧で押したボタンは次のフレームのOfferで受け取るので、呼ぶ順番を気にしなくてよい
  *       知らせが無かったエディタ（今のシーンに無い物）は、前に知らせがあった場面の名前と一緒に、使えない物として薄く出す
  */
 class EditorHub {
@@ -32,11 +32,11 @@ public:
 
     /**
      * @brief このフレームの一覧に自分を載せる
-     * @return 一覧で開閉のボタンが押されていたら true（呼び出し側で開閉を切り替える）
+     * @return 一覧で開閉のボタンが押されていたらtrue（呼び出し側で開閉を切り替える）
      */
     bool Offer(const char* id, const char* title, const char* key, const char* help, bool open);
 
-    /** @brief このフレームに知らされたエディタの一覧をボタン付きで描く（ImGui のウィンドウの中で呼ぶ） */
+    /** @brief このフレームに知らされたエディタの一覧をボタン付きで描く（ImGuiのウィンドウの中で呼ぶ） */
     void DrawList();
 
     /** @brief フレームの最後に呼び、一覧を空にする（次のフレームでまた知らせてもらう） */
@@ -63,7 +63,7 @@ private:
     std::vector<Entry> entries_; ///< このフレームに知らされたエディタ
     std::vector<KnownEntry> known_; ///< これまでに知らせがあったエディタ（知らせがあった順）
     std::string placeLabel_; ///< 今の場面の名前
-    std::unordered_set<std::string> pendingToggles_; ///< 前のフレームに一覧で押され、このフレームの Offer で受け取る開閉の頼み
+    std::unordered_set<std::string> pendingToggles_; ///< 前のフレームに一覧で押され、このフレームのOfferで受け取る開閉の頼み
     std::unordered_set<std::string> nextToggles_; ///< このフレームに一覧で押され、次のフレームに渡す開閉の頼み
 };
 

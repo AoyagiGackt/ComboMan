@@ -2,7 +2,7 @@
  * @file GraphTypes.h
  * @brief ビジュアルスクリプティング（ノードグラフ）のデータモデル
  * @note V2: パラメータはリテラル値に加えて、他ノードの出力値をデータピンで接続して渡せる
- * （paramLinks参照）接続の型チェックは NodeRegistry のスペック情報を使ってエディタ側で行う
+ * （paramLinks参照）接続の型チェックはNodeRegistryのスペック情報を使ってエディタ側で行う
  */
 #pragma once
 #include <map>
@@ -33,7 +33,7 @@ enum class MathOp { kAdd,
     kMultiply,
     kDivide };
 MathOp ParseMathOp(const std::string& s); // "+" "-" "*" "/"
-float ApplyMath(MathOp op, float a, float b); // Divide の 0除算は 0.0f を返す
+float ApplyMath(MathOp op, float a, float b); // Divideの0除算は0.0fを返す
 
 /** @brief グラフ中の1ノード */
 struct GraphNode {
@@ -85,7 +85,7 @@ struct GraphDesc {
     std::map<std::string, GraphNode> nodes;
     std::map<std::string, GraphComment> comments;
 
-    /** @brief ID からノードを探す（無ければ nullptr） */
+    /** @brief IDからノードを探す（無ければnullptr） */
     const GraphNode* FindNode(const std::string& id) const;
 };
 

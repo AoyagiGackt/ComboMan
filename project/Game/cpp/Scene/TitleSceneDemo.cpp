@@ -2,10 +2,13 @@
  * @brief タイトルの自動戦闘デモの初期化と更新
  */
 #include "TitleScene.h"
+#include "CharacterVisuals.h"
 #include "EngineContext.h"
+#include "EnemyTuning.h"
 #include "GameActions.h"
 #include "GameConstants.h"
-#include "GameSettings.h"
+#include "GameRules.h"
+#include "EnemyEffectLibrary.h"
 #include "HitEffectLibrary.h"
 #include "ModelManager.h"
 #include "RunData.h"
@@ -13,6 +16,7 @@
 #include "SceneFlow.h"
 #include "SceneManager.h"
 #include "SceneShared.h"
+#include "SlashMark.h"
 #include "StageEditor.h"
 #include "TitleDemoTuning.h"
 #include "UILayout.h"
@@ -32,168 +36,26 @@ using namespace engine::graphics;
 
 namespace engine::game {
 namespace {
-// 武器ごとのデモのコンボ段数
-constexpr int kSwordComboLength = 4;
-constexpr int kSpearComboLength = 3;
-constexpr int kDaggerComboLength = 5;
-constexpr int kHammerComboLength = 2;
-constexpr int kDefaultComboLength = 3;
-
-/** @brief デモの命中演出に渡す位置と色 */
-struct DemoHitContext {
-    const HitEffectPlayer& fx;
-    Vector3 weaponPos; ///< 武器の位置（演出用Z適用済み）
-    Vector3 targetPos; ///< 的の位置（演出用Z適用済み）
-    float facing; ///< 的のある向き（右=+1, 左=-1）
-    Vector4 color; ///< 武器の演出色
-    bool skillPulse; ///< 武器固有技として演出するか
+/** @brief 武器を替えるまでの段数と固有技を押す段 */
+struct DemoCombo {
+    int length;
+    int skillStep;
 };
 
-/** @brief タイトルデモでの武器ごとの振る舞い（コンボ段数・固有技の出し所・演出） */
-class DemoWeaponStyle {
-public:
-    /** @brief 派生クラスを基底クラスから正しく破棄できるようにする仮想デストラクタ */
-    virtual ~DemoWeaponStyle() = default;
-    /** @brief デモで振るコンボ段数 */
-    virtual int ComboLength() const {
-        return kDefaultComboLength;
-    }
-    /** @brief この段を武器固有技として出すか */
-    virtual bool IsSkillPulse(int, int) const {
-        return false;
-    }
-    /** @brief 命中時に撒く軌跡のレシピ名（hit_effects.json の trails） */
-    virtual const char* HitTrail() const {
-        return "title_hit";
-    }
-    /** @brief 常時出す軌跡のレシピ名（hit_effects.json の trails） */
-    virtual const char* IdleTrail() const {
-        return "title_idle";
-    }
-    /** @brief 武器ごとの追加命中演出 */
-    virtual void EmitHit(const DemoHitContext&) const { }
-
-    /** @brief 武器種に対応する振る舞いを取得する */
-    static const DemoWeaponStyle& For(WeaponType type);
-};
-
-/** @brief 剣: 素早い交差斬りと幅の広い締め攻撃 */
-class SwordDemoStyle final : public DemoWeaponStyle {
-public:
-    /** @brief この武器が使用するコンボの段数を返す */
-    int ComboLength() const override {
-        return kSwordComboLength;
-    }
-    /** @brief 剣: 最後の段を固有技として出す */
-    bool IsSkillPulse(int pulseIndex, int attackCount) const override {
-        return pulseIndex == attackCount - 1;
-    }
-    /** @brief 剣: デモの命中演出を出す */
-    void EmitHit(const DemoHitContext& ctx) const override {
-        ctx.fx.Slash(ctx.skillPulse ? "title_sword_skill" : "title_sword", ctx.weaponPos, ctx.facing, { .color = ctx.color });
-        ctx.fx.Slash(ctx.skillPulse ? "title_sword_cross_skill" : "title_sword_cross", ctx.targetPos, ctx.facing, { .color = ctx.color });
-    }
-};
-
-/** @brief 槍: 細く長い突きの軌跡と、命中点に集中する衝撃リング */
-class SpearDemoStyle final : public DemoWeaponStyle {
-public:
-    /** @brief この武器が使用するコンボの段数を返す */
-    int ComboLength() const override {
-        return kSpearComboLength;
-    }
-    /** @brief 待機中の武器軌跡に使う演出レシピ名を返す */
-    const char* IdleTrail() const override {
-        return "title_idle_spear";
-    }
-    /** @brief 槍: デモの命中演出を出す */
-    void EmitHit(const DemoHitContext& ctx) const override {
-        const Vector3 midpoint = { (ctx.weaponPos.x + ctx.targetPos.x) * 0.5f, ctx.weaponPos.y, ctx.weaponPos.z };
-        ctx.fx.Trail("title_spear_thrust", midpoint, ctx.color);
-        ctx.fx.Slash("title_spear_thrust", ctx.targetPos, ctx.facing, { .color = ctx.color });
-        ctx.fx.Ring("title_spear", ctx.targetPos, { .color = ctx.color });
-    }
-};
-
-/** @brief 短剣: 小さな斬線を重ねて攻撃の速さを見せる */
-class DaggerDemoStyle final : public DemoWeaponStyle {
-public:
-    /** @brief この武器が使用するコンボの段数を返す */
-    int ComboLength() const override {
-        return kDaggerComboLength;
-    }
-    /** @brief 短剣: 最初の段を固有技として出す */
-    bool IsSkillPulse(int pulseIndex, int) const override {
-        return pulseIndex == 0;
-    }
-    /** @brief 待機中の武器軌跡に使う演出レシピ名を返す */
-    const char* IdleTrail() const override {
-        return "title_idle_dagger";
-    }
-    /** @brief 短剣: デモの命中演出を出す */
-    void EmitHit(const DemoHitContext& ctx) const override {
-        const TitleDemoTuning& tune = TitleDemoTune();
-        const SlashDef& cut = HitEffectLibrary::GetInstance()->Slash("title_dagger_cut");
-        const float baseAngle = ctx.facing > 0.0f ? cut.angleRight : cut.angleLeft;
-        // 斬線を中央の1本を挟んで斜めにずらして重ねる
-        const float center = static_cast<float>(tune.daggerCutCount - 1) * 0.5f;
-        for (int i = 0; i < tune.daggerCutCount; ++i) {
-            const float offset = (static_cast<float>(i) - center) * tune.daggerCutSpacing;
-            ctx.fx.Slash("title_dagger_cut", { ctx.targetPos.x + offset, ctx.targetPos.y + offset, ctx.targetPos.z }, ctx.facing,
-                { .angle = baseAngle + offset, .color = ctx.color });
-        }
-    }
-};
-
-/** @brief 槌: 地面への重い衝撃を強調する */
-class HammerDemoStyle final : public DemoWeaponStyle {
-public:
-    /** @brief この武器が使用するコンボの段数を返す */
-    int ComboLength() const override {
-        return kHammerComboLength;
-    }
-    /** @brief ハンマー: 最後の段を固有技として出す */
-    bool IsSkillPulse(int pulseIndex, int attackCount) const override {
-        return pulseIndex == attackCount - 1;
-    }
-    /** @brief 命中時の武器軌跡に使う演出レシピ名を返す */
-    const char* HitTrail() const override {
-        return "title_hit_hammer";
-    }
-    /** @brief 待機中の武器軌跡に使う演出レシピ名を返す */
-    const char* IdleTrail() const override {
-        return "title_idle_hammer";
-    }
-    /** @brief ハンマー: デモの命中演出を出す */
-    void EmitHit(const DemoHitContext& ctx) const override {
-        const Vector3 ground = { ctx.targetPos.x, TitleDemoTune().groundY, ctx.targetPos.z };
-        ctx.fx.Ring(ctx.skillPulse ? "title_hammer_skill" : "title_hammer", ground, { .color = ctx.color });
-        ctx.fx.Star("title_hammer", ground, { .color = ctx.color });
-    }
-};
-
-/** @brief 武器種に対応する振る舞いを取得する */
-const DemoWeaponStyle& DemoWeaponStyle::For(WeaponType type) {
-    static const SwordDemoStyle kSword {};
-    static const SpearDemoStyle kSpear {};
-    static const DaggerDemoStyle kDagger {};
-    static const HammerDemoStyle kHammer {};
-    static const DemoWeaponStyle kDef {};
-    // WeaponType の並び順、専用の見せ方が無い武器は既定の見せ方
-    static const std::array<const DemoWeaponStyle*, kWeaponTypeCount> kStyles = {
-        &kSword, // Sword
-        &kSpear, // Spear
-        &kHammer, // Hammer
-        &kDagger, // Dagger
-        &kDef, // Ball
-        &kDef, // Greatsword
-        &kDef, // Scythe
-        &kDef, // Axe
+/** @brief 武器に対応するデモの手順を返す */
+DemoCombo ComboFor(WeaponType type) {
+    static constexpr DemoCombo kCombos[kWeaponTypeCount] = {
+        {4, 3}, {3, -1}, {2, 1}, {5, 0}, {3, -1}, {3, -1}, {3, -1}, {3, -1}
     };
     const size_t index = static_cast<size_t>(type);
-    return index < kStyles.size() ? *kStyles[index] : kDef;
+    return index < std::size(kCombos) ? kCombos[index] : DemoCombo{3, -1};
 }
 } // namespace
+
+/** @brief デモの敵が床の上に立つ高さ（床の上面＋敵の足元のオフセット）を返す */
+float TitleScene::DemoEnemyGroundY() const {
+    return TitleDemoTune().groundY + kNormalRigVisual.offsetY + EnemyTuning::GetInstance()->Basic().corpseFootOffset;
+}
 
 /** @brief 背景デモの初期化（3D共通設定・プレイヤー・足場ブロック・武器全解放） */
 void TitleScene::InitializeDemo() {
@@ -210,19 +72,22 @@ void TitleScene::InitializeDemo() {
     player_->Initialize(modelCommon_.get());
     player_->SetHorizontalBounds(tune.arenaMinX, tune.arenaMaxX);
     player_->SetPosition({ tune.startX, tune.groundY, 0.0f });
+    player_->RefreshVisualTransforms();
 
     // パーティクルの設定と背景の天球
     particleManager_ = engine::Services().particles;
     sceneShared::CreateParticleGroupsFromJson(particleManager_, "Resources/particles/gameplay.json");
+    SlashMark::GetInstance()->Initialize(spriteCommon_.get());
 
     skydome_ = CreateStageSky(modelCommon_.get(), camera_.get());
 
     // 床と背景のビルはレベルJSON（Resources/Levels/title.json）に置き、F2のステージエディタで編集する
 
     // 的は初期配置の表どおりに置き、番号ごとに揺れ・速さ・攻撃間隔をずらす
-    dummyModel_ = engine::Services().models->GetOrLoad(modelCommon_.get(),
-        "Resources/AnimatedMonsterPackby@Quaternius/OBJ/Slime.obj",
-        "Resources/AnimatedMonsterPackby@Quaternius/OBJ/SlimePalette.png");
+    demoEnemyWeapons_ = GameRules::GetInstance()->EnemyWeaponCandidates(false, WeaponType::kSword);
+    demoFeel_.Initialize(dxCommon_, engine::Services().srvManager);
+    demoBladeFlash_.Initialize(dxCommon_);
+    const float enemyGroundY = DemoEnemyGroundY();
     demoDummies_.clear();
     int dummyIndex = 0;
     for (const TitleDemoInitialDummy& initial : tune.initialDummies) {
@@ -230,21 +95,15 @@ void TitleScene::InitializeDemo() {
         DemoDummy dummy;
         dummy.x = initial.x;
         dummy.airborne = initial.airborne;
-        dummy.baseY = tune.groundY + (dummy.airborne ? tune.dummyAirborneHeight : tune.dummyFootOffsetY);
+        dummy.baseY = enemyGroundY + (dummy.airborne ? tune.dummyAirborneHeight : 0.0f);
         dummy.currentY = dummy.baseY;
         dummy.bobPhase = order * tune.dummyBobPhaseStep;
         dummy.bobSpeed = tune.dummyBobSpeedBase + order * tune.dummyBobSpeedStep;
         dummy.moveSpeed = tune.dummyMoveSpeedBase + order * tune.dummyMoveSpeedStep;
         dummy.attackCooldown = tune.dummyAttackCooldownBase + order * tune.dummyAttackCooldownStep;
-        dummy.object = std::make_unique<Object3d>();
-        dummy.object->Initialize(modelCommon_.get());
-        dummy.object->SetModel(dummyModel_);
-        dummy.object->SetEnableLighting(false);
-        dummy.object->SetScale({ tune.dummyScale, tune.dummyScale, tune.dummyScale });
-        // このモデルは正面軸が画面奥向きなので、カメラ側を向くよう180度反転する
-        dummy.object->SetRotation({ 0.0f, std::numbers::pi_v<float>, 0.0f });
-        dummy.object->SetPosition({ dummy.x, dummy.currentY, 0.0f });
-        dummy.object->Update();
+        dummy.enemy = std::make_unique<EnemyEntity>();
+        dummy.enemy->PrepareScriptedWeapons(modelCommon_.get(), {dummy.x, dummy.currentY, 0.0f}, demoEnemyWeapons_);
+        SpawnDemoDummy(dummy);
         demoDummies_.push_back(std::move(dummy));
         ++dummyIndex;
     }
@@ -268,15 +127,17 @@ void TitleScene::InitializeDemo() {
 /** @brief デモ1フレームぶんの判断材料と、プレイヤーに押させるボタン */
 struct TitleScene::DemoFrame {
     float playerX = 0.0f; ///< このフレーム開始時のプレイヤーのX座標
-    DemoDummy* target = nullptr; ///< 狙っている的（いなければ nullptr）
+    DemoDummy* target = nullptr; ///< 狙っている的（いなければnullptr）
     float targetDeltaX = 0.0f; ///< プレイヤーから的までのX方向の差
+    bool hit = false;
+    bool finisher = false;
     bool inRange = false; ///< 的が攻撃の間合いに入っているか
     bool walkingRight = false; ///< 右へ歩かせるか
     bool walkingLeft = false; ///< 左へ歩かせるか
     bool dodgeAwayFromTarget = false; ///< 回避を的から離れる向きに出すか
-    std::array<bool, static_cast<size_t>(GameAction::kCount)> pressed {}; ///< 押させるボタン（GameAction の並び順）
+    std::array<bool, static_cast<size_t>(GameAction::kCount)> pressed {}; ///< 押させるボタン（GameActionの並び順）
 
-    /** @brief ボタンを押す（on=false で離す） */
+    /** @brief ボタンを押す（on=falseで離す） */
     void Press(GameAction action, bool on = true) {
         pressed[static_cast<size_t>(action)] = on;
     }
@@ -293,6 +154,7 @@ void TitleScene::UpdateDemo() {
     const float arenaRight = tune.arenaMaxX - tune.arenaEdgeMargin;
     // 倒された敵は戦闘範囲の外から個別に復帰する、ほかの状態は巻き戻さず、
     // タイトル表示中はひと続きの戦闘としてデモを動かし続ける
+    demoEscalation_.Update(gameConstants::kFrameDeltaTime);
     RespawnDefeatedDummies(arenaLeft, arenaRight);
 
     // 敵を動かしてから、プレイヤーが狙う的と間合いを決める
@@ -322,19 +184,23 @@ void TitleScene::UpdateDemo() {
     player_->RefreshVisualTransforms();
     SeparateDummies();
 
+    // 刃の軌跡と現在武器の手応えを先に更新してから命中演出を出す
+    UpdateDemoWeaponEffects();
+    if (frame.hit) {
+        EmitDemoHitEffects(frame);
+    }
     UpdateDummyVisuals();
-    EmitDemoIdleTrail();
+    SlashMark::GetInstance()->Update(gameConstants::kFrameDeltaTime);
 
-    // 闘技場を固定カメラで映し、独立した敵の動きを見やすくする
+    // 闘技場を固定カメラで映して独立した敵の動きを見やすくする
     demoCameraX_ = tune.cameraX;
     camera_->SetTranslate({ demoCameraX_, tune.cameraY, gameConstants::kCameraDistanceZ });
 
     skydome_->Update(camera_.get());
 
-    // 影の行列を更新し、通常モデルとスキンモデルの両方へ渡す
+    // 影の行列を更新して全部のモデルへ渡す
     shadowManager_->Update(objectCommon_->GetLightDirection());
     Object3d::SetLightViewProjection(shadowManager_->GetLightViewProjection());
-    SkinnedObject3d::SetLightViewProjection(shadowManager_->GetLightViewProjection());
 }
 
 /** @brief 最も近い生きている的を狙いに決める */
@@ -426,57 +292,27 @@ void TitleScene::DecideDemoMovement(DemoFrame& frame) {
     }
 }
 
-/** @brief 間合いに入った的へコンボを振り、命中演出を出し、最後の段で撃破する */
+/** @brief 間合いに入った的へコンボを振り、命中演出を出して最後の段で撃破する */
 void TitleScene::UpdateDemoAttack(DemoFrame& frame) {
     const TitleDemoTuning& tune = TitleDemoTune();
     DemoDummy* target = frame.target;
-    // 空中の敵には遠距離攻撃を使い、ジャンプの高さが一致するのを待たない
     const bool heightAligned = target != nullptr
         && (target->airborne
             || std::abs(player_->GetPosition().y - target->currentY) <= tune.hitHeightTolerance);
     if (target == nullptr || !frame.inRange || !heightAligned || demoBackstepTimer_ > 0.0f) {
         return;
     }
-    // 一定間隔ごとの瞬間を攻撃1段とし、武器のコンボ段数まで数える
+    // 一定間隔ごとの瞬間を攻撃1段として武器のコンボ段数まで数える
     demoAttackTimer_ += gameConstants::kFrameDeltaTime;
-    const DemoWeaponStyle& style = DemoWeaponStyle::For(WeaponManager::GetInstance()->GetCurrent().type);
-    const int attackCount = style.ComboLength();
+    const DemoCombo style = ComboFor(WeaponManager::GetInstance()->GetCurrent().type);
+    const int attackCount = style.length;
     const float pulseInterval = (std::max)(tune.attackPulseInterval, gameConstants::kFrameDeltaTime);
     const int pulseIndex = static_cast<int>(demoAttackTimer_ / pulseInterval);
     const bool onPulseFrame = std::fmod(demoAttackTimer_, pulseInterval) < gameConstants::kFrameDeltaTime;
     if (onPulseFrame && pulseIndex < attackCount) {
-        // 敵と周回に応じて通常コンボと武器固有技を織り交ぜる（上の行から順に見て、最初に当てはまった入力を押す）
-        /** @brief 的とコンボ段数から攻撃アクションを選ぶ規則 */
-        struct StrikeRule {
-            bool (*applies)(const DemoDummy& target, const DemoWeaponStyle& style, int pulseIndex, int attackCount);
-            GameAction action;
-        };
-        static constexpr StrikeRule kStrikeRules[] = {
-            {
-                [](const DemoDummy& t, const DemoWeaponStyle&, int, int) {
-                    return t.airborne;
-                }, GameAction::kShoot
-            },
-            {
-                [](const DemoDummy&, const DemoWeaponStyle& s, int p, int c) {
-                    return s.IsSkillPulse(p, c);
-                }, GameAction::kSkill
-            },
-            {
-                [](const DemoDummy&, const DemoWeaponStyle&, int, int) {
-                    return true;
-                }, GameAction::kAttack
-            },
-        };
-        for (const StrikeRule& rule : kStrikeRules) {
-            if (rule.applies(*target, style, pulseIndex, attackCount)) {
-                frame.Press(rule.action);
-                break;
-            }
-        }
-        // 当てた的を点滅させ命中演出を出す
-        target->hitFlashTimer = tune.dummyHitFlashSeconds;
-        EmitDemoHitEffects(frame);
+        frame.Press(pulseIndex == style.skillStep ? GameAction::kSkill : GameAction::kAttack);
+        frame.hit = true;
+        frame.finisher = pulseIndex + 1 == attackCount;
         // 連打の合間に一歩引いて再接近させ、棒立ちコンボにならないようにする
         if (pulseIndex + 1 < attackCount && ((pulseIndex + demoTargetIndex_) % 2) != 0) {
             demoBackstepTimer_ = tune.backstepSeconds;
@@ -490,39 +326,37 @@ void TitleScene::UpdateDemoAttack(DemoFrame& frame) {
 
 /** @brief 攻撃1段ぶんの命中演出を出す */
 void TitleScene::EmitDemoHitEffects(const DemoFrame& frame) {
-    if (!particleManager_ || frame.target == nullptr) {
+    if (!particleManager_ || frame.target == nullptr || !frame.target->enemy) {
         return;
     }
-    const TitleDemoTuning& tune = TitleDemoTune();
-    // 演出の色・向き・位置を装備中の武器と的から決める（Zは演出用の手前の面へ寄せる）
-    const auto& weapon = WeaponManager::GetInstance()->GetCurrent();
-    const DemoWeaponStyle& style = DemoWeaponStyle::For(weapon.type);
-    const Vector4 color = { weapon.effectColor[0], weapon.effectColor[1], weapon.effectColor[2], tune.hitEffectAlpha };
-    const float facing = frame.targetDeltaX >= 0.0f ? 1.0f : -1.0f;
-    Vector3 weaponPos = player_->GetActiveWeaponWorldPosition();
-    weaponPos.z = tune.effectZ;
-    const Vector3 targetPos = { frame.target->x, frame.target->currentY, tune.effectZ };
-    const HitEffectPlayer fx(particleManager_, nullptr, &demoRng_);
-    // 武器ごとの軌跡で、命中前から装備中の戦闘スタイルを見せる
-    fx.Trail(style.HitTrail(), weaponPos, color);
-    fx.Star("title_hit", targetPos, { .color = color });
-    style.EmitHit({ fx, weaponPos, targetPos, facing, color, frame.IsPressed(GameAction::kSkill) });
-    // 射撃なら銃口に発射の輪も出す
-    if (frame.IsPressed(GameAction::kShoot)) {
-        fx.Ring("title_shot", weaponPos);
-    }
+    // 攻撃の踏み込み途中で当たったら敵の踏み込みも止めてのけぞりを見せる
+    frame.target->attackAnimTimer = 0.0f;
+    frame.target->lungeOffset = 0.0f;
+    auto& enemy = *frame.target->enemy;
+    gamePlayScene::WeaponEnemyHit hit;
+    hit.skill = frame.IsPressed(GameAction::kSkill);
+    hit.melee = !hit.skill;
+    hit.attack = player_->GetActiveMeleeAttack();
+    hit.comboFinisher = frame.finisher && hit.melee;
+    hit.blowAway = hit.comboFinisher || hit.skill;
+    // 撃破の段数は台本で数えて命中ごとの白い光と硬直を敵に渡す
+    enemy.TakeDamageScaled(0.0f);
+    auto effects = WeaponEffects();
+    effects.ApplyReaction(enemy, hit, false);
+    effects.EmitWeaponEnemyHitEffects(enemy.GetPosition(), hit);
 }
 
 /** @brief 狙っていた的を撃破して退場させ、次の的と次の武器へ切り替える */
 void TitleScene::DefeatDemoTarget(DemoFrame& frame) {
     const TitleDemoTuning& tune = TitleDemoTune();
     DemoDummy* target = frame.target;
-    // 撃破: 地面へ沈めて退場させ、復帰までの時間をばらつかせる
+    // 倒れた体が着地してから復帰までの時間を数える
     std::uniform_real_distribution<float> respawnDelayDist(tune.respawnDelayMin, tune.respawnDelayMax);
     target->defeated = true;
     target->respawnTimer = respawnDelayDist(demoRng_);
-    target->object->SetPosition({ target->x, target->currentY - tune.dummyDefeatSinkDepth, 0.0f });
-    target->object->Update();
+    target->enemy->TakeDamage(target->enemy->GetHp());
+    target->enemy->DropCorpseTo(DemoEnemyGroundY(), false);
+    WeaponEffects().EmitDefeat(target->enemy->GetPosition(), EnemyEffectLibrary::KindOf(*target->enemy));
     // 次の的へ向かうので、狙いと接近・攻撃の進み具合を最初に戻す
     demoTargetIndex_ = -1;
     demoAttackTimer_ = 0.0f;
@@ -537,7 +371,7 @@ void TitleScene::DefeatDemoTarget(DemoFrame& frame) {
     }
 }
 
-/** @brief 決めたボタンを Input のアクションオーバーライドへ書き込む */
+/** @brief 決めたボタンをInputのアクションオーバーライドへ書き込む */
 void TitleScene::ApplyDemoInput(DemoFrame& frame) {
     frame.Press(GameAction::kMoveRight, frame.walkingRight);
     frame.Press(GameAction::kMoveLeft, frame.walkingLeft);
@@ -553,23 +387,23 @@ void TitleScene::ApplyDemoInput(DemoFrame& frame) {
 }
 
 /** @brief 装備中の武器が常に出している軌跡を出す */
-void TitleScene::EmitDemoIdleTrail() {
-    // 通常はゲームプレイ画面が継続的な武器の軌跡を出す、タイトルのデモでは
-    // プレイヤーを直接描画するため、装備中の武器の軌跡もここで生成する
-    if (!particleManager_) {
-        return;
-    }
-    const TitleDemoTuning& tune = TitleDemoTune();
-    const WeaponData& weapon = WeaponManager::GetInstance()->GetCurrent();
-    const Vector4 trailColor = ColorFromArray(weapon.effectColor);
-    Vector3 trailPos = player_->GetActiveWeaponWorldPosition();
-    trailPos.z = tune.effectZ;
-    // 攻撃中ははっきり待機中は薄く小さく出す
-    const bool attacking = player_->IsMeleeAttacking();
-    const HitEffectPlayer fx(particleManager_, nullptr, &demoRng_);
-    fx.Trail(DemoWeaponStyle::For(weapon.type).IdleTrail(), trailPos,
-        { trailColor.x, trailColor.y, trailColor.z, attacking ? 1.0f : tune.idleTrailAlpha },
-        { .scale = attacking ? 1.0f : tune.idleTrailScaleRatio });
+void TitleScene::UpdateDemoWeaponEffects() {
+    auto effects = WeaponEffects();
+    effects.UpdateWeaponTrail(0);
+    const auto* wm = WeaponManager::GetInstance();
+    const Vector4 weaponColor = wm->HasEquippedWeapon()
+        ? ColorFromArray(wm->GetCurrent().effectColor)
+        : HitEffectLibrary::GetInstance()->Color("unarmed_trail");
+    demoFeel_.SetAwakened(player_->IsAwakened());
+    demoFeel_.Update(*player_, weaponColor, camera_.get(), true);
+    effects.EmitComboHitParticles(player_->GetPosition());
+    effects.EmitWeaponSkillCastParticles(player_->GetPosition());
+    demoBladeFlash_.Update(gameConstants::kFrameDeltaTime, camera_.get());
+}
+
+/** @brief デモの粒子と刃の描画先を渡す */
+WeaponCombatEffects TitleScene::WeaponEffects() {
+    return { player_.get(), particleManager_, nullptr, demoRng_, &demoEscalation_, &demoFeel_, demoBladeFlash_, camera_.get(), false };
 }
 
 

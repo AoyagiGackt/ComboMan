@@ -1,16 +1,16 @@
 /**
  * @file DiagnosticsDraw.h
- * @brief ImGui を使った 3D ワイヤーフレームデバッグ描画 — ヘッダーオンリー実装
+ * @brief ImGuiを使った3Dワイヤーフレームデバッグ描画 — ヘッダーオンリー実装
  *
- * USE_IMGUI が定義されている Development ビルドのみ有効
- * Release ビルドでは全関数が空のスタブになるのでコードを残したまま出荷できます
+ * USE_IMGUIが定義されているDevelopmentビルドのみ有効
+ * Releaseビルドでは全関数が空のスタブになるのでコードを残したまま出荷できます
  *
- * ■ 使い方（毎フレーム ImGuiManager::Begin() と End() の間）
+ * ■ 使い方（毎フレームImGuiManager::Begin()とEnd()の間）
  *
- *   // 1) フレーム先頭でカメラをセット（1 回でよい）
+ *   // 1)フレーム先頭でカメラをセット（1回でよい）
  *   diagnosticsDraw::SetCamera(camera, WinApp::kClientWidth, WinApp::kClientHeight);
  *
- *   // 2) 描画したいものを好きなだけ呼ぶ
+ *   // 2)描画したいものを好きなだけ呼ぶ
  *   diagnosticsDraw::DrawAABB   (aabb,    diagnosticsDraw::kColorGreen);
  *   diagnosticsDraw::DrawSphere (sphere,  diagnosticsDraw::kColorRed);
  *   diagnosticsDraw::DrawCapsule(capsule, diagnosticsDraw::kColorCyan);
@@ -18,7 +18,7 @@
  *   diagnosticsDraw::DrawCollider(obj->GetCollider(), diagnosticsDraw::kColorWhite);
  *
  * ■ カラー指定
- *   IM_COL32(R, G, B, A)  または  diagnosticsDraw::kColorGreen など定数を使用してください
+ *   IM_COL32(R, G, B, A)またはdiagnosticsDraw::kColorGreenなど定数を使用してください
  */
 #pragma once
 #include <iterator>
@@ -37,9 +37,9 @@ inline constexpr int kDefaultCapsuleSegments = 16;
 inline constexpr float kDefaultRayLength = 10.0f;
 /** @brief 十字マーカーの腕の長さの既定値（ワールド単位） */
 inline constexpr float kDefaultCrossSize = 0.3f;
-} // namespace engine::game::DiagnosticsDraw
+} // namespace engine::game::diagnosticsDraw
 
-// USE_IMGUI が有効な場合のみ実装を提供する
+// USE_IMGUIが有効な場合のみ実装を提供する
 #ifdef USE_IMGUI
 #include "imgui.h"
 #include <cmath>
@@ -47,7 +47,7 @@ inline constexpr float kDefaultCrossSize = 0.3f;
 namespace engine::game::diagnosticsDraw {
 /** @brief 補助軸を切り替えて外積の縮退を避けるしきい値 */
 inline constexpr float kParallelAxisThreshold = 0.9f;
-/** @brief これより小さい同次座標 w はカメラの後ろとして描かない */
+/** @brief これより小さい同次座標wはカメラの後ろとして描かない */
 inline constexpr float kMinClipW = 1e-4f;
 /** @brief これより短いカプセルの軸は点とみなして球で描く */
 inline constexpr float kMinCapsuleAxisLength = 1e-6f;
@@ -58,7 +58,7 @@ inline constexpr float kArrowHeadLengthRatio = 0.08f;
 /** @brief 矢頭の横線の開き（矢頭の長さに対する割合） */
 inline constexpr float kArrowHeadSpreadRatio = 0.5f;
 
-// よく使うカラー定数 (IM_COL32: ABGR バイト順)
+// よく使うカラー定数(IM_COL32: ABGRバイト順)
 constexpr ImU32 kColorGreen = IM_COL32(0, 255, 0, 255);
 constexpr ImU32 kColorRed = IM_COL32(255, 0, 0, 255);
 constexpr ImU32 kColorBlue = IM_COL32(0, 100, 255, 255);
@@ -69,7 +69,7 @@ constexpr ImU32 kColorWhite = IM_COL32(255, 255, 255, 255);
 constexpr ImU32 kColorOrange = IM_COL32(255, 150, 0, 255);
 
 namespace detail {
-    /** @brief デバッグ描画の状態（SetCamera と SetImageViewport で設定する） */
+    /** @brief デバッグ描画の状態（SetCameraとSetImageViewportで設定する） */
     struct DrawState {
         Matrix4x4 viewProjection = { };
         float screenWidth = gameConstants::kScreenWidth;
@@ -87,13 +87,13 @@ namespace detail {
     }
 
     /**
-     * @brief ワールド座標 → ImGui スクリーン座標に変換する
-     * @return false なら画面外またはカメラ後方 → 描画しない
+     * @brief ワールド座標 → ImGuiスクリーン座標に変換する
+     * @return falseなら画面外またはカメラ後方 → 描画しない
      */
     inline bool WorldToScreen(const Vector3& world, ImVec2& out) {
         const DrawState& state = State();
         const Matrix4x4& vp = state.viewProjection;
-        // 行ベクトル規約  clip = world * VP
+        // 行ベクトル規約clip = world * VP
         float cx = world.x * vp.m[0][0] + world.y * vp.m[1][0] + world.z * vp.m[2][0] + vp.m[3][0];
         float cy = world.x * vp.m[0][1] + world.y * vp.m[1][1] + world.z * vp.m[2][1] + vp.m[3][1];
         float cw = world.x * vp.m[0][3] + world.y * vp.m[1][3] + world.z * vp.m[2][3] + vp.m[3][3];
@@ -106,7 +106,7 @@ namespace detail {
         float ndcX = cx / cw;
         float ndcY = cy / cw;
 
-        // NDC [-1,1] → スクリーン [0, width/height]  (Y 反転)
+        // NDC [-1,1] → スクリーン[0, width/height]  (Y反転)
         out.x = (ndcX + 1.0f) * 0.5f * state.screenWidth;
         out.y = (1.0f - ndcY) * 0.5f * state.screenHeight;
         // 小窓に描く時は小窓の範囲へ縮める
@@ -134,20 +134,20 @@ inline void SetImageViewport(ImVec2 origin = {}, ImVec2 size = {}, ImDrawList* d
     state.imageDrawList = drawList;
 }
 
-/** @brief デバッグ表示を描く ImGui の描画リストを返す */
+/** @brief デバッグ表示を描くImGuiの描画リストを返す */
 inline ImDrawList* GetDrawList() {
     ImDrawList* imageDrawList = detail::State().imageDrawList;
     return imageDrawList ? imageDrawList : ImGui::GetForegroundDrawList();
 }
 
-// 公開 API
+// 公開API
 
 /**
  * @brief 毎フレーム先頭で呼ぶ、使用するカメラとスクリーンサイズをセットする
- * @param vp         Camera::GetViewProjectionMatrix() の戻り値
- * @param screenW    画面の幅 px（WinApp::kClientWidth）
- * @param screenH    画面の高さ px（WinApp::kClientHeight）
- * @param thickness  線の太さ（既定は kDefaultThickness）
+ * @param vp         Camera::GetViewProjectionMatrix()の戻り値
+ * @param screenW    画面の幅px（WinApp::kClientWidth）
+ * @param screenH    画面の高さpx（WinApp::kClientHeight）
+ * @param thickness  線の太さ（既定はkDefaultThickness）
  */
 inline void SetCamera(const Matrix4x4& vp, float screenW, float screenH, float thickness = kDefaultThickness) {
     detail::DrawState& state = detail::State();
@@ -159,17 +159,17 @@ inline void SetCamera(const Matrix4x4& vp, float screenW, float screenH, float t
 
 /**
  * @brief ワールド座標をスクリーン座標に変換する（ギズモのピッキング等、外部から使う用）
- * @return false ならカメラ後方 → 呼び出し側は描画/判定をスキップすること
+ * @return falseならカメラ後方 → 呼び出し側は描画/判定をスキップすること
  */
 inline bool WorldToScreen(const Vector3& world, ImVec2& outScreen) {
     return detail::WorldToScreen(world, outScreen);
 }
 
 /**
- * @brief 3D 空間の 2 点間にラインを描く
+ * @brief 3D空間の2点間にラインを描く
  * @param from  始点（ワールド座標）
  * @param to    終点（ワールド座標）
- * @param color IM_COL32(R,G,B,A) で指定
+ * @param color IM_COL32(R,G,B,A)で指定
  */
 inline void DrawLine(const Vector3& from, const Vector3& to, ImU32 color = kColorGreen) {
     const detail::DrawState& state = detail::State();
@@ -190,20 +190,20 @@ inline void DrawLine(const Vector3& from, const Vector3& to, ImU32 color = kColo
 }
 
 /**
- * @brief AABB をワイヤーフレームで描く（12 エッジ）
+ * @brief AABBをワイヤーフレームで描く（12エッジ）
  */
 inline void DrawAABB(const AABB& aabb, ImU32 color = kColorGreen) {
     const Vector3& mn = aabb.min;
     const Vector3& mx = aabb.max;
 
-    // 8 頂点
+    // 8頂点
     const Vector3 v[] = {
         { mn.x, mn.y, mn.z }, { mx.x, mn.y, mn.z },
         { mx.x, mx.y, mn.z }, { mn.x, mx.y, mn.z },
         { mn.x, mn.y, mx.z }, { mx.x, mn.y, mx.z },
         { mx.x, mx.y, mx.z }, { mn.x, mx.y, mx.z }
     };
-    // 12 エッジ  手前の面・奥の面・4 本の柱（頂点の番号の組）
+    // 12エッジ  手前の面・奥の面・4本の柱（頂点の番号の組）
     static constexpr int kEdges[][2] = {
         { 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 0 },
         { 4, 5 }, { 5, 6 }, { 6, 7 }, { 7, 4 },
@@ -215,8 +215,8 @@ inline void DrawAABB(const AABB& aabb, ImU32 color = kColorGreen) {
 }
 
 /**
- * @brief 球を 3 方向のリング（XY / XZ / YZ 平面）で描く
- * @param segments リングの分割数（多いほど滑らか、既定は kDefaultSphereSegments）
+ * @brief 球を3方向のリング（XY / XZ / YZ平面）で描く
+ * @param segments リングの分割数（多いほど滑らか、既定はkDefaultSphereSegments）
  */
 inline void DrawSphere(const Sphere& sphere, ImU32 color = kColorGreen, int segments = kDefaultSphereSegments) {
     const float r = sphere.radius;
@@ -243,7 +243,7 @@ inline void DrawSphere(const Sphere& sphere, ImU32 color = kColorGreen, int segm
 }
 
 /**
- * @brief カプセルを描く（胴体 4 ライン + 両端のリング）
+ * @brief カプセルを描く（胴体4ライン + 両端のリング）
  * @param segments 端リングの分割数
  */
 inline void DrawCapsule(const Capsule& capsule, ImU32 color = kColorCyan, int segments = kDefaultCapsuleSegments) {
@@ -262,14 +262,14 @@ inline void DrawCapsule(const Capsule& capsule, ImU32 color = kColorCyan, int se
 
     Vector3 axisN = { axis.x / axisLen, axis.y / axisLen, axis.z / axisLen };
 
-    // 軸に垂直な基底を 2 本作る
+    // 軸に垂直な基底を2本作る
     const Vector3 perp1 = detail::Perpendicular(axisN);
     const Vector3 perp2 = Cross(axisN, perp1);
 
     const float r = capsule.radius;
     const float pi2 = gameConstants::kTwoPi;
 
-    // 角度 angle の方向へ半径ぶんずらした量
+    // 角度angleの方向へ半径ぶんずらした量
     const auto offsetAt = [&](float angle) {
         const float ca = std::cos(angle);
         const float sa = std::sin(angle);
@@ -307,7 +307,7 @@ inline void DrawCapsule(const Capsule& capsule, ImU32 color = kColorCyan, int se
 
 /**
  * @brief レイを矢印として描く
- * @param ray    描画するレイ（direction は正規化済みであること）
+ * @param ray    描画するレイ（directionは正規化済みであること）
  * @param length 描画する長さ（ワールド単位）
  * @param color  色
  */
@@ -319,7 +319,7 @@ inline void DrawRay(const Ray& ray, float length = kDefaultRayLength, ImU32 colo
     };
     DrawLine(ray.origin, to, color);
 
-    // 矢頭（短い横線 2 本）
+    // 矢頭（短い横線2本）
     const float headLen = length * kArrowHeadLengthRatio;
     const float spread = headLen * kArrowHeadSpreadRatio;
     const Vector3& d = ray.direction;
@@ -336,7 +336,7 @@ inline void DrawRay(const Ray& ray, float length = kDefaultRayLength, ImU32 colo
 }
 
 /**
- * @brief Collider を形状に応じて描画する（AABB→緑, Sphere→赤, Capsule→シアン）
+ * @brief Colliderを形状に応じて描画する（AABB→緑, Sphere→赤, Capsule→シアン）
  * @param color 既定では形状ごとの色、任意の色に上書きしたければ指定する
  */
 inline void DrawCollider(const Collider& collider, ImU32 color = 0) {
@@ -372,12 +372,12 @@ inline void DrawCross(const Vector3& pos, float size = kDefaultCrossSize, ImU32 
     DrawLine({ pos.x, pos.y, pos.z - size }, { pos.x, pos.y, pos.z + size }, color);
 }
 
-} // namespace engine::game::DiagnosticsDraw
+} // namespace engine::game::diagnosticsDraw
 
 #else // !USE_IMGUI
 
 namespace engine::game::diagnosticsDraw {
-// カラー定数（型は unsigned int, 値は 0 のスタブ）
+// カラー定数（型はunsigned int, 値は0のスタブ）
 constexpr unsigned int kColorGreen = 0;
 constexpr unsigned int kColorRed = 0;
 constexpr unsigned int kColorBlue = 0;
@@ -389,23 +389,23 @@ constexpr unsigned int kColorOrange = 0;
 
 /** @brief 毎フレーム先頭で呼ぶ、使用するカメラとスクリーンサイズをセットする */
 inline void SetCamera(const engine::Matrix4x4&, float, float, float = kDefaultThickness) { }
-/** @brief 3D 空間の 2 点間にラインを描く */
+/** @brief 3D空間の2点間にラインを描く */
 inline void DrawLine(const engine::Vector3&, const engine::Vector3&, unsigned int = 0) { }
-/** @brief AABB をワイヤーフレームで描く（12 エッジ） */
+/** @brief AABBをワイヤーフレームで描く（12エッジ） */
 inline void DrawAABB(const engine::AABB&, unsigned int = 0) { }
-/** @brief 球を 3 方向のリング（XY / XZ / YZ 平面）で描く */
+/** @brief 球を3方向のリング（XY / XZ / YZ平面）で描く */
 inline void DrawSphere(const engine::Sphere&, unsigned int = 0, int = kDefaultSphereSegments) { }
-/** @brief カプセルを描く（胴体 4 ライン + 両端のリング） */
+/** @brief カプセルを描く（胴体4ライン + 両端のリング） */
 inline void DrawCapsule(const engine::Capsule&, unsigned int = 0, int = kDefaultCapsuleSegments) { }
 /** @brief レイを矢印として描く */
 inline void DrawRay(const engine::Ray&, float = kDefaultRayLength, unsigned int = 0) { }
-/** @brief Collider を形状に応じて描画する（AABB→緑, Sphere→赤, Capsule→シアン） */
+/** @brief Colliderを形状に応じて描画する（AABB→緑, Sphere→赤, Capsule→シアン） */
 inline void DrawCollider(const engine::Collider&, unsigned int = 0) { }
 /** @brief 十字マーカーを描く（ヒット点の可視化などに） */
 inline void DrawCross(const engine::Vector3&, float = kDefaultCrossSize, unsigned int = 0) { }
-} // namespace engine::game::DiagnosticsDraw
+} // namespace engine::game::diagnosticsDraw
 
 #endif // USE_IMGUI
 
-// 既存コードの diagnosticsDraw::DrawXxx 呼び出しとのソース互換性を維持する
+// 既存コードのdiagnosticsDraw::DrawXxx呼び出しとのソース互換性を維持する
 namespace diagnosticsDraw = engine::game::diagnosticsDraw;

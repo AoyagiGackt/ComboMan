@@ -1,6 +1,6 @@
 /**
  * @file StageLiberation.cpp
- * @brief マップへ戻った時のステージ解放演出（StageLiberation）の段階ごとの処理と、stage_liberation.json の読み込み
+ * @brief マップへ戻った時のステージ解放演出（StageLiberation）の段階ごとの処理と、stage_liberation.jsonの読み込み
  */
 #include "StageLiberation.h"
 #include "GameActions.h"
@@ -46,7 +46,7 @@ struct LiberationTuning {
     std::string sound; ///< 光った瞬間に鳴らす音（空なら鳴らさない）
     float soundVolume = 1.0f;
     // 解放の文字
-    std::string text = "ステージ{n} クリア！"; ///< {n} にステージ番号（1から）が入る
+    std::string text = "ステージ{n} クリア！"; ///< {n}にステージ番号（1から）が入る
     float textY = 150.0f; ///< 文字の高さ（画面の座標）
     float textScale = 2.6f;
     Vector4 textColor = { 1.0f, 0.9f, 0.35f, 1.0f };
@@ -87,7 +87,7 @@ constexpr JsonField<LiberationTuning> kLiberationFields[] = {
     { "open", "sound", &LiberationTuning::openSound },
 };
 
-/** @brief stage_liberation.json からステージ解放演出の調整値を読み込む */
+/** @brief stage_liberation.jsonからステージ解放演出の調整値を読み込む */
 LiberationTuning LoadTuning() {
     LiberationTuning tuning;
     const nlohmann::json root = JsonHelper::Load(kConfigPath);
@@ -134,7 +134,7 @@ public:
     virtual ~IPhase() = default;
     /** @brief この状態へ入る際の初期設定を適用する */
     virtual void Enter(StageLiberation&) const { }
-    /** @return この段階を終えたら true */
+    /** @return この段階を終えたらtrue */
     virtual bool Update(StageLiberation& liberation) const = 0;
 };
 
@@ -228,7 +228,7 @@ const StageLiberation::IPhase* PhaseAt(size_t index) {
 // 進行
 // ══════════════════════════════════════════════════════
 
-/** @brief 光の柱と画面を覆う光のスプライトを作る（マップの Initialize で1回） */
+/** @brief 光の柱と画面を覆う光のスプライトを作る（マップのInitializeで1回） */
 void StageLiberation::Initialize(SpriteCommon* spriteCommon) {
     // 光の柱は画面の上端から下ろすので上端の中央を、光の玉は中心を基準に置く
     pillarSprite_ = std::make_unique<Sprite>();
@@ -306,7 +306,7 @@ void StageLiberation::Finish() {
 
 /** @brief 入口の色を演出の進み具合に合わせて差し替える */
 Vector4 StageLiberation::PortalColor(int index, const Vector4& normal, const Vector4& locked) const {
-    // クリアした入口は光り出してから光の柱が消えるまで光の色にし、次の入口は閉じた色から開いた色へ
+    // クリアした入口は光り出してから光の柱が消えるまで光の色にして次の入口は閉じた色から開いた色へ
     if (index == setup_.clearedIndex && playing_) {
         const float light = phaseIndex_ == 0 ? glow_ : pillar_;
         return Lerp(normal, Tune().glowColor, light);
@@ -350,7 +350,7 @@ void StageLiberation::Draw(float cameraX) {
         return;
     }
     const LiberationTuning& tune = Tune();
-    // 光の柱を画面の上端から縦いっぱいに下ろし、入口からあふれる光の玉を重ねる
+    // 光の柱を画面の上端から縦いっぱいに下ろして入口からあふれる光の玉を重ねる
     if (pillar_ > 0.0f) {
         const float portalX = ToScreenX(setup_.clearedX, cameraX);
         Vector4 color = tune.pillarColor;

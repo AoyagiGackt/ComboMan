@@ -1,5 +1,5 @@
 {
-  "_comment": "敵の種類ごとの攻撃（attack=近接攻撃を振った・火を吐いた・骨を投げた・急降下した・跳ねた瞬間）とやられ（defeat=倒れた瞬間）の GPU パーティクル。種類は enemy_params.json の visuals の名前（モンスター）か Knight（騎士）か Boss（ステージボス）。無い種類は default。層の書き方は element_effects.json と同じ（type: burst=動き方を選んでばらまく ring=リング scatter=左右へばらまく など。motion: gravity=落ちる flame=炎 ember=火の粉 mist=もや flicker=明滅 soul=揺れながら昇って消える魂 goo=重く落ちて伸びる粘液 flutter=ゆっくり舞い落ちて裏返るかけら）。color=層の color が weapon の時の色。attackField / defeatField=その瞬間に置く場（particle_fields.json の名前）。facingSpeed は攻撃の向きへ足す速さ",
+  "_comment": "敵の種類ごとの攻撃（attack=近接攻撃を振った・火を吐いた・骨を投げた・急降下した・跳ねた瞬間）とやられ（defeat=倒れた瞬間）のGPUパーティクル、種類はenemy_params.jsonのvisualsの名前（モンスター）かKnight（騎士）かBoss（ステージボス）、無い種類はdefault、層の書き方はelement_effects.jsonと同じ（type: burst=動き方を選んでばらまく、ring=リング、scatter=左右へばらまく など、motion: gravity=落ちる、flame=炎、ember=火の粉、mist=もや、flicker=明滅、soul=揺れながら昇って消える魂、goo=重く落ちて伸びる粘液、flutter=ゆっくり舞い落ちて裏返るかけら）、color=層のcolorがweaponの時の色、attackField / defeatField=その瞬間に置く場（particle_fields.jsonの名前）、facingSpeedは攻撃の向きへ足す速さ",
   "default": {
     "color": [1.0, 1.0, 1.0, 1.0],
     "attack": [],

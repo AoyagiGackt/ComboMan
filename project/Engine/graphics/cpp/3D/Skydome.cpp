@@ -23,7 +23,7 @@ void Skydome::Initialize(ModelCommon* modelCommon, Model* model) {
     object_->Initialize(modelCommon);
     object_->SetModel(model);
 
-    // SkyDome.obj の球半径は約500unitfarClip=100 内に収めるため 0.19 倍(半径≒95) にする
+    // SkyDome.objの球半径は約500unitfarClip=100内に収めるため0.19倍(半径≒95)にする
     object_->SetScale({ kSkydomeScale, kSkydomeScale, kSkydomeScale });
 
     object_->SetEnableLighting(false);
@@ -32,7 +32,7 @@ void Skydome::Initialize(ModelCommon* modelCommon, Model* model) {
 
 /** @brief 既定の空のモデル（Resources/SkyDome）を読み込んで天球を作る */
 void Skydome::InitializeDefault(ModelCommon* modelCommon) {
-    // モデルは ModelManager が持ち、同じ空を使う画面どうしで共有する
+    // モデルはModelManagerが持ち、同じ空を使う画面どうしで共有する
     Initialize(modelCommon, ModelManager::GetInstance()->GetOrLoad(modelCommon, kDefaultModelPath, kDefaultTexturePath));
 }
 
@@ -41,7 +41,7 @@ void Skydome::SetTexture(const std::string& texturePath) {
     if (object_ == nullptr || modelCommon_ == nullptr) {
         return;
     }
-    // 模型と画像の組み合わせは ModelManager が覚えているので、同じ空に戻す時は読み直さない
+    // 模型と画像の組み合わせはModelManagerが覚えているので、同じ空に戻す時は読み直さない
     const std::string texture = texturePath.empty() ? std::string(kDefaultTexturePath) : texturePath;
     object_->SetModel(ModelManager::GetInstance()->GetOrLoad(modelCommon_, kDefaultModelPath, texture));
 }

@@ -23,10 +23,10 @@ struct EditorPointLight {
 /** @brief 開発中に照明や演出を調整する窓口としてパネルの操作を登録済みの描画設定や再生処理に反映する */
 class ImGuiControlPanel {
 public:
-    /** @brief 初期化時に一度だけ呼ぶ（Object3dCommon を登録する） */
+    /** @brief 初期化時に一度だけ呼ぶ（Object3dCommonを登録する） */
     static void RegisterObject3dCommon(Object3dCommon* common);
 
-    /** @brief ガラス割れエフェクトのテスト再生コールバックを登録する（シーン切替時は nullptr で解除する） */
+    /** @brief ガラス割れエフェクトのテスト再生コールバックを登録する（シーン切替時はnullptrで解除する） */
     static void RegisterGlassShatterTrigger(std::function<void()> trigger);
 
     /** @brief デバッグ点光源を順に参照する、処理中は一覧を変更しない */
@@ -41,7 +41,7 @@ public:
     static void ShowControls();
 
 private:
-    /** @brief ShowControls() から呼ばれる各ウィンドウ・セクションの描画メソッド */
+    /** @brief ShowControls()から呼ばれる各ウィンドウ・セクションの描画メソッド */
     static void ShowMeshSettings();
     /** @brief マテリアルの設定欄を出す */
     static void ShowMaterialSettings();
@@ -51,7 +51,7 @@ private:
     static void ShowPostProcessSettings();
     // アウトライン/ラジアルブラー/ディゾルブ/GPUノイズ/ガラス割れ/ライトを1ウィンドウにまとめて描画する
     static void ShowEffectAndLightSettings();
-    /** @brief ShowEffectAndLightSettings() 内の各折りたたみセクション */
+    /** @brief ShowEffectAndLightSettings()内の各折りたたみセクション */
     static void ShowOutlineSection(ImageFilter* imgFilter);
     /** @brief 放射ブラーの設定欄を出す */
     static void ShowRadialBlurSection(ImageFilter* imgFilter);

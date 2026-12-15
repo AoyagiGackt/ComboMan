@@ -11,7 +11,7 @@ namespace engine::game {
 namespace {
 constexpr const char* kConfigPath = "Resources/Config/weapon_finishers.json";
 
-/** @brief weapon_finishers.json の1武器ぶんの項目と調整値の対応 */
+/** @brief weapon_finishers.jsonの1武器ぶんの項目と調整値の対応 */
 constexpr JsonField<WeaponFinisherData> kFinisherFields[] = {
     { nullptr, "launcher", &WeaponFinisherData::launcher },
     { nullptr, "guide", &WeaponFinisherData::guide },
@@ -35,7 +35,7 @@ constexpr JsonField<WeaponFinisherData> kFinisherFields[] = {
     { "effects", "sparks", &WeaponFinisherData::sparks },
 };
 
-/** @brief JSON に書く動作の名前と種類の対応 */
+/** @brief JSONに書く動作の名前と種類の対応 */
 struct NamedFinishAction {
     const char* name;
     WeaponFinishAction action;
@@ -61,7 +61,7 @@ WeaponFinishAction ParseAction(const std::string& name) {
     return WeaponFinishAction::kNone;
 }
 
-/** @brief weapon_finishers.json から武器ごとの調整値を読む（書いていない武器は打ち上げて空中へ行く既定のまま） */
+/** @brief weapon_finishers.jsonから武器ごとの調整値を読む（書いていない武器は打ち上げて空中へ行く既定のまま） */
 std::array<WeaponFinisherData, kWeaponTypeCount> LoadAll() {
     std::array<WeaponFinisherData, kWeaponTypeCount> result {};
     const nlohmann::json root = JsonHelper::Load(kConfigPath);
@@ -96,7 +96,7 @@ const WeaponFinisherData& WeaponFinisherTuning::Get(WeaponType type) {
     return all[index < all.size() ? index : 0];
 }
 
-/** @brief weapon_finishers.json を読み直す */
+/** @brief weapon_finishers.jsonを読み直す */
 void WeaponFinisherTuning::Reload() {
     Mutable() = LoadAll();
 }

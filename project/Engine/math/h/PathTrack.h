@@ -12,8 +12,8 @@
 namespace engine {
 
 /**
- * @brief Catmull-Rom 曲線で点をなめらかにつなぎ、道のりで引けるようにした道
- * @note Build で点と速さを渡すと、細かく区切った長さの表を作る、PositionAt などは道のり（ワールド単位）で引く
+ * @brief Catmull-Rom曲線で点をなめらかにつなぎ、道のりで引けるようにした道
+ * @note Buildで点と速さを渡すと、細かく区切った長さの表を作る、PositionAtなどは道のり（ワールド単位）で引く
  */
 class PathTrack {
 public:
@@ -116,7 +116,7 @@ private:
     static constexpr int kStepsPerSegment = 24; ///< 長さを測る時に1区間を区切る数
     static constexpr float kDirectionProbe = 0.25f; ///< 向きを測る時に前後へずらす道のり
     static constexpr float kMinDirectionLength = 1.0e-4f; ///< これより短い差は向きに使わない
-    static constexpr float kCatmullHalf = 0.5f; ///< Catmull-Rom の式の係数
+    static constexpr float kCatmullHalf = 0.5f; ///< Catmull-Romの式の係数
 
     /** @brief 区間の番号と割合から、曲線の上の位置を求める（端の区間は端の点を重ねて使う） */
     Vector3 Evaluate(size_t segment, float t) const {

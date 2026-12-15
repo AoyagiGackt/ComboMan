@@ -12,10 +12,10 @@ namespace engine::graphics {
 class SrvManager;
 
 /**
- * @brief 3D を描き終えた後・UI の前に、画面全体へ掛けるエフェクトを順に掛ける列
- * @note エフェクトは名前を付けて Register で登録し、掛ける順番と止める物は
- *       Resources/Config/post_process.json の stacks.<列の名前> で決める（順番をコードに書かない）
- *       1つ掛けるごとに、渡された復帰処理で描画先とパイプラインを戻す（自前の PSO を使うエフェクトの後に
+ * @brief 3Dを描き終えた後・UIの前に、画面全体へ掛けるエフェクトを順に掛ける列
+ * @note エフェクトは名前を付けてRegisterで登録して掛ける順番と止める物は
+ *       Resources/Config/post_process.jsonのstacks.<列の名前>で決める（順番をコードに書かない）
+ *       1つ掛けるごとに、渡された復帰処理で描画先とパイプラインを戻す（自前のPSOを使うエフェクトの後に
  *       戻し忘れると、次の描画が違うルートシグネチャで走って落ちるため）
  */
 class PostProcessStack {
@@ -25,20 +25,20 @@ public:
     /** @brief エフェクトを掛ける関数 */
     using ApplyFunction = std::function<void()>;
 
-    /** @brief エンジンが持つエフェクトの名前（設定ファイルの order に書く名前） */
+    /** @brief エンジンが持つエフェクトの名前（設定ファイルのorderに書く名前） */
     static constexpr const char* kBloomName = "bloom";
     static constexpr const char* kToneMapName = "toneMap";
 
     /**
      * @brief 列の名前を決めて、設定ファイルから順番を読む
-     * @param stackName 設定ファイルの stacks の下の名前（場面ごとに分ける）
+     * @param stackName 設定ファイルのstacksの下の名前（場面ごとに分ける）
      */
     void Initialize(const std::string& stackName);
 
     /**
      * @brief エフェクトを登録する（同じ名前をもう一度登録すると差し替える）
-     * @param name 設定ファイルの order に書く名前
-     * @param isActive 今掛けるかを返す関数（false の時は飛ばす）
+     * @param name 設定ファイルのorderに書く名前
+     * @param isActive 今掛けるかを返す関数（falseの時は飛ばす）
      * @param apply 掛ける関数
      */
     void Register(const std::string& name, ActiveFunction isActive, ApplyFunction apply);
@@ -71,7 +71,7 @@ public:
 
     /**
      * @brief 設定ファイルの代わりに使う中身を渡す（エディタで変えた順番を、保存の前からゲームに効かせる）
-     * @note 渡した後、どの列も次の Execute で読み直す
+     * @note 渡した後、どの列も次のExecuteで読み直す
      */
     static void SetConfigOverride(const nlohmann::json& config);
     /** @brief 渡した中身をやめて設定ファイルを読み直させる */
@@ -90,7 +90,7 @@ public:
 
     /**
      * @brief 場面の列にエディタで見せる表示名を付ける
-     * @param stackName 設定ファイルの stacks の下の名前
+     * @param stackName 設定ファイルのstacksの下の名前
      * @param displayName エディタに出す名前（本編・訓練場など）
      */
     static void SetStackDisplayName(const std::string& stackName, const std::string& displayName);
@@ -107,12 +107,12 @@ private:
         ApplyFunction apply; ///< 掛ける処理
     };
 
-    /** @brief 名前で登録済みのエフェクトを探す（無ければ nullptr） */
+    /** @brief 名前で登録済みのエフェクトを探す（無ければnullptr） */
     const Stage* FindStage(const std::string& name) const;
     /** @brief 登録済みなのに順番に無い物を後ろに足し知らせる */
     void AppendUnlistedStages();
 
-    /** @brief 設定ファイルの stacks の下の名前 */
+    /** @brief 設定ファイルのstacksの下の名前 */
     std::string stackName_;
     /** @brief 登録したエフェクト（登録した順） */
     std::vector<Stage> stages_;
@@ -122,7 +122,7 @@ private:
     std::vector<std::string> disabled_;
     /** @brief 順番に書いてあるのに登録されていない名前（同じ知らせを毎フレーム出さないために覚える） */
     std::vector<std::string> reportedMissing_;
-    /** @brief 読んだ時の設定の版（SetConfigOverride などで変わったら読み直す） */
+    /** @brief 読んだ時の設定の版（SetConfigOverrideなどで変わったら読み直す） */
     uint32_t loadedConfigVersion_ = 0;
 };
 

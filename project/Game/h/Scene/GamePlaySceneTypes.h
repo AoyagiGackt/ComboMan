@@ -1,7 +1,7 @@
 /**
  * @file GamePlaySceneTypes.h
- * @brief GamePlayScene が中で使う状態の構造体（道中の敵の登録・敵の弾・ボスの衝撃波・自動テストの監視など）を定義するファイル
- * @note GamePlayScene の宣言を短く保つため、シーンの外へ出してある、シーンの中では同じ名前の別名で使う
+ * @brief GamePlaySceneが中で使う状態の構造体（道中の敵の登録・敵の弾・ボスの衝撃波・自動テストの監視など）を定義するファイル
+ * @note GamePlaySceneの宣言を短く保つため、シーンの外へ出してある、シーンの中では同じ名前の別名で使う
  */
 #pragma once
 #include "Sprite.h"
@@ -35,15 +35,15 @@ struct StageBounds {
     float right;
     float bottom;
     float top;
-    bool fromLevel; ///< レベルのブロックから求めたか（false ならブロックが無く既定の広さ）
+    bool fromLevel; ///< レベルのブロックから求めたか（falseならブロックが無く既定の広さ）
 };
 
-/** @brief 2P が操作に使っている機器（kNone なら味方のボスは自動で戦う） */
+/** @brief 2Pが操作に使っている機器（kNoneなら味方のボスは自動で戦う） */
 enum class AllyDevice {
     kNone,
-    kFirstPad, ///< 1台目のパッド（1P がキーボードの時だけ）
+    kFirstPad, ///< 1台目のパッド（1Pがキーボードの時だけ）
     kSecondPad, ///< 2台目のパッド
-    kKeyboard, ///< キーボード（1P がパッドの時だけ）
+    kKeyboard, ///< キーボード（1Pがパッドの時だけ）
 };
 
 /** @brief 倒れて武器を奪える敵1体ぶん（武器の位置と、奪える距離） */
@@ -81,6 +81,9 @@ struct WeaponEnemyEntry {
     std::unique_ptr<Sprite> hpBarBg; // OnEditorLevelLoaded()で生成（レベル再読込のたびに作り直す）
     std::unique_ptr<Sprite> hpBarFg;
     bool hpBarPlaced = false; ///< HPバーの位置を一度でも決めたか（決める前に描くと画面の右上に白い四角が映る）
+    bool carryingBomb = false; ///< 爆弾を頭の上に持っているか
+    float carryTimer = 0.0f; ///< 投げるまでの残り秒数
+    float carryPulse = 0.0f; ///< 次の予告の輪までの残り秒数
     MonsterTraitState trait; ///< モンスターの個性の動きの状態
 };
 
@@ -88,13 +91,11 @@ struct WeaponEnemyEntry {
 struct WeaponEnemyHit {
     bool hit = false; ///< 何かが当たった
     bool melee = false; ///< 近接コンボで当てた
-    bool gun = false; ///< 銃（スピン連射を含む）で当てた
     bool skill = false; ///< 武器固有技で当てた
-    bool fired = false; ///< このフレームに撃った弾で当てた
     bool extraHit = false; ///< 覚醒中の多段ヒットの2発目以降
     bool comboFinisher = false; ///< コンボの締めの段
     bool blowAway = false; ///< 大きく吹き飛ばす
-    const MeleeAttackDef* attack = nullptr; ///< 当てた近接の段（無ければ nullptr）
+    const MeleeAttackDef* attack = nullptr; ///< 当てた近接の段（無ければnullptr）
     float fatigueMult = 1.0f; ///< 武器の疲労によるダメージ倍率
 };
 
@@ -144,7 +145,7 @@ struct BugWatchState {
     float stallSeconds = 0.0f; ///< 一番右の位置が伸びないまま過ぎた秒数
     Vector3 lastGroundedPosition {}; ///< プレイヤーが最後に床に立っていた位置（床抜けの報告に添える）
     Vector3 lastPlayerPosition {}; ///< 前に調べた時のプレイヤーの位置（高い壁や閉じた扉をすり抜けていないか調べる）
-    bool hasLastPlayerPosition = false; ///< lastPlayerPosition が入っているか
+    bool hasLastPlayerPosition = false; ///< lastPlayerPositionが入っているか
     uint32_t teleportCount = 0; ///< 前に調べた時の、手順がプレイヤーを移した回数（増えていたら前の位置と比べない）
     std::vector<std::string> playerTrail; ///< 直前のプレイヤーの様子（古い順、床抜けの報告に添える）
     std::vector<std::pair<const EnemyEntity*, uint64_t>> defeatedSeen; ///< 倒されたのを見た敵（生き返りを見つける）

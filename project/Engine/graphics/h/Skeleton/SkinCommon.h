@@ -8,16 +8,16 @@
 #include <wrl/client.h>
 namespace engine::graphics {
 
-// スキニング（ボーンアニメーション）専用の PSO / Root Signature を管理するクラス
-// ModelCommon と同じスロット 0-5 を保ちつつ、スロット 6 (VS b1) にスキニングパレットを追加
+// スキニング（ボーンアニメーション）専用のPSO / Root Signatureを管理するクラス
+// ModelCommonと同じスロット0-5を保ちつつ、スロット6 (VS b1)にスキニングパレットを追加
 /**
- * @brief スキニング専用のルートシグネチャと、ブレンドモードごとの PSO 一式を保持・管理するクラス
+ * @brief スキニング専用のルートシグネチャと、ブレンドモードごとのPSO一式を保持・管理するクラス
  */
 class SkinCommon {
 public:
     /**
-     * @brief ルートシグネチャと SkinnedVS/Object3dPS を使った PSO 一式（各ブレンドモード分）を構築する
-     * @param dxCommon デバイス取得・シェーダーコンパイルに使う DirectX 基盤
+     * @brief ルートシグネチャとSkinnedVS/Object3dPSを使ったPSO一式（各ブレンドモード分）を構築する
+     * @param dxCommon デバイス取得・シェーダーコンパイルに使うDirectX基盤
      */
     void Initialize(engine::DirectXCommon* dxCommon);
     /**
@@ -26,7 +26,7 @@ public:
      */
     void CommonDrawSettings(BlendMode blendMode = BlendMode::kAlpha);
 
-    /** @brief DirectX の共通処理を返す */
+    /** @brief DirectXの共通処理を返す */
     engine::DirectXCommon* GetDxCommon() const {
         return dxCommon_;
     }

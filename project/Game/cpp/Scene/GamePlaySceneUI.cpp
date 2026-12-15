@@ -1,7 +1,7 @@
 /**
  * @file GamePlaySceneUI.cpp
  * @brief GamePlaySceneのHUD・オーバーレイ・武器スロット表示・スタイルコマンド表示を実装するファイル
- * @note GamePlayScene のHUD表示だけを GamePlayScene.cpp から分けて置いている（クラスは GamePlayScene のまま）
+ * @note GamePlaySceneのHUD表示だけをGamePlayScene.cppから分けて置いている（クラスはGamePlaySceneのまま）
  */
 #include "GamePlayScene.h"
 #include "BossBattleDirector.h"
@@ -55,13 +55,14 @@
 #include <cstring>
 #include <iterator>
 #include <random>
+#include <string_view>
 using namespace engine::graphics;
 
 namespace engine::game {
 namespace {
 constexpr Vector4 kFinisherOverlayTint = { 0.0f, 0.0f, 0.05f, 0.0f }; // アルファはHitEffectLibrary::GetInstance()->SceneParticles().finisherOverlayAlpha
 
-// HPバーの不透明度（色は UiTheme: 自分は体力の色、敵は危険の色）
+// HPバーの不透明度（色はUiTheme: 自分は体力の色、敵は危険の色）
 constexpr float kEnemyHpBarAlpha = 0.9f;
 constexpr float kPlayerHpBarAlpha = 0.95f;
 constexpr Vector2 kPlayerHpBarPosition = { 12.0f, 40.0f }; // 左上のステージ名の見出しの真下（下に置くとプレイヤーと重なって見えなくなる）
@@ -69,7 +70,7 @@ constexpr Vector2 kPlayerHpBarSize = { 320.0f, 32.0f };
 constexpr Vector2 kEnemyHpBarSize = { 60.0f, 8.0f };
 constexpr float kEnemyHpBarRaise = 70.0f; // 敵の足元からバーまでの高さ（画面px）
 
-// コンボルート案内（色と文字の大きさは UiTheme から取り、ここは並べ方だけ）
+// コンボルート案内（色と文字の大きさはUiThemeから取り、ここは並べ方だけ）
 constexpr Vector2 kGuidePosition = { 355.0f, 574.0f };
 constexpr float kGuideRouteOffsetY = 25.0f;
 constexpr float kGuideNextOffsetY = 28.0f;
@@ -156,7 +157,7 @@ void GamePlayScene::DrawOverlaysAndUI() {
         if (finisherShatter_.NeedCapture()) {
             finisherShatter_.CaptureFrame();
         }
-        // スコープを抜けた瞬間に、Apply が変えたレンダーターゲットとルートシグネチャを後続のスプライト描画用に戻す
+        // スコープを抜けた瞬間に、Applyが変えたレンダーターゲットとルートシグネチャを後続のスプライト描画用に戻す
         PipelineStateGuard restoreGuard([this] {
             SetupMainRenderTarget();
             spriteCommon_->CommonDrawSettings();
@@ -168,10 +169,10 @@ void GamePlayScene::DrawOverlaysAndUI() {
         pauseMenu_->Draw(input_);
     } else if (!stageIntro_->IsPlaying() && !playerDefeat_->IsActive() && !clearTriggered_ && !stageGuide_->IsShowing() && ShowsStageGuideText()
         && !bossExecution_->IsActive()) {
-        // ゲームプレイ UI テキスト（レベルJSONの案内文）、ボスへのとどめの演出の間は出さない
+        // ゲームプレイUIテキスト（レベルJSONの案内文）、ボスへのとどめの演出の間は出さない
         GetStageEditor().DrawUIText(fontRenderer_);
     }
-    // 1面の最初の操作説明（文字と同じく最後に積んで、HUD の上に出す）
+    // 1面の最初の操作説明（文字と同じく最後に積んで、HUDの上に出す）
     if (!pauseMenu_->IsPaused()) {
         stageGuide_->Draw(fontRenderer_, *input_);
     }
@@ -182,8 +183,8 @@ void GamePlayScene::DrawOverlaysAndUI() {
         spriteCommon_->CommonDrawSettings();
     }
 
-    // クリアの決め演出: 暗幕・斬線・弾痕を重ね、割り始めるフレームでその画面を撮って破片を重ねる
-    // （以降のフレームは DrawClearOverlayIfNeeded() が結果画面の上に破片を重ねる）
+    // クリアの決め演出: 暗幕・斬線・爆発を重ね、割り始めるフレームでその画面を撮って破片を重ねる
+    // （以降のフレームはDrawClearOverlayIfNeeded()が結果画面の上に破片を重ねる）
     if (clearTriggered_ && clearFinish_->IsActive() && clearFinish_->ShowsGameFrame()) {
         spriteCommon_->CommonDrawSettings();
         clearFinish_->DrawStrikeOverlay();
@@ -270,32 +271,164 @@ void GamePlayScene::UpdatePlayerHpBar() {
         uiDraw::Faded(uiDraw::HealthColor(ratio), playerHpBarAlpha));
 }
 
-/** @brief スタイルランクと各種HUDを描画する */
-void GamePlayScene::DrawStyleUI() {
-    // 表示位置・大きさ・色はすべて UI レイアウトから読む（F2 で調整できる）
-    // 既定の色と大きさは UiTheme の役割から取る（見出し・進み具合=金、空中=水色、打ち上げ=金、締め=橙）
+/** @brief コンボの案内の見た目（UIレイアウトから毎フレーム読む） */
+struct ComboGuideStyle {
+    float titleScale {}; ///< 見出しの大きさ
+    Vector4 titleColor {}; ///< 見出しの色
+    float routeOffsetY {}; ///< 推奨ルートの見出しからの高さ
+    float routeScale {}; ///< 推奨ルートの大きさ
+    Vector4 routeColor {}; ///< 推奨ルートの色
+    float progressScale {}; ///< 進み具合の大きさ
+    Vector4 progressColor {}; ///< 進み具合の色
+    float nextOffsetY {}; ///< 次の一手の見出しからの高さ
+    float nextScale {}; ///< 次の一手の大きさ
+    Vector4 nextAirColor {}; ///< 空中にいる時の色
+    Vector4 nextOpenerColor {}; ///< 出だしの色
+    Vector4 nextLauncherColor {}; ///< 打ち上げを勧める時の色
+    Vector4 finishColor {}; ///< 締めの時の色
+};
+
+/** @brief コンボの案内の1行（文・大きさ・色・見出しからの高さ） */
+struct ComboGuideLine {
+    std::wstring text; ///< 出す文
+    float scale {}; ///< 文字の大きさ
+    Vector4 color {}; ///< 文字の色
+    float offsetY {}; ///< 見出しからの高さ
+};
+
+namespace {
+/** @brief コンボの案内の見た目をUIレイアウトから読む */
+ComboGuideStyle ReadComboGuideStyle(UILayout& layout, const UiTheme& theme) {
+    ComboGuideStyle style;
+    style.titleScale = layout.Float("combo_guide.title_scale", theme.scaleBody);
+    style.titleColor = layout.Color("combo_guide.title_color", theme.accent);
+    style.routeOffsetY = layout.Float("combo_guide.route_offset_y", kGuideRouteOffsetY);
+    style.routeScale = layout.Float("combo_guide.route_scale", theme.scaleSmall);
+    style.routeColor = layout.Color("combo_guide.route_color", theme.text);
+    style.progressScale = layout.Float("combo_guide.progress_scale", theme.scaleBody);
+    style.progressColor = layout.Color("combo_guide.progress_color", theme.accent);
+    style.nextOffsetY = layout.Float("combo_guide.next_offset_y", kGuideNextOffsetY);
+    style.nextScale = layout.Float("combo_guide.next_scale", theme.scaleSmall);
+    style.nextAirColor = layout.Color("combo_guide.next_air_color", theme.info);
+    style.nextOpenerColor = layout.Color("combo_guide.next_opener_color", theme.text);
+    style.nextLauncherColor = layout.Color("combo_guide.next_launcher_color", theme.accent);
+    style.finishColor = layout.Color("combo_guide.finish_color", theme.warning);
+    return style;
+}
+} // namespace
+
+/** @brief 装備中の武器の推奨ルートか今のコンボの進み具合を板に載せて描く（武器を装備している時だけ呼ぶ） */
+void GamePlayScene::DrawComboGuide(const ComboGuideStyle& style) {
     const UiTheme& theme = Theme();
     UILayout& layout = UILayout::Get(kLayoutName);
-    const float guideTitleScale = layout.Float("combo_guide.title_scale", theme.scaleBody);
-    const Vector4 guideTitleColor = layout.Color("combo_guide.title_color", theme.accent);
-    const float guideRouteOffsetY = layout.Float("combo_guide.route_offset_y", kGuideRouteOffsetY);
-    const float guideRouteScale = layout.Float("combo_guide.route_scale", theme.scaleSmall);
-    const Vector4 guideRouteColor = layout.Color("combo_guide.route_color", theme.text);
-    const float guideProgressScale = layout.Float("combo_guide.progress_scale", theme.scaleBody);
-    const Vector4 guideProgressColor = layout.Color("combo_guide.progress_color", theme.accent);
-    const float guideNextOffsetY = layout.Float("combo_guide.next_offset_y", kGuideNextOffsetY);
-    const float guideNextScale = layout.Float("combo_guide.next_scale", theme.scaleSmall);
-    const Vector4 guideNextAirColor = layout.Color("combo_guide.next_air_color", theme.info);
-    const Vector4 guideNextOpenerColor = layout.Color("combo_guide.next_opener_color", theme.text);
-    const Vector4 guideNextLauncherColor = layout.Color("combo_guide.next_launcher_color", theme.accent);
-    const Vector4 guideFinishColor = layout.Color("combo_guide.finish_color", theme.warning);
+    const Vector2 guidePosition = layout.Pos("combo_guide.pos", kGuidePosition);
+    const float guideX = guidePosition.x;
+    const float guideY = guidePosition.y;
+    // コンボ前は推奨ルートを、コンボ中は進み具合と次の一手を出す
+    const bool chainActive = styleRankHud_->GetHitCount() > 0 || player_->IsMeleeAttacking();
+    const int step = (std::max)(player_->GetComboStep(), 1);
+    const int maxStep = (std::max)(player_->GetComboMax(), 1);
+    // 打ち上げて空中へ行く武器と、地上の締めで戦う武器で案内を分ける（締めの説明はweapon_finishers.jsonのguide）
+    const WeaponType weaponType = WeaponManager::GetInstance()->GetCurrent().type;
+    const bool hasLauncher = GetMeleeComboSet(weaponType, WeaponManager::GetInstance()->IsBossSlotSelected()).launcher != nullptr;
+    const std::wstring finisherGuide = StringUtility::ConvertString(WeaponFinisherTuning::Get(weaponType).guide);
+    ComboGuideLine head {};
+    ComboGuideLine body {};
+    if (!chainActive) {
+        head = { L"推奨コンボルート", style.titleScale, style.titleColor, 0.0f };
+        const std::wstring route = hasLauncher
+            ? finalBoss_->ExpandPrompts(L"[{Attack}] x2  >  [{Down}+{Attack}] 打ち上げ  >  [{Jump}] ジャンプ  >  [{Attack}] 空中追撃")
+            : finalBoss_->ExpandPrompts(L"[{Attack}] 連打  >  ") + finisherGuide + finalBoss_->ExpandPrompts(L"  >  [{Skill}] 固有技");
+        body = { route, style.routeScale, style.routeColor, style.routeOffsetY };
+    } else {
+        std::wstring progress = L"コンボ  ";
+        for (int i = 1; i <= maxStep; ++i) {
+            progress += i <= step ? L"● " : L"○ ";
+        }
+        head = { progress, style.progressScale, style.progressColor, 0.0f };
+        body = NextComboHint(style, step, maxStep, hasLauncher);
+    }
+    // 2行を囲む板を敷き、影付きの文字を重ねる（後ろに自分か敵がいる間は薄くして、戦っている相手を隠さない）
+    const Vector2 headSize = FontRenderer::MeasureStringW(head.text, head.scale);
+    const Vector2 bodySize = FontRenderer::MeasureStringW(body.text, body.scale);
+    const Vector2 plateTopLeft = { guideX - theme.padding, guideY - theme.padding };
+    const Vector2 plateSize = { (std::max)(headSize.x, bodySize.x) + theme.padding * kTwoSides,
+        (std::max)(headSize.y, body.offsetY + bodySize.y) + theme.padding * kTwoSides };
+    const float alpha = UpdateHudOcclusionFade(comboGuideAlpha_, plateTopLeft, plateSize);
+    uiDraw::Plate(fontRenderer_, plateTopLeft.x, plateTopLeft.y, plateSize.x, plateSize.y, alpha);
+    uiDraw::ShadowText(fontRenderer_, head.text, guideX, guideY + head.offsetY, head.scale, uiDraw::Faded(head.color, alpha));
+    uiDraw::ShadowText(fontRenderer_, body.text, guideX, guideY + body.offsetY, body.scale, uiDraw::Faded(body.color, alpha));
+}
+
+/** @brief 今のコンボの段と空中かどうかに合う次の一手の案内を返す */
+ComboGuideLine GamePlayScene::NextComboHint(const ComboGuideStyle& style, int step, int maxStep, bool hasLauncher) const {
+    // 次の一手の案内（上の行から順に見て、最初に当てはまった案内を出す、最後の行は必ず当てはまる）
+    struct GuideState {
+        bool airborne;
+        int step;
+        int maxStep;
+    };
+    /** @brief 次の行動の案内文と表示条件の組（打ち上げを持たない武器はnoLauncherTextを出す） */
+    struct NextHint {
+        bool (*applies)(const GuideState&);
+        const wchar_t* text;
+        const wchar_t* noLauncherText;
+        Vector4 color;
+    };
+    const NextHint kNextHints[] = {
+        { [](const GuideState& g) {
+            return g.airborne;
+        },
+            L"次  [{Attack}] 空中追撃   [{Skill}] 固有技",
+            L"次  [{Attack}] 空中追撃   [{Skill}] 固有技", style.nextAirColor },
+        { [](const GuideState& g) {
+            return g.step < kGuideOpenerSteps;
+        },
+            L"次  [{Attack}] もう一撃   または  [{Down}+{Attack}] 打ち上げ",
+            L"次  [{Attack}] もう一撃", style.nextOpenerColor },
+        { [](const GuideState& g) {
+            return g.step < g.maxStep;
+        },
+            L"次  [{Down}+{Attack}] 打ち上げ   [{Slot}] 武器切替",
+            L"次  [{Attack}] 締めへ   [{Slot}] 武器切替", style.nextLauncherColor },
+        { [](const GuideState&) {
+            return true;
+        },
+            L"締め!   [{Down}+{Attack}] 打ち上げ   [{Slot}] 別武器へ",
+            L"締め!   [{Slot}] 別武器へ", style.finishColor },
+    };
+    const GuideState state = { !player_->IsOnGround(), step, maxStep };
+    for (const NextHint& hint : kNextHints) {
+        if (hint.applies(state)) {
+            // ボスの武器を持っていて4つ目の枠がある時だけ、持ち替えの表記を1-4にする
+            std::wstring text = hasLauncher ? hint.text : hint.noLauncherText;
+            if (WeaponManager::GetInstance()->HasBossWeapon()) {
+                constexpr std::wstring_view kSlotPrompt = L"{Slot}";
+                const size_t at = text.find(kSlotPrompt);
+                if (at != std::wstring::npos) {
+                    text.replace(at, kSlotPrompt.size(), L"{SlotWithBoss}");
+                }
+            }
+            return { finalBoss_->ExpandPrompts(text), style.nextScale, hint.color, style.nextOffsetY };
+        }
+    }
+    return {};
+}
+
+/** @brief スタイルランクと各種HUDを描画する */
+void GamePlayScene::DrawStyleUI() {
+    // 表示位置・大きさ・色はすべてUIレイアウトから読む（F2で調整できる）
+    // 既定の色と大きさはUiThemeの役割から取る（見出し・進み具合=金、空中=水色、打ち上げ=金、締め=橙）
+    const UiTheme& theme = Theme();
+    UILayout& layout = UILayout::Get(kLayoutName);
+    const ComboGuideStyle comboGuideStyle = ReadComboGuideStyle(layout, theme);
     const float weaponStealPromptScale = layout.Float("steal_prompt.scale", theme.scaleBody);
     const Vector4 weaponStealPromptColor = layout.Color("steal_prompt.color", theme.info);
     const float lockMarkerScale = layout.Float("lock_marker.scale", theme.scaleBody);
     const Vector4 lockMarkerColor = layout.Color("lock_marker.color", theme.danger);
-    // 文字を積み直し、HPバー・ステージ案内・ラン情報・スタイルランクを更新する
+    // 文字を積み直してHPバー・ステージ案内・ラン情報・スタイルランクを更新する
     fontRenderer_.Reset();
-    // 開始演出が終わった直後は GO! の文字がまだ消えていないので、HUD と一緒に積む
+    // 開始演出が終わった直後はGO! の文字がまだ消えていないので、HUDと一緒に積む
     stageIntro_->QueueText(fontRenderer_);
 
     UpdateEnemyHpBars();
@@ -308,94 +441,7 @@ void GamePlayScene::DrawStyleUI() {
     // 基本ルートは常時見せ、コンボ開始後は現在地点と次の入力へ表示を切り替える
     // トレーニングで覚えた操作を本編でも同じ順番で再確認できる導線にする
     if (WeaponManager::GetInstance()->HasEquippedWeapon()) {
-        const Vector2 guidePosition = layout.Pos("combo_guide.pos", kGuidePosition);
-        const float guideX = guidePosition.x;
-        const float guideY = guidePosition.y;
-        // コンボ前は推奨ルートを、コンボ中は進み具合と次の一手を出す
-        const bool chainActive = styleRankHud_->GetHitCount() > 0 || player_->IsMeleeAttacking();
-        const int step = (std::max)(player_->GetComboStep(), 1);
-        const int maxStep = (std::max)(player_->GetComboMax(), 1);
-        // 打ち上げて空中へ行く武器と、地上の締めで戦う武器で案内を分ける（締めの説明は weapon_finishers.json の guide）
-        const WeaponType weaponType = WeaponManager::GetInstance()->GetCurrent().type;
-        const bool hasLauncher = GetMeleeComboSet(weaponType, WeaponManager::GetInstance()->IsBossSlotSelected()).launcher != nullptr;
-        const std::wstring finisherGuide = StringUtility::ConvertString(WeaponFinisherTuning::Get(weaponType).guide);
-        // 2行（見出しと中身）を決めてから、1枚の板に載せて描く
-        /** @brief 案内の1行（文・大きさ・色・見出しからの高さ） */
-        struct GuideLine {
-            std::wstring text;
-            float scale;
-            Vector4 color;
-            float offsetY;
-        };
-        GuideLine head {};
-        GuideLine body {};
-        if (!chainActive) {
-            head = { L"推奨コンボルート", guideTitleScale, guideTitleColor, 0.0f };
-            const std::wstring route = hasLauncher
-                ? finalBoss_->ExpandPrompts(L"[{Attack}] x2  >  [{Down}+{Attack}] 打ち上げ  >  [{Jump}] ジャンプ  >  [{Attack}] 空中追撃  >  [{Shoot}] 射撃")
-                : finalBoss_->ExpandPrompts(L"[{Attack}] 連打  >  ") + finisherGuide + finalBoss_->ExpandPrompts(L"  >  [{Skill}] 固有技  >  [{Shoot}] 射撃");
-            body = { route, guideRouteScale, guideRouteColor, guideRouteOffsetY };
-        } else {
-            std::wstring progress = L"コンボ  ";
-            for (int i = 1; i <= maxStep; ++i) {
-                progress += i <= step ? L"● " : L"○ ";
-            }
-            head = { progress, guideProgressScale, guideProgressColor, 0.0f };
-
-            // 次の一手の案内（上の行から順に見て、最初に当てはまった案内を出す、最後の行は必ず当てはまる）
-            struct GuideState {
-                bool airborne;
-                int step;
-                int maxStep;
-            };
-            /** @brief 次の行動の案内文と表示条件の組（打ち上げを持たない武器は noLauncherText を出す） */
-            struct NextHint {
-                bool (*applies)(const GuideState&);
-                const wchar_t* text;
-                const wchar_t* noLauncherText;
-                Vector4 color;
-            };
-            const NextHint kNextHints[] = {
-                { [](const GuideState& g) {
-                    return g.airborne;
-                },
-                    L"次  [{Attack}] 空中追撃   [{Shoot}] 射撃   [{Skill}] 固有技",
-                    L"次  [{Attack}] 空中追撃   [{Shoot}] 射撃   [{Skill}] 固有技", guideNextAirColor },
-                { [](const GuideState& g) {
-                    return g.step < kGuideOpenerSteps;
-                },
-                    L"次  [{Attack}] もう一撃   または  [{Down}+{Attack}] 打ち上げ",
-                    L"次  [{Attack}] もう一撃", guideNextOpenerColor },
-                { [](const GuideState& g) {
-                    return g.step < g.maxStep;
-                },
-                    L"次  [{Down}+{Attack}] 打ち上げ   [{Slot}] 武器切替",
-                    L"次  [{Attack}] 締めへ   [{Slot}] 武器切替", guideNextLauncherColor },
-                { [](const GuideState&) {
-                    return true;
-                },
-                    L"締め!   [{Down}+{Attack}] 打ち上げ   [{Slot}] 別武器へ",
-                    L"締め!   [{Slot}] 別武器へ", guideFinishColor },
-            };
-            const GuideState state = { !player_->IsOnGround(), step, maxStep };
-            for (const NextHint& hint : kNextHints) {
-                if (hint.applies(state)) {
-                    body = { finalBoss_->ExpandPrompts(hasLauncher ? hint.text : hint.noLauncherText), guideNextScale, hint.color,
-                        guideNextOffsetY };
-                    break;
-                }
-            }
-        }
-        // 2行を囲む板を敷き、影付きの文字を重ねる（後ろに自分か敵がいる間は薄くして、戦っている相手を隠さない）
-        const Vector2 headSize = FontRenderer::MeasureStringW(head.text, head.scale);
-        const Vector2 bodySize = FontRenderer::MeasureStringW(body.text, body.scale);
-        const Vector2 plateTopLeft = { guideX - theme.padding, guideY - theme.padding };
-        const Vector2 plateSize = { (std::max)(headSize.x, bodySize.x) + theme.padding * kTwoSides,
-            (std::max)(headSize.y, body.offsetY + bodySize.y) + theme.padding * kTwoSides };
-        const float alpha = UpdateHudOcclusionFade(comboGuideAlpha_, plateTopLeft, plateSize);
-        uiDraw::Plate(fontRenderer_, plateTopLeft.x, plateTopLeft.y, plateSize.x, plateSize.y, alpha);
-        uiDraw::ShadowText(fontRenderer_, head.text, guideX, guideY + head.offsetY, head.scale, uiDraw::Faded(head.color, alpha));
-        uiDraw::ShadowText(fontRenderer_, body.text, guideX, guideY + body.offsetY, body.scale, uiDraw::Faded(body.color, alpha));
+        DrawComboGuide(comboGuideStyle);
     }
     // 武器の疲労警告・ノードグラフのメッセージ・武器一覧・操作説明
     DrawWeaponFatigueWarning();

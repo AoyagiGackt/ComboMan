@@ -1,0 +1,47 @@
+{
+  "_comment": "持っている武器で変わる雑魚の動き方、ステージのボスには使わない、weaponsに武器名（Sword Spear Hammer Dagger Ball Greatsword Scythe Axe）ごとに書き、書かない武器と項目はenemy_params.jsonの共通の動きのまま、attackはmeleeで近接・rangedで投げる・空で武器の既定、approachSpeedScaleは近づく速さの倍率、stopDistanceはこの距離まで近づいたら止まる、attackRangeは近接で振りかぶりを始める距離、reachは近接が届く前方の距離（距離の値は負で共通の値）、keepAwayDistanceは次の攻撃を待つ間プレイヤーがこれより近ければ下がる、keepAwaySpeedScaleは下がる速さの倍率、lungeDistanceとlungeSecondsは攻撃を出す時の踏み込み、retreatDistanceとretreatSecondsは攻撃の後の飛び退き、telegraphScaleは予備動作の長さの倍率、recoveryScaleは攻撃後の隙の倍率、impactは近接が当たった時の手応え（hit_effects.jsonのimpactsの名前）、patternsは出現位置から選ぶ攻撃の型の名前の配列",
+  "weapons": {
+    "Sword": {
+      "patterns": ["combo", "feint"]
+    },
+    "Axe": {
+      "patterns": ["charge"]
+    },
+    "Greatsword": {
+      "patterns": ["charge"]
+    },
+    "Scythe": {
+      "patterns": ["crossUp", "combo"]
+    },
+    "Spear": {
+      "patterns": ["strafe"],
+      "attack": "melee",
+      "stopDistance": 3.0,
+      "attackRange": 3.6,
+      "reach": 3.4,
+      "keepAwayDistance": 2.4,
+      "keepAwaySpeedScale": 0.8,
+      "lungeDistance": 0.8,
+      "lungeSeconds": 0.12
+    },
+    "Dagger": {
+      "patterns": ["feint", "crossUp"],
+      "approachSpeedScale": 1.5,
+      "stopDistance": 1.2,
+      "attackRange": 2.0,
+      "reach": 1.8,
+      "retreatDistance": 2.6,
+      "retreatSeconds": 0.22,
+      "recoveryScale": 0.8
+    },
+    "Hammer": {
+      "patterns": ["charge", "strafe"],
+      "approachSpeedScale": 0.7,
+      "attackRange": 2.6,
+      "reach": 2.6,
+      "lungeDistance": 0.4,
+      "lungeSeconds": 0.15,
+      "impact": "enemy_swing_heavy"
+    }
+  }
+}

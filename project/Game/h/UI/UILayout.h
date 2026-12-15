@@ -9,7 +9,7 @@
  *
  * 毎フレーム描画時に値を取りに行けば、エディタで動かした結果がその場で反映される
  * 初めて参照したキーはその時点で登録され、F2のステージエディタ表示中に出る
- * UIレイアウトのパネルへ自動で並ぶ、キーの "." より前はパネル上のグループ名になる
+ * UIレイアウトのパネルへ自動で並ぶ、キーの"."より前はパネル上のグループ名になる
  * Pos()で取った値は画面上にも印が出て、マウスでドラッグして動かせる
  */
 #pragma once
@@ -36,7 +36,7 @@ public:
     };
 
     /**
-     * @brief 名前ごとの唯一のインスタンスを取得する（初回は Resources/Config/UI/<name>.json を読む）
+     * @brief 名前ごとの唯一のインスタンスを取得する（初回はResources/Config/UI/<name>.jsonを読む）
      * @param name レイアウト名（シーン名やHUD名）
      */
     static UILayout& Get(const std::string& name);
@@ -97,6 +97,7 @@ public:
     void Reload();
 
 private:
+    /** @brief 配置の項目の値の種類（編集の欄と要素数が変わる） */
     enum class Kind { kFloat, kVec2, kPos, kColor };
 
     /** @brief 1項目ぶんの値（要素数は種類による、Floatは1、Vec2/Posは2、Colorは4） */
@@ -107,18 +108,26 @@ private:
         float defaultValue[4] = {};
     };
 
-    /** @brief Resources/Config/UI/ の name に対応する JSON を読む、無ければ各要素はコードの既定値のまま */
+    /** @brief Resources/Config/UI/ のnameに対応するJSONを読む、無ければ各要素はコードの既定値のまま */
     explicit UILayout(const std::string& name);
 
     /** @brief 種類ごとの要素数（Floatは1、Vec2/Posは2、Colorは4） */
     static int ComponentsOf(Kind kind);
 
-    /** @brief キーに対応する項目を探し、無ければ既定値とJSONの値で登録する */
+    /** @brief キーに対応する項目を探して無ければ既定値とJSONの値で登録する */
     Entry& FindOrRegister(const std::string& key, Kind kind, const float* defaultValue);
     /** @brief 読み込み済みJSONの値を項目へ反映する（形が合わなければ既定値のまま） */
     void ApplyLoadedValue(Entry& entry) const;
     /** @brief 値が変わったことを記録する（未保存表示と再配置判定用の番号を進める） */
     void MarkChanged();
+#ifdef USE_IMGUI
+    /** @brief 項目の値をコード側で決めた既定値へ戻す */
+    static void ResetToDefault(Entry& entry);
+#endif
+#ifdef USE_IMGUI
+    /** @brief 1項目の編集欄を出す（右クリックで既定値へ戻す） */
+    void DrawEntry(size_t index);
+#endif
     /** @brief パネル内に自分の項目を並べる */
     void DrawEntries();
 

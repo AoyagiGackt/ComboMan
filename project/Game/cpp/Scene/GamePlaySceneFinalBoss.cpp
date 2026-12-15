@@ -1,7 +1,7 @@
 /**
  * @file GamePlaySceneFinalBoss.cpp
- * @brief GamePlayScene のうち、ラスボス戦（FinalBossBattle）へのつなぎ（用意・演出中の更新・闘技場のカメラ・ボスの攻撃の受け口）
- * @note 分割ファイル、クラスは GamePlayScene のまま、ラスボス戦まわりの定義だけをここに置く
+ * @brief GamePlaySceneのうち、ラスボス戦（FinalBossBattle）へのつなぎ（用意・演出中の更新・闘技場のカメラ・ボスの攻撃の受け口）
+ * @note 分割ファイル、クラスはGamePlaySceneのまま、ラスボス戦まわりの定義だけをここに置く
  */
 #include "GamePlayScene.h"
 #include "FinalBossBattle.h"
@@ -36,7 +36,7 @@ constexpr float kPickupEpsilon = 0.0001f; ///< これ以下はカメラの後ろ
 constexpr Vector4 kPickupColor = { 1.0f, 0.85f, 0.25f, 1.0f }; ///< 矢印の色
 } // namespace
 
-/** @brief カメラ行列から刀を投影し、画面内の目印か画面端の方向案内を積む */
+/** @brief カメラ行列から刀を投影して画面内の目印か画面端の方向案内を積む */
 void GamePlayScene::DrawArenaWeaponStealPrompt(const Vector3& position, bool selected,
     float promptScale, const Vector4& promptColor) {
     // 行ベクトルの規約で透視除算前の座標を求める
@@ -53,7 +53,7 @@ void GamePlayScene::DrawArenaWeaponStealPrompt(const Vector3& position, bool sel
     std::wstring arrow = L"▼";
     const Vector2 extent = { kPickupCenter.x - kPickupMargin, kPickupCenter.y - kPickupMargin };
     if (onScreen) {
-        // 刀の上で揺らし、画面境界でも文字が見える位置に収める
+        // 刀の上で揺らして画面境界でも文字が見える位置に収める
         anchor.x += clip.x / w * kPickupCenter.x;
         anchor.y -= clip.y / w * kPickupCenter.y + kPickupLift
             + std::sin(floorElapsedSeconds_ * kPickupSpeed) * kPickupBob;
@@ -97,7 +97,7 @@ bool GamePlayScene::IsFinalBossMode() const {
     return RunData::GetInstance()->IsFinalBossPending();
 }
 
-/** @brief ラスボス戦の進行役を用意する（Initialize の最後に、ラスボス戦の時だけ） */
+/** @brief ラスボス戦の進行役を用意する（Initializeの最後に、ラスボス戦の時だけ） */
 void GamePlayScene::InitializeFinalBoss() {
     if (!IsFinalBossMode()) {
         return;
@@ -118,12 +118,12 @@ void GamePlayScene::InitializeFinalBoss() {
     CrashBreadcrumbs::Add("game", "ラスボス戦を用意した");
 }
 
-/** @brief 演出の途中でプレイヤーの操作を止めている間の1フレーム（止めていなければ false） */
+/** @brief 演出の途中でプレイヤーの操作を止めている間の1フレーム（止めていなければfalse） */
 bool GamePlayScene::UpdateFinalBossCinematic() {
     if (!finalBoss_->IsActive() || !finalBoss_->BlocksGameplay()) {
         return false;
     }
-    // 敵と仕掛けも止め、HUD の文字は出さないので文字コマンドの破棄だけ行う
+    // 敵と仕掛けも止め、HUDの文字は出さないので文字コマンドの破棄だけ行う
     GetStageEditor().SetGameplayHeld(true);
     fontRenderer_.Reset();
     finalBoss_->UpdateCinematic();
@@ -137,7 +137,7 @@ bool GamePlayScene::UpdateFinalBossCinematic() {
     return true;
 }
 
-/** @brief 闘技場のカメラにする（やられ演出の間は横からのカメラに戻す、使ったら true） */
+/** @brief 闘技場のカメラにする（やられ演出の間は横からのカメラに戻す、使ったらtrue） */
 bool GamePlayScene::UpdateArenaCamera() {
     if (!finalBoss_->UsesArenaCamera() || playerDefeat_->IsActive()) {
         return false;
@@ -156,7 +156,7 @@ bool GamePlayScene::UpdateArenaCamera() {
     return true;
 }
 
-/** @brief ラスボスの攻撃の判定をプレイヤーへ当てる（当たったら true、回避中・無敵中は当たらない） */
+/** @brief ラスボスの攻撃の判定をプレイヤーへ当てる（当たったらtrue、回避中・無敵中は当たらない） */
 bool GamePlayScene::StrikePlayerFromBoss(const AABB& box, const Vector3& effectPosition, int damage) {
     if (!Collision::CheckCollision(player_->GetCollider().aabb, box)) {
         return false;

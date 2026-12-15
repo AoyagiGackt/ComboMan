@@ -18,7 +18,7 @@ namespace engine {
 
 namespace {
 constexpr size_t kMaxReportedLoads = 5; // 重い更新の文に並べる読み込みの最大件数
-constexpr double kBytesPerMb = 1024.0 * 1024.0; // バイトを MB に直す割り算の数
+constexpr double kBytesPerMb = 1024.0 * 1024.0; // バイトをMBに直す割り算の数
 constexpr uint64_t kPoolCheckIntervalFrames = 60; // プールの溢れを調べる間隔（約1秒）
 constexpr const char* kScreenshotRoot = "smoke_test/shots"; // 画面を保存するフォルダの親
 constexpr size_t kFileNameCapacity = 64; // 画面のファイル名の入れ物の大きさ

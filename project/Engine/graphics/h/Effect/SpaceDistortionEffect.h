@@ -1,6 +1,6 @@
 /**
  * @file SpaceDistortionEffect.h
- * @brief 画面をキャプチャし、画面全体をレンズのように中心へ吸い込み・ねじる演出を描画するファイル
+ * @brief 画面をキャプチャして画面全体をレンズのように中心へ吸い込み・ねじる演出を描画するファイル
  */
 #pragma once
 #include "DirectXCommon.h"
@@ -12,8 +12,8 @@ class SrvManager;
 
 /**
  * @brief 空間歪み演出
- * @note AddImpulse() で歪みエネルギーを加えると、画面全体が中心点へ吸い込まれるように
- *       歪んで脈動し、時間経過で減衰する大技の空間そのものが切り裂かれる表現用
+ * @note AddImpulse()で歪みエネルギーを加えると、画面全体が中心点へ吸い込まれるように
+ *       歪んで脈動して時間経過で減衰する大技の空間そのものが切り裂かれる表現用
  *       バックバッファ直描き時のみ有効（オフスクリーンフィルタ使用中は呼ばないこと）
  */
 class SpaceDistortionEffect {
@@ -35,7 +35,7 @@ public:
     /** @brief エネルギー減衰と脈動時間を進める毎フレーム呼ぶ */
     void Update(float dt);
 
-    /** @brief バックバッファをキャプチャし、歪みを重ねて描画する3D描画の後に呼ぶ */
+    /** @brief バックバッファをキャプチャして歪みを重ねて描画する3D描画の後に呼ぶ */
     void CaptureAndApply();
 
     /** @brief エネルギーを消して非アクティブに戻す */
@@ -50,7 +50,7 @@ private:
     static constexpr float kDecayTau = 0.55f; ///< エネルギー減衰の時定数（秒）
     static constexpr float kMinEnergy = 0.01f; ///< これ未満は非アクティブ扱い
 
-    // cbuffer のメモリレイアウト（HLSL の WarpParams と一致させること）
+    // cbufferのメモリレイアウト（HLSLのWarpParamsと一致させること）
     /**
      * @brief 歪みPS用の定数バッファに1:1で対応するパラメータ構造体
      */
@@ -74,8 +74,7 @@ private:
 
     Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState_;
-    Microsoft::WRL::ComPtr<ID3D12Resource> cbResource_;
-    WarpParams* cbData_ = nullptr;
+    WarpParams params_; ///< 次に描く時にGPUへ送る値
 
     // キャプチャテクスチャ（歪ませる元画面）
     Microsoft::WRL::ComPtr<ID3D12Resource> captureTexture_;

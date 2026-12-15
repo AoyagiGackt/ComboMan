@@ -113,7 +113,7 @@ void CheckNamedJsonOverrides(testReport::TestResults& results) {
     JsonHelper::VisitNamedOverrides(root, "attacks", singleTarget,
         [](int* target, const nlohmann::json& record) { *target = record.at("damage").get<int>(); },
         [](const std::string&) {});
-    results.Check(single == kLastDamage, "射撃コンボと同じ単一対象の対応表でも上書きできる");
+    results.Check(single == kLastDamage, "単一対象の対応表でも上書きできる");
 
     int callbacks = 0;
     JsonHelper::VisitNamedOverrides(root, "missing section", targets,

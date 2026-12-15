@@ -15,7 +15,7 @@ public:
         const std::string& textureFilePath = "Resources/Effects/gradationLine.png",
         int divisions = kDefaultDivisions);
 
-    /** @brief 描画時に転送するマテリアルの RGBA を指定する */
+    /** @brief 描画時に転送するマテリアルのRGBAを指定する */
     void SetColor(const Vector4& color) {
         materialData_->color = color;
     }

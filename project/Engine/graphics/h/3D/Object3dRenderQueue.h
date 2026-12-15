@@ -1,6 +1,6 @@
 /**
  * @file Object3dRenderQueue.h
- * @brief 描く Object3d を集めてから、まとめやすい順と正しく重なる順に並べて描くクラスのファイル
+ * @brief 描くObject3dを集めてから、まとめやすい順と正しく重なる順に並べて描くクラスのファイル
  */
 #pragma once
 #include "Vector3.h"
@@ -13,7 +13,7 @@ class Model;
 class Object3d;
 
 /**
- * @brief 同じパイプラインの設定のまま描く Object3d を集め、並べ替えてから描く列
+ * @brief 同じパイプラインの設定のまま描くObject3dを集め、並べ替えてから描く列
  * @note 不透明な物はモデルごとにまとめ（頂点とテクスチャの設定を減らす）、同じモデルの中は手前から描く
  *       （奥の物の色の計算を深度で省ける）、半透明な物は不透明な物の後に奥から描く（重なりが正しくなる）
  *       並べ替えるのは集めた物の中だけなので、パイプラインを切り替える所をまたいで集めないこと
@@ -32,7 +32,7 @@ public:
     /** @brief 集めた物を空にする（毎フレームの描き始めに呼ぶ） */
     void Clear();
 
-    /** @brief 描く物を1つ足す（nullptr は無視する） */
+    /** @brief 描く物を1つ足す（nullptrは無視する） */
     void Add(Object3d* object);
 
     /**
@@ -47,8 +47,8 @@ public:
     }
 
     /**
-     * @brief 並べた順で [begin, end) の範囲を描く（バンドルへ分けて記録する時は範囲ごとに呼ぶ）
-     * @note 呼ぶ前に ModelCommon::CommonDrawSettings() と Object3d::RebindCommonLighting() を済ませておく
+     * @brief 並べた順で[begin, end)の範囲を描く（バンドルへ分けて記録する時は範囲ごとに呼ぶ）
+     * @note 呼ぶ前にModelCommon::CommonDrawSettings()とObject3d::RebindCommonLighting()を済ませておく
      */
     void DrawRange(size_t begin, size_t end);
 
@@ -77,7 +77,7 @@ public:
         return sInstancingEnabled;
     }
 
-    /** @brief 全部の列で、前に取り出してから描いた命令の数とまとめ描きした物の数を取り出して 0 に戻す（フレームに1回） */
+    /** @brief 全部の列で、前に取り出してから描いた命令の数とまとめ描きした物の数を取り出して0に戻す（フレームに1回） */
     static Stats TakeFrameStats();
 
     /** @brief まとめて描く組の最少の数（これより少ない組はいつもの描き方の方が手間が少ない） */
@@ -89,7 +89,7 @@ private:
         Object3d* object = nullptr; ///< 描く物
         const Model* model = nullptr; ///< 同じモデルをまとめるための見分け
         float distanceSq = 0.0f; ///< カメラからの距離の2乗
-        bool translucent = false; ///< 半透明なら true（不透明な物の後に奥から描く）
+        bool translucent = false; ///< 半透明ならtrue（不透明な物の後に奥から描く）
         uint64_t batchKey = 0; ///< まとめて描いてよい組の見分け（同じモデルの中で同じ値の物を並べる）
         uint32_t order = 0; ///< 足した順（同じ値の物の順番を毎フレーム同じにする）
     };
@@ -103,12 +103,12 @@ private:
     static bool sSortingEnabled;
     /** @brief まとめ描きを使うか */
     static bool sInstancingEnabled;
-    /** @brief 全部の列の、フレームごとの数（範囲を別のスレッドで描くので atomic） */
+    /** @brief 全部の列の、フレームごとの数（範囲を別のスレッドで描くのでatomic） */
     static std::atomic<uint32_t> sFrameDrawn;
     static std::atomic<uint32_t> sFrameDrawCalls;
     static std::atomic<uint32_t> sFrameInstanced;
 
-    /** @brief i 番目から、まとめて描ける物が何個続くかを数える（end を越えない） */
+    /** @brief i番目から、まとめて描ける物が何個続くかを数える（endを越えない） */
     size_t CountGroup(size_t i, size_t end) const;
 };
 

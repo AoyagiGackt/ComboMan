@@ -1,5 +1,5 @@
 {
-  "_comment": "ステージ4（爆薬庫）。A(樽を蹴り込む導入) → B(樽の並ぶ倉庫で混成部隊) → C(崩れる床の上段に宝、下段は樽の通路) → D(2波の連戦、樽で群れを崩す) → E(大剣のボス、左右の樽をぶつける)",
+  "_comment": "ステージ4（爆薬庫）、A(樽を蹴り込む導入) → B(樽の並ぶ倉庫で混成部隊) → C(崩れる床の上段に宝、下段は樽の通路) → D(2波の連戦、樽で群れを崩す) → E(大剣のボス、左右の樽をぶつける)",
   "playerSpawn": [
     4,
     0.4,
@@ -353,7 +353,7 @@
       "texture": "Resources/block/gimmick/gimmick_palette.png",
       "position": [
         7.5,
-        -0.35,
+        -0.03,
         0
       ],
       "scale": [
@@ -438,7 +438,7 @@
       "texture": "Resources/block/gimmick/gimmick_palette.png",
       "position": [
         17,
-        -0.35,
+        -0.03,
         0
       ],
       "scale": [
@@ -461,7 +461,7 @@
       "texture": "Resources/block/gimmick/gimmick_palette.png",
       "position": [
         19,
-        -0.35,
+        -0.03,
         0
       ],
       "scale": [
@@ -546,7 +546,7 @@
       "texture": "Resources/block/gimmick/gimmick_palette.png",
       "position": [
         23,
-        3.05,
+        3.15,
         0
       ],
       "scale": [
@@ -774,7 +774,7 @@
       "texture": "Resources/block/gimmick/gimmick_palette.png",
       "position": [
         32,
-        -0.35,
+        -0.03,
         0
       ],
       "scale": [
@@ -845,7 +845,7 @@
       "texture": "Resources/block/gimmick/gimmick_palette.png",
       "position": [
         43.5,
-        -0.35,
+        -0.03,
         0
       ],
       "scale": [
@@ -920,7 +920,7 @@
       "texture": "Resources/block/gimmick/gimmick_palette.png",
       "position": [
         45,
-        -0.35,
+        -0.03,
         0
       ],
       "scale": [
@@ -1083,7 +1083,7 @@
       "texture": "Resources/block/gimmick/gimmick_palette.png",
       "position": [
         57.5,
-        -0.35,
+        -0.03,
         0
       ],
       "scale": [
@@ -1106,7 +1106,7 @@
       "texture": "Resources/block/gimmick/gimmick_palette.png",
       "position": [
         63,
-        -0.35,
+        -0.03,
         0
       ],
       "scale": [

@@ -1,6 +1,6 @@
 /**
  * @file ShaderCompiler.cpp
- * @brief シェーダーのコンパイル（pak のバイトコードの再利用・ファイルからの読み直し・元のファイルの記録）の実装
+ * @brief シェーダーのコンパイル（pakのバイトコードの再利用・ファイルからの読み直し・元のファイルの記録）の実装
  */
 #include "ShaderCompiler.h"
 #include "LoadTrace.h"
@@ -14,13 +14,13 @@
 
 namespace engine {
 namespace {
-/** @brief キャッシュと pak のキーにする、ファイルとプロファイルの組み合わせ */
+/** @brief キャッシュとpakのキーにする、ファイルとプロファイルの組み合わせ */
 std::wstring MakeShaderCacheKey(const std::wstring& filePath, const wchar_t* profile) {
     return filePath + L"|" + profile;
 }
 } // namespace
 
-/** @brief DXC のコンパイラと読み込みの部品を作る */
+/** @brief DXCのコンパイラと読み込みの部品を作る */
 void ShaderCompiler::Initialize() {
     HRESULT hr = DxcCreateInstance(CLSID_DxcUtils, IID_PPV_ARGS(&dxcUtils_));
     ENGINE_ASSERT(SUCCEEDED(hr));
@@ -59,7 +59,7 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderCompiler::CompileShader(const std::wstrin
     Microsoft::WRL::ComPtr<IDxcBlob> shaderBlob = CompileShaderSource(filePath, profile);
     ENGINE_ASSERT(shaderBlob);
 
-    // pak を作っている最中なら、次回からコンパイルを省けるようバイトコードを記録する
+    // pakを作っている最中なら、次回からコンパイルを省けるようバイトコードを記録する
     if (AssetPack::GetInstance()->IsCooking()) {
         const auto* begin = static_cast<const uint8_t*>(shaderBlob->GetBufferPointer());
         AssetPack::GetInstance()->Record(packKey, std::vector<uint8_t>(begin, begin + shaderBlob->GetBufferSize()));
@@ -70,7 +70,7 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderCompiler::CompileShader(const std::wstrin
     return shaderBlob;
 }
 
-/** @brief pak とキャッシュを通さずにファイルからコンパイルし直し、成功したらキャッシュを置き換える */
+/** @brief pakとキャッシュを通さずにファイルからコンパイルし直して成功したらキャッシュを置き換える */
 Microsoft::WRL::ComPtr<IDxcBlob> ShaderCompiler::CompileShaderFromSource(const std::wstring& filePath, const wchar_t* profile) {
     Microsoft::WRL::ComPtr<IDxcBlob> shaderBlob = CompileShaderSource(filePath, profile);
     if (!shaderBlob) {
@@ -105,7 +105,7 @@ void ShaderCompiler::RememberShader(const std::wstring& cacheKey, const std::wst
     shaderSources_[shaderBlob->GetBufferPointer()] = { filePath, profile };
 }
 
-/** @brief ファイルを読んでコンパイルする（読めない・エラーや警告が出た時はログに出して nullptr を返す） */
+/** @brief ファイルを読んでコンパイルする（読めない・エラーや警告が出た時はログに出してnullptrを返す） */
 Microsoft::WRL::ComPtr<IDxcBlob> ShaderCompiler::CompileShaderSource(const std::wstring& filePath, const wchar_t* profile) {
     LoadTrace::Scope trace("シェーダー", filePath);
     // hlslファイルを読む
@@ -118,14 +118,14 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderCompiler::CompileShaderSource(const std::
         return nullptr;
     }
 
-    // 読んだソースを UTF-8 としてコンパイラへ渡す
+    // 読んだソースをUTF-8としてコンパイラへ渡す
     DxcBuffer shaderSourceBuffer;
     shaderSourceBuffer.Ptr = shaderSource->GetBufferPointer();
     shaderSourceBuffer.Size = shaderSource->GetBufferSize();
     shaderSourceBuffer.Encoding = DXC_CP_UTF8;
 
     // Compileする
-    // 入口は main、行優先の行列で出す
+    // 入口はmain、行優先の行列で出す
     // デバッグ版はシェーダーの中を追えるようデバッグ情報を埋め込んで最適化なし、
     // それ以外の版はデバッグ情報を付けず一番強い最適化をかける
 #ifdef _DEBUG

@@ -33,7 +33,7 @@ void ApplyDragPosition(Vector3& position, float x, float y, int axis) {
 /** @brief 配置物: 複数選択・親子関係・画面座標テキストを考慮して操作する */
 class StageEditor::ObjectSelectionKind final : public StageEditor::ISelectionKind {
 public:
-    /** @brief 配置物のワールド座標を out へ入れる（求められない時 false） */
+    /** @brief 配置物のワールド座標をoutへ入れる（求められない時false） */
     bool WorldPosition(const StageEditor& editor, int index, Vector3& out) const override {
         if (!IsValid(editor, index)) {
             return false;
@@ -98,7 +98,7 @@ public:
         }
     }
 
-    /** @brief 配置物を削除する（Undo できるように記録してから消す） */
+    /** @brief 配置物を削除する（Undoできるように記録してから消す） */
     bool Delete(StageEditor& editor, int index) const override {
         if (!BeginEdit(editor, index)) {
             return false;
@@ -152,7 +152,7 @@ public:
         editor.statusTimer_ = kStatusBriefSeconds;
     }
 
-    /** @brief ビューポートでのクリックに合わせて選択を更新する（additive なら追加選択） */
+    /** @brief ビューポートでのクリックに合わせて選択を更新する（additiveなら追加選択） */
     void SelectFromClick(StageEditor& editor, int index, bool additive) const override {
         editor.selKind_ = SelKind::kObject;
         editor.selIndex_ = index;
@@ -176,7 +176,7 @@ public:
         }
     }
 
-    /** @brief 配置物の右クリックメニューを出す（操作した時 true） */
+    /** @brief 配置物の右クリックメニューを出す（操作した時true） */
     bool DrawContextMenu(StageEditor& editor, int index) const override {
         if (!IsValid(editor, index)) {
             return false;
@@ -245,7 +245,7 @@ protected:
 /** @brief トリガー: 位置と半径だけを持つ */
 class StageEditor::TriggerSelectionKind final : public StageEditor::ISelectionKind {
 public:
-    /** @brief トリガーのワールド座標を out へ入れる（求められない時 false） */
+    /** @brief トリガーのワールド座標をoutへ入れる（求められない時false） */
     bool WorldPosition(const StageEditor& editor, int index, Vector3& out) const override {
         if (!IsValid(editor, index)) {
             return false;
@@ -290,7 +290,7 @@ public:
         editor.triggers_[index].SetPosition(position + delta);
     }
 
-    /** @brief トリガーを削除する（Undo できるように記録してから消す） */
+    /** @brief トリガーを削除する（Undoできるように記録してから消す） */
     bool Delete(StageEditor& editor, int index) const override {
         if (!BeginEdit(editor, index)) {
             return false;
@@ -328,7 +328,7 @@ public:
         editor.selectedObjectIndices_.clear();
     }
 
-    /** @brief トリガーの右クリックメニューを出す（操作した時 true） */
+    /** @brief トリガーの右クリックメニューを出す（操作した時true） */
     bool DrawContextMenu(StageEditor& editor, int index) const override {
         if (!IsValid(editor, index)) {
             return false;
@@ -369,7 +369,7 @@ protected:
 /** @brief 外部実体（Player等）: 位置だけを借りて動かす、JSONには保存されないのでUndoも記録しない */
 class StageEditor::ExternalSelectionKind final : public StageEditor::ISelectionKind {
 public:
-    /** @brief 外部の実体（プレイヤーなど）のワールド座標を out へ入れる（求められない時 false） */
+    /** @brief 外部の実体（プレイヤーなど）のワールド座標をoutへ入れる（求められない時false） */
     bool WorldPosition(const StageEditor& editor, int index, Vector3& out) const override {
         IPositionTarget* target = PositionOf(editor, index);
         if (!target) {
@@ -424,7 +424,7 @@ public:
     }
 
 private:
-    /** @brief 外部の実体の位置を操作する窓口を返す（無ければ nullptr） */
+    /** @brief 外部の実体の位置を操作する窓口を返す（無ければnullptr） */
     IPositionTarget* PositionOf(const StageEditor& editor, int index) const {
         return IsValid(editor, index) ? editor.externalEntities_[index].positionTarget : nullptr;
     }
@@ -442,7 +442,7 @@ const StageEditor::ISelectionKind& StageEditor::SelectionKindOf(SelKind kind) {
     static const ObjectSelectionKind kObject {};
     static const TriggerSelectionKind kTrigger {};
     static const ExternalSelectionKind kExternal {};
-    // SelKind の並び順と一致させる
+    // SelKindの並び順と一致させる
     static const ISelectionKind* const kKinds[] = { &kNone, &kObject, &kTrigger, &kExternal };
     const size_t index = static_cast<size_t>(kind);
     return index < std::size(kKinds) ? *kKinds[index] : kNone;

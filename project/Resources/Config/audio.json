@@ -1,5 +1,5 @@
 {
-  "_comment": "nearDistance は減衰が始まる距離、farDistance は無音になる距離。panStrength は左右への振り分けの強さを 0 から 1 で指定。streamSceneBgm が true ならシーンの曲を少しずつ読む。",
+  "_comment": "nearDistanceは減衰が始まる距離、farDistanceは無音になる距離、panStrengthは左右への振り分けの強さを0から1で指定、streamSceneBgmがtrueならシーンの曲を少しずつ読む",
   "nearDistance": 1.0,
   "farDistance": 30.0,
   "panStrength": 1.0,

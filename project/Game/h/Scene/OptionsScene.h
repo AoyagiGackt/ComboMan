@@ -23,10 +23,10 @@ using engine::graphics::Sprite;
 using engine::graphics::SpriteCommon;
 
 /**
- * @brief BGM VOLUME / SE VOLUME / COMMAND LIST / BACK を選択するオプション画面
+ * @brief BGM VOLUME / SE VOLUME / COMMAND LIST / BACKを選択するオプション画面
  * @note カーソル移動はW/S、選択中がBGM/SEの行ならA/D（または←→）で音量を10%刻みで増減する
  * 変更は即座にAudioへ反映しGameSettingsManager::Save()で永続化する
- * COMMAND LIST を選ぶとコマンド表のページへ切り替わる（ページは状態パターンで持つ）
+ * COMMAND LISTを選ぶとコマンド表のページへ切り替わる（ページは状態パターンで持つ）
  */
 class OptionsScene : public BaseScene {
 public:
@@ -67,9 +67,9 @@ private:
     /** @brief 現在カーソルが合っている行が音量行なら音量を+delta（-1.0〜1.0）だけ増減する */
     void AdjustVolumeAtCursor(float delta);
 
-    DirectXCommon* dxCommon_ = nullptr; ///< 描画の共通部、Initialize で借りる
-    Input* input_ = nullptr; ///< 入力、Initialize で借りる
-    Audio* audio_ = nullptr; ///< メニューとコマンド表の効果音を鳴らす、Initialize で借りる
+    DirectXCommon* dxCommon_ = nullptr; ///< 描画の共通部、Initializeで借りる
+    Input* input_ = nullptr; ///< 入力、Initializeで借りる
+    Audio* audio_ = nullptr; ///< メニューとコマンド表の効果音を鳴らす、Initializeで借りる
 
     std::unique_ptr<SpriteCommon> spriteCommon_; ///< このシーンのスプライトの共通設定
     std::unique_ptr<Sprite> bgSprite_; ///< 背景の画像
@@ -78,7 +78,7 @@ private:
     CommandListView commandList_; ///< コマンド表のページの表示
     const IPage* page_ = nullptr; ///< 表示中のページ
 
-    static constexpr int kRowBgmVolume = 0; ///< 設定の一覧の BGM の音量の行
+    static constexpr int kRowBgmVolume = 0; ///< 設定の一覧のBGMの音量の行
     static constexpr int kRowSeVolume = 1; ///< 効果音の音量の行
     static constexpr int kRowVibration = 2; ///< パッドの振動の行
     static constexpr int kRowCommandList = 3; ///< コマンド表へ進む行

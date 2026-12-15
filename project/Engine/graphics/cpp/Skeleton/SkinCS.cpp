@@ -25,22 +25,13 @@ constexpr UINT kCount = 4; ///< パラメータの数
 
 using namespace Microsoft::WRL;
 
-/** @brief スキニング計算用のコンピュートシェーダーの資源を用意する */
-void SkinCS::Initialize(DirectXCommon* dxCommon,
-    ID3D12Resource* inputBuffer,
-    UINT vertexCount) {
-    ENGINE_ASSERT(inputBuffer);
-    ENGINE_ASSERT(vertexCount > 0);
-
-    vertexCount_ = vertexCount;
-    inputGpuVA_ = inputBuffer->GetGPUVirtualAddress();
-    ID3D12Device* device = dxCommon->GetDevice();
-
+/** @brief スキニング計算用のルートシグネチャを作る */
+void SkinCS::CreateComputeRootSignature(ID3D12Device* device) {
     // コンピュートルートシグネチャ
-    //   スロット 0 (b1): 頂点数 (32ビット定数)
-    //   スロット 1 (t0): 入力頂点バッファ (SRV)
-    //   スロット 2 (b0): スキニングパレット (CBV)
-    //   スロット 3 (u0): 出力頂点バッファ (UAV)
+    //   スロット0 (b1): 頂点数(32ビット定数)
+    //   スロット1 (t0): 入力頂点バッファのSRV
+    //   スロット2 (b0): スキニングパレットのCBV
+    //   スロット3 (u0): 出力頂点バッファのUAV
 
     D3D12_ROOT_PARAMETER params[skinComputeRootSlot::kCount] { };
 
@@ -79,6 +70,20 @@ void SkinCS::Initialize(DirectXCommon* dxCommon,
         IID_PPV_ARGS(&csRootSig_));
     // 同じ設定のパイプラインを保存から見分けられるよう、中身から作った目印を付ける
     PipelineCache::TagRootSignature(csRootSig_.Get(), sigBlob.Get());
+}
+
+/** @brief スキニング計算用のコンピュートシェーダーの資源を用意する */
+void SkinCS::Initialize(DirectXCommon* dxCommon,
+    ID3D12Resource* inputBuffer,
+    UINT vertexCount) {
+    ENGINE_ASSERT(inputBuffer);
+    ENGINE_ASSERT(vertexCount > 0);
+
+    vertexCount_ = vertexCount;
+    inputGpuVA_ = inputBuffer->GetGPUVirtualAddress();
+    ID3D12Device* device = dxCommon->GetDevice();
+
+    CreateComputeRootSignature(device);
 
     // コンピュートPSO
 
@@ -89,10 +94,10 @@ void SkinCS::Initialize(DirectXCommon* dxCommon,
     D3D12_COMPUTE_PIPELINE_STATE_DESC psoDesc { };
     psoDesc.pRootSignature = csRootSig_.Get();
     psoDesc.CS = { csBlob->GetBufferPointer(), csBlob->GetBufferSize() };
-    // 保存した物があれば取り出し、無ければ作って保存する（スキンのモデルごとに作るので、同じ物は2回目から取り出せる）
+    // 保存した物があれば取り出して無ければ作って保存する（スキンのモデルごとに作るので、同じ物は2回目から取り出せる）
     csPSO_ = PipelineCache::GetInstance()->CreateCompute(device, psoDesc);
 
-    // 出力バッファ (DEFAULT heap, UAV フラグ付き)
+    // 出力バッファ(DEFAULT heap, UAVフラグ付き)
 
     UINT64 outputSize = static_cast<UINT64>(sizeof(OutputVertex)) * vertexCount;
 
@@ -100,7 +105,7 @@ void SkinCS::Initialize(DirectXCommon* dxCommon,
     D3D12_RESOURCE_DESC rd = pipelineHelper::MakeBufferDesc(outputSize);
     rd.Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
 
-    // 作り直す時に前の物をその場で手放さないよう、先に預けてから作る（IID_PPV_ARGS の受け取りは即座に手放すため）
+    // 作り直す時に前の物をその場で手放さないよう、先に預けてから作る（IID_PPV_ARGSの受け取りは即座に手放すため）
     outputBuffer_ = nullptr;
     device->CreateCommittedResource(
         &heap, D3D12_HEAP_FLAG_NONE, &rd,
@@ -115,7 +120,7 @@ void SkinCS::Initialize(DirectXCommon* dxCommon,
 /** @brief スキニング計算をコマンドリストに積む */
 void SkinCS::Dispatch(ID3D12GraphicsCommandList* cmd,
     D3D12_GPU_VIRTUAL_ADDRESS paletteCBAddress) {
-    // 前フレームの描画パスで VERTEX_AND_CONSTANT_BUFFER に遷移済みなら UAV に戻す
+    // 前フレームの描画パスでVERTEX_AND_CONSTANT_BUFFERに遷移済みならUAVに戻す
     if (needsPreTransition_) {
         DirectXCommon::TransitionBarrier(cmd, outputBuffer_.Get(),
             D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
@@ -124,19 +129,19 @@ void SkinCS::Dispatch(ID3D12GraphicsCommandList* cmd,
     cmd->SetComputeRootSignature(csRootSig_.Get());
     cmd->SetPipelineState(PipelineCache::Resolve(csPSO_.Get()));
 
-    // スロット 0: 頂点数 (32ビット定数, b1)
+    // スロット0: 頂点数(32ビット定数, b1)
     cmd->SetComputeRoot32BitConstant(skinComputeRootSlot::kVertexCount, vertexCount_, 0);
-    // スロット 1: 入力頂点バッファ (SRV, t0)
+    // スロット1: 入力頂点バッファ(SRV, t0)
     cmd->SetComputeRootShaderResourceView(skinComputeRootSlot::kInputVertices, inputGpuVA_);
-    // スロット 2: スキニングパレット (CBV, b0)
+    // スロット2: スキニングパレット(CBV, b0)
     cmd->SetComputeRootConstantBufferView(skinComputeRootSlot::kPalette, paletteCBAddress);
-    // スロット 3: 出力頂点バッファ (UAV, u0)
+    // スロット3: 出力頂点バッファ(UAV, u0)
     cmd->SetComputeRootUnorderedAccessView(skinComputeRootSlot::kOutputVertices, outputBuffer_->GetGPUVirtualAddress());
 
     UINT threadGroups = (vertexCount_ + kComputeThreadsPerGroup - 1) / kComputeThreadsPerGroup;
     cmd->Dispatch(threadGroups, 1, 1);
 
-    // CS の書き込み完了を保証する UAV バリア
+    // CSの書き込み完了を保証するUAVバリア
     D3D12_RESOURCE_BARRIER uavBarrier { };
     uavBarrier.Type = D3D12_RESOURCE_BARRIER_TYPE_UAV;
     uavBarrier.UAV.pResource = outputBuffer_.Get();

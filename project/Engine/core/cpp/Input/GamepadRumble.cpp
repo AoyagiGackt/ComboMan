@@ -10,14 +10,14 @@
 namespace engine {
 namespace {
 constexpr DWORD kUserIndex = 0; // 震わせるパッド（1台目）
-constexpr float kMotorMaximum = 65535.0f; // XInput のモーターの強さの最大値
+constexpr float kMotorMaximum = 65535.0f; // XInputのモーターの強さの最大値
 }
 /** @brief すべての振動要求が同じモーター出力を更新するための共有インスタンスを返す */
 GamepadRumble* GamepadRumble::GetInstance() {
     static GamepadRumble sInstance;
     return &sInstance;
 }
-/** @brief 前回この関数を呼んでからの経過秒数を返す、初回は 0 */
+/** @brief 前回この関数を呼んでからの経過秒数を返す、初回は0 */
 float GamepadRumble::RealDeltaSeconds() {
     const auto now = std::chrono::steady_clock::now();
     static auto sPrevious = now;
@@ -25,7 +25,7 @@ float GamepadRumble::RealDeltaSeconds() {
     sPrevious = now;
     return elapsed;
 }
-/** @brief 両モーターの強さを 0〜1 に収め継続中の振動と重なる場合はモーターごとに強い方を採用する */
+/** @brief 両モーターの強さを0〜1に収め継続中の振動と重なる場合はモーターごとに強い方を採用する */
 void GamepadRumble::Request(float low, float high, float seconds) {
     if (!enabled_ || !std::isfinite(low) || !std::isfinite(high) || !std::isfinite(seconds) || seconds <= 0.0f) {
         return;
@@ -47,7 +47,7 @@ void GamepadRumble::Update(float realDeltaSeconds) {
     const float ratio = remainingSeconds_ / durationSeconds_;
     Send(low_ * ratio, high_ * ratio);
 }
-/** @brief 残り時間を破棄し両モーターの出力を 0 にする */
+/** @brief 残り時間を破棄し両モーターの出力を0にする */
 void GamepadRumble::Stop() {
     low_ = 0.0f;
     high_ = 0.0f;

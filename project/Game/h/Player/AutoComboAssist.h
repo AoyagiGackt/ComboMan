@@ -7,7 +7,7 @@
 #include <random>
 namespace engine::game {
 
-enum class WeaponType; // Weapon.h で定義
+enum class WeaponType; // Weapon.hで定義
 class MeleeComboController;
 
 /**
@@ -22,7 +22,7 @@ public:
 
     /** @brief アシストの有効/無効を切り替える（無効にしたら出しかけの追撃ジャンプ・固有技も取り消す） */
     void SetEnabled(bool enabled);
-    /** @brief 攻撃の連打だけでコンボのルートを自動で選ぶ補助が有効か、設定の autoCombo に従って毎フレーム決まる */
+    /** @brief 攻撃の連打だけでコンボのルートを自動で選ぶ補助が有効か、設定のautoComboに従って毎フレーム決まる */
     bool IsEnabled() const {
         return enabled_;
     }
@@ -31,14 +31,14 @@ public:
      * @brief このフレームに攻撃を出すか
      * @param triggered 攻撃ボタンを押した瞬間か
      * @param held      攻撃ボタンを押し続けているか（有効時のみ見る）
-     * @note 押し続けて出し続けるのは kHoldRepeatDelay 秒より長く押した時だけ（1回押しただけで、押している数フレームが次の段の先行入力にならないように）
+     * @note 押し続けて出し続けるのはkHoldRepeatDelay秒より長く押した時だけ（1回押しただけで、押している数フレームが次の段の先行入力にならないように）
      */
     bool WantsAttack(bool triggered, bool held) const {
         return triggered || (enabled_ && held && attackHoldSeconds_ >= kHoldRepeatDelay);
     }
 
     /**
-     * @brief 次の段を打ち上げ技にするか（今のルートの打ち上げ段を振っている最中なら true）
+     * @brief 次の段を打ち上げ技にするか（今のルートの打ち上げ段を振っている最中ならtrue）
      * @param type     現在の武器タイプ
      * @param combo    近接コンボの進行状況
      * @param airborne 空中か（空中では打ち上げ技を出さない）
@@ -48,7 +48,7 @@ public:
     /**
      * @brief 段が始まったことを伝える（前の周を締め終えていれば、ここで次のルートを選ぶ）
      * @param type     現在の武器タイプ
-     * @param combo    近接コンボの進行状況（始まった段が GetActive() に入っている状態で呼ぶ）
+     * @param combo    近接コンボの進行状況（始まった段がGetActive()に入っている状態で呼ぶ）
      * @param airborne 空中か
      */
     void OnStepStarted(WeaponType type, const MeleeComboController& combo, bool airborne);
@@ -71,7 +71,7 @@ public:
     bool ConsumeSkillRequest();
 
     /**
-     * @brief 1フレーム進める（取り出されなかった追撃ジャンプ・固有技の予約を期限切れにし、攻撃ボタンを押し続けている長さを数える）
+     * @brief 1フレーム進める（取り出されなかった追撃ジャンプ・固有技の予約を期限切れにして攻撃ボタンを押し続けている長さを数える）
      * @param attackHeld 攻撃ボタンを押しているか
      */
     void Update(float dt, bool attackHeld);

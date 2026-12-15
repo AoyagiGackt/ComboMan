@@ -17,7 +17,7 @@ namespace engine::game {
 /**
  * @brief ステージエディタのビュー領域判定と自由カメラ操作を担当するクラス
  *
- * パネル配置やマウス座標変換をStageEditor本体から分離し、
+ * パネル配置やマウス座標変換をStageEditor本体から分離して
  * 選択処理と描画対象の管理へ影響を与えずにビュー操作を変更できるようにする
  */
 class StageEditorViewport {
@@ -40,7 +40,7 @@ public:
     bool IsImageMode() const {
         return imageMode_;
     }
-    /** @brief マウスがゲーム画面のプレビュー画像の上にあるか、この間は ImGui がマウスを使っていても配置物を選べる */
+    /** @brief マウスがゲーム画面のプレビュー画像の上にあるか、この間はImGuiがマウスを使っていても配置物を選べる */
     bool IsImageHovered() const {
         return imageHovered_;
     }

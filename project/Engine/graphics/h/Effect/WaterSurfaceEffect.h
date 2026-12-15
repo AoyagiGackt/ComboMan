@@ -17,7 +17,7 @@ public:
     static constexpr size_t kMaxSamples = 128;
     static constexpr size_t kHeaderVectors = 8;
     static constexpr size_t kVectorBytes = 16;
-    /** @brief HLSL の定数バッファと同じ配置の描画設定 */
+    /** @brief HLSLの定数バッファと同じ配置の描画設定 */
     struct Parameters {
         Vector4 bounds{}; ///< 水域の左端、右端、水面、水底のワールド座標
         Vector4 view{}; ///< カメラの中心と可視範囲の半幅、半高

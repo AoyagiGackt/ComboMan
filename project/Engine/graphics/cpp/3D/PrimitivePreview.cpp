@@ -12,7 +12,7 @@ namespace {
 /** @brief 色だけで見比べられるよう、白一色の画像を貼る */
 constexpr const char* kWhiteTexture = "Resources/white.png";
 
-/** @brief MeshManager の頂点をモデルの頂点の形へ写す（接線は法線マップを使わないので 0 のまま） */
+/** @brief MeshManagerの頂点をモデルの頂点の形へ写す（接線は法線マップを使わないので0のまま） */
 std::vector<Model::VertexData> ToModelVertices(const std::vector<VertexData>& source) {
     std::vector<Model::VertexData> vertices;
     vertices.reserve(source.size());
@@ -23,12 +23,12 @@ std::vector<Model::VertexData> ToModelVertices(const std::vector<VertexData>& so
 }
 } // namespace
 
-/** @brief 図形のモデルは Initialize で作るのでここでは何も用意しない */
+/** @brief 図形のモデルはInitializeで作るのでここでは何も用意しない */
 PrimitivePreview::PrimitivePreview() = default;
-/** @brief Model と Object3d の定義が見えるこのファイルで破棄する */
+/** @brief ModelとObject3dの定義が見えるこのファイルで破棄する */
 PrimitivePreview::~PrimitivePreview() = default;
 
-/** @brief 図形ごとのモデルを MeshManager の頂点列から作る */
+/** @brief 図形ごとのモデルをMeshManagerの頂点列から作る */
 void PrimitivePreview::Initialize(ModelCommon* modelCommon) {
     const MeshManager* meshes = MeshManager::GetInstance();
     for (size_t i = 0; i < kMeshCount; ++i) {

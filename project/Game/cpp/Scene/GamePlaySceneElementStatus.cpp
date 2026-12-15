@@ -1,6 +1,6 @@
 /**
  * @file GamePlaySceneElementStatus.cpp
- * @brief GamePlayScene のうち、武器の属性が敵に残る状態（燃焼・凍結など）、武器を手に入れた瞬間の演出、武器の合体と砕け、名前の表示
+ * @brief GamePlaySceneのうち、武器の属性が敵に残る状態（燃焼・凍結など）、武器を手に入れた瞬間の演出、武器の合体と砕け、名前の表示
  */
 #include "GamePlayScene.h"
 #include "ScreenBanner.h"
@@ -17,6 +17,7 @@
 #include "HitEffectLibrary.h"
 #include "HudLayer.h"
 #include "PauseMenu.h"
+#include "PlayerDefeat.h"
 #include "UILayout.h"
 #include "WeaponManager.h"
 #include <algorithm>
@@ -45,21 +46,9 @@ constexpr float kBossChoicePadding = 10.0f; // 文字の後ろの板の余白
 constexpr float kMinStatusEmitInterval = 1.0f / 60.0f;
 } // namespace
 
-/** @brief 攻撃していない間に武器へ属性をまとわせるか（覚醒中か、スタイルランクが高い時に確率で） */
-bool GamePlayScene::ShouldEmitIdleAura() {
-    if (player_->IsAwakened()) {
-        return true;
-    }
-    // ランクが高い時は毎フレームではなく確率で出し、覚醒中より控えめにまとわせる
-    const auto& visuals = HitEffectLibrary::GetInstance()->SceneParticles();
-    if (styleRankHud_->GetRankIndex() < visuals.idleAuraMinRank) {
-        return false;
-    }
-    std::uniform_real_distribution<float> chanceD(0.0f, 1.0f);
-    return chanceD(rng_) < visuals.idleAuraRankChance;
-}
 
-/** @brief 当てた敵に属性の状態を付ける、同じ属性なら残り時間を延ばし、違う属性なら上書きする */
+
+/** @brief 当てた敵に属性の状態を付ける、同じ属性なら残り時間を延ばして違う属性なら上書きする */
 void GamePlayScene::ApplyElementStatus(EnemyEntity* enemy, const std::string& element, const Vector4& color) {
     if (enemy == nullptr || enemy->IsDefeated()) {
         return;
@@ -86,13 +75,7 @@ void GamePlayScene::ApplyWeaponEnemyElementStatus(EnemyEntity& enemy, const Weap
     if (hit.fatigueMult < 1.0f) {
         return;
     }
-    // 撃った弾は銃の属性、近接と固有技は手持ちの武器の属性
     const auto* wm = WeaponManager::GetInstance();
-    if (hit.fired) {
-        const RangedWeaponData& gun = wm->GetRanged();
-        ApplyElementStatus(&enemy, gun.element, ColorFromArray(gun.effectColor));
-        return;
-    }
     if ((hit.melee || hit.skill) && wm->HasEquippedWeapon()) {
         const WeaponData& weapon = wm->GetCurrent();
         ApplyElementStatus(&enemy, weapon.element, ColorFromArray(weapon.effectColor));
@@ -154,7 +137,7 @@ void GamePlayScene::PlayWeaponAcquireEffect(WeaponType type) {
     const Vector4 color = ColorFromArray(weapon.effectColor);
     const Vector3 playerPos = player_->GetPosition();
     const Vector3 chest = { playerPos.x, playerPos.y + HitEffectLibrary::GetInstance()->SceneParticles().chestHeight, playerPos.z };
-    // 吸い込みと同じ輪と閃光を武器の色で出し、その上に属性の粒をばらまく
+    // 吸い込みと同じ輪と閃光を武器の色で出してその上に属性の粒をばらまく
     const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
     fx.Ring("absorb", chest, { .tint = ColorRgb(color) });
     fx.Flash("absorb", { .tint = ColorRgb(color) });
@@ -228,7 +211,7 @@ void GamePlayScene::AcquireBossWeapon(WeaponType type) {
     bossChoiceKeepCurrent_ = true;
 }
 
-/** @brief とどめの演出の前に合体の主軸を選ぶ必要があれば、選ぶ画面を開く（開いたら true） */
+/** @brief とどめの演出の前に合体の主軸を選ぶ必要があれば、選ぶ画面を開く（開いたらtrue） */
 bool GamePlayScene::OpenPreExecutionChoice() {
     if (preChosenBossKeep_ || !enemy_->IsKneeling() || IsFinalBossMode()) {
         return false;
@@ -247,8 +230,11 @@ bool GamePlayScene::IsWeaponChoiceOpen() const {
     return preExecutionChoice_ || ((wm->HasPendingWeapon() || wm->HasPendingBossChoice()) && player_->IsOnGround());
 }
 
-/** @brief 一時停止中のメニューの様子（一時停止していなければ kNone） */
+/** @brief 一時停止中かやられた後のメニューの様子（どちらも出ていなければkNone） */
 MenuTourState GamePlayScene::GetMenuTourState() const {
+    if (playerDefeat_ && playerDefeat_->IsActive()) {
+        return playerDefeat_->GetTourState();
+    }
     return pauseMenu_ ? pauseMenu_->GetTourState() : MenuTourState {};
 }
 
@@ -341,13 +327,14 @@ void GamePlayScene::PlayWeaponFusionEffect(int slot, bool bossWeapon) {
     }
     // 合体図鑑に登録する（見出しには出さない）
     RunData::GetInstance()->RecordFusion(static_cast<int>(base.type), static_cast<int>(partner->type), bossWeapon);
-    // ボスの武器どうしの合体は見出しを変える
-    const std::wstring heading = bossWeapon ? L"ボス武器の合体 " : L"合体 ";
-    banner_->Show(heading + WeaponTypeLabel(base.type) + L"＋" + WeaponTypeLabel(partner->type), partnerColor, kFusionBannerOffsetY);
+    // ボスの武器はボスを倒した後のとどめの演出に続けて手に入るので、見出しは出さず枠の光りと粒だけで知らせる
+    if (!bossWeapon) {
+        banner_->Show(L"合体 " + std::wstring(WeaponTypeLabel(base.type)) + L"＋" + WeaponTypeLabel(partner->type), partnerColor, kFusionBannerOffsetY);
+    }
     hud_.Notify(HudEvent::kWeaponAcquired);
 }
 
-/** @brief 合体している武器の近接・固有技のダメージ倍率（合体していなければ 1） */
+/** @brief 合体している武器の近接・固有技のダメージ倍率（合体していなければ1） */
 float GamePlayScene::FusionDamageMult() const {
     const WeaponManager* wm = WeaponManager::GetInstance();
     // ボスの枠の武器は合体していなくても少し強く、ボスの武器どうしの合体はさらに強い
@@ -357,14 +344,14 @@ float GamePlayScene::FusionDamageMult() const {
     return wm->IsCurrentFused() ? CombatTune().fusionDamageMult : 1.0f;
 }
 
-/** @brief 合体している武器で当てた時に、相棒の属性の演出と状態を足し、耐久を減らす */
+/** @brief 合体している武器で当てた時に、相棒の属性の演出と状態を足して耐久を減らす */
 void GamePlayScene::ApplyFusionHit(EnemyEntity* enemy, float scale) {
     auto* wm = WeaponManager::GetInstance();
     const WeaponData* partner = wm->GetCurrentFusionPartner();
     if (enemy == nullptr || partner == nullptr) {
         return;
     }
-    // 相棒の属性も一緒に出し、敵に残る状態は相棒の属性にする（2つ目の属性が乗っていることを見せる）
+    // 相棒の属性も一緒に出して敵に残る状態は相棒の属性にする（2つ目の属性が乗っていることを見せる）
     const Vector4 partnerColor = ColorFromArray(partner->effectColor);
     EmitElementalHitEffect(partner->element, partnerColor, enemy->GetPosition(), scale);
     ApplyElementStatus(enemy, partner->element, partnerColor);
@@ -383,7 +370,7 @@ void GamePlayScene::PlayWeaponFusionBreakEffect(const WeaponData& weapon, const 
     const Vector3 playerPos = player_->GetPosition();
     const Vector3 chest = { playerPos.x, playerPos.y + HitEffectLibrary::GetInstance()->SceneParticles().chestHeight, playerPos.z };
     const Vector4 color = ColorFromArray(weapon.effectColor);
-    // 武器の色の破片を散らし、相棒の属性を最後に大きく弾けさせる
+    // 武器の色の破片を散らして相棒の属性を最後に大きく弾けさせる
     const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
     fx.Ring("defeat", chest, { .tint = ColorRgb(color) });
     fx.Flash("absorb", { .tint = kFusionBreakFlashTint });

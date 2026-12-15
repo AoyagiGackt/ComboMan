@@ -14,12 +14,12 @@
 namespace engine::game {
 /**
  * @brief 保持するデータを管理するシングルトンクラス
- * @note シーン遷移をまたいで HP・スコア・スキル・フロア番号を共有する
- * 新しいランを開始する際は StartNewRun() で全データをリセットすること
+ * @note シーン遷移をまたいでHP・スコア・スキル・フロア番号を共有する
+ * 新しいランを開始する際はStartNewRun()で全データをリセットすること
  */
 class RunData {
 public:
-    /** @brief RunData の唯一のインスタンスを取得する */
+    /** @brief RunDataの唯一のインスタンスを取得する */
     static RunData* GetInstance() {
         static RunData sInst;
         return &sInst;
@@ -27,14 +27,14 @@ public:
 
     /** @brief プレイヤーが習得可能なスキルの種類 */
     enum class Skill {
-        kBlinkPlus, ///< ブリンク距離 x1.5
+        kBlinkPlus, ///< ブリンク距離x1.5
         kComboExtend, ///< コンボ最大数 +1
-        kFastFire, ///< 連射速度 2倍
-        kAwakenBoost, ///< 覚醒ゲージ蓄積 x1.5
-        kSpeedUp, ///< 移動速度 x1.2
-        kHighJump, ///< ジャンプ力 x1.25
+        kFastFire, ///< 連射速度2倍
+        kAwakenBoost, ///< 覚醒ゲージ蓄積x1.5
+        kSpeedUp, ///< 移動速度x1.2
+        kHighJump, ///< ジャンプ力x1.25
         kJuggleExtend, ///< 乱舞スラッシュ +4
-        kStylePersist, ///< スタイルメーター減少 x0.6
+        kStylePersist, ///< スタイルメーター減少x0.6
         kCount
     };
     static constexpr int kSkillCount = static_cast<int>(Skill::kCount);
@@ -46,17 +46,17 @@ public:
         kRest,
         kBoss };
 
-    /** @brief ランの途中か、StartNewRun とセーブからの再開で true になり EndRun で false に戻る */
+    /** @brief ランの途中か、StartNewRunとセーブからの再開でtrueになりEndRunでfalseに戻る */
     bool IsRunActive() const {
         return isRunActive_;
     }
 
-    /** @brief 現在 HP */
+    /** @brief 現在HP */
     int GetHp() const {
         return hp_;
     }
 
-    /** @brief 最大 HP */
+    /** @brief 最大HP */
     int GetMaxHp() const {
         return maxHp_;
     }
@@ -71,7 +71,7 @@ public:
         return floor_;
     }
 
-    /** @brief 今遊んでいる（これから遊ぶ）ステージの番号、クリア済みのステージを遊び直す時は GetFloor より小さい */
+    /** @brief 今遊んでいる（これから遊ぶ）ステージの番号、クリア済みのステージを遊び直す時はGetFloorより小さい */
     int GetPlayFloor() const {
         return playFloor_;
     }
@@ -86,7 +86,7 @@ public:
         portalReturnPending_ = false;
         return pending;
     }
-    /** @brief マップで入ったステージの番号を覚える（進行度の GetFloor は変えない） */
+    /** @brief マップで入ったステージの番号を覚える（進行度のGetFloorは変えない） */
     void SetPlayFloor(int floor) {
         playFloor_ = floor;
     }
@@ -122,7 +122,7 @@ public:
         return shownModeGuides_.contains(modeId);
     }
     /**
-     * @brief そのステージに初めて入ったなら覚えて true を返す
+     * @brief そのステージに初めて入ったなら覚えてtrueを返す
      * @note 開始の演出で初回だけの段階を出すのに使う、起動している間だけ覚えてセーブしない
      */
     bool MarkStageVisited(const std::string& stageKey) {
@@ -132,16 +132,6 @@ public:
     void MarkModeGuideShown(const std::string& modeId) {
         shownModeGuides_.insert(modeId);
     }
-    /**
-     * @brief 確認用のクリアで次に銃の演出を見せるかを返し、次の回のために入れ替える
-     * @note 剣と銃の両方の見え方を交互に確かめるため、シーンが作り直されても順番を覚えておく
-     */
-    bool TakeNextDebugClearByGun() {
-        const bool byGun = nextDebugClearByGun_;
-        nextDebugClearByGun_ = !nextDebugClearByGun_;
-        return byGun;
-    }
-
     /** @brief 現在選択されているノード種別 */
     NodeType GetCurrentNode() const {
         return currentNode_;
@@ -152,7 +142,7 @@ public:
         return skills_;
     }
 
-    /** @brief 今のランで習得した技の数、StartNewRun で 0 に戻る */
+    /** @brief 今のランで習得した技の数、StartNewRunで0に戻る */
     size_t GetSkillCount() const {
         return skills_.size();
     }
@@ -176,18 +166,18 @@ public:
         liberationPending_ = true;
     }
 
-    /** @brief クリアしたステージの解放演出をまだ見せていなければ true を返し、見せた扱いにする */
+    /** @brief クリアしたステージの解放演出をまだ見せていなければtrueを返して見せた扱いにする */
     bool ConsumeLiberationPending() {
         const bool pending = liberationPending_;
         liberationPending_ = false;
         return pending;
     }
 
-    /** @brief ラスボス戦を残しているか（最後のステージをクリアしてから、ラスボスを倒すまで true） */
+    /** @brief ラスボス戦を残しているか（最後のステージをクリアしてから、ラスボスを倒すまでtrue） */
     bool IsFinalBossPending() const {
         return finalBossPending_;
     }
-    /** @brief ラスボス戦を残しているかを決める（最後のステージのクリアで true、ラスボスの撃破で false） */
+    /** @brief ラスボス戦を残しているかを決める（最後のステージのクリアでtrue、ラスボスの撃破でfalse） */
     void SetFinalBossPending(bool pending) {
         finalBossPending_ = pending;
     }
@@ -207,11 +197,11 @@ public:
     }
 
     /**
-     * @brief 作った合体の組み合わせを合体図鑑に登録する（ランごと、NEW GAME で消える）
-     * @param baseType 土台の武器の種類（WeaponType の番号）
-     * @param partnerType 相棒の武器の種類（WeaponType の番号）
+     * @brief 作った合体の組み合わせを合体図鑑に登録する（ランごと、NEW GAMEで消える）
+     * @param baseType 土台の武器の種類（WeaponTypeの番号）
+     * @param partnerType 相棒の武器の種類（WeaponTypeの番号）
      * @param bossFusion ボスの武器どうしの合体か（図鑑の別のページに載せる）
-     * @return 初めて作った組み合わせなら true
+     * @return 初めて作った組み合わせならtrue
      */
     bool RecordFusion(int baseType, int partnerType, bool bossFusion) {
         return FusionRecipes(bossFusion).insert({ baseType, partnerType }).second;
@@ -280,7 +270,7 @@ public:
     /**
      * @brief 今のランでその技を習得したか
      * @param s チェックするスキル
-     * @return 習得済みなら true
+     * @return 習得済みならtrue
      */
     bool HasSkill(Skill s) const {
         for (auto sk : skills_) {
@@ -300,7 +290,7 @@ public:
     }
 
     /**
-     * @brief 新しいランを開始し、全データを初期状態にリセットする
+     * @brief 新しいランを開始して全データを初期状態にリセットする
      */
     void StartNewRun() {
         isRunActive_ = true;
@@ -327,7 +317,7 @@ public:
 
     /**
      * @brief セーブデータからラン状態を復元する
-     * @note SaveDataManager::LoadContinue から呼び出される
+     * @note SaveDataManager::LoadContinueから呼び出される
      */
     void RestoreFromSave(int hp, int maxHp, int score, int floor, NodeType node, const std::vector<Skill>& skills,
         const std::vector<StageRecord>& stageRecords) {
@@ -358,7 +348,7 @@ public:
      * @return 範囲外のスキルには不明表示を返す
      */
     static const SkillText& GetSkillText(Skill s) {
-        // Skill の並び順と一致させる
+        // Skillの並び順と一致させる
         static constexpr SkillText kTexts[kSkillCount] = {
             { "BLINK+    dist x1.5", L"ブリンク強化", L"ブリンク距離が 1.5倍になる" },
             { "COMBO+    max +1", L"コンボ延長", L"コンボ最大数が 1段階増加" },
@@ -386,7 +376,7 @@ public:
     /**
      * @brief スタイルゲージのピーク値からランク文字列を返す
      * @param peak スタイルゲージのピーク値（0.0〜1.0）
-     * @return ランク文字列（"SSS" 〜 "D"）
+     * @return ランク文字列（"SSS"〜"D"）
      */
     static const char* CalcRank(float peak) {
         return FindRankThreshold(peak).rank;
@@ -421,11 +411,11 @@ private:
     RunData() = default;
 
     bool isRunActive_ = false; ///< ラン進行中かどうか
-    int hp_ = kDefaultPlayerMaxHp; ///< 現在 HP
-    int maxHp_ = kDefaultPlayerMaxHp; ///< 最大 HP
+    int hp_ = kDefaultPlayerMaxHp; ///< 現在HP
+    int maxHp_ = kDefaultPlayerMaxHp; ///< 最大HP
     int score_ = 0; ///< このランのスコア（フロアクリア時のランクに応じて加算）
     int floor_ = 0; ///< 現在フロア（0=floor1, 1=floor2, 2=floor3, 3=boss）
-    int playFloor_ = 0; ///< 今遊んでいるステージ（クリア済みを遊び直す時は floor_ より小さい）
+    int playFloor_ = 0; ///< 今遊んでいるステージ（クリア済みを遊び直す時はfloor_より小さい）
     bool portalReturnPending_ = false; ///< 入口から戻る演出の印
     bool liberationPending_ = false; ///< クリアしたステージの解放演出をマップでまだ見せていないか
     bool finalBossPending_ = false; ///< ラスボス戦を残しているか
@@ -433,14 +423,13 @@ private:
     bool stageGuideShown_ = false; ///< 起動してからステージの操作説明を見せたか（セーブしない）
     std::set<std::string> shownModeGuides_; ///< 起動してから操作説明を見せたゲームの型の名前（セーブしない）
     std::set<std::string> visitedStages_; ///< 起動してから入ったステージの名前（セーブしない）
-    bool nextDebugClearByGun_ = false; ///< 確認用のクリアで次に銃の演出を見せるか（セーブしない）
     NodeType currentNode_ = NodeType::kCombat; ///< 現在選択されているノード種別
 
     /** @brief 習得済みスキルのリスト */
     std::vector<Skill> skills_;
     std::vector<StageRecord> stageRecords_; ///< クリア済みステージの戦績（ステージ順）
     std::vector<std::string> bossTechniques_; ///< ボスから奪って習得した技名（StartNewRunで消える、セーブ対象外）
-    std::set<std::pair<int, int>> fusionRecipes_; ///< 作った合体の組み合わせ（土台と相棒の WeaponType の番号、StartNewRunで消える、セーブ対象外）
+    std::set<std::pair<int, int>> fusionRecipes_; ///< 作った合体の組み合わせ（土台と相棒のWeaponTypeの番号、StartNewRunで消える、セーブ対象外）
     std::set<std::pair<int, int>> bossFusionRecipes_; ///< 作ったボスの武器どうしの合体の組み合わせ（同じ）
 
     /** @brief ふつうの合体かボスの武器どうしの合体の、組み合わせの記録を返す */

@@ -23,16 +23,16 @@ namespace fs = std::filesystem;
 constexpr char kRoot[] = "Resources";
 /** @brief 調べる拡張子と除くフォルダの設定 */
 constexpr char kSettings[] = "Resources/Config/asset_check.json";
-/** @brief pak の設定（元ファイルのまま入れない場所を読む） */
+/** @brief pakの設定（元ファイルのまま入れない場所を読む） */
 constexpr char kPackSettings[] = "Resources/Config/asset_pack.json";
-/** @brief pak に入らなかった素材の一覧を書き出す先 */
+/** @brief pakに入らなかった素材の一覧を書き出す先 */
 constexpr char kReport[] = "log/asset_check.txt";
 /** @brief エディタの自動保存のファイル名に入る印 */
 constexpr char kAutoSaveMarker[] = ".autosave.";
 /** @brief モデルだけを読み込む時に仮に貼るテクスチャ */
 constexpr char kModelTexture[] = "Resources/white.png";
 
-/** @brief 素材の種類（pak に入る時の名前の付け方が違う） */
+/** @brief 素材の種類（pakに入る時の名前の付け方が違う） */
 enum class Kind { kTexture, kModel, kShader, kRaw };
 
 /** @brief 素材の種類と参照が書かれた設定の位置 */
@@ -50,10 +50,7 @@ struct Rules {
 
 /** @brief 英字の大小をそろえて比較用の文字列を返す */
 std::string Lower(const std::string& text) {
-    std::string result = text;
-    std::transform(result.begin(), result.end(), result.begin(),
-        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return result;
+    return StringUtility::ToLower(text);
 }
 
 /** @brief 区切りをそろえたパスをパック用の文字列にする */
@@ -132,16 +129,54 @@ fs::path Resolve(const fs::path& path, const fs::path& json, const Rules& rules)
     return path;
 }
 
-/** @brief 値の位置を JSON ポインタで保持し、同じ素材の参照をまとめる */
-void Collect(const nlohmann::json& value, const nlohmann::json::json_pointer& pointer,
+/** @brief 設定の中の位置を親へたどれる形で持つ1段分 */
+struct Trail {
+    const Trail* parent = nullptr; ///< 1つ上の段（根なら空）
+    const std::string* key = nullptr; ///< 項目の名前（配列の要素なら空）
+    size_t index = 0; ///< 配列の中の番号
+};
+
+/** @brief 根から今の段までの位置をJSONポインタにする */
+nlohmann::json::json_pointer MakePointer(const Trail& trail) {
+    if (trail.parent == nullptr) {
+        return nlohmann::json::json_pointer();
+    }
+    nlohmann::json::json_pointer pointer = MakePointer(*trail.parent);
+    if (trail.key != nullptr) {
+        pointer /= *trail.key;
+    } else {
+        pointer /= trail.index;
+    }
+    return pointer;
+}
+
+/** @brief 文字列の終わりが調べる拡張子と同じかをパスを組み立てずに見る */
+bool EndsWithKnownExtension(const std::string& text, const Rules& rules) {
+    const size_t dot = text.rfind('.');
+    return dot != std::string::npos && rules.extensions.contains(Lower(text.substr(dot)));
+}
+
+/**
+ * @brief 設定の値を順にたどり同じ素材の参照をまとめる
+ * @note 数値だけで数十万個あるので位置の文字列は素材を見つけた時にだけ組み立てる
+ */
+void Collect(const nlohmann::json& value, const Trail& trail,
     const fs::path& file, const Rules& rules, References& result) {
-    if (value.is_structured()) {
-        for (const auto& item : value.items()) {
-            Collect(item.value(), pointer / item.key(), file, rules, result);
+    if (value.is_object()) {
+        for (auto it = value.begin(); it != value.end(); ++it) {
+            Collect(it.value(), Trail { &trail, &it.key(), 0 }, file, rules, result);
         }
         return;
     }
-    if (!value.is_string()) {
+    if (value.is_array()) {
+        size_t index = 0;
+        for (const auto& element : value) {
+            Collect(element, Trail { &trail, nullptr, index }, file, rules, result);
+            ++index;
+        }
+        return;
+    }
+    if (!value.is_string() || !EndsWithKnownExtension(value.get_ref<const std::string&>(), rules)) {
         return;
     }
     const fs::path path(StringUtility::ConvertString(value.get_ref<const std::string&>()));
@@ -153,29 +188,29 @@ void Collect(const nlohmann::json& value, const nlohmann::json::json_pointer& po
     if (!IsExcluded(resolved, rules)) {
         auto& reference = result[PathText(resolved)];
         reference.kind = found->second;
-        reference.locations.insert(PathText(file) + "#" + pointer.to_string());
+        reference.locations.insert(PathText(file) + "#" + MakePointer(trail).to_string());
     }
 }
 
-/** @brief 素材フォルダの設定を走査する */
-References Scan() {
+/** @brief 素材フォルダの設定を走査する、止める合図が来たらそこまでの結果を返す */
+References Scan(const std::stop_token& stop = {}) {
     References references;
     const Rules rules = LoadRules();
     std::error_code error;
     fs::recursive_directory_iterator it(kRoot, fs::directory_options::skip_permission_denied, error), end;
-    while (!error && it != end) {
+    while (!error && it != end && !stop.stop_requested()) {
         const auto& file = it->path();
         if (IsExcluded(file, rules)) {
             it.disable_recursion_pending();
         } else if (Lower(PathText(file.extension())) == ".json" && OnDisk(file)
             && PathText(file).find(kAutoSaveMarker) == std::string::npos) {
-            // エディタの自動保存は作業中の写しなので調べない（pak にも入らない）
+            // エディタの自動保存は作業中の写しなので調べない（pakにも入らない）
             std::ifstream input(file);
             const auto document = nlohmann::json::parse(input, nullptr, false);
             if (document.is_discarded()) {
                 Logger::LogWarning("設定を解析できませんでした: " + PathText(file));
             } else {
-                Collect(document, nlohmann::json::json_pointer(), file, rules, references);
+                Collect(document, Trail {}, file, rules, references);
             }
         }
         it.increment(error);
@@ -208,12 +243,15 @@ std::string Describe(const std::string& path, const Reference& reference) {
 } // namespace
 
 /** @brief ディスクに存在しない参照を起動時に警告する */
-void AssetReferenceScanner::CheckDisk() {
+void AssetReferenceScanner::CheckDisk(const std::stop_token& stop) {
     std::error_code error;
     if (!fs::is_directory(kRoot, error)) {
         return;
     }
-    for (const auto& [path, reference] : Scan()) {
+    for (const auto& [path, reference] : Scan(stop)) {
+        if (stop.stop_requested()) {
+            return;
+        }
         if (!OnDisk(StringUtility::ConvertString(path))) {
             Logger::LogWarning("素材が見つかりません: " + Describe(path, reference));
         }
@@ -222,7 +260,7 @@ void AssetReferenceScanner::CheckDisk() {
 
 /** @brief シーンで未使用だった素材を取り込み、最後に未収録の参照を書き出す */
 void AssetReferenceScanner::CompleteCook(AssetPack& pack, DirectXCommon* device, ModelCommon* modelCommon) {
-    // 設定に書かれた素材のうち、全シーンを回してもまだ pak に入っていない物を集める
+    // 設定に書かれた素材のうち、全シーンを回してもまだpakに入っていない物を集める
     auto missing = Scan();
     std::erase_if(missing, [&](const auto& item) {
         return Packed(pack, item.second.kind, item.first);
@@ -230,7 +268,7 @@ void AssetReferenceScanner::CompleteCook(AssetPack& pack, DirectXCommon* device,
     for (const auto& [path, reference] : missing) {
         Logger::LogInfo("追加確認する素材: " + Describe(path, reference));
     }
-    // CI には GPU が無いので、読み込んで足すのはやめて一覧と警告だけにする
+    // CIにはGPUが無いので、読み込んで足すのはやめて一覧と警告だけにする
     const bool ci = GetEnvironmentVariableW(L"GITHUB_ACTIONS", nullptr, 0) != 0;
     if (!ci && device && modelCommon) {
         // モデルの読み込みに要る共通の設定は、モデルが1つでもある時だけ作る

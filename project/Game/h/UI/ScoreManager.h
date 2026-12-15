@@ -1,15 +1,15 @@
 /**
  * @file ScoreManager.h
  * @brief スコアランキングの保存・読み込みを行うクラス
- * @note ラン中のスコア自体は RunData が持つ
+ * @note ラン中のスコア自体はRunDataが持つ
  */
 #pragma once
 #include <vector>
 namespace engine::game {
 /**
  * @brief スコアランキングの読み込みと保存を管理する
- * @note ランキングは作業フォルダの scores.txt に保存しクリア画面が SubmitAndSave で1件足す
- *       自動テストの間は SetWritesEnabled(false) にしてテストのスコアでランキングを書き換えない
+ * @note ランキングは作業フォルダのscores.txtに保存しクリア画面がSubmitAndSaveで1件足す
+ *       自動テストの間はSetWritesEnabled(false)にしてテストのスコアでランキングを書き換えない
  */
 class ScoreManager {
 public:
@@ -35,7 +35,7 @@ public:
     }
 
 private:
-    bool writesEnabled_ = true; ///< false の間は SaveScores() でファイルへ書かない
+    bool writesEnabled_ = true; ///< falseの間はSaveScores()でファイルへ書かない
     /** @brief 空のランキングを生成する */
     ScoreManager() = default;
 

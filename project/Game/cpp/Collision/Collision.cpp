@@ -59,7 +59,7 @@ bool Collision::CheckCollision(const AABB& a, const AABB& b) {
 
 // 内部ユーティリティ
 
-/** @brief AABB の内側に点を収め、AABB 上で点に最も近い位置を返す */
+/** @brief AABBの内側に点を収め、AABB上で点に最も近い位置を返す */
 Vector3 Collision::ClosestPointOnAABB(const Vector3& p, const AABB& b) {
     return {
         std::max(b.min.x, std::min(p.x, b.max.x)),
@@ -68,7 +68,7 @@ Vector3 Collision::ClosestPointOnAABB(const Vector3& p, const AABB& b) {
     };
 }
 
-/** @brief 点を線分上へ投影し、線分の両端の間に収めた最も近い点を返す */
+/** @brief 点を線分上へ投影して線分の両端の間に収めた最も近い点を返す */
 Vector3 Collision::ClosestPointOnSegment(const Vector3& p,
     const Vector3& a, const Vector3& b) {
     Vector3 ab = { b.x - a.x, b.y - a.y, b.z - a.z };
@@ -81,7 +81,7 @@ Vector3 Collision::ClosestPointOnSegment(const Vector3& p,
     return { a.x + ab.x * t, a.y + ab.y * t, a.z + ab.z * t };
 }
 
-// 線分 [p0,p1] と線分 [q0,q1] の最近傍距離²
+// 線分[p0,p1]と線分[q0,q1]の最近傍距離²
 float Collision::SegmentToSegmentDistSq(const Vector3& p0, const Vector3& p1,
     const Vector3& q0, const Vector3& q1,
     float& outS, float& outT) {
@@ -98,13 +98,13 @@ float Collision::SegmentToSegmentDistSq(const Vector3& p0, const Vector3& p1,
         // 両線分とも点に縮退
         s = t = 0.0f;
     } else if (a <= kDegenerateEpsilon) {
-        // p 側が点に縮退
+        // p側が点に縮退
         s = 0.0f;
         t = std::max(0.0f, std::min(1.0f, f / e));
     } else {
         float c = d1.x * r.x + d1.y * r.y + d1.z * r.z;
         if (e <= kDegenerateEpsilon) {
-            // q 側が点に縮退
+            // q側が点に縮退
             t = 0.0f;
             s = std::max(0.0f, std::min(1.0f, -c / a));
         } else {
@@ -117,7 +117,7 @@ float Collision::SegmentToSegmentDistSq(const Vector3& p0, const Vector3& p1,
                 s = 0.0f; // 平行 任意の点を選ぶ
             }
             t = (b * s + f) / e;
-            // t がクランプされた場合は s を再計算
+            // tがクランプされた場合はsを再計算
             if (t < 0.0f) {
                 t = 0.0f;
                 s = std::max(0.0f, std::min(1.0f, -c / a));
@@ -139,7 +139,7 @@ float Collision::SegmentToSegmentDistSq(const Vector3& p0, const Vector3& p1,
 
 // 球 × AABB
 bool Collision::CheckCollision(const Sphere& s, const AABB& b) {
-    // AABB 上で球の中心に最も近い点を求め、距離と半径を比較
+    // AABB上で球の中心に最も近い点を求め、距離と半径を比較
     Vector3 closest = ClosestPointOnAABB(s.center, b);
     float dx = s.center.x - closest.x;
     float dy = s.center.y - closest.y;
@@ -170,21 +170,21 @@ bool Collision::CheckCollision(const Capsule& c1, const Capsule& c2) {
 
 // カプセル × AABB（交互射影法による近似）
 // アルゴリズム
-//   AABB 中心 → カプセル軸上の最近傍点 P を求める
-//   P → AABB 上の最近傍点 Q を求める
-//   Q → カプセル軸上の最近傍点 R を求める（精度向上）
-//  |R - Q| < radius なら衝突
+//   AABB中心 → カプセル軸上の最近傍点Pを求める
+//   P → AABB上の最近傍点Qを求める
+//   Q → カプセル軸上の最近傍点Rを求める（精度向上）
+//  |R - Q| < radiusなら衝突
 bool Collision::CheckCollision(const Capsule& c, const AABB& b) {
-    // AABB 中心からカプセル軸への射影
+    // AABB中心からカプセル軸への射影
     Vector3 center = { (b.min.x + b.max.x) * 0.5f,
         (b.min.y + b.max.y) * 0.5f,
         (b.min.z + b.max.z) * 0.5f };
     Vector3 segPt = ClosestPointOnSegment(center, c.start, c.end);
 
-    // セグメント最近傍点から AABB への射影
+    // セグメント最近傍点からAABBへの射影
     Vector3 aabbPt = ClosestPointOnAABB(segPt, b);
 
-    // AABB 最近傍点からセグメントへの射影（精度向上）
+    // AABB最近傍点からセグメントへの射影（精度向上）
     Vector3 finalSeg = ClosestPointOnSegment(aabbPt, c.start, c.end);
 
     float dx = finalSeg.x - aabbPt.x;
@@ -193,7 +193,7 @@ bool Collision::CheckCollision(const Capsule& c, const AABB& b) {
     return dx * dx + dy * dy + dz * dz <= c.radius * c.radius;
 }
 
-// レイキャスト  AABB
+// レイキャストAABB
 bool Collision::Raycast(const Ray& ray, const AABB& aabb, RaycastResult& result) {
     result = { };
     float tmin = 0.0f;
@@ -210,7 +210,7 @@ bool Collision::Raycast(const Ray& ray, const AABB& aabb, RaycastResult& result)
         return false;
     }
 
-    // tmin < 0 はレイ原点が AABB 内部 → 衝突なし扱い（必要に応じてゲーム側で対応）
+    // tmin < 0はレイ原点がAABB内部 → 衝突なし扱い（必要に応じてゲーム側で対応）
     if (tmin < 0.0f) {
         return false;
     }
@@ -235,8 +235,8 @@ bool Collision::Raycast(const Ray& ray, const Sphere& sphere, RaycastResult& res
         ray.origin.z - sphere.center.z
     };
 
-    // ray.direction は正規化済みを仮定  dot(d,d) = 1
-    float b = Dot(oc, ray.direction); // b/2 係数
+    // ray.directionは正規化済みを仮定dot(d,d) = 1
+    float b = Dot(oc, ray.direction); // b/2係数
     float c = Dot(oc, oc) - sphere.radius * sphere.radius;
     float disc = b * b - c; // 判別式 = (b/2)² - ac (a=1)
 
@@ -270,21 +270,9 @@ bool Collision::Raycast(const Ray& ray, const Sphere& sphere, RaycastResult& res
     return true;
 }
 
-// レイキャスト  Ray vs カプセル（無限円柱 + 端球）
-// アルゴリズム概要
-//   カプセル軸方向の垂直成分だけで二次方程式を立て円柱交点を求める
-//   軸方向に [0, 1] にクリップして胴体判定
-//   端球（start/end の Sphere）とも判定し最小 t を採用
-bool Collision::Raycast(const Ray& ray, const Capsule& capsule, RaycastResult& result) {
-    result = { };
-
-    // 端球判定
-    RaycastResult capA, capB;
-    bool hitA = Raycast(ray, Sphere { capsule.start, capsule.radius }, capA);
-    bool hitB = Raycast(ray, Sphere { capsule.end, capsule.radius }, capB);
-
-    // 円柱胴体判定
-    RaycastResult cyl;
+namespace {
+/** @brief カプセルの円柱の胴体だけとレイの当たりを調べる（当たればcylに結果を入れてtrue） */
+bool RaycastCapsuleBody(const Ray& ray, const Capsule& capsule, RaycastResult& cyl) {
     bool hitCyl = false;
 
     Vector3 ab = {
@@ -301,7 +289,7 @@ bool Collision::Raycast(const Ray& ray, const Capsule& capsule, RaycastResult& r
             ray.origin.z - capsule.start.z
         };
 
-        // ray.direction は正規化済みなので dot(D,D) = 1
+        // ray.directionは正規化済みなのでdot(D,D) = 1
         float dAB = Dot(ray.direction, ab); // D·AB
         float aoAB = Dot(ao, ab); // AO·AB
         float dAo = Dot(ray.direction, ao); // D·AO
@@ -309,7 +297,7 @@ bool Collision::Raycast(const Ray& ray, const Capsule& capsule, RaycastResult& r
         // 垂直成分の二次方程式係数
         // 二次係数・一次係数の半分・定数項を使い、判別式と根を計算する
         float quadraticCoefficient = 1.0f - dAB * dAB / abLen2;
-        float halfLinearCoefficient = dAo - aoAB * dAB / abLen2; // 係数 b/2
+        float halfLinearCoefficient = dAo - aoAB * dAB / abLen2; // 係数b/2
         float constantCoefficient = Dot(ao, ao) - aoAB * aoAB / abLen2 - capsule.radius * capsule.radius;
 
         if (std::abs(quadraticCoefficient) > kDegenerateEpsilon) {
@@ -322,7 +310,7 @@ bool Collision::Raycast(const Ray& ray, const Capsule& capsule, RaycastResult& r
                 }
 
                 if (t >= 0.0f) {
-                    // ヒット点がカプセル軸の区間 [0,1] 内か確認
+                    // ヒット点がカプセル軸の区間[0,1]内か確認
                     Vector3 hitPt = {
                         ray.origin.x + ray.direction.x * t,
                         ray.origin.y + ray.direction.y * t,
@@ -333,7 +321,7 @@ bool Collision::Raycast(const Ray& ray, const Capsule& capsule, RaycastResult& r
                         hitPt.y - capsule.start.y,
                         hitPt.z - capsule.start.z
                     };
-                    float proj = Dot(aHit, ab) / abLen2; // [0,1] なら胴体上
+                    float proj = Dot(aHit, ab) / abLen2; // [0,1]なら胴体上
 
                     if (proj >= 0.0f && proj <= 1.0f) {
                         // 軸上の最近接点から外向き法線を計算
@@ -357,8 +345,28 @@ bool Collision::Raycast(const Ray& ray, const Capsule& capsule, RaycastResult& r
             }
         }
     }
+    return hitCyl;
+}
+} // namespace
 
-    // 最小 t のヒットを採用
+// レイキャストRay vsカプセル（無限円柱 + 端球）
+// アルゴリズム概要
+//   カプセル軸方向の垂直成分だけで二次方程式を立て円柱交点を求める
+//   軸方向に[0, 1]にクリップして胴体判定
+//   端球（start/endのSphere）とも判定し最小tを採用
+bool Collision::Raycast(const Ray& ray, const Capsule& capsule, RaycastResult& result) {
+    result = { };
+
+    // 端球判定
+    RaycastResult capA, capB;
+    bool hitA = Raycast(ray, Sphere { capsule.start, capsule.radius }, capA);
+    bool hitB = Raycast(ray, Sphere { capsule.end, capsule.radius }, capB);
+
+    // 円柱胴体判定
+    RaycastResult cyl;
+    const bool hitCyl = RaycastCapsuleBody(ray, capsule, cyl);
+
+    // 最小tのヒットを採用
     const RaycastResult* best = nullptr;
     if (hitA) {
         best = &capA;
@@ -398,27 +406,27 @@ bool Collision::Raycast(const Ray& ray, const Collider& collider, RaycastResult&
 
 /** @brief 形状の組み合わせに対応する表で交差を判定する */
 bool Collision::CheckCollision(const Collider& a, const Collider& b) {
-    // 行が a の形状、列が b の形状（AABB・球・カプセルの順）、片側だけの判定関数しか無い組は引数を入れ替えて呼ぶ
+    // 行がaの形状、列がbの形状（AABB・球・カプセルの順）、片側だけの判定関数しか無い組は引数を入れ替えて呼ぶ
     using Handler = bool (*)(const Collider&, const Collider&);
     static constexpr Handler kHandlers[][kColliderShapeCount] = {
-        // a が AABB の行
+        // aがAABBの行
         {
-            // AABB 対 AABB
+            // AABB対AABB
             [](const Collider& a, const Collider& b) {
                 return CheckCollision(a.aabb, b.aabb);
             },
-            // AABB 対 球（球を先に渡す判定関数を使う）
+            // AABB対 球（球を先に渡す判定関数を使う）
             [](const Collider& a, const Collider& b) {
                 return CheckCollision(b.sphere, a.aabb);
             },
-            // AABB 対 カプセル（カプセルを先に渡す判定関数を使う）
+            // AABB対 カプセル（カプセルを先に渡す判定関数を使う）
             [](const Collider& a, const Collider& b) {
                 return CheckCollision(b.capsule, a.aabb);
             },
         },
-        // a が球の行
+        // aが球の行
         {
-            // 球 対 AABB
+            // 球 対AABB
             [](const Collider& a, const Collider& b) {
                 return CheckCollision(a.sphere, b.aabb);
             },
@@ -431,9 +439,9 @@ bool Collision::CheckCollision(const Collider& a, const Collider& b) {
                 return CheckCollision(a.sphere, b.capsule);
             },
         },
-        // a がカプセルの行
+        // aがカプセルの行
         {
-            // カプセル 対 AABB
+            // カプセル 対AABB
             [](const Collider& a, const Collider& b) {
                 return CheckCollision(a.capsule, b.aabb);
             },
@@ -456,7 +464,7 @@ bool Collision::CheckCollision(const Collider& a, const Collider& b) {
         && kHandlers[row][column](a, b);
 }
 
-/** @brief fromX から toX へ横に動く時、途中にある壁の手前 clearance の位置で止めたX座標を返す */
+/** @brief fromXからtoXへ横に動く時、途中にある壁の手前clearanceの位置で止めたX座標を返す */
 float Collision::LimitHorizontalMove(const std::vector<AABB>& solids, float fromX, float toX,
     float bandBottom, float bandTop, float clearance) {
     const bool toRight = toX >= fromX;
@@ -466,7 +474,7 @@ float Collision::LimitHorizontalMove(const std::vector<AABB>& solids, float from
         if (solid.max.y <= bandBottom || solid.min.y >= bandTop) {
             continue;
         }
-        // 動く向きの先にある壁の面から clearance 手前を上限にする（出発点をまたぐブロックは今いる場所なので見ない）
+        // 動く向きの先にある壁の面からclearance手前を上限にする（出発点をまたぐブロックは今いる場所なので見ない）
         if (toRight && solid.min.x >= fromX) {
             limited = (std::min)(limited, solid.min.x - clearance);
         } else if (!toRight && solid.max.x <= fromX) {

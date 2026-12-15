@@ -1,6 +1,6 @@
 /**
  * @file EditorUI.cpp
- * @brief エディタ共通の ImGui 部品（説明マーカー・確認ダイアログなど）の実装
+ * @brief エディタ共通のImGui部品（説明マーカー・確認ダイアログなど）の実装
  */
 #ifdef USE_IMGUI
 #include "EditorUI.h"
@@ -34,20 +34,16 @@ constexpr float kMinDragSpeed = 0.001f; // 値が小さい時の感度の下限
 constexpr float kZeroValueDragSpeed = 0.01f; // 値が0の時は桁が分からないので少し大きめに動かす
 constexpr float kMinIntDragSpeed = 0.2f;
 
-// 掴んでいるドラッグ項目と掴んだ時点で決めた感度
-ImGuiID sFrozenDragItem = 0;
-float sFrozenDragSpeed = 0.0f;
-
-/** @brief 掴んでいる項目なら固定した感度を、それ以外は渡された感度を返す */
+/** @brief 掴んでいる間は掴んだ時に覚えた感度を、それ以外は渡された感度を返す */
 float ResolveDragSpeed(ImGuiID item, float freshSpeed) {
-    return (item == sFrozenDragItem && ImGui::IsAnyItemActive()) ? sFrozenDragSpeed : freshSpeed;
+    return ImGui::IsAnyItemActive() ? ImGui::GetStateStorage()->GetFloat(item, freshSpeed) : freshSpeed;
 }
 
 /** @brief 直前の項目を掴んだ瞬間の感度を覚える（途中で値が0に近づいても感度が落ちないように） */
 void RememberDragSpeed(ImGuiID item, float speed) {
     if (ImGui::IsItemActivated()) {
-        sFrozenDragItem = item;
-        sFrozenDragSpeed = speed;
+        // 書き換わる変数をこのファイルに置かないよう、窓ごとのImGuiの保管場所に覚える
+        ImGui::GetStateStorage()->SetFloat(item, speed);
     }
 }
 
@@ -64,12 +60,12 @@ std::string OpenFileDialog(const char* filter, const char* initialDirectory) {
     dialog.lpstrFile = path;
     dialog.nMaxFile = MAX_PATH;
     dialog.lpstrInitialDir = initialDirectory;
-    // 実在するファイルだけ選べるようにし、作業フォルダは変えない（相対パスの読み込みが狂わないように）
+    // 実在するファイルだけ選べるようにして作業フォルダは変えない（相対パスの読み込みが狂わないように）
     dialog.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
     return GetOpenFileNameA(&dialog) ? std::string(path) : std::string { };
 }
 
-/** @brief 絶対パスを Resources/ から始まるプロジェクト内の相対パスへ変換する（Resources/ を含まなければそのまま） */
+/** @brief 絶対パスをResources/ から始まるプロジェクト内の相対パスへ変換する（Resources/ を含まなければそのまま） */
 std::string ToProjectRelativePath(const std::string& absolutePath) {
     std::string path = absolutePath;
     std::replace(path.begin(), path.end(), '\\', '/');
@@ -77,7 +73,7 @@ std::string ToProjectRelativePath(const std::string& absolutePath) {
     return resourcesPosition == std::string::npos ? path : path.substr(resourcesPosition);
 }
 
-/** @brief 直前のウィジェットの右に (?) を表示し、ホバーで説明ツールチップを出す */
+/** @brief 直前のウィジェットの右に(?)を表示してホバーで説明ツールチップを出す */
 void HelpMarker(const char* desc) {
     ImGui::SameLine();
     ImGui::TextDisabled("(?)");
@@ -90,7 +86,7 @@ void HelpMarker(const char* desc) {
     }
 }
 
-/** @brief 箇条書きの1行を、窓の幅で折り返して出す（ImGui::BulletText は折り返さないため） */
+/** @brief 箇条書きの1行を、窓の幅で折り返して出す（ImGui::BulletTextは折り返さないため） */
 void BulletWrapped(const char* format, ...) {
     // 点を打った右から文字を始め、折り返した行も点の右にそろえる
     ImGui::Bullet();
@@ -100,7 +96,7 @@ void BulletWrapped(const char* format, ...) {
     va_end(args);
 }
 
-/** @brief 薄い色の文字を、窓の幅で折り返して出す（ImGui::TextDisabled は折り返さないため） */
+/** @brief 薄い色の文字を、窓の幅で折り返して出す（ImGui::TextDisabledは折り返さないため） */
 void TextDisabledWrapped(const char* format, ...) {
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
     va_list args;
@@ -110,7 +106,7 @@ void TextDisabledWrapped(const char* format, ...) {
     ImGui::PopStyleColor();
 }
 
-/** @brief 幅を決めて折り返すツールチップを出す（ImGui::SetTooltip は長い説明で画面の端まで伸びるため） */
+/** @brief 幅を決めて折り返すツールチップを出す（ImGui::SetTooltipは長い説明で画面の端まで伸びるため） */
 void TooltipWrapped(const char* format, ...) {
     ImGui::BeginTooltip();
     ImGui::PushTextWrapPos(ImGui::GetFontSize() * kDialogWrapEm);
@@ -148,9 +144,9 @@ ConfirmResult ConfirmModal(const char* popupId, const char* message,
     return result;
 }
 
-/** @brief ボタンを押すと確認モーダルを挟み、はいを選んだフレームだけ true を返す */
+/** @brief ボタンを押すと確認モーダルを挟み、はいを選んだフレームだけtrueを返す */
 bool ConfirmButton(const char* label, const char* message, const char* okLabel) {
-    // モーダルの ID はボタンごとに分ける
+    // モーダルのIDはボタンごとに分ける
     const std::string popupId = std::string("確認##") + label;
     if (ImGui::Button(label)) {
         ImGui::OpenPopup(popupId.c_str());
@@ -172,7 +168,7 @@ bool ContainsIgnoreCase(const std::string& text, const std::string& query) {
     return query.empty() || std::search(text.begin(), text.end(), query.begin(), query.end(), sameLetter) != text.end();
 }
 
-/** @brief コンボの先頭に置く絞り込み欄を出す（開いた直後にフォーカスし、前回の文字を消す） */
+/** @brief コンボの先頭に置く絞り込み欄を出す（開いた直後にフォーカスして前回の文字を消す） */
 void ComboFilterInput(char* buffer, size_t bufferSize) {
     if (ImGui::IsWindowAppearing()) {
         buffer[0] = '\0';
@@ -183,7 +179,7 @@ void ComboFilterInput(char* buffer, size_t bufferSize) {
     ImGui::Separator();
 }
 
-/** @brief 今のウィンドウにフォーカスがある時の Ctrl+キーを判定する */
+/** @brief 今のウィンドウにフォーカスがある時のCtrl+キーを判定する */
 bool CtrlShortcut(ImGuiKey key, bool allowWhileTyping) {
     const ImGuiIO& io = ImGui::GetIO();
     if (!io.KeyCtrl || (io.WantTextInput && !allowWhileTyping)) {
@@ -260,7 +256,7 @@ void ShowHotkeyOverlay(bool nodeEditorOpen, bool stageEditorOpen, const char* ex
     ImGui::SetNextWindowPos(ImVec2(vp->Pos.x + kToastInset, vp->Pos.y + vp->Size.y - kToastInset),
         ImGuiCond_Always, ImVec2(0.0f, 1.0f));
     // 背景を明るい色のブロック上に表示することがあるため、白文字だけでは埋もれる
-    // 背景を濃いめにし、文字も白ではなく視認性の高い暖色(アンバー)にして常に読めるようにする
+    // 背景を濃いめにして文字も白ではなく視認性の高い暖色(アンバー)にして常に読めるようにする
     ImGui::SetNextWindowBgAlpha(kToastOpacity);
 
     // NoInputs: ゲーム画面や他エディタへのクリックを一切奪わない表示専用オーバーレイ
@@ -276,7 +272,7 @@ void ShowHotkeyOverlay(bool nodeEditorOpen, bool stageEditorOpen, const char* ex
     if (ImGui::Begin("##EditorHotkeyOverlay", nullptr, flags)) {
         ImGui::Text("F1: ノードエディタ%s", nodeEditorOpen ? " (表示中)" : "");
         ImGui::Text("F2: ステージエディタ%s", stageEditorOpen ? " (表示中)" : "");
-        // ほかのエディタとシーンの移動は F8 の一覧から開ける
+        // ほかのエディタとシーンの移動はF8の一覧から開ける
         ImGui::TextUnformatted("F8: エディタの一覧・シーンの移動");
         if (extraLine) {
             ImGui::TextUnformatted(extraLine);

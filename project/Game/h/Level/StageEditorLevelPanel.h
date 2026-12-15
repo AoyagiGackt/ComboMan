@@ -25,6 +25,10 @@ private:
     static bool CreateLevelFromTemplate(StageEditor& editor, const std::string& templatePath, const std::string& name);
     /** @brief グラフの一覧から選択されたパスを引数に反映し選択が変わったかを返す */
     static bool RenderGraphPathPicker(const char* id, std::string& path, bool allowNone);
+    /** @brief フラグ起動グラフの紐付けを1行ずつ並べ、削除とノードエディタで開くボタンを付ける */
+    static void RenderFlagGraphList(StageEditor& editor);
+    /** @brief フラグ名とグラフを入力して紐付けを1つ足す欄を出す */
+    static void RenderNewFlagGraph(StageEditor& editor);
     /** @brief 常駐グラフを選択し既存または新規のグラフを編集画面で開く */
     static void RenderResidentGraphPicker(StageEditor& editor);
     /** @brief レベル名と用途を表す接尾辞から既存ファイルと重ならないグラフのパスを求める */

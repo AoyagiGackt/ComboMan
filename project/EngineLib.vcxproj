@@ -139,6 +139,8 @@
     <ClCompile Include="Engine\core\cpp\AutoTest\BugHuntChanges.cpp" />
     <ClCompile Include="Engine\core\cpp\AutoTest\SmokeTestExperimentLog.cpp" />
     <ClCompile Include="Engine\core\cpp\AutoTest\SmokeTestFingerprint.cpp" />
+    <ClCompile Include="Engine\core\cpp\AutoTest\SmokeTestHeartbeat.cpp" />
+    <ClCompile Include="Engine\core\cpp\AutoTest\SmokeTestPerf.cpp" />
     <ClCompile Include="Engine\core\cpp\AutoTest\SmokeTestMonitors.cpp" />
     <ClCompile Include="Engine\core\cpp\AutoTest\SmokeTestScreenAudit.cpp" />
     <ClCompile Include="Engine\core\cpp\AutoTest\SmokeTestReplay.cpp" />
@@ -164,8 +166,10 @@
     <ClCompile Include="Engine\core\cpp\Time\TimeManager.cpp" />
     <ClCompile Include="Engine\core\cpp\Time\FixedStepClock.cpp" />
     <ClCompile Include="Engine\core\cpp\Util\JsonHelper.cpp" />
+    <ClCompile Include="Engine\core\cpp\Util\JsonFieldInfo.cpp" />
     <ClCompile Include="Engine\core\cpp\Util\CrashBreadcrumbs.cpp" />
     <ClCompile Include="Engine\core\cpp\Util\LoadTrace.cpp" />
+    <ClCompile Include="Engine\core\cpp\Util\BackgroundLoader.cpp" />
     <ClCompile Include="Engine\graphics\cpp\Light\LightingMode.cpp" />
     <ClCompile Include="Engine\graphics\cpp\Camera\Camera.cpp" />
     <ClCompile Include="Engine\core\cpp\Device\DirectXCommon.cpp" />
@@ -187,6 +191,7 @@
     <ClCompile Include="Engine\core\cpp\Util\PoolOverflowCounter.cpp" />
     <ClCompile Include="Engine\core\cpp\Util\RandomSeed.cpp" />
     <ClCompile Include="Engine\graphics\cpp\Diagnostics\GpuProfiler.cpp" />
+    <ClCompile Include="Engine\graphics\cpp\Diagnostics\HeavyFrameLog.cpp" />
     <ClCompile Include="Engine\graphics\cpp\Effect\Fade.cpp" />
     <ClCompile Include="Engine\graphics\cpp\Effect\BladeFlashEffect.cpp" />
     <ClCompile Include="Engine\graphics\cpp\Effect\WeaponTrailEffect.cpp" />
@@ -267,6 +272,8 @@
     <ClInclude Include="Engine\core\h\AutoTest\SmokeTestGame.h" />
     <ClInclude Include="Engine\core\h\AutoTest\SmokeTestExperimentLog.h" />
     <ClInclude Include="Engine\core\h\AutoTest\SmokeTestFingerprint.h" />
+    <ClInclude Include="Engine\core\h\AutoTest\SmokeTestHeartbeat.h" />
+    <ClInclude Include="Engine\core\h\AutoTest\SmokeTestPerf.h" />
     <ClInclude Include="Engine\core\h\AutoTest\SmokeTestMonitors.h" />
     <ClInclude Include="Engine\core\h\AutoTest\SmokeTestScreenAudit.h" />
     <ClInclude Include="Engine\core\h\AutoTest\SmokeTestReplay.h" />
@@ -289,8 +296,10 @@
     <ClInclude Include="Engine\core\h\Time\TimeManager.h" />
     <ClInclude Include="Engine\core\h\Time\FixedStepClock.h" />
     <ClInclude Include="Engine\core\h\Util\JsonHelper.h" />
+    <ClInclude Include="Engine\core\h\Util\JsonFieldInfo.h" />
     <ClInclude Include="Engine\core\h\Util\CrashBreadcrumbs.h" />
     <ClInclude Include="Engine\core\h\Util\LoadTrace.h" />
+    <ClInclude Include="Engine\core\h\Util\BackgroundLoader.h" />
     <ClInclude Include="Engine\graphics\h\Light\LightingMode.h" />
     <ClInclude Include="Engine\graphics\h\Diagnostics\CrashHandler.h" />
     <ClInclude Include="Engine\graphics\h\Diagnostics\CrashContext.h" />
@@ -310,6 +319,7 @@
     <ClInclude Include="Engine\core\h\Device\ParallelBundleRecorder.h" />
     <ClInclude Include="Engine\core\h\Window\WinApp.h" />
     <ClInclude Include="Engine\graphics\h\Diagnostics\GpuProfiler.h" />
+    <ClInclude Include="Engine\graphics\h\Diagnostics\HeavyFrameLog.h" />
     <ClInclude Include="Engine\graphics\h\Effect\Fade.h" />
     <ClInclude Include="Engine\graphics\h\Light\LightManager.h" />
     <ClInclude Include="Engine\graphics\h\Light\CascadedShadowMap.h" />

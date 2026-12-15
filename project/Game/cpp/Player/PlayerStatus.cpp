@@ -14,13 +14,13 @@ void Player::EndRampage() {
 }
 
 /** @brief プレイヤーが動ける左右の範囲を設定する */
-/** @brief 横に動ける範囲をワールドの X で決める */
+/** @brief 横に動ける範囲をワールドのXで決める */
 void Player::SetHorizontalBounds(float minX, float maxX) {
     minX_ = minX;
     maxX_ = maxX;
 }
 
-/** @brief プレイヤーの現在位置から AABB コライダーを生成して返す */
+/** @brief プレイヤーの現在位置からAABBコライダーを生成して返す */
 Collider Player::GetCollider() const {
     Collider c;
     engine::AABB body = { { pos_.x - kBodyHalfExtent, pos_.y - kBodyHalfExtent, -kBodyHalfExtent },

@@ -53,7 +53,7 @@ void FindSegment(const std::vector<Key>& keys, float time, float minSpan, const 
     outT = 0.0f;
 }
 
-/** @brief キー列の指定成分を線形補間し、空なら零ベクトルを返す */
+/** @brief キー列の指定成分を線形補間して空なら零ベクトルを返す */
 template<class Key>
 Vector3 EvaluateVector(const std::vector<Key>& keys, float time, Vector3 Key::*value, float minSpan) {
     if (keys.empty()) {
@@ -74,7 +74,7 @@ void SortByTime(std::vector<Key>& keys) {
     });
 }
 
-/** @brief Vector3 を3要素のJSON配列へ変換する */
+/** @brief Vector3を3要素のJSON配列へ変換する */
 nlohmann::json ToJson(const Vector3& v) {
     return nlohmann::json::array({ v.x, v.y, v.z });
 }
@@ -88,7 +88,7 @@ bool FiniteNumberFromJson(const nlohmann::json& j, float& out) {
     return std::isfinite(out);
 }
 
-/** @brief 3要素のJSON配列から Vector3 を読む（形が違えば false） */
+/** @brief 3要素のJSON配列からVector3を読む（形が違えばfalse） */
 bool Vector3FromJson(const nlohmann::json& j, Vector3& out) {
     if (!j.is_array() || j.size() != kVector3Size) {
         return false;
@@ -157,7 +157,7 @@ bool ReadClip(const nlohmann::json& clipJson, MotionClip& out) {
     return true;
 }
 
-/** @brief 同じ骨の差分があれば合成し、無ければ末尾に追加する */
+/** @brief 同じ骨の差分があれば合成して無ければ末尾に追加する */
 template<class Entry, class Value, class Combine>
 void MergeJoint(std::vector<Entry>& out, size_t firstIndex, int32_t jointIndex, Value Entry::*member,
     const Value& value, const Combine& combine) {
@@ -245,7 +245,7 @@ void MotionTrack::SortKeys() {
 // クリップ
 // ══════════════════════════════════════════════════════
 
-/** @brief 指定ボーンのトラックを返す（無ければ nullptr） */
+/** @brief 指定ボーンのトラックを返す（無ければnullptr） */
 MotionTrack* MotionClip::FindTrack(const std::string& bone) {
     for (MotionTrack& track : tracks) {
         if (track.bone == bone) {
@@ -294,13 +294,13 @@ void MotionClip::RemoveTrack(const std::string& bone) {
 // 保管庫
 // ══════════════════════════════════════════════════════
 
-/** @brief 共有のモーション保管庫を返す（初回に JSON を読み込む） */
+/** @brief 共有のモーション保管庫を返す（初回にJSONを読み込む） */
 ComboMotionLibrary* ComboMotionLibrary::GetInstance() {
     static ComboMotionLibrary sInstance;
     return &sInstance;
 }
 
-/** @brief 生成時に JSON を読み込む */
+/** @brief 生成時にJSONを読み込む */
 ComboMotionLibrary::ComboMotionLibrary() {
     Load();
 }
@@ -311,7 +311,7 @@ bool ComboMotionLibrary::Load() {
     if (!j.is_object() || !j.contains("rigs") || !j["rigs"].is_object()) {
         return false;
     }
-    // 手で書き換えた JSON の型違いで落ちないよう、型を確かめながら読み、読めない要素は飛ばす
+    // 手で書き換えたJSONの型違いで落ちないよう、型を確かめながら読み、読めない要素は飛ばす
     // （それでも想定外の例外が出たら今のデータを残して失敗を返す）
     try {
         std::map<std::string, std::map<std::string, MotionClip>> loaded;
@@ -374,7 +374,7 @@ const MotionClip* ComboMotionLibrary::Find(const std::string& rigId, const std::
     return (clip != rig->second.end()) ? &clip->second : nullptr;
 }
 
-/** @brief 編集用コピーを変更し、変更済みデータを同じ保管場所へ戻す */
+/** @brief 編集用コピーを変更して変更済みデータを同じ保管場所へ戻す */
 void ComboMotionLibrary::EditClip(const std::string& rigId, const std::string& attackId,
     const std::function<void(MotionClip&)>& edit) {
     MotionClip clip = clips_[rigId][attackId];
@@ -386,7 +386,7 @@ void ComboMotionLibrary::EditClip(const std::string& rigId, const std::string& a
 // ポーズレイヤー
 // ══════════════════════════════════════════════════════
 
-/** @brief 設定中のクリップの各トラックを今の時刻で評価し、リグにあるボーンの差分回転を集める */
+/** @brief 設定中のクリップの各トラックを今の時刻で評価してリグにあるボーンの差分回転を集める */
 void ComboMotionLayer::Collect(const Skeleton& skeleton, std::vector<PoseLayerRotation>& out) const {
     lastTrackCount_ = 0;
     lastAppliedCount_ = 0;
@@ -403,7 +403,7 @@ void ComboMotionLayer::Collect(const Skeleton& skeleton, std::vector<PoseLayerRo
     lastAppliedCount_ = AppendClip(*clip_, time_, 1.0f, skeleton, firstIndex, out);
 }
 
-/** @brief クリップの各トラックを評価して差分回転の一覧へ足し、実際に掛けたトラック数を返す */
+/** @brief クリップの各トラックを評価して差分回転の一覧へ足して実際に掛けたトラック数を返す */
 int ComboMotionLayer::AppendClip(const MotionClip& clip, float time, float weight, const Skeleton& skeleton,
     size_t firstIndex, std::vector<PoseLayerRotation>& out) {
     constexpr Quaternion kIdentity = { 0.0f, 0.0f, 0.0f, 1.0f };

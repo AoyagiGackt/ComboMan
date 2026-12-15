@@ -9,6 +9,7 @@
 #include "CollisionConfig.h"
 #include "EnemyTuning.h"
 #include "EnemyLookTuning.h"
+#include "EnemyFightStyle.h"
 #include "IEnemyEntity.h"
 #include "Model.h"
 #include "ModelCommon.h"
@@ -22,6 +23,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <memory>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -50,32 +52,66 @@ struct EnemyElementStatus {
     }
 };
 
+/** @brief 武器と一緒に切り替える体と装備の描画資源 */
+class EnemyEquipmentVisuals {
+    friend class EnemyEntity;
+    /** @brief 表示アニメーションの種類（攻撃ステートと歩行状態の組み合わせから決まる） */
+    enum class VisualAnim {
+        kIdle, ///< 立ち姿勢
+        kRun, ///< 接近歩行中の走り
+        kAttack, ///< 予備動作〜攻撃中
+    };
+
+    static constexpr Vector3 kDefaultWeaponScale = { 0.14f, 0.14f, 0.14f };
+    // 本体・武器のモデル実体はModelManagerが所有・共有する（同種の敵/同じ武器なら読み込みは1回だけで済む）
+    Model* model_ = nullptr;
+    std::unique_ptr<SkinCommon> skinCommon_;
+    SkinnedModel* animatedModel_ = nullptr;
+    std::unique_ptr<SkinnedObject3d> object_;
+    engine::graphics::Animation idleAnimation_;
+    engine::graphics::Animation runAnimation_;
+    engine::graphics::Animation attackAnimation_;
+    EnemyBodyDef body_; ///< 使っている体（enemy_bodies.jsonから生成時に選んだもの）
+    VisualAnim animationState_ = VisualAnim::kAttack;
+    Model* weaponModel_ = nullptr;
+    std::unique_ptr<Object3d> weaponObject_;
+    Vector3 weaponScale_ = kDefaultWeaponScale; ///< 落とした・浮かべた武器の大きさ（手に持つ間は体の模型の倍率を掛ける）
+    float weaponBaseYaw_ = 0.0f; ///< 武器のモデルの向きの補正（ハンマーや鎌のように、刃がプレイヤーと同じ向きになるよう回す角度）
+    Vector3 baseWeaponScale_ = kDefaultWeaponScale;
+};
+
 /**
  * @brief ローグライト戦闘シーンで使用する汎用の敵エンティティクラス
- * @note HP 管理・打ち上げ物理・撃破判定を提供する
- * SetMaxHp() で種別（Normal/Elite/Boss）ごとの HP を設定してから使用すること
+ * @note HP管理・打ち上げ物理・撃破判定を提供する
+ * SetMaxHp()で種別（Normal/Elite/Boss）ごとのHPを設定してから使用すること
  */
-class EnemyEntity : public IEnemyEntity {
+class EnemyEntity : public IEnemyEntity, private EnemyEquipmentVisuals {
 public:
     EnemyEntity();
+    /** @brief 台本で使う候補の描画資源を開始時にそろえる */
+    void PrepareScriptedWeapons(ModelCommon* common, const Vector3& position, const std::vector<WeaponType>& weapons);
+    /** @brief 用意済みの体と装備に切り替えて指定位置へ復帰する */
+    void SpawnScripted(WeaponType weapon, const Vector3& position, bool airborne, float playerX);
+    /** @brief 台本の踏み込みに合わせて予備動作と攻撃の姿勢を選ぶ */
+    void SetScriptedAttackPhase(bool preparing, bool striking);
     /**
-     * @brief モデルを生成し、ワールド座標を設定して初期化する
+     * @brief モデルを生成してワールド座標を設定して初期化する
      * @param modelCommon モデル共通設定
      * @param startPos    初期ワールド座標
-     * @param weaponType  持たせる武器（体は enemy_bodies.json で武器ごとに選ぶ）
+     * @param weaponType  持たせる武器（体はenemy_bodies.jsonで武器ごとに選ぶ）
      * @param stageBoss   ステージのボスか（ボスの体を使う）
      */
     void Initialize(ModelCommon* modelCommon, const Vector3& startPos,
-        WeaponType weaponType = WeaponType::kSword, bool stageBoss = false);
+        WeaponType weaponType = WeaponType::kSword, bool stageBoss = false, const std::string& monsterKind = {});
 
     /**
      * @brief 物理・アニメーションを毎フレーム更新する
      * @param playerX プレイヤーのワールドX座標（自分から見た左右どちらを向くか判定するために使う）
-     * @note 接地中（!isLaunched_）の高さはここでは変えない、地形に合わせた高さの変更は UpdateTerrain() が行う
+     * @note 接地中（!isLaunched_）の高さはここでは変えない、地形に合わせた高さの変更はUpdateTerrain()が行う
      */
     void Update(float playerX);
 
-    /** @brief プレイヤーの高さを教える（高い所にいるなら近づいて壁を登る、Update() の前に呼ぶ） */
+    /** @brief プレイヤーの高さを教える（高い所にいるなら近づいて壁を登る、Update()の前に呼ぶ） */
     void SetTargetHeight(float y) {
         targetY_ = y;
         hasTargetHeight_ = true;
@@ -84,7 +120,7 @@ public:
     /**
      * @brief 地形に合わせて高さを変える（壁を登る・段差に乗る・足場から落ちる）
      * @param solids 地形のブロック（敵の体を含まない）
-     * @note Update() で歩いた後、壁からの押し出しの前に呼ぶ
+     * @note Update()で歩いた後、壁からの押し出しの前に呼ぶ
      */
     void UpdateTerrain(const std::vector<engine::AABB>& solids);
     /**
@@ -93,7 +129,7 @@ public:
      * @note 深く入り込むと壁からの押し出しは上下に重なっただけとみなして押し出さないので、ここで出す
      */
     void PushOutOfEmbeddedBlocks(const std::vector<engine::AABB>& solids);
-    /** @brief 飛ぶ種類が上下の動きで足場に入った時、浅い方（上か下）へ押し出す（UpdateTerrain から呼ぶ） */
+    /** @brief 飛ぶ種類が上下の動きで足場に入った時、浅い方（上か下）へ押し出す（UpdateTerrainから呼ぶ） */
     void PushHoverOutOfBlocksVertically(const std::vector<engine::AABB>& solids);
     /**
      * @brief 飛ぶ種類が足場の下に入り込んだ時、横につながった足場の近い方の端へ少しずつずらす（真上が塞がれて元の高さへ戻れないため）
@@ -105,28 +141,28 @@ public:
     /** @brief 撃破後に浮かべる武器の横の位置と上下の範囲を、壁・天井・段差に刺さらないように決める */
     void PlaceOfferClearOfTerrain(const std::vector<engine::AABB>& solids);
     /**
-     * @brief 高さ y で x が箱の中にあれば、近い方の箱の横の外へずらした x を返す（どの箱の中でもなければそのまま）
-     * @param z 奥行き（2.5D なので箱の奥行きの範囲に入っている物だけ見る）
+     * @brief 高さyでxが箱の中にあれば、近い方の箱の横の外へずらしたxを返す（どの箱の中でもなければそのまま）
+     * @param z 奥行き（2.5Dなので箱の奥行きの範囲に入っている物だけ見る）
      */
     static float StepOutOfBlocksX(float x, float y, float z, const std::vector<engine::AABB>& solids);
 
     /**
      * @brief 吹き飛ばされた敵が、壁を突き抜けたり屋根の上などの届かない所へ行ったら倒す
      * @param solids 地形のブロック（敵の体を含まない、閉じた扉も含む）
-     * @return この呼び出しで倒した時 true
-     * @note Update() の後、UpdateTerrain() と壁からの押し出しの前に呼ぶ（押し出されると突き抜けたか分からなくなる）
+     * @return この呼び出しで倒した時true
+     * @note Update()の後、UpdateTerrain()と壁からの押し出しの前に呼ぶ（押し出されると突き抜けたか分からなくなる）
      */
     bool ResolveBlownAway(const std::vector<engine::AABB>& solids);
 
     /**
      * @brief 宙にいる間（打ち上げ・跳ねる）の上下を地形に合わせる（頭が上の箱に当たったら止め、着地する高さを真下の床にする）
      * @param solids 地形のブロック（敵の体を含まない、閉じた扉も含む）
-     * @note 宙にいる間は UpdateTerrain() が高さを見ないので、StopAtWallsEnteredThisFrame() の後に呼ぶ
+     * @note 宙にいる間はUpdateTerrain()が高さを見ないので、StopAtWallsEnteredThisFrame()の後に呼ぶ
      */
     void ResolveAirborneTerrain(const std::vector<engine::AABB>& solids);
 
     /**
-     * @brief 落としている途中の武器を地形に合わせる（箱の中で手を離れたら体の上へ戻し、上の箱で止め、真下の床に置く）
+     * @brief 落としている途中の武器を地形に合わせる（箱の中で手を離れたら体の上へ戻して上の箱で止め、真下の床に置く）
      * @param solids 地形のブロック（敵の体を含まない、閉じた扉も含む）
      * @note 倒れた体や台本で動く敵も含め、毎フレーム呼ぶ
      */
@@ -134,7 +170,7 @@ public:
 
     /**
      * @brief 跳ねて近づく（スライムなど、被弾の吹き飛びとは別なので、壁や高い所で止まっても倒れない）
-     * @param dirX   跳ぶ向き（+1 で +X）
+     * @param dirX   跳ぶ向き（+1で +X）
      * @param speedX 横の強さ（コンボの締めの吹き飛びと同じ単位）
      * @param speedY 上の強さ（打ち上げと同じ単位）
      */
@@ -148,8 +184,8 @@ public:
     /**
      * @brief このフレームの横の動きで新しく壁へ入った・壁をまたいだ敵を、来た側の壁際で止める（勢いも消す）
      * @param solids 地形のブロック（敵の体を含まない、閉じた扉も含む）
-     * @return 壁際で止めた時 true
-     * @note ResolveBlownAway() の後、UpdateTerrain() の前に呼ぶ、前のフレームから埋まっていた壁は壁からの押し出しに任せる
+     * @return 壁際で止めた時true
+     * @note ResolveBlownAway()の後、UpdateTerrain()の前に呼ぶ、前のフレームから埋まっていた壁は壁からの押し出しに任せる
      */
     bool StopAtWallsEnteredThisFrame(const std::vector<engine::AABB>& solids);
 
@@ -164,17 +200,19 @@ public:
     }
 
     /**
-     * @brief 敵の性格（"basic" "flying" "healer"）を設定し、性格ごとの色に塗る
-     * @note 名前を見るのはここだけで、以降の振る舞いの違いは性格クラスに任せる（未知の名前はbasic扱い）
+     * @brief 敵の動き方（"basic" "flying" "healer"）を設定して動き方ごとの色に塗る
+     * @note 名前を見るのはここだけで、以降の振る舞いの違いは動き方のクラスに任せる（未知の名前はbasic扱い）
      */
     void SetArchetype(const std::string& archetype);
-    /** @brief 性格名（レベルJSONの spawnType）が空を飛ぶ性格か（エディタの配置チェック用） */
+    /** @brief 動き方の名前（レベルJSONのspawnType）が空を飛ぶ動き方か（エディタの配置チェック用） */
     static bool IsFlyingArchetype(const std::string& archetype);
     /**
-     * @brief 近接で殴ってくる敵か（槍とボールは投擲＝遠隔扱い）
+     * @brief 近接で殴ってくる敵か（武器の既定では槍とボールが投擲＝遠隔扱い、enemy_fight_styles.jsonのattackで変えられる）
      * @note 近接敵は間合いに入るまで攻撃を始めず、発生時は自分の前方だけに判定を出す（GamePlayScene側）
      */
     bool IsMeleeAttacker() const;
+    /** @brief 回り込みの移動中だけプレイヤーとの押し離しを解除する */
+    bool PassesThroughPlayer() const override { return preparation_ == Preparation::kCrossing; }
     /** @brief 周りの味方を回復する回復役か */
     bool IsHealer() const {
         return archetype_->HealsAllies();
@@ -191,24 +229,26 @@ public:
     /**
      * @brief 見た目を騎士からモンスターのモデルに差し替える（動き・攻撃・被弾の挙動は騎士と同じものを使う）
      * @param modelCommon モデル共通設定
-     * @param kind        "Slime" "Bat" "Dragon" "Skeleton" のいずれか（未知の名前なら騎士のまま）
+     * @param kind        "Slime" "Bat" "Dragon" "Skeleton"のいずれか（未知の名前なら騎士のまま）
      * @note 武器は持たないので手元の武器モデルは描画しない
      */
     void SetMonsterVisual(ModelCommon* modelCommon, const std::string& kind);
     /** @brief モンスターの見た目か */
     bool IsMonster() const {
-        return monsterObject_ != nullptr;
+        return monster_;
     }
-    /** @brief モンスターの種類の名前（enemy_params.json の visuals の名前、モンスターでなければ空） */
+    /** @brief モンスターの種類の名前（enemy_params.jsonのvisualsの名前、モンスターでなければ空） */
     const std::string& GetMonsterKind() const {
         return monsterKind_;
     }
 
     /** @brief 最終装備と配置の指定から生成時の見た目を設定する */
+    void ApplyFieldWeaponColor();
+    /** @brief 装備と配置に応じた見た目を設定する */
     void ApplySpawnLook(bool hasWeapon, bool stageBoss);
     /** @brief 経過時間に応じてボスの縁の光を更新する */
     void UpdateRimPulse(float dt);
-    /** @brief 体格の倍率、武器の種類とステージのボスかで enemy_looks.json の値から決まり体と武器の大きさと手元の位置に掛かる */
+    /** @brief 体格の倍率、武器の種類とステージのボスかでenemy_looks.jsonの値から決まり体と武器の大きさと手元の位置に掛かる */
     float GetVisualScale() const { return look_.scale; }
 
     /** @brief モデルを描画する */
@@ -232,7 +272,7 @@ public:
      * @brief 体と武器のふちを光らせる（味方のボスを敵と見分けるために使う）
      * @param color 光の色
      * @param power 鋭さ（大きいほど細いふち）
-     * @param intensity 強さ（0 以下なら光らせない）
+     * @param intensity 強さ（0以下なら光らせない）
      */
     void SetRimGlow(const Vector3& color, float power, float intensity);
 
@@ -254,27 +294,27 @@ public:
     /**
      * @brief 被弾硬直を与える（硬直中は歩かず攻撃も進めず、のけぞった姿勢になる）
      * @param seconds         硬直時間（既に長い硬直が残っていれば延長しない）
-     * @param interruptAttack 予備動作・攻撃中の動作を潰して待機へ戻すか（銃の連射などは潰さない）
+     * @param interruptAttack 予備動作・攻撃中の動作を潰して待機へ戻すか
      */
     void ApplyHitstun(float seconds, bool interruptAttack);
     /** @brief 被弾の硬直の秒数が残っているか、硬直は重なると長い方を残す */
     bool IsInHitstun() const {
         return hitstunTimer_ > 0.0f;
     }
-    /** @brief 打ち上げられてから床に着くまでの間か、着地したフレームで false になる */
+    /** @brief 打ち上げられてから床に着くまでの間か、着地したフレームでfalseになる */
     bool IsLaunched() const {
         return isLaunched_;
     }
 
     /**
-     * @brief 大技の締めで斜め上へ大きく打ち飛ばし、回転させながら飛ばす（撃破済みでも飛ばす）
+     * @brief 大技の締めで斜め上へ大きく打ち飛ばして回転させながら飛ばす（撃破済みでも飛ばす）
      * @param dirX 打ち飛ばす向き（+1/-1）
      * @note 持っていた武器は打たれたその場に落とす
      */
     void ApplyHomeRun(float dirX);
     /** @brief 持っている武器をその場に落とす（以後は本体から離れて地面に転がる） */
     void DropWeapon();
-    /** @brief 武器を落としたか、SetMaxHp で敵を出し直すと持っている状態へ戻る */
+    /** @brief 武器を落としたか、SetMaxHpで敵を出し直すと持っている状態へ戻る */
     bool HasDroppedWeapon() const {
         return weaponDropped_;
     }
@@ -286,13 +326,14 @@ public:
         Vector3 expectedBody {}; ///< 当たりの位置から決めた体の置き場所
         Vector3 actualBody {}; ///< 体のモデルが実際に置かれた位置
         bool monsterLook = false; ///< モンスターの見た目か（上下に揺れて奥へずれるので横だけ比べる）
-        bool checkHand = false; ///< 武器を手の骨に付けているはずか（技の動きの最中・倒れた後・落とした後は false）
+        bool checkHand = false; ///< 武器を手の骨に付けているはずか（技の動きの最中・倒れた後・落とした後はfalse）
         bool handFound = false; ///< 手の骨が見つかったか
         Vector3 handPosition {}; ///< 手の骨の位置
         Vector3 weaponPosition {}; ///< 武器のモデルの位置
         Vector3 weaponScale {}; ///< 武器のモデルの大きさ
         bool weaponResting = false; ///< 武器が止まって見えているか（生きている敵が落として床に落ち着いた・撃破後に浮かべ終わった）
         bool weaponLying = false; ///< 武器を床に横に寝かせているか（先が上を向いていない）
+        Vector3 restingWeaponMaxScale {}; ///< 止まっている武器（落とした・浮かべた）が取ってよい一番大きい大きさ（手に持つ間だけの倍率が残っていないかを見る）
     };
     /** @brief 見た目のずれを調べるための様子を返す */
     VisualProbe ProbeVisuals() const;
@@ -302,13 +343,13 @@ public:
      * @param rate   1フレームで寄せる割合（0〜1）
      */
     void PullDroppedWeaponToward(const Vector3& target, float rate);
-    /** @brief 倒れた時に、武器を地面に突き立てて膝をつくか（ステージのボスだけ true にする、武器も落とさなくなる） */
+    /** @brief 倒れた時に、武器を地面に突き立てて膝をつくか（ステージのボスだけtrueにする、武器も落とさなくなる） */
     void SetKneelOnDefeat(bool kneel) {
         kneelOnDefeat_ = kneel;
     }
     /** @brief 倒れて膝をついているか（とどめの演出を始められる状態か） */
     bool IsKneeling() const {
-        return kneelOnDefeat_ && defeated_ && !weaponDropped_ && !monsterObject_;
+        return kneelOnDefeat_ && defeated_ && !weaponDropped_ && !monster_;
     }
     /** @brief 武器を描かないようにするか（とどめで武器を抜き取られた後に隠す） */
     void SetWeaponHidden(bool hidden) {
@@ -347,7 +388,7 @@ public:
      * @param scale 遅い間に進める割合（0〜1）
      */
     void ApplyTimeSlow(float seconds, float scale);
-    /** @brief ApplyTimeSlow による遅れの秒数が残っているか */
+    /** @brief ApplyTimeSlowによる遅れの秒数が残っているか */
     bool IsTimeSlowed() const {
         return timeSlowTimer_ > 0.0f;
     }
@@ -366,16 +407,16 @@ public:
     /**
      * @brief このフレームまでに壁か床で跳ね返っていれば、その場所を受け取って知らせを消す
      * @param position 跳ね返った位置
-     * @param onWall 壁なら true、床なら false
-     * @return 跳ね返っていれば true
+     * @param onWall 壁ならtrue、床ならfalse
+     * @return 跳ね返っていればtrue
      */
     bool ConsumeBounce(Vector3& position, bool& onWall);
 
-    /** @brief 予備動作が明けて弾を撃ち出す瞬間のフレームだけ true（弾の発射トリガー用） */
+    /** @brief 予備動作が明けて弾を撃ち出す瞬間のフレームだけtrue（弾の発射トリガー用） */
     bool JustFiredAttack() const {
         return justFiredAttack_;
     }
-    /** @brief 予備動作に入った瞬間のフレームだけ true（シーン側が警告演出を出し、回避のタイミングを読めるようにする） */
+    /** @brief 予備動作に入った瞬間のフレームだけtrue（シーン側が警告演出を出して回避のタイミングを読めるようにする） */
     bool JustStartedTelegraph() const {
         return justStartedTelegraph_;
     }
@@ -387,20 +428,26 @@ public:
     /** @brief 攻撃がヒットした際に与えるダメージ量を返す */
     int GetAttackDamage() const;
 
-    /** @brief この敵だけの強さの倍率を設定する（エディタで作った敵の種類から、HPは SetMaxHp に渡す側が GetHpScale() を掛ける） */
+    /** @brief 近接の攻撃が前方へ届く距離、持っている武器の動き方で変わる */
+    float GetMeleeReach() const;
+
+    /** @brief 近接が当たった時に鳴らす手応えの名前（hit_effects.jsonのimpacts）、重い武器ほど強く揺らすために分ける */
+    const char* GetMeleeImpactName() const;
+
+    /** @brief この敵だけの強さの倍率を設定する（エディタで作った敵の種類から、HPはSetMaxHpに渡す側がGetHpScale()を掛ける） */
     void SetStatScales(float hpScale, float damageScale, float speedScale) {
         hpScale_ = hpScale;
         damageScale_ = damageScale;
         speedScale_ = speedScale;
     }
-    /** @brief エディタで作った敵の種類から入る体力の倍率、1 で基本の体力のまま */
+    /** @brief エディタで作った敵の種類から入る体力の倍率、1で基本の体力のまま */
     float GetHpScale() const {
         return hpScale_;
     }
 
     /**
-     * @brief ダメージを与えるHP が 0 以下になると撃破状態になる
-     * @param dmg 与えるダメージ量（デフォルト 1）
+     * @brief ダメージを与えるHPが0以下になると撃破状態になる
+     * @param dmg 与えるダメージ量（デフォルト1）
      */
     void TakeDamage(int dmg = 1) {
         if (defeated_) {
@@ -411,6 +458,7 @@ public:
         if (hp_ <= 0) {
             hp_ = 0;
             defeated_ = true;
+            InterruptPattern();
             // 撃破後もUpdate自体は落下・吸収演出のため続くが、歩行アニメだけはその場で完全停止する
             if (object_) {
                 object_->SetAnimSpeed(0.0f);
@@ -438,8 +486,8 @@ public:
     }
 
     /**
-     * @brief 最大 HP を設定し、現在 HP をリセットする
-     * @param v 設定する最大 HP 値
+     * @brief 最大HPを設定して現在HPをリセットする
+     * @param v 設定する最大HP値
      */
     void SetMaxHp(int v) {
         maxHp_ = v;
@@ -465,24 +513,24 @@ public:
         }
         // 浮かべた時に大きくした武器を手に持つ大きさへ戻す
         if (weaponObject_) {
-            weaponObject_->SetScale(weaponScale_);
+            weaponObject_->SetScale(weaponDropped_ ? weaponScale_ : HeldWeaponScale());
         }
     }
 
-    /** @brief HP を amount だけ回復する（maxHp を超えない、撃破済みは復活しない、増えた時は体を一瞬緑に光らせる） */
+    /** @brief HPをamountだけ回復する（maxHpを超えない、撃破済みは復活しない、増えた時は体を一瞬緑に光らせる） */
     void Heal(int amount);
 
     /**
      * @brief AIを止めている間（ポーズ・開始演出など）も、向きだけは指定したX座標の方へ合わせる
-     * @note 向きはふだん Update() の中でしか決めないため、一度も動かさないと初期の向き（奥行き方向）のままになる
+     * @note 向きはふだんUpdate()の中でしか決めないため、一度も動かさないと初期の向き（奥行き方向）のままになる
      */
     void FaceTowardX(float targetX);
 
-    /** @brief 倒れた後、まだ床まで落とし始めていないか（StageEditor が真下の床を探して DropCorpseTo() を呼ぶ） */
+    /** @brief 倒れた後、まだ床まで落とし始めていないか（StageEditorが真下の床を探してDropCorpseTo()を呼ぶ） */
     bool NeedsCorpseFloor() const {
         return defeated_ && !corpseFallStarted_;
     }
-    /** @brief 倒れた体が落ち終えて止まっているか（足場が消えた時に落とし直すため、StageEditor が毎フレーム真下の床を確かめる） */
+    /** @brief 倒れた体が落ち終えて止まっているか（足場が消えた時に落とし直すため、StageEditorが毎フレーム真下の床を確かめる） */
     bool IsCorpseResting() const {
         return defeated_ && corpseFallStarted_ && !isLaunched_ && !corpsePulled_;
     }
@@ -502,12 +550,12 @@ public:
      * @brief 位置だけ再計算する（AI/物理は一切進めない、StageEditor等が外部からpos_を書き換えた後の追従用）
      */
     void RefreshVisualTransforms() override;
-    /** @brief AI を止めて外から動かす間のアニメを、動いているかで待機か走りに合わせる（開始演出や巡回の間に使う） */
+    /** @brief AIを止めて外から動かす間のアニメを、動いているかで待機か走りに合わせる（開始演出や巡回の間に使う） */
     void PlayHeldAnimation(bool moving);
     /** @brief 台本で動かしている時に、攻撃の見た目を頭から出す（味方のボスの攻撃に使う） */
     void PlayScriptedAttackAnimation();
 
-    /** @brief 体力が 0 になったか、撃破後も落下と吸収の演出のため Update は続く */
+    /** @brief 体力が0になったか、撃破後も落下と吸収の演出のためUpdateは続く */
     bool IsDefeated() const {
         return defeated_;
     }
@@ -515,34 +563,34 @@ public:
     bool BlocksOtherEnemies() const override {
         return !defeated_;
     }
-    /** @brief 今の体力、0 未満にはならない */
+    /** @brief 今の体力、0未満にはならない */
     int GetHp() const override {
         return hp_;
     }
-    /** @brief 最大の体力、SetMaxHp で決め同時に今の体力もこの値に戻る */
+    /** @brief 最大の体力、SetMaxHpで決め同時に今の体力もこの値に戻る */
     int GetMaxHp() const override {
         return maxHp_;
     }
 
     /**
      * @brief 本体モデルの表示/非表示を切り替える（切断演出中に非表示にする用）
-     * @param visible 表示するなら true
+     * @param visible 表示するならtrue
      */
     void SetVisible(bool visible) {
         visible_ = visible;
     }
-    /** @brief 本体のモデルを描くか、切断の演出の間は SetVisible(false) で隠す */
+    /** @brief 本体のモデルを描くか、切断の演出の間はSetVisible(false)で隠す */
     bool IsVisible() const {
         return visible_;
     }
     /**
-     * @brief 台本で動かすか（true の間は歩き・攻撃・吹き飛び・地形合わせを止め、位置と向きを外から決める）
+     * @brief 台本で動かすか（trueの間は歩き・攻撃・吹き飛び・地形合わせを止め、位置と向きを外から決める）
      * @note 撃破された後は通常どおり倒れて武器を浮かべる
      */
     void SetScripted(bool scripted) {
         scripted_ = scripted;
     }
-    /** @brief 台本で動かしているか（撃破後は false） */
+    /** @brief 台本で動かしているか（撃破後はfalse） */
     bool IsScripted() const {
         return scripted_ && !defeated_;
     }
@@ -590,18 +638,18 @@ public:
         // 置き直しは動きではないので、出現などで遠くへ移した時に途中の壁をまたいだと見なさないよう、動く前の位置もそろえる
         previousX_ = position.x;
     }
-    /** @brief 持ち場（出てきた位置）へ戻し、吹き飛びの勢いを止める（ステージの外へ出てしまった時に使う） */
+    /** @brief 持ち場（出てきた位置）へ戻して吹き飛びの勢いを止める（ステージの外へ出てしまった時に使う） */
     bool ReturnHome() override;
 
 private:
     /** @brief 吹き飛び始めを記録する（もう吹き飛んでいる間は、最初に立っていた高さを残す） */
     void BeginBlownAway();
-    /** @brief 時間が遅い間に、このフレームを進めないなら true（進めないフレームは止まった時と同じ見た目の更新だけにする） */
+    /** @brief 時間が遅い間に、このフレームを進めないならtrue（進めないフレームは止まった時と同じ見た目の更新だけにする） */
     bool SkipFrameForTimeSlow();
     /**
      * @brief 速く落ちてきて床に着いた時に、跳ね返らせる（吹き飛びの途中だけ）
      * @param fallSpeed 着く直前の落ちる速さ（1フレームの距離）
-     * @return 跳ね返ったら true（まだ着地していない扱いにする）
+     * @return 跳ね返ったらtrue（まだ着地していない扱いにする）
      */
     bool TryFloorBounce(float fallSpeed);
     /**
@@ -616,8 +664,7 @@ private:
     // ここに残す定数は見た目（装備の位置・傾き・被弾リアクションの倍率）だけ
 
     // 装備ビジュアル（武器の見た目スケール・本体からのオフセット・傾き）
-    static constexpr Vector3 kDefaultWeaponScale = { 0.14f, 0.14f, 0.14f };
-    // 敵の武器の大きさは、プレイヤーが手に持つ時の大きさ（CharacterVisuals.h の gripScale）にこれを掛ける
+    // 敵の武器の大きさは、プレイヤーが手に持つ時の大きさ（CharacterVisuals.hのgripScale）にこれを掛ける
     // （武器どうしの大小をプレイヤーとそろえ、刀の高さが前の敵の剣と同じくらいになる値）
     static constexpr float kEnemyWeaponScaleRatio = 0.175f;
     static constexpr float kWeaponOffsetX = 0.35f; // 本体から向いている方向へのオフセット
@@ -656,8 +703,8 @@ private:
     static constexpr float kHoverSlideJoinGap = 0.05f; // これ以下のすき間で並んだ足場は1つにつながったものとみなす
     static constexpr float kCeilingBounceFactor = -0.1f; // 天井に当たった時の跳ね返り（負で下向きに返す）
 
-    // 攻撃ステートマシン（Idle→Telegraph→Active→Idle を固定時間で巡回する）
-    // Telegraph→Active の切り替わり瞬間が弾の発射トリガー実際の弾はGamePlayScene側が撃ち出して追跡する
+    // 攻撃ステートマシン（Idle→Telegraph→Active→Idleを固定時間で巡回する）
+    // Telegraph→Activeの切り替わり瞬間が弾の発射トリガー実際の弾はGamePlayScene側が撃ち出して追跡する
     // 各時間はEnemyTuning::Basic()から読む
 
     // コンボ被弾リアクション
@@ -712,11 +759,50 @@ private:
     static constexpr Vector4 kOfferDimColor = { 0.75f, 0.85f, 1.0f, 1.0f }; // 明滅の暗い側（明るい側は白）
     static constexpr float kLaunchThreshold = 0.08f; // これを超えるknockYで打ち上げが発生する
 
-    /** @brief 攻撃ステートマシンを毎フレーム進める（Update() から呼ぶ）
+    /** @brief 攻撃ステートマシンを毎フレーム進める（Update()から呼ぶ）
      *  @param playerX プレイヤーのワールドX座標（持ち場基準の索敵判定に使う） */
     void UpdateAttack(float playerX);
 
-    // Attack State パターン
+    /** @brief 攻撃フェーズの境界で武器の既定動作を必要な箇所だけ置き換える */
+    class AttackPattern {
+    public:
+        /** @brief 型は状態を持たず敵どうしで共有できる */
+        virtual ~AttackPattern() = default;
+        /** @brief 予備動作を開始できる距離を武器の設定から決める */
+        virtual float StartRange(float range) const { return range; }
+        /** @brief 攻撃の初段を予告するか準備移動に入る */
+        virtual void Begin(EnemyEntity& enemy, float playerX, float seconds) const;
+        /** @brief 準備移動中の歩幅を返す */
+        virtual float HoldStep(const EnemyEntity&, float) const { return 0.0f; }
+        /** @brief 準備中は通常の攻撃開始判定に戻さず予告の時機を決める */
+        virtual void Prepare(EnemyEntity&, float) const { }
+        /** @brief 予告の終了時に発生を取り消す場合だけ真を返す */
+        virtual bool Cancel(EnemyEntity&) const { return false; }
+        /** @brief 攻撃判定と同時に踏み込みを開始する */
+        virtual void Lunge(EnemyEntity& enemy) const;
+        /** @brief 次段の予告を開始した場合だけ通常の硬直を省く */
+        virtual bool Chain(EnemyEntity&) const { return false; }
+    };
+    /** @brief 短い予告で次段をつなぐ */
+    class ComboPattern;
+    /** @brief 遠い間合いで長く構えてから踏み込む */
+    class ChargePattern;
+    /** @brief 周期に応じて予告を後退に切り替える */
+    class FeintPattern;
+    /** @brief 持ち場の範囲内で相手の背後へ移動する */
+    class CrossUpPattern;
+    /** @brief 間合いの揺れと接近の時機を決める */
+    class StrafePattern;
+    /** @brief 通常の追跡を抑制する準備移動の区間 */
+    enum class Preparation { kNone, kCrossing, kHolding };
+    /** @brief 配置座標に対応する型を選んで攻撃回数を初期化する */
+    void SelectPattern();
+    /** @brief 表示と攻撃状態を同じフレームで予備動作に切り替える */
+    void BeginTelegraph(float seconds);
+    /** @brief 型を持つ個体だけ進行中の攻撃と予告通知を破棄する */
+    void InterruptPattern();
+
+    // Attack Stateパターン
     // 攻撃の進行フェーズ（クールダウン/予備動作/攻撃判定）ごとに次フェーズへの遷移内容と構えの姿勢を切り替える
     /** @brief 攻撃フェーズ固有処理を抽象化する状態 */
     class IAttackState {
@@ -748,28 +834,27 @@ private:
     /** @brief クールダウン状態へ戻す（被弾・打ち飛ばし・回復役など、攻撃を中断する時に使う） */
     void ResetAttackState();
 
-    /** @brief 表示アニメーションの種類（攻撃ステートと歩行状態の組み合わせから決まる） */
-    enum class VisualAnim {
-        kIdle, ///< 立ち姿勢
-        kRun, ///< 接近歩行中の走り
-        kAttack, ///< 予備動作〜攻撃中
-    };
+    /**
+     * @brief 決まった秒数で横へ動き切る踏み込みや飛び退きを始める
+     * @param distance 動く量（正で +X）、0なら何もしない
+     * @param seconds 動き切るまでの秒数、0以下なら何もしない
+     * @note 動いている間は歩かず、のけぞり・打ち上げ・撃破で打ち切る
+     */
+    void StartDash(float distance, float seconds);
 
-    // 本体・武器のモデル実体はModelManagerが所有・共有する（同種の敵/同じ武器なら読み込みは1回だけで済む）
-    Model* model_ = nullptr;
-    std::unique_ptr<SkinCommon> skinCommon_;
-    SkinnedModel* animatedModel_ = nullptr;
-    std::unique_ptr<SkinnedObject3d> object_;
-    engine::graphics::Animation idleAnimation_;
-    engine::graphics::Animation runAnimation_;
-    engine::graphics::Animation attackAnimation_;
-    EnemyBodyDef body_; ///< 使っている体（enemy_bodies.json から生成時に選んだもの）
-    VisualAnim animationState_ = VisualAnim::kAttack;
-    Model* weaponModel_ = nullptr;
-    std::unique_ptr<Object3d> weaponObject_;
-    Vector3 weaponScale_ = kDefaultWeaponScale;
-    float weaponBaseYaw_ = 0.0f; ///< 武器のモデルの向きの補正（ハンマーや鎌のように、刃がプレイヤーと同じ向きになるよう回す角度）
+    /**
+     * @brief 次の攻撃を待つ間に下がって間合いを取るべきかを返す
+     * @param dx プレイヤーの横位置から自分の横位置を引いた差
+     * @param step このフレームに下がる量（持ち場から離れすぎないかを調べる）
+     */
+    bool ShouldKeepAway(float dx, float step) const;
 
+    /** @brief 手に持っている間の武器の大きさ（体の模型ごとに手の大きさが違うので、体の倍率を掛ける） */
+    Vector3 HeldWeaponScale() const {
+        return weaponScale_ * body_.weaponScale;
+    }
+
+    std::map<WeaponType, EnemyEquipmentVisuals> preparedWeapons_;
     int maxHp_ = 20;
     int hp_ = 20;
     float hpScale_ = 1.0f; ///< HPの倍率（エディタで作った敵の種類から）
@@ -779,7 +864,17 @@ private:
     bool visible_ = true;
     bool scripted_ = false; ///< 台本で動かしているか
     bool bodyHidden_ = false; ///< 本体と手持ちの武器を描かないか
-    /** @brief 台本で動かす間の1フレーム（位置・向き・武器の位置を見た目へ反映するだけで、AI と物理は進めない） */
+    /** @brief 体の真ん中が低い段差の中に入っていたら段差の上へ乗せる */
+    void LiftOutOfEmbeddedStep(const std::vector<engine::AABB>& solids, float footOffset);
+    /** @brief ノックバック・踏み込み・構え・歩きのどれかで横へ動かす（歩いたらtrue） */
+    bool UpdateHorizontalMove(float playerX);
+    /** @brief 打ち上げ中の落下と、飛ぶ種類の上下の揺れを進める */
+    void UpdateVerticalMove();
+    /** @brief 攻撃・走り・立ちのどれを見せるかを決めてアニメを切り替える */
+    void UpdateLocomotionAnimation(bool walkedThisFrame);
+    /** @brief 体の傾きと武器の角度を今の状態から決めてモデルへ反映する */
+    void UpdatePose();
+    /** @brief 台本で動かす間の1フレーム（位置・向き・武器の位置を見た目へ反映するだけで、AIと物理は進めない） */
     void UpdateScripted();
     bool restoreAppearance_ = false; ///< 一時的な色と膨らみを通常の見た目に戻すか
     /** @brief 被弾と回復と予備動作による色と膨らみを更新する */
@@ -818,17 +913,26 @@ private:
     float blownSettleTimer_ = 0.0f; ///< 吹き飛びが止まってからの秒数（地形に合わせ終わるのを待つ）
     float previousX_ = 0.0f; ///< このフレームに動く前の横位置（吹き飛んで壁を突き抜けたかを調べる）
     WeaponType weaponType_ = WeaponType::kSword;
+    const EnemyFightStyle* fightStyle_ = &EnemyFightStyle::Neutral(); ///< 持っている武器で決まる動き方（ステージのボスは何も変えない既定）
+    const AttackPattern* pattern_ = nullptr; ///< 出現時に選んだ共有の型
+    Preparation preparation_ = Preparation::kNone; ///< 攻撃前の移動区間
+    unsigned int attackCount_ = 0; ///< この個体で開始した初段の累計
+    int remainingHits_ = 0; ///< 硬直に入るまでの追加攻撃数
+    bool feintPending_ = false; ///< 今の予告を後退に切り替えるか
+    float holdElapsed_ = 0.0f; ///< 間合いを調整してからの経過秒数
+    float dashSpeed_ = 0.0f; ///< 踏み込みや飛び退きの毎秒の横の速さ（正で +X）
+    float dashTimer_ = 0.0f; ///< 踏み込みや飛び退きの残りの秒数
     float spawnY_ = 0.0f;
     float archetypeTimer_ = 0.0f;
     /**
-     * @brief 敵の性格ごとの違い（色・攻撃するか・浮遊するか・回復役か）を抽象化する
-     * @note 性格はステートレスで、同じ性格の敵は同じインスタンスを共有する
+     * @brief 敵の動き方ごとの違い（色・攻撃するか・浮遊するか・回復役か）を抽象化する
+     * @note 動き方はステートレスで、同じ動き方の敵は同じインスタンスを共有する
      */
     class IArchetype {
     public:
         /** @brief 派生クラスを基底クラスから正しく破棄できるようにする仮想デストラクタ */
         virtual ~IArchetype() = default;
-        /** @brief 性格を見分けるための本体色 */
+        /** @brief 動き方を見分けるための本体色 */
         virtual Vector4 Color() const = 0;
         /** @brief 武器色で塗り替えず自前の色を使うか */
         virtual bool HasOwnColor() const {
@@ -850,7 +954,7 @@ private:
     class BasicArchetype;
     class FlyingArchetype;
     class HealerArchetype;
-    /** @brief 名前に対応する性格を返す（未知の名前はbasic） */
+    /** @brief 名前に対応する動き方を返す（未知の名前はbasic） */
     static const IArchetype& FindArchetype(const std::string& name);
     const IArchetype* archetype_ = nullptr; ///< コンストラクタでbasicを入れる
     float knockVelX_ = 0.0f;
@@ -878,7 +982,7 @@ private:
     float offerTimer_ = 0.0f; ///< 撃破されて武器を浮かべ始めてからの秒数
     float offerCeilingY_ = kNoOfferCeiling; ///< 浮かべた武器を上げてよい一番上の高さ（真上の天井や足場に刺さらないように）
     float offerX_ = 0.0f; ///< 浮かべる武器の横の位置（倒れた体の真ん中が壁の中に入った時は、壁の外へよけた位置）
-    bool hasOfferX_ = false; ///< offerX_ を地形から決めたか（決める前は回収位置の横の位置を使う）
+    bool hasOfferX_ = false; ///< offerX_を地形から決めたか（決める前は回収位置の横の位置を使う）
     float offerFloorY_ = kNoOfferFloor; ///< 浮かべた武器を下げてよい一番下の高さ（倒れた体が低い段差に掛かった時に、段差の中に浮かべないように）
     bool weaponPulled_ = false; ///< 回収で落ちた武器を吸い寄せ始めたか（以後は浮かべない）
     bool kneelOnDefeat_ = false; ///< 倒れた時に膝をつくか
@@ -895,9 +999,9 @@ private:
     bool CanApplyMotion() const;
     /** @brief 動きの側が下のアニメを決めているか（ふだんのアニメの切り替えを止める） */
     bool MotionOwnsAnimation() const;
-    /** @brief 回復されて光っている間、渡した色を緑へ寄せて返す（advance なら光の残り時間も進める） */
+    /** @brief 回復されて光っている間、渡した色を緑へ寄せて返す（advanceなら光の残り時間も進める） */
     Vector4 ApplyHealGlow(const Vector4& color, bool advance);
-    /** @brief 技の動きの体の部分（向き・傾き・持ち上げ・骨・アニメ）を掛ける（行列の更新の前に呼ぶ、掛けたら true） */
+    /** @brief 技の動きの体の部分（向き・傾き・持ち上げ・骨・アニメ）を掛ける（行列の更新の前に呼ぶ、掛けたらtrue） */
     bool ApplyMotionBody();
     /** @brief 技の動きで武器を手元へ付ける（体の行列を更新した後に呼ぶ） */
     void PlaceMotionWeapon();
@@ -905,15 +1009,16 @@ private:
     void AttachWeaponToHandBone();
     /** @brief 技の動きを掛けるのをやめた最初のフレームに、骨の曲げとアニメの速さを戻す */
     void EndMotion();
-    /** @brief 騎士の模型のアニメを名前で探す（初回だけ読み込む、知らない名前は nullptr） */
+    /** @brief 騎士の模型のアニメを名前で探す（初回だけ読み込む、知らない名前はnullptr） */
     static const engine::graphics::Animation* FindKnightAnimation(const std::string& name);
-    /** @brief 技の動きで使う騎士のアニメを全部読み込んでおく（戦闘の途中で初めて読むと、素材の記録に載らず pak だけの配布版で読めない） */
+    /** @brief 技の動きで使う騎士のアニメを全部読み込んでおく（戦闘の途中で初めて読むと、素材の記録に載らずpakだけの配布版で読めない） */
     static void PreloadKnightAnimations();
     /** @brief ボスの技の動きが指定したアニメを、今の体で探す（騎士の体なら騎士のアニメ、ほかは読み替えたアニメ） */
     const engine::graphics::Animation* FindMotionAnimation(const std::string& name) const;
 
     // モンスターの見た目（設定されていれば騎士の代わりにこれを描画する）
-    std::unique_ptr<Object3d> monsterObject_;
+    std::unique_ptr<Object3d> monsterObject_; ///< 静止モデルで描くモンスターの見た目（骨付きの体で描くモンスターには作らない）
+    bool monster_ = false; ///< モンスターか（武器を持たない・技の動きを掛けないなどの扱いは、描き方に関係なくこれで決める）
     float monsterScale_ = 1.0f;
     float monsterBodyHalfWidth_ = 0.0f; ///< 壁と当たる体の横幅の半分（0なら共通の値）
     float monsterBodyHeight_ = 0.0f; ///< 壁と当たる体の高さ（0なら共通の値）
@@ -946,8 +1051,8 @@ private:
     /** @brief 見た目を置く位置（位置は床の上面から少し上に置いているので、その分だけ下げて足元を床にそろえる） */
     Vector3 VisualPosition() const;
     /**
-     * @brief 撃破後、まだ吸い寄せていない武器を回収位置の上へ浮かべて回し、光らせる（PlaceWeapon と色・向きを決めた後に呼ぶ）
-     * @param advance 時間を進めるか（ヒットストップ中は false で姿だけ保つ）
+     * @brief 撃破後、まだ吸い寄せていない武器を回収位置の上へ浮かべて回して光らせる（PlaceWeaponと色・向きを決めた後に呼ぶ）
+     * @param advance 時間を進めるか（ヒットストップ中はfalseで姿だけ保つ）
      */
     void UpdateOfferedWeapon(bool advance);
     /** @brief 膝をつく姿勢（ボーンの曲げ・ゆっくりの待機アニメ）を掛け始める（膝をついた最初の1回） */

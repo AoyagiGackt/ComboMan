@@ -15,7 +15,7 @@ inline constexpr int kGizmoAxisFree = 0;
 inline constexpr int kGizmoAxisX = 1;
 inline constexpr int kGizmoAxisY = 2;
 inline constexpr int kGizmoAxisZ = 3;
-/** @brief ギズモの持ち手の数（X/Y/Z の3軸） */
+/** @brief ギズモの持ち手の数（X/Y/Zの3軸） */
 inline constexpr int kGizmoAxisCount = 3;
 
 /** @brief アセットパレットで使うモデルとテクスチャの組み合わせ */

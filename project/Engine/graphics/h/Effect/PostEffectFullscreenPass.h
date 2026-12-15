@@ -10,7 +10,7 @@ namespace engine::graphics {
 
 /**
  * @brief 有効状態・描画先・シーン入力と合成処理を提供するポストエフェクトの共通インターフェース
- * @note GetActiveSceneRTVHandle() がこのインターフェース経由で各エフェクトを走査することで、
+ * @note GetActiveSceneRTVHandle()がこのインターフェース経由で各エフェクトを走査することで、
  * 新しいポストエフェクトを追加してもその関数自体を変更しなくて済むようにする（Strategyパターン）
  */
 class IPostEffectSource {
@@ -31,7 +31,7 @@ public:
     virtual ID3D12Resource* GetSceneTexture() const = 0;
 };
 
-// シーンをオフスクリーンに描画し、フルスクリーンPSで加工してバックバッファへ合成する処理の共通基盤
+// シーンをオフスクリーンに描画してフルスクリーンPSで加工してバックバッファへ合成する処理の共通基盤
 // GrayscaleEffect/HsvFilterのように定数バッファ1つ+SRV1枚のフルスクリーンパスはこれを継承する
 /**
  * @brief オフスクリーンRTVへのシーン描画からバックバッファへのフルスクリーン合成までを担う基底クラス
@@ -40,16 +40,16 @@ class PostEffectFullscreenPass : public IPostEffectSource {
 public:
     /**
      * @brief オフスクリーンRTV（＋共有深度バッファ）をレンダーターゲットに設定しクリアする
-     * @note 3D描画の前に呼ぶ、描画先の状態への切り替えは RenderPassGraph がパスの宣言から入れる
+     * @note 3D描画の前に呼ぶ、描画先の状態への切り替えはRenderPassGraphがパスの宣言から入れる
      */
     void BeginScene() override;
     /**
-     * @brief シーン描画を終了する（読む状態への切り替えは RenderPassGraph がパスの宣言から入れる）
-     * @note 3D描画の後、Apply() の前に呼ぶ
+     * @brief シーン描画を終了する（読む状態への切り替えはRenderPassGraphがパスの宣言から入れる）
+     * @note 3D描画の後、Apply()の前に呼ぶ
      */
     void EndScene() override;
     /**
-     * @brief バックバッファをレンダーターゲットに戻し、オフスクリーン結果をフルスクリーンPSで合成する
+     * @brief バックバッファをレンダーターゲットに戻してオフスクリーン結果をフルスクリーンPSで合成する
      * @param srvManager SRVディスクリプタヒープ管理
      */
     void Apply(SrvManager* srvManager) override;

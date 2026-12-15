@@ -12,8 +12,8 @@
 namespace engine::game {
 /**
  * @brief 武器枠・実物アイコン・選択演出をまとめて管理する
- * @note シーンの HudLayer が持つ部品の1つ、所持枠と選択中の武器は初期化時に HudServices で借りた WeaponManager から毎フレーム読む
- *       武器を手に入れた時は HudEvent::kWeaponAcquired を受けて枠を光らせる
+ * @note シーンのHudLayerが持つ部品の1つ、所持枠と選択中の武器は初期化時にHudServicesで借りたWeaponManagerから毎フレーム読む
+ *       武器を手に入れた時はHudEvent::kWeaponAcquiredを受けて枠を光らせる
  */
 class WeaponSlotHud final : public IHudWidget {
 public:
@@ -38,8 +38,8 @@ private:
         std::unique_ptr<engine::graphics::Sprite> durabilityBack; ///< 合体の耐久のバーの下地
         std::unique_ptr<engine::graphics::Sprite> durabilityFill; ///< 合体の耐久のバーの残り
         bool fused = false; ///< このフレームに合体しているか（バーを描くか）
-        int modelIcon = -1; ///< このフレームに出すモデルアイコンの武器の番号（モデルで出さない時は -1）
-        int partnerIcon = -1; ///< 合体の素材のモデルアイコンの番号（出さない時は -1）
+        int modelIcon = -1; ///< このフレームに出すモデルアイコンの武器の番号（モデルで出さない時は-1）
+        int partnerIcon = -1; ///< 合体の素材のモデルアイコンの番号（出さない時は-1）
         Vector2 position = {};
     };
     /**
@@ -69,10 +69,12 @@ private:
         bool unlocked = false; ///< 武器を手に入れているか
         float pulse = 0.0f; ///< 選択中の明滅
         float flash = 0.0f; ///< 武器を手に入れた直後の光り（0〜1）
-        int partnerIndex = -1; ///< 合体している素材の武器の番号（合体していなければ -1）
+        int partnerIndex = -1; ///< 合体している素材の武器の番号（合体していなければ-1）
         Vector3 cameraPosition {};
         Vector3 cameraRotation {}; ///< カメラの向き（闘技場のようにカメラが回る所でも、アイコンを画面の枠の前に置く）
     };
+    /** @brief 枠の状態に合った見せ方でアイコンを出す */
+    void ShowIcon(Slot& slot, const SlotIconState& state);
     /** @brief 武器の3Dモデルを枠の位置に浮かべる */
     void ShowModelIcon(Slot& slot, const SlotIconState& state);
     /** @brief 武器の色で塗ったアイコンを出す */
@@ -87,9 +89,8 @@ private:
     // 枠ごとに武器の数だけモデルのアイコンを持つ（ふつうの枠とボスの枠に同じ種類が入っても、それぞれの位置に出せるように）
     std::array<std::vector<ModelIcon>, kSlotCount + 1> modelIcons_;
     std::array<std::vector<ModelIcon>, kSlotCount + 1> partnerIcons_; ///< 合体の素材として土台のアイコンに付けるモデル（土台と同じ種類でも描けるよう別に持つ）
-    std::unique_ptr<engine::graphics::Sprite> gunFrame_;
-    std::unique_ptr<engine::graphics::Sprite> gunIcon_;
-    Vector2 gunPosition_ = {};
+    std::unique_ptr<engine::graphics::Sprite> selector_; ///< 選んでいる枠の後ろに敷く、一回り大きく光る縁
+    bool selectorVisible_ = false; ///< 光る縁を描くか（選んでいる枠が画面に出ている時だけ）
     float pulseTime_ = 0.0f;
     float flashRemaining_ = 0.0f;
 };

@@ -7,6 +7,7 @@
 #include "GameConstants.h"
 #include "HitEffectLibrary.h"
 #include "MonsterTraitTuning.h"
+#include "StageEditor.h"
 #include <algorithm>
 #include <cmath>
 
@@ -17,14 +18,38 @@ constexpr float kWarningPulseSeconds = 0.15f; // 身構えている間に輪を�
 constexpr float kSwoopTargetHeight = 0.4f; // 急降下でプレイヤーの足元からこの高さを狙う
 constexpr float kHalf = 0.5f; // 扇の真ん中を求める
 
-/** @brief 横の向き（+1/-1）を返す（0 は +1 にする） */
-float SignOf(float value) {
-    return value >= 0.0f ? 1.0f : -1.0f;
+constexpr float kZero = 0.0f; // 線分がその軸に動かない時と経過秒数の初期値
+constexpr float kSegmentStart = 0.0f; // 線分の始点の割合
+constexpr float kSegmentEnd = 1.0f; // 線分の終点の割合
+constexpr float kTerrainInset = 0.05f; // 地形の箱をこれだけ内側に縮めて調べる（天井や床に触れているだけの線を通れない扱いにしない）
+
+/** @brief 軸ごとの通過区間を重ねて線分の途中にある箱だけを数える */
+bool SegmentHitsBoxXY(const Vector3& from, const Vector3& to, const AABB& box) {
+    float enter = kSegmentStart;
+    float leave = kSegmentEnd;
+    const auto clip = [&](float start, float end, float boxMin, float boxMax) {
+        // 縮めると無くなる薄い扉は、消さずに真ん中の線として残す
+        const float middle = (boxMin + boxMax) * kHalf;
+        const float minimum = (std::min)(boxMin + kTerrainInset, middle);
+        const float maximum = (std::max)(boxMax - kTerrainInset, middle);
+        const float delta = end - start;
+        if (delta == kZero) {
+            return start >= minimum && start <= maximum;
+        }
+        const float a = (minimum - start) / delta;
+        const float b = (maximum - start) / delta;
+        enter = (std::max)(enter, (std::min)(a, b));
+        leave = (std::min)(leave, (std::max)(a, b));
+        return enter <= leave;
+    };
+    return clip(from.x, to.x, box.min.x, box.max.x) && clip(from.y, to.y, box.min.y, box.max.y);
 }
 
-/** @brief 2点の間を割合 t でつなぐ */
-Vector3 LerpPoint(const Vector3& from, const Vector3& to, float t) {
-    return { from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, from.z + (to.z - from.z) * t };
+/** @brief 急降下の経路に閉じた扉や壁があれば通行を止める */
+bool SwoopHitsTerrain(const Vector3& from, const Vector3& to, const std::vector<AABB>& terrain) {
+    return std::any_of(terrain.begin(), terrain.end(), [&](const AABB& box) {
+        return SegmentHitsBoxXY(from, to, box);
+    });
 }
 } // namespace
 
@@ -47,7 +72,7 @@ void GamePlayScene::UpdateMonsterTraits(float dt) {
             fx.SparksIfNamed(data.landSparks, enemy->GetPosition());
             fx.RingIfNamed(data.landRing, enemy->GetPosition());
         }
-        if (data.trait == MonsterTrait::kNone) {
+        if (entry.carryingBomb || data.trait == MonsterTrait::kNone) {
             continue;
         }
         UpdateMonsterTrait(entry, data, dt);
@@ -77,9 +102,9 @@ void GamePlayScene::UpdateMonsterTrait(WeaponEnemyEntry& entry, const MonsterTra
         // 跳ねるは身構えずにすぐ跳ぶ
         if (data.trait == MonsterTrait::kHop) {
             // 被弾の吹き飛びとは別の跳び方にする（吹き飛びの扱いだと、壁際で倒れたり地形を見ずに着地したりする）
-            enemy.Hop(SignOf(ppos.x - epos.x), data.hopX, data.hopY);
+            enemy.Hop(sceneShared::SignOf(ppos.x - epos.x), data.hopX, data.hopY);
             fx.SparksIfNamed(data.actSparks, epos);
-            EnemyEffectLibrary::EmitAttack({ pm_, &rng_ }, EnemyEffectLibrary::KindOf(enemy), epos, SignOf(ppos.x - epos.x));
+            EnemyEffectLibrary::EmitAttack({ pm_, &rng_ }, EnemyEffectLibrary::KindOf(enemy), epos, sceneShared::SignOf(ppos.x - epos.x));
             state.timer = data.interval;
             return;
         }
@@ -121,9 +146,17 @@ void GamePlayScene::PerformMonsterTrait(WeaponEnemyEntry& entry, const MonsterTr
     const Vector3 epos = enemy.GetPosition();
     const Vector3 mouth = { epos.x, epos.y + data.launchHeight, epos.z };
     const HitEffectPlayer fx(pm_, &cameraShaker_, &rng_);
+    if (data.trait == MonsterTrait::kSwoop) {
+        state.to = { ppos.x, ppos.y + kSwoopTargetHeight, epos.z };
+        if (SwoopHitsTerrain(epos, state.to, GetStageEditor().GetTerrainColliders())) {
+            state.phase = MonsterTraitState::Phase::kIdle;
+            state.timer = data.interval;
+            return;
+        }
+    }
     fx.Sparks(data.actSparks, mouth);
-    // 種類ごとの GPU パーティクル（火を吐く・骨を投げる・急降下を始める瞬間）
-    EnemyEffectLibrary::EmitAttack({ pm_, &rng_ }, EnemyEffectLibrary::KindOf(enemy), mouth, SignOf(ppos.x - epos.x));
+    // 種類ごとのGPUパーティクル（火を吐く・骨を投げる・急降下を始める瞬間）
+    EnemyEffectLibrary::EmitAttack({ pm_, &rng_ }, EnemyEffectLibrary::KindOf(enemy), mouth, sceneShared::SignOf(ppos.x - epos.x));
     state.phase = MonsterTraitState::Phase::kIdle;
     state.timer = data.interval;
     // 火を吐く（まっすぐ扇状）と骨を投げる（山なり）は、共通の弾を出す処理で出す
@@ -142,7 +175,6 @@ void GamePlayScene::PerformMonsterTrait(WeaponEnemyEntry& entry, const MonsterTr
     if (data.trait == MonsterTrait::kSwoop) {
         // 今の所からプレイヤーの所まで降り、元の所へ戻る（その間は台本モードで動かす）
         state.from = epos;
-        state.to = { ppos.x, ppos.y + kSwoopTargetHeight, epos.z };
         state.elapsed = 0.0f;
         state.struck = false;
         state.phase = MonsterTraitState::Phase::kSwoopDown;
@@ -151,12 +183,12 @@ void GamePlayScene::PerformMonsterTrait(WeaponEnemyEntry& entry, const MonsterTr
     }
 }
 
-/** @brief origin から target へ向けて弾をまとめて出す（gravity が 0 なら扇状に狙い、そうでなければ山なりに投げる） */
+/** @brief originからtargetへ向けて弾をまとめて出す（gravityが0なら扇状に狙い、そうでなければ山なりに投げる） */
 void GamePlayScene::SpawnEnemyVolley(const Vector3& origin, const Vector3& target, const EnemyVolleyShot& shot) {
     const int count = (std::max)(shot.count, 1);
     const float middle = static_cast<float>(count - 1) * kHalf;
     const float aim = std::atan2(target.y - origin.y, target.x - origin.x);
-    const float dirX = SignOf(target.x - origin.x);
+    const float dirX = sceneShared::SignOf(target.x - origin.x);
     for (int i = 0; i < count; ++i) {
         const float offset = (static_cast<float>(i) - middle) * shot.spreadDegrees * gameConstants::kDegToRad;
         EnemyBullet bullet;
@@ -191,7 +223,13 @@ void GamePlayScene::UpdateMonsterSwoop(WeaponEnemyEntry& entry, const MonsterTra
     const float seconds = down ? data.swoopSeconds : data.returnSeconds;
     const float t = seconds > 0.0f ? std::clamp(state.elapsed / seconds, 0.0f, 1.0f) : 1.0f;
     // 降りる時は加速し戻る時は減速する
-    const Vector3 position = down ? LerpPoint(state.from, state.to, t * t) : LerpPoint(state.to, state.from, 1.0f - (1.0f - t) * (1.0f - t));
+    const Vector3 position = down ? Lerp(state.from, state.to, t * t) : Lerp(state.to, state.from, 1.0f - (1.0f - t) * (1.0f - t));
+    if (down && SwoopHitsTerrain(enemy.GetPosition(), position, GetStageEditor().GetTerrainColliders())) {
+        state.to = enemy.GetPosition();
+        state.elapsed = kZero;
+        state.phase = MonsterTraitState::Phase::kSwoopUp;
+        return;
+    }
     enemy.SetPosition(position);
     if (down && !state.struck && StrikePlayerFromBoss(EnemyHitBoxAt(position), position, data.damage)) {
         state.struck = true;

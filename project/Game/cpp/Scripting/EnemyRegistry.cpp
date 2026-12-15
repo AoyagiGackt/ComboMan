@@ -1,6 +1,6 @@
 /**
  * @file EnemyRegistry.cpp
- * @brief ID から敵を引ける登録簿（EnemyRegistry）の実装
+ * @brief IDから敵を引ける登録簿（EnemyRegistry）の実装
  */
 #include "EnemyRegistry.h"
 #include "EnemyEntity.h"
@@ -22,7 +22,7 @@ void EnemyRegistry::Unregister(const std::string& id) {
     enemies_.erase(id);
 }
 
-/** @brief idから敵を検索する未登録なら nullptr */
+/** @brief idから敵を検索する未登録ならnullptr */
 EnemyEntity* EnemyRegistry::Find(const std::string& id) const {
     auto it = enemies_.find(id);
     return (it != enemies_.end()) ? it->second : nullptr;

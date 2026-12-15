@@ -3,134 +3,167 @@
  * @brief タイムスタンプクエリでGPUの処理時間を測る（GpuProfiler）の実装
  */
 #include "GpuProfiler.h"
-#include "PipelineHelper.h"
 #include "DirectXCommon.h"
 #include "EngineAssert.h"
 #include "FrameProfiler.h"
+#include "PipelineHelper.h"
 #ifdef USE_IMGUI
 #include <imgui.h>
 #endif
 
-namespace {
-
-// GPU時間の単位と表示レイアウト
-constexpr unsigned int kMillisecondsPerSecond = 1000u;
-constexpr int kProfilerWindowWidth = 230;
-constexpr int kProfilerWindowHeight = 130;
-constexpr int kProfilerWindowX = 10;
-constexpr int kProfilerWindowY = 580;
-
-}
-
 namespace engine::graphics {
-using engine::DirectXCommon;
+namespace {
+constexpr float kMillisecondsPerSecond = 1000.0f;
+constexpr size_t kMaxSections = 64; // 1フレームに測れる区間の数
+constexpr UINT kQueriesPerSection = 2; // 区間の始まりと終わり
+constexpr UINT kQueryCount = static_cast<UINT>(kMaxSections) * kQueriesPerSection;
+constexpr const char* kWholeFrameName = "全体";
+} // namespace
 
-/** @brief シングルトンインスタンスを取得する */
+/** @brief 共有インスタンスを返す */
 GpuProfiler* GpuProfiler::GetInstance() {
-    static GpuProfiler sInst;
-    return &sInst;
+    static GpuProfiler sInstance;
+    return &sInstance;
 }
 
-/** @brief タイムスタンプクエリヒープとリードバックバッファを生成する */
+/** @brief バックバッファごとにクエリヒープと読み戻しバッファを作る */
 void GpuProfiler::Initialize(DirectXCommon* dxCommon) {
+    ENGINE_ASSERT(dxCommon);
     dxCommon_ = dxCommon;
-    auto* device = dxCommon->GetDevice();
+    ID3D12Device* device = dxCommon_->GetDevice();
+    if (FAILED(dxCommon_->GetCommandQueue()->GetTimestampFrequency(&gpuFrequency_))) {
+        gpuFrequency_ = 0;
+    }
 
-    // GPUの時刻の刻み（1秒あたりの数）を取り、ミリ秒への変換に使う
-    UINT64 freq = 1;
-    dxCommon->GetCommandQueue()->GetTimestampFrequency(&freq);
-    gpuFreq_ = freq;
+    D3D12_QUERY_HEAP_DESC heapDesc = { };
+    heapDesc.Type = D3D12_QUERY_HEAP_TYPE_TIMESTAMP;
+    heapDesc.Count = kQueryCount;
+    D3D12_HEAP_PROPERTIES readbackHeap = { };
+    readbackHeap.Type = D3D12_HEAP_TYPE_READBACK;
+    const D3D12_RESOURCE_DESC bufferDesc = pipelineHelper::MakeBufferDesc(static_cast<UINT64>(kQueryCount) * sizeof(UINT64));
 
-    // 区間の始まりと終わりの時刻を書き込むクエリヒープ
-    D3D12_QUERY_HEAP_DESC qhDesc = { };
-    qhDesc.Type = D3D12_QUERY_HEAP_TYPE_TIMESTAMP;
-    qhDesc.Count = static_cast<UINT>(kTimestampCount);
-    qhDesc.NodeMask = 0;
-    HRESULT hr = device->CreateQueryHeap(&qhDesc, IID_PPV_ARGS(&queryHeap_));
-    ENGINE_ASSERT(SUCCEEDED(hr));
-
-    // GPUが書いた時刻をCPUから読むための読み戻しバッファ
-    D3D12_HEAP_PROPERTIES hp = { };
-    hp.Type = D3D12_HEAP_TYPE_READBACK;
-    const D3D12_RESOURCE_DESC rb = pipelineHelper::MakeBufferDesc(static_cast<UINT64>(kTimestampCount) * sizeof(UINT64));
-    hr = device->CreateCommittedResource(
-        &hp, D3D12_HEAP_FLAG_NONE, &rb,
-        D3D12_RESOURCE_STATE_COPY_DEST, nullptr,
-        IID_PPV_ARGS(&readbackBuf_));
-    ENGINE_ASSERT(SUCCEEDED(hr));
-
-    results_.fill(0.0f);
+    // GPUが書いている最中の場所を読まないようバックバッファごとに分ける
+    slots_.clear();
+    slots_.resize(dxCommon_->GetBufferCount());
+    for (FrameSlot& slot : slots_) {
+        HRESULT hr = device->CreateQueryHeap(&heapDesc, IID_PPV_ARGS(&slot.queryHeap));
+        ENGINE_ASSERT(SUCCEEDED(hr));
+        hr = device->CreateCommittedResource(&readbackHeap, D3D12_HEAP_FLAG_NONE, &bufferDesc,
+            D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&slot.readback));
+        ENGINE_ASSERT(SUCCEEDED(hr));
+        slot.sections.reserve(kMaxSections);
+    }
 }
 
-/** @brief クエリヒープとリードバックバッファを解放する */
+/** @brief デバイスより先に資源を手放し以後の区間を測らないようにする */
 void GpuProfiler::Finalize() {
-    resolved_ = false;
-    readbackBuf_.Reset();
-    queryHeap_.Reset();
+    recording_ = false;
+    slots_.clear();
     dxCommon_ = nullptr;
 }
 
-/** @brief 指定スコープの計測開始タイムスタンプを打つ */
-void GpuProfiler::BeginScope(Scope s, ID3D12GraphicsCommandList* cmd) {
-    cmd->EndQuery(queryHeap_.Get(), D3D12_QUERY_TYPE_TIMESTAMP, static_cast<int>(s) * 2);
-}
-
-/** @brief 指定スコープの計測終了タイムスタンプを打つ */
-void GpuProfiler::EndScope(Scope s, ID3D12GraphicsCommandList* cmd) {
-    cmd->EndQuery(queryHeap_.Get(), D3D12_QUERY_TYPE_TIMESTAMP, static_cast<int>(s) * 2 + 1);
-}
-
-/** @brief 積んだ全タイムスタンプクエリの結果をリードバックバッファへ解決する */
-void GpuProfiler::Resolve(ID3D12GraphicsCommandList* cmd) {
-    cmd->ResolveQueryData(
-        queryHeap_.Get(), D3D12_QUERY_TYPE_TIMESTAMP,
-        0, static_cast<UINT>(kTimestampCount),
-        readbackBuf_.Get(), 0);
-    resolved_ = true;
-}
-
-/** @brief リードバックバッファをCPU側にマップし、各パスの経過時間(ms)を results_ に反映する */
-void GpuProfiler::ReadBack() {
-    if (!resolved_ || !readbackBuf_) {
+/** @brief 届いた結果を読んでからフレーム全体の区間を開く */
+void GpuProfiler::BeginFrame(UINT frameIndex) {
+    if (frameIndex >= slots_.size() || gpuFrequency_ == 0) {
         return;
     }
-    D3D12_RANGE readRange = { 0, static_cast<SIZE_T>(kTimestampCount) * sizeof(UINT64) };
-    UINT64* data = nullptr;
-    if (FAILED(readbackBuf_->Map(0, &readRange, reinterpret_cast<void**>(&data)))) {
+    current_ = frameIndex;
+    FrameSlot& slot = slots_[current_];
+    if (slot.resolved) {
+        ReadResults(slot);
+    }
+    slot.sections.clear();
+    slot.resolved = false;
+    slot.frameNumber = ++frameNumber_;
+    depth_ = 0;
+    recording_ = true;
+    // 先頭の区間はEndFrameで閉じる
+    BeginSection(kWholeFrameName);
+}
+
+/** @brief フレーム全体の区間を閉じて時刻を読み戻しバッファへ写す */
+void GpuProfiler::EndFrame() {
+    if (!recording_) {
         return;
     }
+    constexpr int kWholeFrameSection = 0;
+    EndSection(kWholeFrameSection);
+    recording_ = false;
 
-    for (int i = 0; i < static_cast<int>(Scope::kCount); ++i) {
-        UINT64 begin = data[static_cast<size_t>(i) * 2];
-        UINT64 end = data[static_cast<size_t>(i) * 2 + 1];
-        results_[static_cast<size_t>(i)] = (end >= begin)
-            ? static_cast<float>((end - begin) * kMillisecondsPerSecond) / static_cast<float>(gpuFreq_)
+    FrameSlot& slot = slots_[current_];
+    const UINT used = static_cast<UINT>(slot.sections.size()) * kQueriesPerSection;
+    dxCommon_->GetMainCommandList()->ResolveQueryData(slot.queryHeap.Get(), D3D12_QUERY_TYPE_TIMESTAMP, 0, used, slot.readback.Get(), 0);
+    slot.resolved = true;
+}
+
+/** @brief 区間の始まりの時刻を書く命令を積む */
+int GpuProfiler::BeginSection(const std::string& name) {
+    // 並列の記録の中ではどのスレッドの区間か決められないので測らない
+    if (!recording_ || ParallelBundleRecorder::ThreadCommandList() != nullptr) {
+        return kInvalidSection;
+    }
+    FrameSlot& slot = slots_[current_];
+    if (slot.sections.size() >= kMaxSections) {
+        return kInvalidSection;
+    }
+    const int index = static_cast<int>(slot.sections.size());
+    slot.sections.push_back({ name, depth_, 0.0f });
+    ++depth_;
+    dxCommon_->GetMainCommandList()->EndQuery(slot.queryHeap.Get(), D3D12_QUERY_TYPE_TIMESTAMP, static_cast<UINT>(index) * kQueriesPerSection);
+    return index;
+}
+
+/** @brief 区間の終わりの時刻を書く命令を積む */
+void GpuProfiler::EndSection(int index) {
+    if (!recording_ || index == kInvalidSection) {
+        return;
+    }
+    --depth_;
+    dxCommon_->GetMainCommandList()->EndQuery(slots_[current_].queryHeap.Get(), D3D12_QUERY_TYPE_TIMESTAMP,
+        static_cast<UINT>(index) * kQueriesPerSection + 1);
+}
+
+/** @brief 時刻の差をミリ秒に直して結果に移す */
+void GpuProfiler::ReadResults(FrameSlot& slot) {
+    const D3D12_RANGE readRange = { 0, slot.sections.size() * kQueriesPerSection * sizeof(UINT64) };
+    void* mapped = nullptr;
+    if (FAILED(slot.readback->Map(0, &readRange, &mapped))) {
+        return;
+    }
+    const UINT64* times = static_cast<const UINT64*>(mapped);
+    for (size_t i = 0; i < slot.sections.size(); ++i) {
+        const UINT64 begin = times[i * kQueriesPerSection];
+        const UINT64 end = times[i * kQueriesPerSection + 1];
+        // 省電力などで時刻が巻き戻った時は0として扱う
+        slot.sections[i].ms = end > begin
+            ? static_cast<float>(static_cast<double>(end - begin) / static_cast<double>(gpuFrequency_)) * kMillisecondsPerSecond
             : 0.0f;
     }
+    const D3D12_RANGE writtenRange = { 0, 0 };
+    slot.readback->Unmap(0, &writtenRange);
 
-    D3D12_RANGE writeRange = { 0, 0 };
-    readbackBuf_->Unmap(0, &writeRange);
+    results_ = slot.sections;
+    resultFrameNumber_ = slot.frameNumber;
 }
 
-/** @brief CPU/GPUのフレーム時間とパス別コストを表示するImGuiウィンドウを描画する */
-void GpuProfiler::DrawImGui() {
+/** @brief CPUの段階と区間GPUの区間の順に並べる */
+void GpuProfiler::DrawImGuiContents() const {
 #ifdef USE_IMGUI
-    auto* cpu = FrameProfiler::GetInstance();
-    ImGui::SetNextWindowSize(ImVec2(kProfilerWindowWidth, kProfilerWindowHeight), ImGuiCond_Once);
-    ImGui::SetNextWindowPos(ImVec2(kProfilerWindowX, kProfilerWindowY), ImGuiCond_Once);
-    if (ImGui::Begin("Profiler")) {
-        ImGui::Text("CPU  %.2f ms  (%.1f FPS)", cpu->GetMs(), cpu->GetFPS());
-        ImGui::Separator();
-        ImGui::Text("GPU Pass Breakdown:");
-        static const char* kNames[static_cast<int>(Scope::kCount)] = { "Shadow ", "SSAO   ", "Main3D " };
-        float total = 0.0f;
-        for (int i = 0; i < static_cast<int>(Scope::kCount); ++i) {
-            ImGui::Text("  %s  %.3f ms", kNames[i], results_[i]);
-            total += results_[i];
-        }
-        ImGui::Text("  Total    %.3f ms", total);
+    constexpr float kIndentPerDepth = 12.0f;
+    const FrameProfiler* cpu = FrameProfiler::GetInstance();
+    ImGui::Text("1フレーム %.2f ms  %.1f FPS", cpu->GetMs(), cpu->GetFPS());
+    ImGui::Text("CPU  更新 %.2f  描画 %.2f  GPU 待ち %.2f  画面へ出す %.2f",
+        cpu->GetLastPhaseMs(FramePhase::kUpdate), cpu->GetLastPhaseMs(FramePhase::kDraw),
+        cpu->GetLastPhaseMs(FramePhase::kGpuWait), cpu->GetLastPhaseMs(FramePhase::kPresent));
+    for (const FrameProfiler::CpuSection& section : cpu->GetLastSections()) {
+        ImGui::BulletText("%s  %.2f ms", section.name.c_str(), section.ms);
     }
-    ImGui::End();
+    ImGui::TextUnformatted("GPU");
+    const float left = ImGui::GetCursorPosX();
+    for (const Section& section : results_) {
+        ImGui::SetCursorPosX(left + static_cast<float>(section.depth) * kIndentPerDepth);
+        ImGui::Text("%s  %.2f ms", section.name.c_str(), section.ms);
+    }
 #endif
 }
 

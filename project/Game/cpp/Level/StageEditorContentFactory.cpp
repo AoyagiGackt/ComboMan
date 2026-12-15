@@ -99,7 +99,7 @@ StageEditorGeneratedContent StageEditorContentFactory::CreateSlidingDoor(const V
     door.solid = true;
     door.lighting = true;
     // 条件フラグが立つと、遅延ののち上方向へ1回だけ滑らかに動いて消える
-    // activeWhenFlag を false にして、フラグが立ったら扉としての役目を終える扱いにする
+    // activeWhenFlagをfalseにして、フラグが立ったら扉としての役目を終える扱いにする
     door.activationFlag = conditionFlag;
     door.activeWhenFlag = false;
     door.activationDelay = kOpenDelaySeconds;

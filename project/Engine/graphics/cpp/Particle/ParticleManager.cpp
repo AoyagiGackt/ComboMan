@@ -2,7 +2,7 @@
  * @file ParticleManager.cpp
  * @brief GPUで更新するパーティクル（ParticleManager）の資源と更新・描画の実装
  * @note 1フレームの流れ（グループごと）:
- *       空にする（頼まれた時だけ）→ 頼まれた粒を出す → エミッター → 動かして寿命を判定し、尽きた枠を空き一覧へ返す
+ *       空にする（頼まれた時だけ）→ 頼まれた粒を出す → エミッター → 動かして寿命を判定して尽きた枠を空き一覧へ返す
  *       （生きている粒の番号を一覧へ積む）→ 一覧の数から間接描画の引数を作る → 生きている粒の数だけ描く
  */
 #include "ParticleManager.h"
@@ -25,13 +25,13 @@ namespace {
 // GPUパーティクルの処理単位と四角形インデックス
 constexpr unsigned int kComputeThreadsPerGroup = 64;
 constexpr unsigned int kQuadIndexCount = 6;
-// 空き一覧の数え上げのバッファの要素数（0 番が空きの数、残りは予備）
+// 空き一覧の数え上げのバッファの要素数（0番が空きの数、残りは予備）
 constexpr uint32_t kCounterElementCount = 4;
-// 寿命の見込みに足す余裕（GPU が寿命を判定して枠を返し終えるまで更新を続ける）
+// 寿命の見込みに足す余裕（GPUが寿命を判定して枠を返し終えるまで更新を続ける）
 constexpr float kAliveMargin = 0.1f;
 // 1回で進める粒の時間の上限（ゲームの更新の回数）、読み込みなどで長く止まった後に粒を一度に消し飛ばさない
 constexpr uint64_t kMaxStepsPerUpdate = 8;
-// ソフトパーティクルで、後ろの物にこの奥行きまで近づくと薄くなり始める（graphics_tuning.json の particle.softRange）
+// ソフトパーティクルで、後ろの物にこの奥行きまで近づくと薄くなり始める（graphics_tuning.jsonのparticle.softRange）
 constexpr float kDefaultSoftRange = 0.6f;
 
 /** @brief 計算用シェーダーのスレッドグループ数（1スレッドで1件） */
@@ -39,7 +39,7 @@ UINT ThreadGroupsFor(uint32_t count) {
     return (count + kComputeThreadsPerGroup - 1) / kComputeThreadsPerGroup;
 }
 
-/** @brief ParticleInit.CS と ParticleSpawn.CS に渡す件数（定数バッファは 16 バイト単位） */
+/** @brief ParticleInit.CSとParticleSpawn.CSに渡す件数（定数バッファは16バイト単位） */
 struct CountConstants {
     uint32_t count = 0;
     uint32_t pad[3] = {};
@@ -53,7 +53,7 @@ using namespace Microsoft::WRL;
 // 初期化とグループ管理
 // ══════════════════════════════════════════════════════
 
-/** @brief ParticleManager の唯一のインスタンスを返す */
+/** @brief ParticleManagerの唯一のインスタンスを返す */
 ParticleManager* ParticleManager::GetInstance() {
     static ParticleManager sInstance;
     return &sInstance;
@@ -71,7 +71,7 @@ void ParticleManager::Initialize(DirectXCommon* dxCommon) {
     CreateQuadGeometry();
 }
 
-/** @brief 全グループを破棄し GPU リソースを解放する */
+/** @brief 全グループを破棄しGPUリソースを解放する */
 void ParticleManager::Finalize() {
     particleGroups_.clear();
     sceneDepthCopies_ = {};
@@ -103,12 +103,12 @@ void ParticleManager::CreateParticleGroup(const std::string& name,
     CreateParticleBuffers(group);
     CreateParticleInstancingResource(group);
     CreateDrawListResources(group);
-    // 中身は最初の更新で GPU が空にする（CPU から初期値を送らない）
+    // 中身は最初の更新でGPUが空にする（CPUから初期値を送らない）
     group.needsReset = true;
-    group.emitter.lifeTime = 1.0f; // デフォルト 1 秒
+    group.emitter.lifeTime = 1.0f; // デフォルト1秒
 }
 
-/** @brief 粒の状態・空き一覧・空きの数のバッファを GPU 上に作る */
+/** @brief 粒の状態・空き一覧・空きの数のバッファをGPU上に作る */
 void ParticleManager::CreateParticleBuffers(ParticleGroup& group) {
     ID3D12Device* device = dxCommon_->GetDevice();
     group.particleStateBuffer = pipelineHelper::CreateUnorderedAccessBuffer(device,
@@ -126,7 +126,7 @@ void ParticleManager::CreateDrawListResources(ParticleGroup& group) {
     group.drawListBuffer = pipelineHelper::CreateUnorderedAccessBuffer(device, sizeof(uint32_t) * ParticleGroup::kNumMaxInstance);
     group.drawArgsBuffer = pipelineHelper::CreateUnorderedAccessBuffer(device, sizeof(D3D12_DRAW_INDEXED_ARGUMENTS));
 
-    // 読み戻す先は画像の番号ごとに1つずつ持ち、開いたままにする（GPU が書き終えた番号の所だけ読む）
+    // 読み戻す先は画像の番号ごとに1つずつ持ち、開いたままにする（GPUが書き終えた番号の所だけ読む）
     D3D12_HEAP_PROPERTIES heap { D3D12_HEAP_TYPE_READBACK };
     const D3D12_RESOURCE_DESC desc = pipelineHelper::MakeBufferDesc(sizeof(uint32_t) * dxCommon_->GetBufferCount());
     const HRESULT hr = device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc,
@@ -142,10 +142,10 @@ void ParticleManager::CreateParticleInstancingResource(ParticleGroup& group) {
     ID3D12Device* device = dxCommon_->GetDevice();
     const UINT64 instanceSize = sizeof(ParticleForGPU) * ParticleGroup::kNumMaxInstance;
 
-    // instancingResource: DEFAULT heap, UAV (CS が書く)
+    // instancingResource: DEFAULT heap, UAV (CSが書く)
     group.instancingResource = pipelineHelper::CreateUnorderedAccessBuffer(device, instanceSize);
 
-    // SRV for instancingResource (VS が t0 として読む)
+    // SRV for instancingResource (VSがt0として読む)
     group.srvIndex = SrvManager::GetInstance()->Allocate();
     D3D12_CPU_DESCRIPTOR_HANDLE cpuH = SrvManager::GetInstance()->GetCPUDescriptorHandle(group.srvIndex);
 
@@ -167,7 +167,7 @@ D3D12_GPU_VIRTUAL_ADDRESS ParticleManager::UploadFrameData(const void* data, siz
     return dxCommon_->GetFrameUploadAllocator().Allocate(data, size);
 }
 
-/** @brief カメラからビルボード行列を作り、更新の CS の定数を今のフレームの領域へ書く */
+/** @brief カメラからビルボード行列を作り、更新のCSの定数を今のフレームの領域へ書く */
 D3D12_GPU_VIRTUAL_ADDRESS ParticleManager::UploadCSConstants(Camera* camera, float dt) {
     Matrix4x4 billboard = MakeIdentity4x4();
     const Matrix4x4 cameraView = camera->GetViewMatrix();
@@ -190,7 +190,7 @@ D3D12_GPU_VIRTUAL_ADDRESS ParticleManager::UploadCSConstants(Camera* camera, flo
     return UploadFrameData(&constants, sizeof(constants));
 }
 
-/** @brief インスタンス用のリソースを UAV の状態へ遷移させる */
+/** @brief インスタンス用のリソースをUAVの状態へ遷移させる */
 void ParticleManager::TransitionInstancingToUAV(ParticleGroup& group, ID3D12GraphicsCommandList* cmd) {
     if (!group.instancingInSRV) {
         return;
@@ -206,7 +206,7 @@ void ParticleManager::TransitionInstancingToUAV(ParticleGroup& group, ID3D12Grap
     group.instancingInSRV = false;
 }
 
-/** @brief 作成直後のバッファを UAV の状態へ移す */
+/** @brief 作成直後のバッファをUAVの状態へ移す */
 void ParticleManager::TransitionBuffersToUAV(ParticleGroup& group, ID3D12GraphicsCommandList* cmd) {
     if (!group.buffersFresh) {
         return;
@@ -224,7 +224,7 @@ void ParticleManager::TransitionBuffersToUAV(ParticleGroup& group, ID3D12Graphic
 
 /** @brief 粒の状態・空き一覧・空きの数の書き込みが終わるのを待つ */
 void ParticleManager::UavBarrier(ID3D12GraphicsCommandList* cmd) {
-    // 対象を決めない UAV バリアは、すべての UAV の書き込みの完了を待つ
+    // 対象を決めないUAVバリアは、すべてのUAVの書き込みの完了を待つ
     D3D12_RESOURCE_BARRIER barrier {};
     barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_UAV;
     barrier.UAV.pResource = nullptr;
@@ -254,7 +254,7 @@ void ParticleManager::DispatchSpawnCS(ParticleGroup& group, ID3D12GraphicsComman
         return;
     }
     namespace slot = pipelineHelper::particleComputeSlot::spawn;
-    // 送るのは頼まれた粒の分だけ（粒全体の状態は GPU にあるので送らない）
+    // 送るのは頼まれた粒の分だけ（粒全体の状態はGPUにあるので送らない）
     const uint32_t count = static_cast<uint32_t>(group.pendingSpawns.size());
     CountConstants constants {};
     constants.count = count;
@@ -271,11 +271,11 @@ void ParticleManager::DispatchSpawnCS(ParticleGroup& group, ID3D12GraphicsComman
     group.pendingSpawns.clear();
 }
 
-/** @brief 発生頻度に応じて発射タイミングを判定し、来ていればエミッターの CS で粒を出す */
+/** @brief 発生頻度に応じて発射タイミングを判定して来ていればエミッターのCSで粒を出す */
 void ParticleManager::DispatchEmitCS(ParticleGroup& group, ID3D12GraphicsCommandList* cmd, float dt) {
     // 発生間隔ごとに発射の合図を立てる（間隔0なら一度きりの発射）
     Emitter& e = group.emitter;
-    e.time = *reinterpret_cast<uint32_t*>(&group.groupTime); // float ビット列を uint でそのまま渡す
+    e.time = *reinterpret_cast<uint32_t*>(&group.groupTime); // floatビット列をuintでそのまま渡す
     e.seed++;
     if (e.frequency > 0.0f) {
         e.frequencyTime += dt;
@@ -293,7 +293,7 @@ void ParticleManager::DispatchEmitCS(ParticleGroup& group, ID3D12GraphicsCommand
     const uint32_t count = (std::min)(e.count, ParticleGroup::kNumMaxInstance);
     group.aliveUntil = (std::max)(group.aliveUntil, group.groupTime + e.lifeTime + kAliveMargin);
 
-    // エミッターの CS で、空き一覧から枠を取って新しい粒を書き込む（1スレッドで1粒）
+    // エミッターのCSで、空き一覧から枠を取って新しい粒を書き込む（1スレッドで1粒）
     cmd->SetComputeRootSignature(emitPass_.rootSignature.Get());
     cmd->SetPipelineState(PipelineCache::Resolve(emitPass_.pipeline.Get()));
     cmd->SetComputeRootConstantBufferView(slot::kEmitter, UploadFrameData(&e, sizeof(e)));
@@ -303,7 +303,7 @@ void ParticleManager::DispatchEmitCS(ParticleGroup& group, ID3D12GraphicsCommand
     cmd->Dispatch(ThreadGroupsFor(count), 1, 1);
     UavBarrier(cmd);
 
-    // one-shot (frequency == 0) はディスパッチ後にリセット
+    // one-shot (frequency == 0)はディスパッチ後にリセット
     if (e.frequency == 0.0f) {
         e.emit = 0;
     }
@@ -340,7 +340,7 @@ void ParticleManager::DispatchUpdateCS(ParticleGroup& group, ID3D12GraphicsComma
     group.instancingInSRV = true;
 }
 
-/** @brief 生きている粒の数から間接描画の引数を作り、数を CPU へ写す（数は次のフレームのために 0 へ戻す） */
+/** @brief 生きている粒の数から間接描画の引数を作り、数をCPUへ写す（数は次のフレームのために0へ戻す） */
 void ParticleManager::DispatchBuildDrawArgsCS(ParticleGroup& group, ID3D12GraphicsCommandList* cmd) {
     namespace slot = pipelineHelper::particleComputeSlot::buildArgs;
     // 1回の描画は板1枚分のインデックス数で、生きている粒の数だけ繰り返す
@@ -354,7 +354,7 @@ void ParticleManager::DispatchBuildDrawArgsCS(ParticleGroup& group, ID3D12Graphi
     cmd->Dispatch(1, 1, 1);
     UavBarrier(cmd);
 
-    // この番号の所は、前にこの番号を使ったフレームの分を GPU が書き終えている（PreDraw がその完了を待つ）ので、写す前に読む
+    // この番号の所は、前にこの番号を使ったフレームの分をGPUが書き終えている（PreDrawがその完了を待つ）ので、写す前に読む
     const UINT frameSlot = dxCommon_->GetSwapChain()->GetCurrentBackBufferIndex();
     if (group.aliveCountMapped != nullptr) {
         group.gpuAliveCount = group.aliveCountMapped[frameSlot];
@@ -365,7 +365,7 @@ void ParticleManager::DispatchBuildDrawArgsCS(ParticleGroup& group, ID3D12Graphi
         offsetof(D3D12_DRAW_INDEXED_ARGUMENTS, InstanceCount), sizeof(uint32_t));
 }
 
-/** @brief GPU が数えた全グループの生きている粒の数 */
+/** @brief GPUが数えた全グループの生きている粒の数 */
 uint32_t ParticleManager::GetGpuAliveParticleCount() const {
     uint32_t total = 0;
     for (const auto& [name, group] : particleGroups_) {
@@ -405,7 +405,7 @@ void ParticleManager::Update(Camera* camera) {
     D3D12_GPU_VIRTUAL_ADDRESS constants = 0;
     for (auto& [name, group] : particleGroups_) {
         group.groupTime += deltaSeconds;
-        // 粒も頼みも無いグループは GPU の仕事を積まない（生きている粒も無い）
+        // 粒も頼みも無いグループはGPUの仕事を積まない（生きている粒も無い）
         if (!NeedsUpdate(group)) {
             group.gpuAliveCount = 0;
             continue;
@@ -536,7 +536,7 @@ void ParticleManager::Draw(Camera* camera) {
         cmd->SetGraphicsRootDescriptorTable(pipelineHelper::particleRootSlot::kSceneDepth,
             depth != nullptr ? SrvManager::GetInstance()->GetGPUDescriptorHandle(depth->srvIndex) : texH);
 
-        // 生きている粒の番号の一覧を渡し、GPU が数えた生きている粒の数だけ描く（CPU は数を知らなくてよい）
+        // 生きている粒の番号の一覧を渡してGPUが数えた生きている粒の数だけ描く（CPUは数を知らなくてよい）
         cmd->SetGraphicsRootShaderResourceView(pipelineHelper::particleRootSlot::kDrawList, group.drawListBuffer->GetGPUVirtualAddress());
         cmd->ExecuteIndirect(drawCommandSignature_.Get(), 1, group.drawArgsBuffer.Get(), 0, nullptr, 0);
     }
@@ -559,7 +559,7 @@ ParticleManager::SceneDepthCopy* ParticleManager::PrepareSceneDepthCopy(ID3D12Re
     if (matches) {
         return &copy;
     }
-    // 元の深度は大きさを変える時に GPU を待ってから作り直されるので、写し先もここで作り直してよい
+    // 元の深度は大きさを変える時にGPUを待ってから作り直されるので、写し先もここで作り直してよい
     D3D12_HEAP_PROPERTIES heap {};
     heap.Type = D3D12_HEAP_TYPE_DEFAULT;
     ComPtr<ID3D12Resource> texture;

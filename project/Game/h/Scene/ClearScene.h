@@ -26,21 +26,21 @@ class UILayout;
 
 /**
  * @brief 全ステージクリアの見出しと、ステージごとの戦績・合計スコア・ランキングを順に見せるシーンクラス
- * @note 決定キーで演出を飛ばし、すべて出た後にもう一度押すとタイトルへ戻る
- *       時間の調整は Resources/Config/clear_scene.json、配置は Resources/Config/UI/clear.json
+ * @note 決定キーで演出を飛ばしてすべて出た後にもう一度押すとタイトルへ戻る
+ *       時間の調整はResources/Config/clear_scene.json、配置はResources/Config/UI/clear.json
  */
 class ClearScene : public BaseScene {
 public:
     /** @brief 背景・文字を初期化しこのランの戦績をランキングと通算記録へ反映する */
     void Initialize(DirectXCommon* dxCommon, Input* input, Audio* audio) override;
-    /** @brief 終了処理（所有する資源は unique_ptr が解放するので何もしない） */
+    /** @brief 終了処理（所有する資源はunique_ptrが解放するので何もしない） */
     void Finalize() override;
     /** @brief 演出を進める、決定キーで演出を飛ばしすべて出ていればタイトルへ戻る */
     void Update() override;
     /** @brief 背景の上に演出の進み具合に合わせて文字と板を描く */
     void Draw() override;
 
-    /** @brief このシーンのスコアウィンドウを ImGui で描画 */
+    /** @brief このシーンのスコアウィンドウをImGuiで描画 */
     void DrawScoreUI();
 
     /** @brief 調整値をファイルから読み直す（調整値エディタで保存した時に呼ぶ） */

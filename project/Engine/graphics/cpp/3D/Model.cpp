@@ -10,6 +10,7 @@
 #include "EngineAssert.h"
 #include "FrustumCulling.h"
 #include "ModelCommon.h"
+#include "StringUtility.h"
 #include "TextureManager.h"
 #include <algorithm>
 #include <assimp/Importer.hpp>
@@ -46,10 +47,7 @@ void Model::Initialize(ModelCommon* modelCommon, const std::string& modelFilePat
     // 拡張子を小文字で取り出す
     auto dotPos = modelFilePath.find_last_of('.');
     ENGINE_ASSERT(dotPos != std::string::npos && "モデルファイルパスに拡張子がありません");
-    std::string ext = modelFilePath.substr(dotPos + 1);
-    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) {
-        return std::tolower(c);
-    });
+    const std::string ext = StringUtility::ToLower(modelFilePath.substr(dotPos + 1));
 
     // pakに頂点・インデックスがあれば、assimpやOBJの解析と法線・接線の計算を丸ごと省く
     const std::string packKey = "model:" + modelFilePath;
@@ -57,7 +55,7 @@ void Model::Initialize(ModelCommon* modelCommon, const std::string& modelFilePat
     if (!AssetPack::GetInstance()->Read(packKey, packed) || !LoadPackedGeometry(packed)) {
         vertices_.clear();
         indices_.clear();
-        // 拡張子と読み込み関数の対応（載っていない拡張子は assimp 経由で読む）
+        // 拡張子と読み込み関数の対応（載っていない拡張子はassimp経由で読む）
         struct Loader {
             const char* extension;
             void (Model::*load)(const std::string&);
@@ -95,7 +93,7 @@ void Model::LoadTextureForDraw(ModelCommon* modelCommon, const std::string& text
     isCubemap_ = TextureManager::GetInstance()->GetMetaData(textureFilePath).IsCubemap();
 }
 
-/** @brief vertices_ と indices_ から囲む箱を求めアップロードヒープに頂点と添字のバッファを作る */
+/** @brief vertices_とindices_から囲む箱を求めアップロードヒープに頂点と添字のバッファを作る */
 void Model::CreateGpuBuffers() {
     // 画面外の判定に使う全頂点を囲む箱
     ComputeLocalBounds();
@@ -158,7 +156,7 @@ void Model::DrawGeometryOnly(ModelCommon* modelCommon) {
     commandList->DrawIndexedInstanced(static_cast<UINT>(indices_.size()), 1, 0, 0, 0);
 }
 
-/** @brief vertices_ の全頂点を囲む箱を計算する（頂点が無ければ原点の点にする） */
+/** @brief vertices_の全頂点を囲む箱を計算する（頂点が無ければ原点の点にする） */
 void Model::ComputeLocalBounds() {
     ComputeVertexBounds(vertices_, localBoundsMin_, localBoundsMax_);
 }
@@ -170,99 +168,108 @@ void Model::LoadObjFile(const std::string& filePath) {
     ComputeTangents();
 }
 
-/** @brief OBJファイルのテキストを解析し vertices_/indices_ を構築する */
-void Model::ParseObjFile(const std::string& filePath) {
-    // OBJ は v/vt/vn で位置・UV・法線を、f で面を並べた行の集まり
-    std::ifstream file(filePath);
-    ENGINE_ASSERT(file.is_open());
-
+namespace {
+/** @brief OBJの行から集めた頂点の元データ */
+struct ObjSource {
     std::vector<Vector4> positions;
     std::vector<Vector3> normals;
     std::vector<Vector2> texcoords;
+    std::map<std::tuple<int, int, int>, uint32_t> indexMap; ///< 位置・UV・法線の組み合わせから頂点の番号を引く
+};
+
+/** @brief OBJの面の行を読み、頂点と三角形のインデックスを足す */
+void ParseObjFace(std::stringstream& ss, ObjSource& source, std::vector<Model::VertexData>& vertices, std::vector<uint32_t>& indices) {
+    std::vector<uint32_t> faceIndices;
+    std::string s;
+
+    // 面の各頂点v/vt/vnを読み、同じ組み合わせは同じ頂点を使い回す（番号は1始まり）
+    while (ss >> s) {
+        std::stringstream ss2(s);
+        std::string indexStr;
+        // 省略された番号は0のまま残して後で使わない印にする
+        int idx[kObjReferenceComponentCount] = { 0, 0, 0 };
+        int count = 0;
+
+        // / で区切って位置・UV・法線の順に読む（v//vnのように間が空の場合もある）
+        while (std::getline(ss2, indexStr, '/')) {
+            if (!indexStr.empty()) {
+                idx[count] = std::stoi(indexStr);
+            }
+            count++;
+        }
+
+        auto key = std::make_tuple(idx[0], idx[1], idx[2]);
+        auto it = source.indexMap.find(key);
+        // 前に出てきた組み合わせなら、その頂点の番号をそのまま使う
+        if (it != source.indexMap.end()) {
+            faceIndices.push_back(it->second);
+        } else {
+            // 初めての組み合わせは末尾に頂点を足してその番号を覚える
+            uint32_t newIndex = static_cast<uint32_t>(vertices.size());
+            source.indexMap[key] = newIndex;
+            faceIndices.push_back(newIndex);
+
+            // 番号が0（省略）の要素は既定値のままにする
+            Model::VertexData vd { };
+            if (idx[0] > 0) {
+                vd.position = source.positions[idx[0] - 1];
+            }
+            if (idx[1] > 0) {
+                vd.texcoord = source.texcoords[idx[1] - 1];
+            }
+            if (idx[2] > 0) {
+                vd.normal = source.normals[idx[2] - 1];
+            }
+            vertices.push_back(vd);
+        }
+    }
+
+    // ファン状に三角形へ分割してインデックスを登録
+    for (size_t i = 1; i < faceIndices.size() - 1; ++i) {
+        indices.push_back(faceIndices[0]);
+        indices.push_back(faceIndices[i]);
+        indices.push_back(faceIndices[i + 1]);
+    }
+}
+} // namespace
+
+/** @brief OBJファイルのテキストを解析しvertices_/indices_を構築する */
+void Model::ParseObjFile(const std::string& filePath) {
+    // OBJはv/vt/vnで位置・UV・法線を、fで面を並べた行の集まり
+    std::ifstream file(filePath);
+    ENGINE_ASSERT(file.is_open());
+
+    ObjSource source;
     std::string line;
-
-    // (v, vt, vn) の組み合わせ → vertices_ 内のインデックスへのマップ
-    std::map<std::tuple<int, int, int>, uint32_t> indexMap;
-
     /** @brief OBJファイルの行の識別子と読み取り処理の対応 */
     struct ObjLineHandler {
         const char* identifier;
         std::function<void(std::stringstream&)> parse;
     };
     const ObjLineHandler handlers[] = {
-        // 頂点の位置（同次座標にするため w は 1）
+        // 頂点の位置（同次座標にするためwは1）
         { "v", [&](std::stringstream& ss) {
             Vector4 position;
             ss >> position.x >> position.y >> position.z;
             position.w = 1.0f;
-            positions.push_back(position);
+            source.positions.push_back(position);
         } },
-        // UV 座標、OBJ は下が 0 だが DirectX は上が 0 なので、上下を反転する
+        // UV座標、OBJは下が0だがDirectXは上が0なので、上下を反転する
         { "vt", [&](std::stringstream& ss) {
             Vector2 texcoord;
             ss >> texcoord.x >> texcoord.y;
             texcoord.y = 1.0f - texcoord.y;
-            texcoords.push_back(texcoord);
+            source.texcoords.push_back(texcoord);
         } },
         // 法線
         { "vn", [&](std::stringstream& ss) {
             Vector3 normal;
             ss >> normal.x >> normal.y >> normal.z;
-            normals.push_back(normal);
+            source.normals.push_back(normal);
         } },
         // 面（3つ以上の頂点の参照）
         { "f", [&](std::stringstream& ss) {
-            std::vector<uint32_t> faceIndices;
-            std::string s;
-
-            // 面の各頂点 v/vt/vn を読み、同じ組み合わせは同じ頂点を使い回す（番号は1始まり）
-            while (ss >> s) {
-                std::stringstream ss2(s);
-                std::string indexStr;
-                // 省略された番号は 0 のまま残し、後で使わない印にする
-                int idx[kObjReferenceComponentCount] = { 0, 0, 0 };
-                int count = 0;
-
-                // / で区切って位置・UV・法線の順に読む（v//vn のように間が空の場合もある）
-                while (std::getline(ss2, indexStr, '/')) {
-                    if (!indexStr.empty()) {
-                        idx[count] = std::stoi(indexStr);
-                    }
-                    count++;
-                }
-
-                auto key = std::make_tuple(idx[0], idx[1], idx[2]);
-                auto it = indexMap.find(key);
-                // 前に出てきた組み合わせなら、その頂点の番号をそのまま使う
-                if (it != indexMap.end()) {
-                    faceIndices.push_back(it->second);
-                } else {
-                    // 初めての組み合わせは末尾に頂点を足し、その番号を覚える
-                    uint32_t newIndex = static_cast<uint32_t>(vertices_.size());
-                    indexMap[key] = newIndex;
-                    faceIndices.push_back(newIndex);
-
-                    // 番号が 0（省略）の要素は既定値のままにする
-                    VertexData vd { };
-                    if (idx[0] > 0) {
-                        vd.position = positions[idx[0] - 1];
-                    }
-                    if (idx[1] > 0) {
-                        vd.texcoord = texcoords[idx[1] - 1];
-                    }
-                    if (idx[2] > 0) {
-                        vd.normal = normals[idx[2] - 1];
-                    }
-                    vertices_.push_back(vd);
-                }
-            }
-
-            // ファン状に三角形へ分割してインデックスを登録
-            for (size_t i = 1; i < faceIndices.size() - 1; ++i) {
-                indices_.push_back(faceIndices[0]);
-                indices_.push_back(faceIndices[i]);
-                indices_.push_back(faceIndices[i + 1]);
-            }
+            ParseObjFace(ss, source, vertices_, indices_);
         } },
     };
     // 1行ずつ先頭の識別子を見て、対応する読み取り処理に渡す
@@ -270,7 +277,7 @@ void Model::ParseObjFile(const std::string& filePath) {
         std::stringstream ss(line);
         std::string identifier;
         ss >> identifier;
-        // 表に無い識別子（コメント行の # やマテリアル指定など）は読み飛ばす
+        // 表に無い識別子（コメント行の# やマテリアル指定など）は読み飛ばす
         for (const auto& handler : handlers) {
             if (identifier == handler.identifier) {
                 handler.parse(ss);
@@ -280,12 +287,12 @@ void Model::ParseObjFile(const std::string& filePath) {
     }
 }
 
-/** @brief vertices_/indices_ から三角形ごとにタンジェントを計算し格納する */
+/** @brief vertices_/indices_から三角形ごとにタンジェントを計算し格納する */
 void Model::ComputeTangents() {
-    // タンジェント計算（三角形ごとに dPos/dUV から求めてアキュムレート）
+    // タンジェント計算（三角形ごとにdPos/dUVから求めてアキュムレート）
     std::vector<Vector3> tangentAccum(vertices_.size(), { 0.0f, 0.0f, 0.0f });
     for (size_t i = 0; i + 2 < indices_.size(); i += kTriangleIndexCount) {
-        // 三角形の2辺の位置の差と UV の差から、UV の U 方向に当たる向きを求める
+        // 三角形の2辺の位置の差とUVの差から、UVのU方向に当たる向きを求める
         uint32_t i0 = indices_[i], i1 = indices_[i + 1], i2 = indices_[i + 2];
         Vector3 p0 = { vertices_[i0].position.x, vertices_[i0].position.y, vertices_[i0].position.z };
         Vector3 p1 = { vertices_[i1].position.x, vertices_[i1].position.y, vertices_[i1].position.z };
@@ -318,7 +325,7 @@ void Model::ComputeTangents() {
     for (size_t i = 0; i < vertices_.size(); ++i) {
         Vector3 n = vertices_[i].normal;
         Vector3 t = tangentAccum[i];
-        // Gram-Schmidt 直交化
+        // Gram-Schmidt直交化
         float dot = n.x * t.x + n.y * t.y + n.z * t.z;
         t = { t.x - n.x * dot, t.y - n.y * dot, t.z - n.z * dot };
         float len = std::sqrt(t.x * t.x + t.y * t.y + t.z * t.z);

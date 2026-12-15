@@ -12,7 +12,7 @@
 namespace engine::game {
 
 /**
- * @brief 文字列イベント名で購読者を管理し、Emit時にコールバックを同期的に呼び出すPublish/Subscribeバス
+ * @brief 文字列イベント名で購読者を管理してEmit時にコールバックを同期的に呼び出すPublish/Subscribeバス
  */
 class EventBus {
 public:
@@ -26,14 +26,14 @@ public:
 
     /**
      * @brief イベントを購読する
-     * @return int Unsubscribe() で解除するためのハンドルID
+     * @return int Unsubscribe()で解除するためのハンドルID
      */
     int Subscribe(const std::string& eventName, Callback callback);
 
     /** @brief 購読を解除する */
     void Unsubscribe(const std::string& eventName, int handle);
 
-    /** @brief イベントを発火し、購読者のコールバックを同期的に全て呼ぶ */
+    /** @brief イベントを発火して購読者のコールバックを同期的に全て呼ぶ */
     void Emit(const std::string& eventName);
 
 private:

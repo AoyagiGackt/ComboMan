@@ -1,7 +1,7 @@
 /**
  * @file LevelGraphRunner.h
  * @brief レベルJSONに紐付いたノードグラフ（常駐グラフ＋フラグ起動グラフ）を実行する
- * @note StageEditorがレベルを開いた時にStart()し、毎フレームUpdate()する
+ * @note StageEditorがレベルを開いた時にStart()して毎フレームUpdate()する
  * ステージのトリガーや条件がGameFlagsを立てると、その立ち上がりで対応するグラフが起動する
  */
 #pragma once
@@ -17,7 +17,7 @@ namespace engine::game {
 /**
  * @brief レベル1つぶんのグラフ実行を束ねる
  * @details 常駐グラフはレベル読込直後から1回だけ走る、フラグ起動グラフはフラグがfalse→trueになるたびに
- * 新しいインスタンスとして起動し、Haltしたら破棄する（同じグラフの多重起動も許容する）
+ * 新しいインスタンスとして起動してHaltしたら破棄する（同じグラフの多重起動も許容する）
  */
 class LevelGraphRunner {
 public:

@@ -13,7 +13,7 @@ namespace engine::graphics {
 namespace ph = engine::graphics::pipelineHelper;
 
 namespace {
-/** @brief GPU がバインドレス（シェーダーからデスクリプタヒープを番号で直接引く）に対応しているか */
+/** @brief GPUがバインドレス（シェーダーからデスクリプタヒープを番号で直接引く）に対応しているか */
 bool SupportsBindless(ID3D12Device* device) {
     D3D12_FEATURE_DATA_SHADER_MODEL shaderModel { D3D_SHADER_MODEL_6_6 };
     if (FAILED(device->CheckFeatureSupport(D3D12_FEATURE_SHADER_MODEL, &shaderModel, sizeof(shaderModel)))
@@ -27,7 +27,7 @@ bool SupportsBindless(ID3D12Device* device) {
     return options.ResourceBindingTier >= D3D12_RESOURCE_BINDING_TIER_3;
 }
 
-/** @brief 定数バッファを直接渡すルート引数を作る（1.1 形式、中身は描画ごとに別の場所へ書くので、変わり得る扱いにする） */
+/** @brief 定数バッファを直接渡すルート引数を作る（1.1形式、中身は描画ごとに別の場所へ書くので、変わり得る扱いにする） */
 D3D12_ROOT_PARAMETER1 MakeVolatileCbvParam(UINT shaderRegister, D3D12_SHADER_VISIBILITY visibility) {
     D3D12_ROOT_PARAMETER1 param { };
     param.ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
@@ -37,7 +37,7 @@ D3D12_ROOT_PARAMETER1 MakeVolatileCbvParam(UINT shaderRegister, D3D12_SHADER_VIS
     return param;
 }
 
-/** @brief 32bit の値を1つ渡すルート定数の引数を作る（1.1 形式） */
+/** @brief 32bitの値を1つ渡すルート定数の引数を作る（1.1形式） */
 D3D12_ROOT_PARAMETER1 MakeSingleConstantParam(UINT shaderRegister, D3D12_SHADER_VISIBILITY visibility) {
     D3D12_ROOT_PARAMETER1 param { };
     param.ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
@@ -50,14 +50,14 @@ D3D12_ROOT_PARAMETER1 MakeSingleConstantParam(UINT shaderRegister, D3D12_SHADER_
 
 /**
  * @brief バインドレス版のルートシグネチャを作る（マテリアル・変換行列・テクスチャの番号）
- * @note デスクリプタヒープを直接引く指定は新しい形式で書く（1.1 形式で直列化する）
+ * @note デスクリプタヒープを直接引く指定は新しい形式で書く（1.1形式で直列化する）
  */
 Microsoft::WRL::ComPtr<ID3D12RootSignature> CreateBindlessRootSignature(ID3D12Device* device, const D3D12_STATIC_SAMPLER_DESC* samplers, UINT samplerCount) {
-    constexpr UINT kTextureIndexRegister = 1; // テクスチャの番号を受け取る b1
+    constexpr UINT kTextureIndexRegister = 1; // テクスチャの番号を受け取るb1
     const D3D12_ROOT_PARAMETER1 parameters[] = {
-        MakeVolatileCbvParam(0, D3D12_SHADER_VISIBILITY_PIXEL), // 0: マテリアル (PS, b0)
-        MakeVolatileCbvParam(0, D3D12_SHADER_VISIBILITY_VERTEX), // 1: 変換行列 (VS, b0)
-        MakeSingleConstantParam(kTextureIndexRegister, D3D12_SHADER_VISIBILITY_PIXEL), // 2: テクスチャの番号 (PS, b1)
+        MakeVolatileCbvParam(0, D3D12_SHADER_VISIBILITY_PIXEL), // 0: マテリアル(PS, b0)
+        MakeVolatileCbvParam(0, D3D12_SHADER_VISIBILITY_VERTEX), // 1: 変換行列(VS, b0)
+        MakeSingleConstantParam(kTextureIndexRegister, D3D12_SHADER_VISIBILITY_PIXEL), // 2: テクスチャの番号(PS, b1)
     };
     D3D12_VERSIONED_ROOT_SIGNATURE_DESC desc { };
     desc.Version = D3D_ROOT_SIGNATURE_VERSION_1_1;
@@ -92,7 +92,7 @@ void SpriteCommon::Initialize(DirectXCommon* dxCommon) {
     dxCommon_ = dxCommon;
     ID3D12Device* device = dxCommon_->GetDevice();
 
-    // 対応している GPU では、テクスチャを記述子テーブルではなく番号で渡す（バインドレス）
+    // 対応しているGPUでは、テクスチャを記述子テーブルではなく番号で渡す（バインドレス）
     bindless_ = SupportsBindless(device);
 
     // スプライトは全ミップを使用する
@@ -108,9 +108,9 @@ void SpriteCommon::Initialize(DirectXCommon* dxCommon) {
         D3D12_DESCRIPTOR_RANGE texRange = ph::MakeSrvRange(0); // t0
 
         D3D12_ROOT_PARAMETER rootParameters[3] = {
-            ph::MakeCbvParam(0, D3D12_SHADER_VISIBILITY_PIXEL), // 0: マテリアル (PS, b0)
-            ph::MakeCbvParam(0, D3D12_SHADER_VISIBILITY_VERTEX), // 1: 変換行列 (VS, b0)
-            ph::MakeSrvTableParam(&texRange, D3D12_SHADER_VISIBILITY_PIXEL), // 2: テクスチャ (PS, t0)
+            ph::MakeCbvParam(0, D3D12_SHADER_VISIBILITY_PIXEL), // 0: マテリアル(PS, b0)
+            ph::MakeCbvParam(0, D3D12_SHADER_VISIBILITY_VERTEX), // 1: 変換行列(VS, b0)
+            ph::MakeSrvTableParam(&texRange, D3D12_SHADER_VISIBILITY_PIXEL), // 2: テクスチャ(PS, t0)
         };
 
         D3D12_ROOT_SIGNATURE_DESC descriptionRootSignature { };
@@ -129,7 +129,7 @@ void SpriteCommon::Initialize(DirectXCommon* dxCommon) {
         ? dxCommon_->GetShaderCompiler().CompileShader(L"Resources/shaders/sprite/SpriteBindlessPS.hlsl", L"ps_6_6")
         : dxCommon_->GetShaderCompiler().CompileShader(L"Resources/shaders/sprite/SpritePS.hlsl", L"ps_6_0");
 
-    // PSO の作成（アルファブレンド固定・深度テストなし）
+    // PSOの作成（アルファブレンド固定・深度テストなし）
     D3D12_GRAPHICS_PIPELINE_STATE_DESC graphicsPipelineStateDesc = ph::MakeDefault3dPsoDesc();
     graphicsPipelineStateDesc.pRootSignature = rootSignature_.Get();
     graphicsPipelineStateDesc.InputLayout = { ph::kStandardInputLayout, _countof(ph::kStandardInputLayout) };

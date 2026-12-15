@@ -1,6 +1,6 @@
 /**
  * @file GamePlaySceneBombs.cpp
- * @brief 爆弾（爆発する樽）を攻撃で吹き飛ばし、ぶつかった所で爆発させる処理
+ * @brief 爆弾（爆発する樽）を攻撃で吹き飛ばしてぶつかった所で爆発させる処理
  */
 #include "GamePlayScene.h"
 #include "KickedBombPool.h"
@@ -10,6 +10,7 @@
 #include "HitEffectLibrary.h"
 #include "RunData.h"
 #include "StageEditor.h"
+#include "TestCoverage.h"
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -28,17 +29,19 @@ float GamePlayScene::AwayFromPlayerDirX(const Vector3& position) const {
     return std::abs(offsetX) > kKickDirectionDeadZone ? offsetX : player_->GetLastDirX();
 }
 
-/** @brief 攻撃を当てた爆弾を吹き飛ばす（吹き飛ばせない物・飛ばす枠が無い時は false） */
+/** @brief 攻撃を当てた爆弾を吹き飛ばす（吹き飛ばせない物・飛ばす枠が無い時はfalse） */
 bool GamePlayScene::TryKickBomb(const BreakableRef& barrel, const BreakableSettings& settings, const BombPayload& payload) {
     const BombKickTuning& tuning = BombKickTuningStore::Get();
-    // 爆風を持たない物（壁など）は一撃では吹き飛ばさない（壁は壊れた時に LaunchBrokenWall で飛ばす）
+    // 爆風を持たない物（壁など）は一撃では吹き飛ばさない（壁は壊れた時にLaunchBrokenWallで飛ばす）
     if (!tuning.enabled || settings.radius <= 0.0f || settings.isWall) {
         return false;
     }
-    // 近接でも銃でも、プレイヤーから見て爆弾の向こう側へ飛ばす
+    // プレイヤーから見て爆弾の向こう側へ飛ばす
     if (!kickedBombs_->Launch(barrel.GetPosition(), AwayFromPlayerDirX(barrel.GetPosition()), settings.scale, payload)) {
         return false;
     }
+    // 自動テストの網羅のまとめに数える
+    testCoverage::Cover("bomb", "kicked");
     // 置いてあった樽は消し飛んでいる見た目へ入れ替える
     barrel.Destroy();
     GameFlags::GetInstance()->SetFlag("broken_" + std::string(settings.name), true);
@@ -102,11 +105,17 @@ void GamePlayScene::UpdateKickedBombs() {
     const auto sweepEnemies = [this](const AABB& box, float dirX, std::vector<const void*>& alreadyHit) {
         SweepEnemiesWithWall(box, dirX, alreadyHit);
     };
+    // 敵が転がした爆弾は、プレイヤーの体の箱に球が触れたら爆発する（ジャスト回避や無敵の判定は爆風の側で見る）
+    const auto hitsPlayer = [this](const Vector3& position, float radius) {
+        const AABB& body = player_->GetCollider().aabb;
+        return position.x >= body.min.x - radius && position.x <= body.max.x + radius
+            && position.y >= body.min.y - radius && position.y <= body.max.y + radius;
+    };
     const auto emitTrail = [&](const Vector3& position) {
         fx.Sparks(tuning.trailSparks, position);
     };
     const std::vector<BombDetonation> detonations = kickedBombs_->Update(
-        gameConstants::kFrameDeltaTime, GetStageEditor().GetSolidColliders(), hitsEnemy, sweepEnemies, emitTrail);
+        gameConstants::kFrameDeltaTime, GetStageEditor().GetTerrainColliders(), hitsEnemy, sweepEnemies, hitsPlayer, emitTrail);
     // ぶつかった所で、置いてあった時と同じ爆風と演出を出す（壁は爆風なしで砕けるだけ）
     for (const BombDetonation& detonation : detonations) {
         if (detonation.kind == KickedObjectKind::kBomb) {
@@ -116,7 +125,7 @@ void GamePlayScene::UpdateKickedBombs() {
     }
 }
 
-/** @brief 壊した壁をプレイヤーの反対側へ吹き飛ばす（飛ばす枠が無い時は false） */
+/** @brief 壊した壁をプレイヤーの反対側へ吹き飛ばす（飛ばす枠が無い時はfalse） */
 bool GamePlayScene::LaunchBrokenWall(const BreakableRef& wall, const BreakableSettings& settings) {
     const BombKickTuning& tuning = BombKickTuningStore::Get();
     if (!tuning.enabled) {

@@ -10,8 +10,8 @@
 namespace engine::graphics {
 
 /**
- * @brief シーンをオフスクリーンテクスチャにキャプチャし、各種ポストプロセスをフルスクリーンクワッドで合成するシングルトンクラス
- * @note Box/Gaussian は水平→垂直の2パス、その他モードはシングルパスで実行する
+ * @brief シーンをオフスクリーンテクスチャにキャプチャして各種ポストプロセスをフルスクリーンクワッドで合成するシングルトンクラス
+ * @note Box/Gaussianは水平→垂直の2パス、その他モードはシングルパスで実行する
  */
 class ImageFilter : public IPostEffectSource {
 public:
@@ -34,19 +34,19 @@ public:
     }
 
     /**
-     * @brief オフスクリーンテクスチャ・定数バッファ・PSO を作成して初期化する
+     * @brief オフスクリーンテクスチャ・定数バッファ・PSOを作成して初期化する
      * @param dxCommon DirectX基盤（デバイス・コマンドリスト取得に使用）
      * @param srvManager SRVを割り当てるマネージャー
      */
     void Initialize(engine::DirectXCommon* dxCommon, SrvManager* srvManager);
 
-    /** @brief GPU リソースをすべて解放して終了する */
+    /** @brief GPUリソースをすべて解放して終了する */
     void Finalize();
 
-    /** @brief オフスクリーンテクスチャをレンダーターゲットとしてバインドし、シーン描画を開始する */
+    /** @brief オフスクリーンテクスチャをレンダーターゲットとしてバインドしてシーン描画を開始する */
     void BeginScene() override;
 
-    /** @brief シーン描画を終了する（読む状態への切り替えは RenderPassGraph がパスの宣言から入れる） */
+    /** @brief シーン描画を終了する（読む状態への切り替えはRenderPassGraphがパスの宣言から入れる） */
     void EndScene() override;
 
     /**
@@ -73,7 +73,7 @@ public:
         return mode_;
     }
 
-    // Box / Gaussian パラメータ
+    // Box / Gaussianパラメータ
     /** @brief ボックスぼかしの片側のサンプル数を指定しぼかしモードなら重みを再計算する */
     void SetRadius(int r);
     /** @brief カーネル構築時に上限と下限を適用する前の指定半径を返す */
@@ -82,7 +82,7 @@ public:
     }
     /** @brief ガウス分布の広がりを指定しぼかしモードなら重みを再計算する */
     void SetSigma(float s);
-    /** @brief Gaussian フィルターの標準偏差σを返す */
+    /** @brief Gaussianフィルターの標準偏差σを返す */
     float GetSigma() const {
         return gaussianSigma_;
     }
@@ -117,7 +117,7 @@ public:
         outlineCb_->outlineB = b;
         outlineCb_->outlineA = a;
     }
-    /** @brief 輪郭の色を out へ入れる */
+    /** @brief 輪郭の色をoutへ入れる */
     void GetOutlineColor(float out[4]) const {
         if (!outlineCb_) {
             out[0] = out[1] = out[2] = 0.f;
@@ -141,7 +141,7 @@ public:
         return outlineCb_ ? outlineCb_->depthScale : kDefaultDepthScale;
     }
 
-    /** @brief 放射ブラーの収束点を画面の UV 座標で指定する */
+    /** @brief 放射ブラーの収束点を画面のUV座標で指定する */
     void SetRadialCenter(float x, float y) {
         if (!radialBlurCb_) {
             return;
@@ -149,11 +149,11 @@ public:
         radialBlurCb_->centerX = x;
         radialBlurCb_->centerY = y;
     }
-    /** @brief 放射ブラーの中心の X を返す、定数バッファの確保前は 0.5 を使う */
+    /** @brief 放射ブラーの中心のXを返す、定数バッファの確保前は0.5を使う */
     float GetRadialCenterX() const {
         return radialBlurCb_ ? radialBlurCb_->centerX : 0.5f;
     }
-    /** @brief 放射ブラーの中心の Y を返す、定数バッファの確保前は 0.5 を使う */
+    /** @brief 放射ブラーの中心のYを返す、定数バッファの確保前は0.5を使う */
     float GetRadialCenterY() const {
         return radialBlurCb_ ? radialBlurCb_->centerY : 0.5f;
     }
@@ -184,7 +184,7 @@ public:
             dissolveCb_->threshold = t;
         }
     }
-    /** @brief ディゾルブのしきい値を返す、定数バッファの確保前は 0.0 を使う */
+    /** @brief ディゾルブのしきい値を返す、定数バッファの確保前は0.0を使う */
     float GetDissolveThreshold() const {
         return dissolveCb_ ? dissolveCb_->threshold : 0.0f;
     }
@@ -208,7 +208,7 @@ public:
         dissolveCb_->edgeB = b;
         dissolveCb_->edgeA = a;
     }
-    /** @brief ディゾルブの縁の色を out へ入れる */
+    /** @brief ディゾルブの縁の色をoutへ入れる */
     void GetDissolveEdgeColor(float out[4]) const {
         if (!dissolveCb_) {
             out[0] = 1.f;
@@ -222,11 +222,11 @@ public:
         out[2] = dissolveCb_->edgeB;
         out[3] = dissolveCb_->edgeA;
     }
-    /** @brief 0 は先頭のマスク、それ以外の値は 2 枚目のマスクを選ぶ */
+    /** @brief 0は先頭のマスク、それ以外の値は2枚目のマスクを選ぶ */
     void SetDissolveMaskIndex(int i) {
         dissolveMaskIndex_ = (i == 0) ? 0 : 1;
     }
-    /** @brief 選択中のマスクを 0 または 1 で返す */
+    /** @brief 選択中のマスクを0または1で返す */
     int GetDissolveMaskIndex() const {
         return dissolveMaskIndex_;
     }
@@ -271,7 +271,7 @@ public:
             noiseGenCb_->persistence = p;
         }
     }
-    /** @brief ノイズのオクターブごとの振幅の減り方を返す、定数バッファの確保前は 0.5 を使う */
+    /** @brief ノイズのオクターブごとの振幅の減り方を返す、定数バッファの確保前は0.5を使う */
     float GetNoisePersistence() const {
         return noiseGenCb_ ? noiseGenCb_->persistence : 0.5f;
     }
@@ -281,7 +281,7 @@ public:
             noiseGenCb_->lacunarity = l;
         }
     }
-    /** @brief ノイズのオクターブごとの周波数の増え方を返す、定数バッファの確保前は 2.0 を使う */
+    /** @brief ノイズのオクターブごとの周波数の増え方を返す、定数バッファの確保前は2.0を使う */
     float GetNoiseLacunarity() const {
         return noiseGenCb_ ? noiseGenCb_->lacunarity : 2.0f;
     }
@@ -291,7 +291,7 @@ public:
             noiseGenCb_->colorMode = m;
         }
     }
-    /** @brief ノイズの色の付け方を返す、定数バッファの確保前は 0 を使う */
+    /** @brief ノイズの色の付け方を返す、定数バッファの確保前は0を使う */
     int GetNoiseColorMode() const {
         return noiseGenCb_ ? noiseGenCb_->colorMode : 0;
     }
@@ -301,7 +301,7 @@ public:
             noiseGenCb_->opacity = o;
         }
     }
-    /** @brief ノイズの不透明度を返す、定数バッファの確保前は 1.0 を使う */
+    /** @brief ノイズの不透明度を返す、定数バッファの確保前は1.0を使う */
     float GetNoiseOpacity() const {
         return noiseGenCb_ ? noiseGenCb_->opacity : 1.0f;
     }
@@ -326,7 +326,7 @@ public:
         noiseTime_ = 0.0f;
     }
 
-    /** @brief シーンキャプチャ用 RTV ハンドルを返す（ImGui 等が直接バインドする場合に使用） */
+    /** @brief シーンキャプチャ用RTVハンドルを返す（ImGui等が直接バインドする場合に使用） */
     D3D12_CPU_DESCRIPTOR_HANDLE GetSceneRTVHandle() const override {
         return sceneRtvHandle_;
     }
@@ -356,6 +356,12 @@ private:
     /** @brief ブラーを使うモードのとき半径とシグマからカーネルの重みを作り直す */
     void RebuildKernel();
 
+    /** @brief 輪郭線の定数バッファを作り、1テクセルの大きさと調整値を入れる */
+    void InitOutlineConstants(engine::DirectXCommon* dxCommon, float rw, float rh);
+    /** @brief ディゾルブの定数バッファを作り、調整値を入れる */
+    void InitDissolveConstants(engine::DirectXCommon* dxCommon);
+    /** @brief ノイズの定数バッファを作り、調整値を入れる */
+    void InitNoiseConstants(engine::DirectXCommon* dxCommon);
     /** @brief 調整値を読み込み、ブラーやノイズなど各フィルタの定数バッファを作る */
     void InitConstantBuffers(engine::DirectXCommon* dxCommon, uint32_t width, uint32_t height);
     /** @brief 各フィルタで使うルートシグネチャを作る */
@@ -363,8 +369,8 @@ private:
     /** @brief 各フィルタのシェーダーをコンパイルしパイプラインステートを作る */
     void InitPipelineStates(engine::DirectXCommon* dxCommon);
 
-    // Filter Mode Strategy パターン
-    // Mode ごとに異なるバックバッファへの適用処理（ルートシグネチャ/PSO選択・パス数）を切り替える
+    // Filter Mode Strategyパターン
+    // Modeごとに異なるバックバッファへの適用処理（ルートシグネチャ/PSO選択・パス数）を切り替える
     /**
      * @brief モードごとのバックバッファ適用処理を切り替えるStrategyパターンの基底インターフェース
      */
@@ -466,7 +472,7 @@ private:
 
     static constexpr int kKernelCapacity = 20; ///< ぼかしの重みを入れる数（シェーダー側の配列と一致させる）
 
-    // ブラーフィルター用 CBuffer（H/V 2スロット、256バイトアライン）
+    // ブラーフィルター用CBuffer（H/V 2スロット、256バイトアライン）
     /**
      * @brief Box/GaussianフィルターPS用の定数バッファに1:1で対応する構造体
      */
@@ -481,24 +487,24 @@ private:
         float pad1[2];
     };
 
-    // ラジアルブラー用 CBuffer（1スロット）
+    // ラジアルブラー用CBuffer（1スロット）
     /**
      * @brief ラジアルブラーPS用の定数バッファに1:1で対応する構造体
      */
     struct RadialBlurParams {
-        float centerX; // 0  ブラー中心 X（UV空間）
-        float centerY; // 4  ブラー中心 Y（UV空間）
-        float strength; // 8  ブラー強度
-        int sampleCount; // 12 サンプリング回数
+        float centerX; // 0ブラー中心X（UV空間）
+        float centerY; // 4ブラー中心Y（UV空間）
+        float strength; // 8ブラー強度
+        int sampleCount; // 12サンプリング回数
     };
 
-    // ディゾルブ用 CBuffer（1スロット）
+    // ディゾルブ用CBuffer（1スロット）
     /**
      * @brief ディゾルブPS用の定数バッファに1:1で対応する構造体
      */
     struct DissolveParams {
-        float threshold; // 0  溶解進行度（0=なし, 1=完全消滅）
-        float edgeWidth; // 4  エッジ帯幅
+        float threshold; // 0溶解進行度（0=なし, 1=完全消滅）
+        float edgeWidth; // 4エッジ帯幅
         float pad0[2]; // 8
         float edgeR; // 16
         float edgeG; // 20
@@ -506,22 +512,22 @@ private:
         float edgeA; // 28
     };
 
-    // プロシージャルノイズ用 CBuffer（1スロット）
+    // プロシージャルノイズ用CBuffer（1スロット）
     /**
      * @brief プロシージャルノイズ生成PS用の定数バッファに1:1で対応する構造体
      */
     struct NoiseGenParams {
-        float scaleX; // 0  UV スケール X
-        float scaleY; // 4  UV スケール Y
-        float seed; // 8  シード（CPU が毎フレーム上書き）
-        int octaves; // 12 オクターブ数
-        float persistence; // 16 振幅減衰率
-        float lacunarity; // 20 周波数倍率
+        float scaleX; // 0  UVスケールX
+        float scaleY; // 4  UVスケールY
+        float seed; // 8シード（CPUが毎フレーム上書き）
+        int octaves; // 12オクターブ数
+        float persistence; // 16振幅減衰率
+        float lacunarity; // 20周波数倍率
         int colorMode; // 24 0=グレー, 1=カラー
-        float opacity; // 28 ノイズ不透明度（0=シーンのみ, 1=ノイズのみ）
+        float opacity; // 28ノイズ不透明度（0=シーンのみ, 1=ノイズのみ）
     };
 
-    // アウトライン用 CBuffer（1スロット）
+    // アウトライン用CBuffer（1スロット）
     /**
      * @brief Prewitt/深度アウトラインPS用の定数バッファに1:1で対応する構造体
      */
@@ -553,14 +559,14 @@ private:
     uint32_t intermediateSrvIndex_ = UINT32_MAX;
     bool isIntermediateFirstFrame_ = true;
 
-    // ブラー / アウトライン / ラジアルブラー 用 PSO / Root Signature
+    // ブラー / アウトライン / ラジアルブラー 用PSO / Root Signature
     Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> boxPso_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> gaussianPso_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> prewittPso_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> radialBlurPso_;
 
-    // 深度アウトライン用 PSO / Root Signature（t0+t1の2テクスチャ）
+    // 深度アウトライン用PSO / Root Signature（t0+t1の2テクスチャ）
     Microsoft::WRL::ComPtr<ID3D12RootSignature> outlineRootSignature_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> depthOutlinePso_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> dissolvePso_;
@@ -587,10 +593,10 @@ private:
     Microsoft::WRL::ComPtr<ID3D12Resource> noiseGenCbResource_;
     NoiseGenParams* noiseGenCb_ = nullptr;
 
-    // 深度バッファ SRV
+    // 深度バッファSRV
     uint32_t depthSrvIndex_ = UINT32_MAX;
 
-    // ノイズマスク SRV（noise0.png, noise1.png）
+    // ノイズマスクSRV（noise0.png, noise1.png）
     uint32_t noiseSrvIndex_[2] = { UINT32_MAX, UINT32_MAX };
     int dissolveMaskIndex_ = 0;
 
@@ -599,7 +605,7 @@ private:
     float gaussianSigma_ = 1.5f;
     bool enabled_ = false;
 
-    // ノイズアニメーション（CPU 側のみ、GPU には seed として書き込む）
+    // ノイズアニメーション（CPU側のみ、GPUにはseedとして書き込む）
     float noiseManualSeed_ = 0.0f;
     float noiseTime_ = 0.0f;
     float noiseSpeed_ = 0.005f;

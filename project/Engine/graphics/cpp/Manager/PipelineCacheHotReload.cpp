@@ -1,7 +1,7 @@
 /**
  * @file PipelineCacheHotReload.cpp
- * @brief PipelineCache のシェーダーのホットリロード（ファイルの書き換えを調べ、コンパイルし直してパイプラインを作り直す）を実装するファイル
- * @note クラスは PipelineCache のまま、ホットリロードの処理だけをこのファイルに分けている
+ * @brief PipelineCacheのシェーダーのホットリロード（ファイルの書き換えを調べ、コンパイルし直してパイプラインを作り直す）を実装するファイル
+ * @note クラスはPipelineCacheのまま、ホットリロードの処理だけをこのファイルに分けている
  */
 #include "PipelineCache.h"
 #include "LoadTrace.h"
@@ -26,7 +26,7 @@ std::wstring MakeStageKey(const std::wstring& path, const std::wstring& profile)
     return path + L"|" + profile;
 }
 
-/** @brief ファイルの書き換えの時刻を読む（読めなければ false） */
+/** @brief ファイルの書き換えの時刻を読む（読めなければfalse） */
 bool ReadWriteTime(const std::filesystem::path& path, std::filesystem::file_time_type& outTime) {
     std::error_code error;
     outTime = std::filesystem::last_write_time(path, error);
@@ -137,7 +137,7 @@ void PipelineCache::RebuildChanged(const std::vector<std::wstring>& changedFiles
         return;
     }
 
-    // 前に作り直した物を GPU が使い終えてから入れ替える
+    // 前に作り直した物をGPUが使い終えてから入れ替える
     dxCommon_->WaitForGpu();
     {
         std::unique_lock lock(trackedMutex_);

@@ -3,6 +3,7 @@
  * @brief ボスの技の動き（BossMotionFrame）を敵の体と手元の武器へ掛ける
  */
 #include "EnemyEntity.h"
+#include "AnimationBlendTuning.h"
 #include "GameConstants.h"
 #include "Matrix4x4.h"
 #include "Skeleton.h"
@@ -23,7 +24,7 @@ constexpr int kTranslationRow = 3; ///< 行列の平行移動が入っている�
 /** @brief 今のフレームに技の動きを掛けられるか（倒れた・打ち上げられた・モンスターの見た目・ふだんの近接の振りの最中は掛けない） */
 bool EnemyEntity::CanApplyMotion() const {
     const bool ownSwing = !scripted_ && attackState_ != nullptr && !attackState_->IsIdle();
-    return motionActive_ && !defeated_ && !isLaunched_ && homeRunSpinTimer_ <= 0.0f && !monsterObject_ && !ownSwing;
+    return motionActive_ && !defeated_ && !isLaunched_ && homeRunSpinTimer_ <= 0.0f && !monster_ && !ownSwing;
 }
 
 /** @brief 動きの側が下のアニメを決めているか */
@@ -52,7 +53,7 @@ const engine::graphics::Animation* EnemyEntity::FindMotionAnimation(const std::s
     return body_.knightMotions ? FindKnightAnimation(name) : enemyBody::FindMotionAnimation(body_, name);
 }
 
-/** @brief 技の動きで使う騎士のアニメを全部読み込んでおく（戦闘の途中で初めて読むと、素材の記録に載らず pak だけの配布版で読めない） */
+/** @brief 技の動きで使う騎士のアニメを全部読み込んでおく（戦闘の途中で初めて読むと、素材の記録に載らずpakだけの配布版で読めない） */
 void EnemyEntity::PreloadKnightAnimations() {
     for (const char* name : kKnightAnimationNames) {
         FindKnightAnimation(name);
@@ -106,7 +107,7 @@ bool EnemyEntity::ApplyMotionBody() {
         if (motionFrame_.anim != motionAnimName_) {
             const engine::graphics::Animation* animation = FindMotionAnimation(motionFrame_.anim);
             if (animation != nullptr) {
-                object_->SetAnimation(*animation);
+                object_->SetAnimation(*animation, AnimationBlendTuning::Get().bossMotionSeconds);
             }
             motionAnimName_ = motionFrame_.anim;
             motionAnimOverride_ = true;
@@ -141,7 +142,7 @@ void EnemyEntity::PlaceMotionWeapon() {
         position = HandPosition(VisualPosition());
         position.y += pose.lift;
     }
-    // 手元からのずれは、前を向いている側を +x として足す
+    // 手元からのずれは、前を向いている側を +xとして足す
     position.x += facingSign_ * pose.weaponOffset.x * look_.scale;
     position.y += pose.weaponOffset.y * look_.scale;
     position.z += pose.weaponOffset.z * look_.scale;
@@ -153,7 +154,7 @@ void EnemyEntity::PlaceMotionWeapon() {
 /** @brief 技の無い時に、手に持った武器の位置をアニメの手の骨へ合わせる（向きはそのまま） */
 void EnemyEntity::AttachWeaponToHandBone() {
     // 倒れた後は浮かべて差し出す・膝つきは地面に突き立てるので触らない、モンスターの見た目は骨の形が違う
-    if (defeated_ || monsterObject_) {
+    if (defeated_ || monster_) {
         return;
     }
     const auto hand = object_->GetSkeleton().FindJointIndex(motionFrame_.handBone);
@@ -173,19 +174,21 @@ EnemyEntity::VisualProbe EnemyEntity::ProbeVisuals() const {
     if (motionApplied_) {
         probe.expectedBody.y += motionFrame_.pose.lift;
     }
-    probe.monsterLook = monsterObject_ != nullptr;
+    probe.monsterLook = monsterObject_ != nullptr; // 静止モデルで描く時だけ体の位置をそちらで測る
     probe.actualBody = monsterObject_ ? monsterObject_->GetTransform().translate : object_->GetPosition();
     probe.weaponPosition = weaponObject_->GetTransform().translate;
     probe.weaponScale = weaponObject_->GetTransform().scale;
     // 描いていない武器（武器を持たないモンスター・隠した武器）は、地形に刺さっていても見えないので調べない
-    const bool weaponDrawn = (!monsterObject_ || monsterHasWeapon_) && !weaponHidden_;
+    const bool weaponDrawn = (!monster_ || monsterHasWeapon_) && !weaponHidden_;
     // 撃破後は浮かべ終わってから調べる（演出で止めている間は倒れた時の手元に残り、上の足場に掛かって見えることがある）
     const bool offerRisen = defeated_ && !IsKneeling() && offerTimer_ >= kOfferRiseSeconds;
     probe.weaponResting = weaponDrawn && !weaponPulled_ && ((!defeated_ && weaponDropped_ && droppedWeaponLanded_) || offerRisen);
     // 撃破後は落とした所から浮かべて立てるので、寝ているのは生きている敵が落とした武器だけ
     probe.weaponLying = weaponDropped_ && droppedWeaponLanded_ && !defeated_;
-    // AttachWeaponToHandBone が手の骨へ付けるのと同じ条件の時だけ、手と武器の離れ具合を比べる
-    probe.checkHand = !weaponDropped_ && !motionApplied_ && !defeated_ && !monsterObject_;
+    // 浮かべた武器は手に持っていた時より大きく見せるので、その倍率までは許す（膝つきの突き立ては止まっている扱いにしない）
+    probe.restingWeaponMaxScale = weaponScale_ * kOfferScaleBoost;
+    // AttachWeaponToHandBoneが手の骨へ付けるのと同じ条件の時だけ、手と武器の離れ具合を比べる
+    probe.checkHand = !weaponDropped_ && !motionApplied_ && !defeated_ && !monster_;
     if (probe.checkHand) {
         const auto hand = object_->GetSkeleton().FindJointIndex(motionFrame_.handBone);
         probe.handFound = hand.has_value();

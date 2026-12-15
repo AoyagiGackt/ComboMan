@@ -1,6 +1,6 @@
 /**
  * @file ParallelBundleRecorder.cpp
- * @brief 描画の命令を複数のスレッドで同時にバンドルへ記録し、メインのコマンドリストから順に呼ぶクラスの実装
+ * @brief 描画の命令を複数のスレッドで同時にバンドルへ記録してメインのコマンドリストから順に呼ぶクラスの実装
  */
 #include "ParallelBundleRecorder.h"
 #include "EngineAssert.h"
@@ -19,7 +19,7 @@ void ParallelBundleRecorder::Initialize(ID3D12Device* device, UINT frameCount) {
 /** @brief これから記録するフレームのアロケータを使い直す */
 void ParallelBundleRecorder::BeginFrame(UINT frameIndex) {
     frameIndex_ = frameIndex;
-    // この番号の前回分は GPU が読み終えているので、記録した中身ごと捨ててよい
+    // この番号の前回分はGPUが読み終えているので、記録した中身ごと捨ててよい
     for (Slot& slot : slots_) {
         const HRESULT hr = slot.allocators[frameIndex_]->Reset();
         ENGINE_ASSERT(SUCCEEDED(hr));
@@ -39,14 +39,14 @@ void ParallelBundleRecorder::EnsureSlots(size_t required) {
         }
         HRESULT hr = device_->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_BUNDLE, slot.allocators[frameIndex_].Get(), nullptr, IID_PPV_ARGS(&slot.bundle));
         ENGINE_ASSERT(SUCCEEDED(hr));
-        // 作った直後は記録中なので閉じておき、使う時に Reset で開き直す
+        // 作った直後は記録中なので閉じておき、使う時にResetで開き直す
         hr = slot.bundle->Close();
         ENGINE_ASSERT(SUCCEEDED(hr));
         slots_.push_back(std::move(slot));
     }
 }
 
-/** @brief count 個のバンドルを別々のスレッドで記録し、directList から番号の順に実行する */
+/** @brief count個のバンドルを別々のスレッドで記録してdirectListから番号の順に実行する */
 void ParallelBundleRecorder::RecordAndExecute(ID3D12GraphicsCommandList* directList, int count, const std::function<void(int)>& record) {
     if (count <= 0 || device_ == nullptr) {
         return;

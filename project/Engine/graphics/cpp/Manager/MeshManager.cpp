@@ -13,7 +13,7 @@ constexpr int kSphereSubdivisions = 16;
 constexpr float kPi = 3.14159265358979323846f;
 constexpr float kTwoPi = kPi * 2.0f;
 
-/** @brief 球面の緯度経度の各区画を三角形 2 枚分の頂点に展開する */
+/** @brief 球面の緯度経度の各区画を三角形2枚分の頂点に展開する */
 MeshData GenerateSphereMesh(int subdivision = kSphereSubdivisions, float radius = 1.0f) {
     MeshData mesh;
     mesh.transform = { { 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } };
@@ -49,7 +49,7 @@ MeshData GenerateSphereMesh(int subdivision = kSphereSubdivisions, float radius 
     return mesh;
 }
 
-/** @brief 面ごとに法線と UV を持てるよう、立方体の頂点を面単位で展開する */
+/** @brief 面ごとに法線とUVを持てるよう、立方体の頂点を面単位で展開する */
 MeshData GenerateCubeMesh(float size = 1.0f) {
     MeshData mesh;
     mesh.transform = { { 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } };
@@ -91,7 +91,7 @@ MeshData GenerateCubeMesh(float size = 1.0f) {
     return mesh;
 }
 
-/** @brief 原点を中心とする XZ 平面の矩形を上向き法線の三角形 2 枚に展開する */
+/** @brief 原点を中心とするXZ平面の矩形を上向き法線の三角形2枚に展開する */
 MeshData GeneratePlaneMesh(float width = 1.0f, float height = 1.0f) {
     MeshData mesh;
     mesh.transform = { { 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } };

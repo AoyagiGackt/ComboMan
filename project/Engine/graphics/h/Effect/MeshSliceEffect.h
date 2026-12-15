@@ -1,6 +1,6 @@
 /**
  * @file MeshSliceEffect.h
- * @brief モデルを複数の平面で切断し、破片が静止→断面が光ってずれる→一斉に飛散する大技演出を描画するファイル
+ * @brief モデルを複数の平面で切断して破片が静止→断面が光ってずれる→一斉に飛散する大技演出を描画するファイル
  */
 #pragma once
 #include "DirectXCommon.h"
@@ -20,13 +20,13 @@ class Model;
 
 /**
  * @brief メッシュ切断演出
- * @note Start() でモデルのCPU側頂点をランダムな平面群で切断して破片を生成し、
+ * @note Start()でモデルのCPU側頂点をランダムな平面群で切断して破片を生成して
  *       静止 → 断面が発光しながらずれる → 一斉に飛散して消える、の順に再生する
  *       描画は自前のPSOで行うため、対象モデル本体は演出中に非表示にすること
  */
 class MeshSliceEffect {
 public:
-    /** @brief 描画に使う DirectX の共通部を受け取り、パイプラインを作る */
+    /** @brief 描画に使うDirectXの共通部を受け取り、パイプラインを作る */
     void Initialize(engine::DirectXCommon* dxCommon);
 
     /**
@@ -35,7 +35,7 @@ public:
      * @param worldPos 破片群のワールド原点（対象モデルの表示位置）
      * @param scale    対象モデルの表示スケール
      * @param seed     切断面の乱数シード
-     * @param explosive true なら斬られた時の静止とずれを飛ばし、すぐ強く吹き飛ばす（爆発で砕けた見せ方、断面は炎の色に光る）
+     * @param explosive trueなら斬られた時の静止とずれを飛ばしてすぐ強く吹き飛ばす（爆発で砕けた見せ方、断面は炎の色に光る）
      */
     void Start(const Model* model, const Vector3& worldPos, const Vector3& scale, uint32_t seed, bool explosive = false,
         const Vector3& rotation = {}, const Vector4& color = { 1.0f, 1.0f, 1.0f, 1.0f });
@@ -84,12 +84,12 @@ private:
         float cap; ///< 1なら切断面（発光する）
     };
 
-    /** @brief cbuffer のメモリレイアウト（HLSL の PieceParams と一致させること） */
+    /** @brief cbufferのメモリレイアウト（HLSLのPieceParamsと一致させること） */
     struct PieceParams {
         Matrix4x4 wvp;
         Matrix4x4 world;
-        Vector4 color; ///< rgb=ティント a=不透明度
-        Vector4 glow; ///< rgb=断面色 w=発光強度
+        Vector4 color; ///< rgb=ティント、a=不透明度
+        Vector4 glow; ///< rgb=断面色、w=発光強度
     };
 
     /** @brief 切断途中の破片（3頂点で1三角形のフラット配列） */
@@ -114,17 +114,24 @@ private:
      */
     void CreatePipeline();
 
-    /** @brief モデルを平面群で切断し、破片リストと頂点列を構築する */
+    /** @brief 元メッシュを1つの破片として取り込む */
+    static PieceBuild BuildWholePiece(const Model* model);
+    /** @brief 頂点の平均位置（破片の重心）を返す */
+    static Vector3 CentroidOf(const PieceBuild& piece);
+    /** @brief 破片を中心付近のランダムな平面群で割っていく（planesには法線と通過点を足す） */
+    static std::vector<PieceBuild> SplitByPlanes(PieceBuild whole, const Vector3& meshCenter, float radius,
+        std::mt19937& rng, std::vector<std::pair<Vector3, Vector3>>& planes);
+    /** @brief モデルを平面群で切断して破片リストと頂点列を構築する */
     void BuildPieces(const Model* model, std::mt19937& rng, std::vector<SliceVertex>& outVertices);
 
     /** @brief 頂点列をGPUバッファへ転送する（容量不足時は作り直す） */
     void UploadVertices(const std::vector<SliceVertex>& vertices);
 
-    /** @brief 破片を平面（法線n・通過点p0）で表裏に分割し、切断面のフタも生成する */
+    /** @brief 破片を平面（法線n・通過点p0）で表裏に分割して切断面のフタも生成する */
     static void SplitPiece(const PieceBuild& src, const Vector3& n, const Vector3& p0,
         PieceBuild& outFront, PieceBuild& outBack);
 
-    /** @brief 平面をまたぐ三角形を片側だけ切り出す交点は outCutPoints に追加される */
+    /** @brief 平面をまたぐ三角形を片側だけ切り出す交点はoutCutPointsに追加される */
     static void ClipTriangle(const SliceVertex tri[3], const float dist[3], bool keepPositive,
         std::vector<SliceVertex>& outTris, std::vector<Vector3>* outCutPoints);
 
@@ -160,7 +167,7 @@ private:
     float meshRadius_ = 1.0f;
     float slideDist_ = 0.3f;
     float timer_ = 0.0f;
-    bool explosive_ = false; ///< 爆発で砕けた見せ方か（静止とずれを飛ばし、断面を炎の色にする）
+    bool explosive_ = false; ///< 爆発で砕けた見せ方か（静止とずれを飛ばして断面を炎の色にする）
     bool active_ = false;
 };
 

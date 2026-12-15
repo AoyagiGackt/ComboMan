@@ -16,7 +16,7 @@ public:
     void Wait();
     /**
      * @brief 待つかを決める
-     * @note 自動テストを速く回す時だけ false にする（VSync を切っても、これが有効なら目標の速さで待つ）
+     * @note 自動テストを速く回す時だけfalseにする（VSyncを切っても、これが有効なら目標の速さで待つ）
      */
     void SetEnabled(bool enabled) {
         enabled_ = enabled;

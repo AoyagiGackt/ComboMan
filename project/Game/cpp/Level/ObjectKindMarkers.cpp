@@ -123,7 +123,7 @@ public:
     bool UpdateBeforeEnemy(StageEditor&, int, float) const override {
         return true;
     }
-    /** @brief 設定を検査し、問題があれば説明文を issues へ追加する */
+    /** @brief 設定を検査して問題があれば説明文をissuesへ追加する */
     void Validate(const ObjectDesc& desc, std::vector<std::string>& issues) const override {
         if (desc.patrolRoute.empty()) {
             issues.push_back("巡回ルート名が空です: " + desc.name);
@@ -161,7 +161,7 @@ public:
 #endif
 };
 
-/** @brief グラフやトリガーが condition_<名前> フラグを立てた時に成立する */
+/** @brief グラフやトリガーがcondition_<名前>フラグを立てた時に成立する */
 class ManualRule : public ConditionRule {
 public:
     /** @brief グラフやトリガーが条件フラグを立てたかを返す */
@@ -301,7 +301,7 @@ public:
         desc.textScale = kWorldTextScale;
         desc.text = kDefaultText;
     }
-    /** @brief 設定を検査し、問題があれば説明文を issues へ追加する */
+    /** @brief 設定を検査して問題があれば説明文をissuesへ追加する */
     void Validate(const ObjectDesc& desc, std::vector<std::string>& issues) const override {
         if (desc.text.empty()) {
             issues.push_back("表示文字列が空です: " + desc.name);
@@ -344,7 +344,7 @@ void ObjectKind::NameWithSerial(ObjectDesc& desc, const char* prefix, int serial
     desc.name = prefix + std::to_string(serial);
 }
 
-/** @brief 名前を接頭辞+連番にし、同名の有効化フラグ（名前_active）も付ける */
+/** @brief 名前を接頭辞+連番にして同名の有効化フラグ（名前_active）も付ける */
 void ObjectKind::NameWithActivationFlag(ObjectDesc& desc, const char* prefix, int serial) {
     NameWithSerial(desc, prefix, serial);
     desc.activationFlag = desc.name + "_active";
@@ -376,7 +376,7 @@ void ObjectKind::DrawEnemyMovementFields(ObjectDesc& desc, const UndoCapture& ca
 
 /** @brief 敵の見た目（モデル・武器）の設定欄をインスペクターに出す */
 void ObjectKind::DrawEnemyLooksFields(StageEditor& editor, ObjectDesc& desc, bool& structuralDirty) {
-    /** @brief 選択変更前にUndoを記録して見た目の設定を更新し、敵実体の再生成を要求する */
+    /** @brief 選択変更前にUndoを記録して見た目の設定を更新して敵実体の再生成を要求する */
     auto renderLookChoice = [&](const char* label, std::string& value, const auto& options) {
         std::string selected;
         if (ComboWithEmptyFirst(label, value, options, selected)) {
@@ -392,7 +392,7 @@ void ObjectKind::DrawEnemyLooksFields(StageEditor& editor, ObjectDesc& desc, boo
     editorUI::HelpMarker("なしの騎士はプレイヤーの攻撃対象になりません（本編の戦闘対象は武器持ちの敵とモンスターです）");
 
     // 見た目を騎士からモンスターに差し替える、モンスターは武器を持たず、倒すと消えて覚醒ゲージになる
-    // 選択肢は enemy_params.json の visuals から作るので、「敵を作る」で足した見た目もここに出る
+    // 選択肢はenemy_params.jsonのvisualsから作るので、敵を作る画面で足した見た目もここに出る
     std::vector<std::string> looks = { "騎士" };
     for (std::string& name : EnemyTuning::GetInstance()->VisualNames()) {
         looks.push_back(std::move(name));
@@ -406,7 +406,7 @@ void ObjectKind::DrawEnemyLooksFields(StageEditor& editor, ObjectDesc& desc, boo
     editorUI::HelpMarker("モンスターは武器を持たない敵です（奪取可能な武器はなしにしておく）、倒すと消えて覚醒ゲージが溜まります");
 }
 
-/** @brief 敵の種類・動き方・強さの倍率の欄を出す（エディタの「敵を作る」で作った種類を当てられる） */
+/** @brief 敵の種類・動き方・強さの倍率の欄を出す（エディタの敵を作る画面で作った種類を当てられる） */
 void ObjectKind::DrawEnemyTypeFields(StageEditor& editor, ObjectDesc& desc, bool& structuralDirty, const UndoCapture& capture) {
     // 種類を選ぶと、その種類の値を配置物へ写す（ステージのJSONだけで敵が再現できるように、参照ではなく写しにする）
     std::vector<std::string> typeLabels = { "（指定なし）" };
@@ -427,7 +427,7 @@ void ObjectKind::DrawEnemyTypeFields(StageEditor& editor, ObjectDesc& desc, bool
     }
     editorUI::HelpMarker("ツールバーの「敵を作る」で作った種類です、選ぶと動き方・見た目・武器・強さがまとめて入ります（あとから個別に変えてもかまいません）");
 
-    // 動き方は敵の性格名（EnemyEntity が名前から選ぶ）
+    // 動き方は名前で持ち、EnemyEntityがその名前から選ぶ
     static const std::vector<std::string> kBehaviorLabels = { "歩く", "飛ぶ", "回復役" };
     static const std::vector<std::string> kBehaviorValues = { "basic", "flying", "healer" };
     const std::string currentBehavior = desc.spawnType == "basic" ? std::string() : desc.spawnType;
@@ -450,7 +450,7 @@ void ObjectKind::DrawEnemyTypeFields(StageEditor& editor, ObjectDesc& desc, bool
     }
 }
 
-/** @brief 変更前のステージの状態を Undo 用に記録する */
+/** @brief 変更前のステージの状態をUndo用に記録する */
 void ObjectKind::RecordUndo(StageEditor& editor) {
     editor.RecordUndoSnapshotNow();
 }

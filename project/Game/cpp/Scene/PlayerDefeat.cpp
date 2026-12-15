@@ -1,6 +1,6 @@
 /**
  * @file PlayerDefeat.cpp
- * @brief プレイヤーのやられ演出（PlayerDefeat）の段階ごとの処理と、player_defeat.json の読み込み
+ * @brief プレイヤーのやられ演出（PlayerDefeat）の段階ごとの処理と、player_defeat.jsonの読み込み
  */
 #include "PlayerDefeat.h"
 #include "GameActions.h"
@@ -30,20 +30,20 @@ using namespace engine::graphics;
 namespace engine::game {
 namespace {
 
-// 文字の既定の配置（F2のエディタで動かした値は Resources/Config/UI/gameplay.json の defeat グループに保存される）
-// 選択肢はこの文字の下に出す（位置は defeat_menu グループで動かせる）
+// 文字の既定の配置（F2のエディタで動かした値はResources/Config/UI/gameplay.jsonのdefeatグループに保存される）
+// 選択肢はこの文字の下に出す（位置はdefeat_menuグループで動かせる）
 constexpr const char* kLayoutName = "gameplay";
 constexpr float kTitleY = 170.0f;
 constexpr float kTitleScale = 4.0f;
 constexpr Vector4 kTitleColor = { 1.0f, 0.25f, 0.25f, 1.0f };
 constexpr float kTextFadeInRatio = 0.5f; // 文字が落ちてくる長さのうち濃くなり切るまでの割合
 
-// 選択肢の既定の配置（F2のエディタで動かした値は gameplay.json の defeat_menu グループに保存される）
+// 選択肢の既定の配置（F2のエディタで動かした値はgameplay.jsonのdefeat_menuグループに保存される）
 constexpr Vector2 kMenuPosition = { 440.0f, 330.0f };
 constexpr Vector2 kMenuItemSize = { 400.0f, 60.0f };
 constexpr float kMenuLabelScale = 2.0f;
 
-/** @brief 読み込み済みの調整値（player_defeat.json、PlayerDefeatTuning.cpp で読む） */
+/** @brief 読み込み済みの調整値（player_defeat.json、PlayerDefeatTuning.cppで読む） */
 const DefeatTuning& Tune() {
     return DefeatTuningStore::Get();
 }
@@ -53,9 +53,9 @@ float LiePitch() {
     return Tune().lieAngleDegrees * gameConstants::kDegToRad;
 }
 
-/** @brief from から to へ、頂点の高さ height の放物線を描く途中の位置（横は等速） */
+/** @brief fromからtoへ、頂点の高さheightの放物線を描く途中の位置（横は等速） */
 Vector3 ArcPosition(const Vector3& from, const Vector3& to, float height, float t) {
-    constexpr float kParabolaPeak = 4.0f; // t(1-t) の最大値 0.25 を 1 にする倍率
+    constexpr float kParabolaPeak = 4.0f; // t(1-t)の最大値0.25を1にする倍率
     return {
         from.x + (to.x - from.x) * t,
         from.y + (to.y - from.y) * t + height * kParabolaPeak * t * (1.0f - t),
@@ -63,13 +63,13 @@ Vector3 ArcPosition(const Vector3& from, const Vector3& to, float height, float 
     };
 }
 
-/** @brief startPitch から後ろへ turns 回まわり、最後に仰向けで落ち着くまでの途中ののけぞり（勢いよく回り始めて減速する） */
+/** @brief startPitchから後ろへturns回まわり、最後に仰向けで落ち着くまでの途中ののけぞり（勢いよく回り始めて減速する） */
 float SpinPitch(float startPitch, float turns, float t) {
     const float endPitch = LiePitch() - turns * gameConstants::kTwoPi;
     return startPitch + (endPitch - startPitch) * easing::EaseOutQuad(t);
 }
 
-/** @brief 倒れた体を position に置くと埋まってしまう敵を返す（いなければ nullptr） */
+/** @brief 倒れた体をpositionに置くと埋まってしまう敵を返す（いなければnullptr） */
 const Vector3* FindBlockingEnemy(const Vector3& position, const std::vector<Vector3>& enemies) {
     const DefeatTuning& tune = Tune();
     const auto blocking = std::find_if(enemies.begin(), enemies.end(), [&](const Vector3& enemy) {
@@ -91,7 +91,7 @@ public:
     virtual ~IPhase() = default;
     /** @brief この状態へ入る際の初期設定を適用する */
     virtual void Enter(PlayerDefeat&) const { }
-    /** @return この段階を終えたら true */
+    /** @return この段階を終えたらtrue */
     virtual bool Update(PlayerDefeat& defeat) const = 0;
     /** @brief この段階の間、ボタンで残りを飛ばせるか */
     virtual bool CanSkip(const PlayerDefeat&) const {
@@ -99,7 +99,7 @@ public:
     }
 };
 
-/** @brief 被弾した瞬間に画面を揺らし、プレイヤーをその場で震わせて止める */
+/** @brief 被弾した瞬間に画面を揺らしてプレイヤーをその場で震わせて止める */
 class PlayerDefeat::HitPhase final : public PlayerDefeat::IPhase {
 public:
     /** @brief 被弾の揺れ・フラッシュ・音を出す */
@@ -114,7 +114,7 @@ public:
         defeat.airborne_ = false;
         defeat.cameraFocus_ = defeat.start_;
     }
-    /** @brief 震えを小さくしながら止まる（終わったら true） */
+    /** @brief 震えを小さくしながら止まる（終わったらtrue） */
     bool Update(PlayerDefeat& defeat) const override {
         const DefeatTuning& tune = Tune();
         const float progress = easing::Progress(defeat.phaseTimer_, tune.hitSeconds);
@@ -132,7 +132,7 @@ public:
     void Enter(PlayerDefeat& defeat) const override {
         defeat.airborne_ = true;
     }
-    /** @brief 吹き飛ぶ弧と回転を進める（終わったら true） */
+    /** @brief 吹き飛ぶ弧と回転を進める（終わったらtrue） */
     bool Update(PlayerDefeat& defeat) const override {
         // 最初に落ちる場所（床か敵の頭の上）へ弧を描き、落ちる頃には仰向けで落ち着く
         const DefeatTuning& tune = Tune();
@@ -185,7 +185,7 @@ public:
         fx.Ring(tune.downRing, defeat.landing_);
         fx.Sparks(tune.downSparks, defeat.landing_);
     }
-    /** @brief 跳ね返りを進め、少し倒れたまま待つ（終わったら true） */
+    /** @brief 跳ね返りを進め、少し倒れたまま待つ（終わったらtrue） */
     bool Update(PlayerDefeat& defeat) const override {
         const DefeatTuning& tune = Tune();
         const float bounce = easing::Progress(defeat.phaseTimer_, tune.bounceSeconds);
@@ -196,7 +196,7 @@ public:
     }
 };
 
-/** @brief 倒れたまま上半身を起こし、震える腕を空へ伸ばしてあがき、力尽きてドサッと倒れて動かなくなる */
+/** @brief 倒れたまま上半身を起こして震える腕を空へ伸ばしてあがき、力尽きてドサッと倒れて動かなくなる */
 class PlayerDefeat::StrugglePhase final : public PlayerDefeat::IPhase {
 public:
     /** @brief 地上の待機のアニメにして、腕を伸ばすポーズレイヤーをプレイヤーへ貸す */
@@ -208,7 +208,7 @@ public:
             defeat.services_.player->SetCinematicPoseLayer(&defeat.struggleReach_);
         }
     }
-    /** @brief 起こしかける → 震えてあがく → 力尽きて倒れる → 少し待つ、を進める（終わったら true） */
+    /** @brief 起こしかける → 震えてあがく → 力尽きて倒れる → 少し待つ、を進める（終わったらtrue） */
     bool Update(PlayerDefeat& defeat) const override {
         const DefeatTuning& tune = Tune();
         const float t = defeat.phaseTimer_;
@@ -231,7 +231,7 @@ public:
             defeat.SetStruggleReach(1.0f - collapse);
             defeat.airborne_ = true;
         } else if (!defeat.collapsed_) {
-            // 倒れた瞬間に揺れと砂ぼこりを出し、その姿勢のまま動かなくする
+            // 倒れた瞬間に揺れと砂ぼこりを出してその姿勢のまま動かなくする
             defeat.collapsed_ = true;
             defeat.bodyPitch_ = LiePitch();
             defeat.SetStruggleReach(0.0f);
@@ -246,14 +246,14 @@ public:
     }
 };
 
-/** @brief 画面を暗くして GAME OVER の文字を上から落とし、少し見せてから終える */
+/** @brief 画面を暗くしてGAME OVERの文字を上から落として少し見せてから終える */
 class PlayerDefeat::GameOverPhase final : public PlayerDefeat::IPhase {
 public:
-    /** @brief GAME OVER を出し始めたことをシーンへ伝える（シーンはこれでゲームオーバーの曲を流す） */
+    /** @brief GAME OVERを出し始めたことをシーンへ伝える（シーンはこれでゲームオーバーの曲を流す） */
     void Enter(PlayerDefeat& defeat) const override {
         defeat.gameOverShownPending_ = true;
     }
-    /** @brief 暗転と文字の落下を進める（終わったら true） */
+    /** @brief 暗転と文字の落下を進める（終わったらtrue） */
     bool Update(PlayerDefeat& defeat) const override {
         const DefeatTuning& tune = Tune();
         const float t = defeat.phaseTimer_;
@@ -281,7 +281,7 @@ const PlayerDefeat::IPhase* PhaseAt(size_t index) {
     return index < std::size(kPhases) ? kPhases[index] : nullptr;
 }
 
-/** @brief 選択肢の行番号に対応する行き先（Initialize で並べた項目の順） */
+/** @brief 選択肢の行番号に対応する行き先（Initializeで並べた項目の順） */
 PlayerDefeat::Choice ChoiceAt(int row) {
     static constexpr PlayerDefeat::Choice kChoices[] = { PlayerDefeat::Choice::kRetry, PlayerDefeat::Choice::kMap };
     return row >= 0 && row < static_cast<int>(std::size(kChoices)) ? kChoices[row] : PlayerDefeat::Choice::kNone;
@@ -293,17 +293,17 @@ PlayerDefeat::Choice ChoiceAt(int row) {
 // ══════════════════════════════════════════════════════
 
 PlayerDefeat::PlayerDefeat() = default;
-/** @brief unique_ptr で持つ不完全型のメンバを破棄するため、定義を cpp に置く */
+/** @brief unique_ptrで持つ不完全型のメンバを破棄するため、定義をcppに置く */
 PlayerDefeat::~PlayerDefeat() = default;
 
-/** @brief 暗転用のスプライトと選択肢のメニューを作る（シーンの Initialize で1回） */
+/** @brief 暗転用のスプライトと選択肢のメニューを作る（シーンのInitializeで1回） */
 void PlayerDefeat::Initialize(SpriteCommon* spriteCommon, FontRenderer* font, engine::Audio* audio) {
     overlay_ = std::make_unique<Sprite>();
     overlay_->Initialize(spriteCommon, "Resources/white.png");
     overlay_->SetPosition({ 0.0f, 0.0f });
     overlay_->SetSize({ gameConstants::kScreenWidth, gameConstants::kScreenHeight });
 
-    // 項目の並びは ChoiceAt の表と揃える
+    // 項目の並びはChoiceAtの表と揃える
     const DefeatTuning& tune = Tune();
     UIMenuStyle menuStyle;
     menuStyle.labelScale = kMenuLabelScale;
@@ -350,7 +350,7 @@ void PlayerDefeat::Start(const Setup& setup, const Services& services) {
 
 /** @brief 吹き飛んで最初に落ちる場所と、最後に倒れ込む床の位置を決める（落ちる先に敵がいれば敵の上で跳ねさせる） */
 void PlayerDefeat::PlanLanding(const Setup& setup) {
-    // 攻撃してきた側（向いている方）から離れるよう後ろへ飛ばし、ステージの外へははみ出させない
+    // 攻撃してきた側（向いている方）から離れるよう後ろへ飛ばしてステージの外へははみ出させない
     const DefeatTuning& tune = Tune();
     const float facingX = services_.player != nullptr ? services_.player->GetLastDirX() : 1.0f;
     landing_ = FloorAt(setup, start_.x - facingX * tune.launchDistance);
@@ -468,14 +468,14 @@ void PlayerDefeat::AdvancePhase() {
     phaseTimer_ = 0.0f;
     const IPhase* next = PhaseAt(phaseIndex_);
     if (next == nullptr) {
-        // 最後の画（倒れたプレイヤーと GAME OVER）は残したまま、その下に選択肢を出す
+        // 最後の画（倒れたプレイヤーとGAME OVER）は残したまま、その下に選択肢を出す
         OpenChoice();
         return;
     }
     next->Enter(*this);
 }
 
-/** @brief 演出を見せ終え、暗転と GAME OVER を出し切った画で選択肢を出す */
+/** @brief 演出を見せ終え、暗転とGAME OVERを出し切った画で選択肢を出す */
 void PlayerDefeat::OpenChoice() {
     // 文字が落ち切る前に飛ばされた時も、選択肢の上で読める位置と濃さにそろえる
     playing_ = false;
@@ -488,7 +488,7 @@ void PlayerDefeat::OpenChoice() {
     choice_ = Choice::kNone;
 }
 
-/** @brief 選択肢のカーソルを動かし、決定されたら行き先を覚える */
+/** @brief 選択肢のカーソルを動かして決定されたら行き先を覚える */
 void PlayerDefeat::UpdateChoice(Input* input) {
     // 決めた後はシーンが切り替わるまで選んだ項目を出したままにする
     if (input == nullptr || decided_) {
@@ -503,7 +503,21 @@ void PlayerDefeat::UpdateChoice(Input* input) {
     decided_ = choice_ != Choice::kNone;
 }
 
-/** @brief GAME OVER を出し始めた最初の1回だけ true を返す */
+/** @brief 選択肢を出している間だけ一番上のメニューとして返す */
+MenuTourState PlayerDefeat::GetTourState() const {
+    MenuTourState state;
+    if (!choosing_) {
+        return state;
+    }
+    state.kind = MenuTourKind::kMenu;
+    state.page = kGameOverTourPage;
+    state.cursor = menu_.GetSelectedIndex();
+    state.count = menu_.GetItemCount();
+    state.root = true;
+    return state;
+}
+
+/** @brief GAME OVERを出し始めた最初の1回だけtrueを返す */
 bool PlayerDefeat::ConsumeGameOverShown() {
     const bool shown = gameOverShownPending_;
     gameOverShownPending_ = false;
@@ -527,7 +541,7 @@ void PlayerDefeat::UpdatePlayerPose() {
     services_.player->UpdateCinematicPose(airborne_, { bodyPitch_, 0.0f, 0.0f });
 }
 
-/** @brief GAME OVER の文字を積む（シーンの Update 中、fontRenderer.Reset() の後に呼ぶ） */
+/** @brief GAME OVERの文字を積む（シーンのUpdate中、fontRenderer.Reset()の後に呼ぶ） */
 void PlayerDefeat::QueueText(FontRenderer& font) const {
     if (!active_ || textAlpha_ <= 0.0f) {
         return;
@@ -541,7 +555,7 @@ void PlayerDefeat::QueueText(FontRenderer& font) const {
     font.DrawStringCenteredW(StringUtility::ConvertString(tune.text), y, scale, color);
 }
 
-/** @brief 暗転と選択肢を描く（SpriteCommon の共通設定を済ませた後、文字の Draw より前に呼ぶ） */
+/** @brief 暗転と選択肢を描く（SpriteCommonの共通設定を済ませた後、文字のDrawより前に呼ぶ） */
 void PlayerDefeat::Draw() {
     if (!active_ || overlayAlpha_ <= 0.0f) {
         return;

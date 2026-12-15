@@ -11,7 +11,7 @@ namespace engine::game {
 namespace {
 constexpr const char* kConfigPath = "Resources/Config/monster_traits.json";
 
-/** @brief monster_traits.json の1種類ぶんの項目と調整値の対応 */
+/** @brief monster_traits.jsonの1種類ぶんの項目と調整値の対応 */
 constexpr JsonField<MonsterTraitData> kTraitFields[] = {
     { nullptr, "interval", &MonsterTraitData::interval },
     { nullptr, "range", &MonsterTraitData::range },
@@ -37,7 +37,7 @@ constexpr JsonField<MonsterTraitData> kTraitFields[] = {
     { "effects", "landRing", &MonsterTraitData::landRing },
 };
 
-/** @brief JSON に書く動きの名前と種類の対応 */
+/** @brief JSONに書く動きの名前と種類の対応 */
 struct NamedTrait {
     const char* name;
     MonsterTrait trait;
@@ -61,7 +61,7 @@ MonsterTrait ParseTrait(const std::string& name) {
     return MonsterTrait::kNone;
 }
 
-/** @brief monster_traits.json からモンスターごとの個性を読む */
+/** @brief monster_traits.jsonからモンスターごとの個性を読む */
 std::map<std::string, MonsterTraitData> LoadAll() {
     std::map<std::string, MonsterTraitData> result;
     const nlohmann::json root = JsonHelper::Load(kConfigPath);
@@ -97,7 +97,7 @@ const MonsterTraitData& MonsterTraitTuning::Get(const std::string& monsterKind) 
     return found != all.end() ? found->second : kNoTrait;
 }
 
-/** @brief monster_traits.json を読み直す */
+/** @brief monster_traits.jsonを読み直す */
 void MonsterTraitTuning::Reload() {
     Mutable() = LoadAll();
 }

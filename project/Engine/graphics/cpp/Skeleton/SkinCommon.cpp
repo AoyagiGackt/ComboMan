@@ -11,30 +11,30 @@ using namespace Microsoft::WRL;
 namespace engine::graphics {
 namespace ph = engine::graphics::pipelineHelper;
 
-/** @brief ルートシグネチャと SkinnedVS/Object3dPS を使った PSO 一式（各ブレンドモード分）を構築する */
+/** @brief ルートシグネチャとSkinnedVS/Object3dPSを使ったPSO一式（各ブレンドモード分）を構築する */
 void SkinCommon::Initialize(DirectXCommon* dxCommon) {
     dxCommon_ = dxCommon;
     ID3D12Device* device = dxCommon_->GetDevice();
 
-    // Root Signature (ModelCommon と同一 + スロット 6, 7, 8 追加)
-    // スロット 0 (PS, b0) : マテリアル
-    // スロット 1 (VS, b0) : 変換行列
-    // スロット 2 (PS, t0) : テクスチャ SRV
-    // スロット 3 (PS, b1) : 平行光源
-    // スロット 4 (PS, t1) : シャドウマップ SRV
-    // スロット 5 (PS, t2) : キューブマップテクスチャ SRV
-    // スロット 6 (VS, b1) : スキニングパレット CBV
-    // スロット 7 (PS, b2) : ポイントライト配列
-    // スロット 8 (PS, t3) : 法線マップ SRV
+    // Root Signature (ModelCommonと同一 + スロット6, 7, 8追加)
+    // スロット0 (PS, b0) : マテリアル
+    // スロット1 (VS, b0) : 変換行列
+    // スロット2 (PS, t0) : テクスチャSRV
+    // スロット3 (PS, b1) : 平行光源
+    // スロット4 (PS, t1) : シャドウマップSRV
+    // スロット5 (PS, t2) : キューブマップテクスチャSRV
+    // スロット6 (VS, b1) : スキニングパレットCBV
+    // スロット7 (PS, b2) : ポイントライト配列
+    // スロット8 (PS, t3) : 法線マップSRV
 
     // t0: テクスチャ / t1: シャドウマップ / t2: キューブマップ / t3: 法線マップ
     const auto ranges = ph::MakeModelTextureRanges();
     const auto modelParameters = ph::MakeModelRootParameters(ranges);
-    // スロット6へスキニングパレットを挿入し、ライトと法線マップを後ろへ送る
+    // スロット6へスキニングパレットを挿入してライトと法線マップを後ろへ送る
     const std::array<D3D12_ROOT_PARAMETER, ph::kModelRootParameterCount + 1> rootParameters = {
         modelParameters[0], modelParameters[1], modelParameters[2],
         modelParameters[3], modelParameters[4], modelParameters[5],
-        ph::MakeCbvParam(1, D3D12_SHADER_VISIBILITY_VERTEX), // 6: スキニングパレット (VS, b1)
+        ph::MakeCbvParam(1, D3D12_SHADER_VISIBILITY_VERTEX), // 6: スキニングパレット(VS, b1)
         modelParameters[6], modelParameters[7],
     };
 

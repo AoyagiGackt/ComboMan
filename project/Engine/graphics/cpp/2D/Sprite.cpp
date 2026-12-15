@@ -43,24 +43,24 @@ void Sprite::Initialize(SpriteCommon* spriteCommon, const std::string& textureFi
     VertexDataSprite* vertexData = nullptr;
     vertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&vertexData));
 
-    // 左下 (0, 1)
+    // 左下(0, 1)
     vertexData[0].position = { 0.0f, 1.0f, 0.5f, 1.0f };
     vertexData[0].texcoord = { 0.0f, 1.0f };
     vertexData[0].normal = { 0.0f, 0.0f, -1.0f };
     vertexData[0].tangent = { 1.0f, 0.0f, 0.0f };
-    // 左上 (0, 0)
+    // 左上(0, 0)
     vertexData[1].position = { 0.0f, 0.0f, 0.5f, 1.0f };
     vertexData[1].texcoord = { 0.0f, 0.0f };
     vertexData[1].normal = { 0.0f, 0.0f, -1.0f };
     vertexData[1].tangent = { 1.0f, 0.0f, 0.0f };
-    // 右下 (1, 1)
+    // 右下(1, 1)
     vertexData[2].position = { 1.0f, 1.0f, 0.5f, 1.0f };
     vertexData[2].texcoord = { 1.0f, 1.0f };
     vertexData[2].normal = { 0.0f, 0.0f, -1.0f };
     vertexData[2].tangent = { 1.0f, 0.0f, 0.0f };
     // 左上
     vertexData[3] = vertexData[1];
-    // 右上 (1, 0)
+    // 右上(1, 0)
     vertexData[4].position = { 1.0f, 0.0f, 0.5f, 1.0f };
     vertexData[4].texcoord = { 1.0f, 0.0f };
     vertexData[4].normal = { 0.0f, 0.0f, -1.0f };
@@ -127,13 +127,13 @@ void Sprite::Update() {
     // スケーリング
     Matrix4x4 scaleMatrix = MakeScaleMatrix({ size_.x, size_.y, 1.0f });
 
-    // 回転 (Z軸回転)
+    // 回転(Z軸回転)
     Matrix4x4 rotateMatrix = MakeRotateZMatrix(rotation_);
 
-    // 平行移動 (指定座標へ)
+    // 平行移動(指定座標へ)
     Matrix4x4 translateMatrix = MakeTranslateMatrix({ position_.x, position_.y, 0.0f });
 
-    // 行列の合成  Anchor -> Scale -> Rotate -> Translate
+    // 行列の合成Anchor -> Scale -> Rotate -> Translate
     Matrix4x4 worldMatrix = MakeIdentity4x4();
     worldMatrix = Multiply(worldMatrix, anchorMatrix);
     worldMatrix = Multiply(worldMatrix, scaleMatrix);
@@ -159,7 +159,7 @@ void Sprite::Draw() {
 
     commandList->IASetVertexBuffers(0, 1, &vertexBufferView_);
 
-    // マテリアル (色・UV)
+    // マテリアル(色・UV)
     commandList->SetGraphicsRootConstantBufferView(pipelineHelper::spriteRootSlot::kMaterial, spriteCommon_->GetDxCommon()->GetFrameUploadAllocator().Allocate(&material_, sizeof(material_)));
     // 座標変換
     commandList->SetGraphicsRootConstantBufferView(pipelineHelper::spriteRootSlot::kTransform, spriteCommon_->GetDxCommon()->GetFrameUploadAllocator().Allocate(&transformationMatrix_, sizeof(transformationMatrix_)));
@@ -172,7 +172,7 @@ void Sprite::Draw() {
         return;
     }
 
-    // テクスチャ (TextureManagerからハンドルを取得してセット)
+    // テクスチャ(TextureManagerからハンドルを取得してセット)
     D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandle = TextureManager::GetInstance()->GetSrvHandleGPU(textureFilePath_);
     commandList->SetGraphicsRootDescriptorTable(pipelineHelper::spriteRootSlot::kTexture, textureSrvHandle);
 

@@ -19,7 +19,7 @@ float engine::game::AsFloat(const GraphValue& v) {
     if (std::holds_alternative<bool>(v)) {
         return std::get<bool>(v) ? 1.0f : 0.0f;
     }
-    // グラフの入力欄は人が書く文字列なので数値として読めない時は 0 として扱う
+    // グラフの入力欄は人が書く文字列なので数値として読めない時は0として扱う
     const std::string& text = std::get<std::string>(v);
     const size_t first = text.find_first_not_of(" \t");
     if (first == std::string::npos) {
@@ -75,7 +75,7 @@ constexpr CompareOpDef MakeCompareOp(const char* symbol) {
     };
 }
 
-// CompareOp の並び順
+// CompareOpの並び順
 constexpr std::array<CompareOpDef, 6> kCompareOps = {
     MakeCompareOp<std::equal_to>("=="),
     MakeCompareOp<std::not_equal_to>("!="),
@@ -91,7 +91,7 @@ struct MathOpDef {
     float (*apply)(float, float);
 };
 
-// MathOp の並び順
+// MathOpの並び順
 constexpr std::array<MathOpDef, 4> kMathOps = { {
     {
         "+", [](float a, float b) {
@@ -115,8 +115,8 @@ constexpr std::array<MathOpDef, 4> kMathOps = { {
     },
 } };
 
-/** @brief 記号から表の添字を引く、見つからなければ -1 */
-/** @brief 演算の表から記号に一致する番号を探す（無ければ -1） */
+/** @brief 記号から表の添字を引く、見つからなければ-1 */
+/** @brief 演算の表から記号に一致する番号を探す（無ければ-1） */
 template <class Def, size_t N>
 int FindOpIndex(const std::array<Def, N>& table, const std::string& symbol) {
     for (size_t i = 0; i < N; ++i) {
@@ -145,7 +145,7 @@ bool engine::game::Compare(CompareOp op, const GraphValue& lhs, const GraphValue
         return false;
     }
     const CompareOpDef& def = kCompareOps[index];
-    // どちらかが文字列なら文字列として比較し、それ以外は数値として比較する
+    // どちらかが文字列なら文字列として比較してそれ以外は数値として比較する
     if (std::holds_alternative<std::string>(lhs) || std::holds_alternative<std::string>(rhs)) {
         return def.onString(AsString(lhs), AsString(rhs));
     }
@@ -168,7 +168,7 @@ float engine::game::ApplyMath(MathOp op, float a, float b) {
     return index < kMathOps.size() ? kMathOps[index].apply(a, b) : 0.0f;
 }
 
-/** @brief ID からノードを探す（無ければ nullptr） */
+/** @brief IDからノードを探す（無ければnullptr） */
 const GraphNode* GraphDesc::FindNode(const std::string& id) const {
     auto it = nodes.find(id);
     return (it != nodes.end()) ? &it->second : nullptr;
@@ -201,7 +201,7 @@ nlohmann::json ParamToJson(const GraphValue& v) {
     return std::get<std::string>(v);
 }
 
-/** @brief ノードのうち値1つで済む項目と JSON のキーの対応表（パラメータとデータ配線は別に読み書きする） */
+/** @brief ノードのうち値1つで済む項目とJSONのキーの対応表（パラメータとデータ配線は別に読み書きする） */
 constexpr JsonField<GraphNode> kNodeFields[] = {
     { nullptr, "type", &GraphNode::type },
     { nullptr, "next", &GraphNode::next },
@@ -211,7 +211,7 @@ constexpr JsonField<GraphNode> kNodeFields[] = {
     { nullptr, "editorY", &GraphNode::editorY },
 };
 
-/** @brief コメント枠の項目と JSON のキーの対応表 */
+/** @brief コメント枠の項目とJSONのキーの対応表 */
 constexpr JsonField<GraphComment> kCommentFields[] = {
     { nullptr, "text", &GraphComment::text },
     { nullptr, "x", &GraphComment::x },

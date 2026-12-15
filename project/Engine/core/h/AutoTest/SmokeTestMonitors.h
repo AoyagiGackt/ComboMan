@@ -1,8 +1,8 @@
 /**
  * @file SmokeTestMonitors.h
- * @brief 自動テストプレイの間、ゲームの中身とは別の見えにくい不具合（D3D12 の警告・重い更新・メモリの増え方・プールの溢れ）を監視する部品を定義するファイル
- * @note 見つけた物は SmokeTestRunner::ReportIssue で知らせ、まとめは報告の最後に書く
- *       不具合が初めて見つかった時は、その時の画面を PNG で保存する
+ * @brief 自動テストプレイの間、ゲームの中身とは別の見えにくい不具合（D3D12の警告・重い更新・メモリの増え方・プールの溢れ）を監視する部品を定義するファイル
+ * @note 見つけた物はSmokeTestRunner::ReportIssueで知らせ、まとめは報告の最後に書く
+ *       不具合が初めて見つかった時は、その時の画面をPNGで保存する
  */
 #pragma once
 #include <chrono>
@@ -23,20 +23,20 @@ class SmokeTestMonitors {
 public:
     /** @brief 監視の決め事（手順の表で変えられる） */
     struct Settings {
-        float updateSpikeMs = 100.0f; ///< 1回の更新がこれ以上かかったら重い更新として知らせる（Debug ビルドは遅いので大きめ）
+        float updateSpikeMs = 100.0f; ///< 1回の更新がこれ以上かかったら重い更新として知らせる（Debugビルドは遅いので大きめ）
         float slowUpdateMs = 16.7f; ///< これ以上かかった更新を、まとめで処理落ちとして数える
         float memoryGrowthMb = 300.0f; ///< ステージに入るたびに測るメモリが、最初に入った時からこれ以上増えたら知らせる
         int maxScreenshots = 30; ///< 1回の自動テストで保存する画面の上限
     };
 
     /**
-     * @brief 監視を始める（デバッグレイヤーの受け口を登録し、エラーで止めないようにする）
-     * @param dxCommon 描画の基盤（画面の保存と GPU のメモリの量に使う、nullptr ならその2つはしない）
+     * @brief 監視を始める（デバッグレイヤーの受け口を登録してエラーで止めないようにする）
+     * @param dxCommon 描画の基盤（画面の保存とGPUのメモリの量に使う、nullptrならその2つはしない）
      * @param settings 決め事
      * @param runTag 保存する画面のフォルダ名に使う、この回の印（時刻など）
      */
     void Start(DirectXCommon* dxCommon, const Settings& settings, const std::string& runTag);
-    /** @brief 監視をやめる（デバッグレイヤーの受け口を外し、エラーで止める設定に戻す） */
+    /** @brief 監視をやめる（デバッグレイヤーの受け口を外してエラーで止める設定に戻す） */
     void Stop();
 
     /** @brief 1回の更新を始める（ゲームを1回進める前に呼ぶ） */
@@ -69,7 +69,7 @@ private:
     /** @brief 画面ごとの更新の重さのまとめ */
     struct UpdateStats {
         uint64_t count = 0; ///< 数えた更新の回数
-        uint64_t slowCount = 0; ///< slowUpdateMs 以上かかった回数
+        uint64_t slowCount = 0; ///< slowUpdateMs以上かかった回数
         double totalMs = 0.0; ///< 合計の時間
         float maxMs = 0.0f; ///< 一番かかった時間
     };
@@ -77,7 +77,7 @@ private:
     struct MemorySample {
         std::string label; ///< ステージの名前
         double cpuMb = 0.0; ///< このアプリが使っているメモリ（MB）
-        double gpuMb = 0.0; ///< このアプリが使っている GPU のメモリ（MB）
+        double gpuMb = 0.0; ///< このアプリが使っているGPUのメモリ（MB）
     };
     /** @brief 今のメモリの量を測る */
     MemorySample Measure(const std::string& label) const;
@@ -91,9 +91,9 @@ private:
     std::map<std::string, UpdateStats> updateStats_; ///< 画面の名前 → 更新の重さのまとめ
     std::vector<MemorySample> memorySamples_; ///< ステージに入るたびに測ったメモリの量
     bool cpuGrowthReported_ = false; ///< メモリの増え方をもう知らせたか
-    bool gpuGrowthReported_ = false; ///< GPU のメモリの増え方をもう知らせたか
+    bool gpuGrowthReported_ = false; ///< GPUのメモリの増え方をもう知らせたか
     std::map<std::string, uint64_t> reportedPools_; ///< もう知らせたプール → 知らせた時の回数
-    bool running_ = false; ///< 見張っているか
+    bool running_ = false; ///< 監視しているか
 };
 
 } // namespace engine

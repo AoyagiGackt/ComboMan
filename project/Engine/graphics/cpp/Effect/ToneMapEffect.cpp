@@ -1,6 +1,6 @@
 /**
  * @file ToneMapEffect.cpp
- * @brief ToneMapEffect の写し取りとトーンマップの描き戻しを実装するファイル
+ * @brief ToneMapEffectの写し取りとトーンマップの描き戻しを実装するファイル
  */
 #include "ToneMapEffect.h"
 #include "EngineAssert.h"
@@ -12,11 +12,11 @@ namespace engine::graphics {
 namespace {
 /** @brief 露出の倍率の上限（調整値の打ち間違いで真っ白にならないようにする） */
 constexpr float kMaxExposure = 16.0f;
-/** @brief 丸め始める明るさの上限（1 にすると丸める幅が無くなるので、それより少し下で止める） */
+/** @brief 丸め始める明るさの上限（1にすると丸める幅が無くなるので、それより少し下で止める） */
 constexpr float kMaxShoulderStart = 0.99f;
 } // namespace
 
-/** @brief 写し取り先・パイプライン・定数を作り、graphics_tuning.json の tonemap の値を読む */
+/** @brief 写し取り先・パイプライン・定数を作り、graphics_tuning.jsonのtonemapの値を読む */
 void ToneMapEffect::Initialize(engine::DirectXCommon* dxCommon, SrvManager* srvManager) {
     ENGINE_ASSERT(dxCommon);
     ENGINE_ASSERT(srvManager);
@@ -55,7 +55,7 @@ void ToneMapEffect::Finalize() {
 /** @brief 今の描画先のゲームの絵の範囲を写し取り、トーンマップを掛けて描き戻す */
 void ToneMapEffect::CaptureAndApply() {
     pipelineHelper::CaptureAndDrawFullscreen(enabled_, dxCommon_, srvManager_, captureTexture_,
-        rootSignature_.Get(), pipelineState_.Get(), constants_.Get(), captureSrvIndex_);
+        rootSignature_.Get(), pipelineState_.Get(), constants_->GetGPUVirtualAddress(), captureSrvIndex_);
 }
 
 } // namespace engine::graphics

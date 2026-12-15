@@ -164,9 +164,9 @@ private:
 /** @brief 大剣の投擲と回転攻撃を制御する振る舞い */
 class Player::GreatswordBehavior final : public IWeaponBehavior {
 public:
-    /** @brief 固有技の入力で大剣を投げる（投げた後の進行は Tick で扱う） */
+    /** @brief 固有技の入力で大剣を投げる（投げた後の進行はTickで扱う） */
     void Update(Player& player, Input* input) override {
-        // 投げ回転斬り 大剣そのものを投げ、途中で静止して渦のように回転し、周囲の敵を巻き込みながら多段ヒットする
+        // 投げ回転斬り 大剣そのものを投げ、途中で静止して渦のように回転して周囲の敵を巻き込みながら多段ヒットする
         // 発生（投げる瞬間）だけここで扱う、進行中の状態（飛行→渦→帰還）はTick()が装備武器に関係なく毎フレーム進める
         if (active_ || !input->TriggerAction(GameAction::kSkill) || cooldown_ > 0.0f) {
             return;
@@ -202,7 +202,8 @@ public:
         const float spinElapsed = timer_ - t.greatswordThrowTravelTime;
         if (spinElapsed < t.greatswordVortexMaxDuration) {
             // 渦の最中にもう一度スペースを押したら、上限まで待たずにその場で帰還を開始する（手動リコール）
-            if (input->TriggerAction(GameAction::kSkill)) {
+            // 崩れた床が元に戻るなどして足場に飲み込まれた時も埋まったまま回り続けないように戻す
+            if (input->TriggerAction(GameAction::kSkill) || player.IsThrowBuried(restPos_)) {
                 timer_ = t.greatswordThrowTravelTime + t.greatswordVortexMaxDuration;
                 return;
             }
@@ -236,7 +237,7 @@ public:
         return active_;
     }
 
-    /** @brief 投げた大剣の位置と回転を返す（投げていない時は false） */
+    /** @brief 投げた大剣の位置と回転を返す（投げていない時はfalse） */
     bool GetThrownPose(Vector3& outPosition, float& outSpinZ) const override {
         if (!active_) {
             return false;
@@ -278,7 +279,7 @@ public:
     }
 
 private:
-    /** @brief 2点の間を割合 t で補間した位置を返す */
+    /** @brief 2点の間を割合tで補間した位置を返す */
     static Vector3 Lerp(const Vector3& from, const Vector3& to, float t) {
         return { from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, from.z + (to.z - from.z) * t };
     }
@@ -324,7 +325,7 @@ private:
 /** @brief 斧の固有攻撃と強化を制御する振る舞い */
 class Player::AxeBehavior final : public IWeaponBehavior {
 public:
-    /** @brief 固有技の入力で突進し、一定時間ダメージが上がる状態にする */
+    /** @brief 固有技の入力で突進して一定時間ダメージが上がる状態にする */
     void Update(Player& player, Input* input) override {
         // バーサーク突進 突進しつつ、命中の有無に関わらず一定時間ダメージが上がる（狂戦士らしいリスク覚悟の一撃）
         if (dash_.active) {
@@ -384,7 +385,7 @@ struct Player::WeaponBehaviorSet {
     AxeBehavior axe;
     NoSkillBehavior none;
 
-    // WeaponType の並び順
+    // WeaponTypeの並び順
     std::array<IWeaponBehavior*, kWeaponTypeCount> byType = {
         &sword, &spear, &hammer, &dagger, &ball, &greatsword, &scythe, &axe,
     };
@@ -403,7 +404,7 @@ Player::Player()
     : weaponBehaviors_(std::make_unique<WeaponBehaviorSet>()) {
 }
 
-/** @brief unique_ptr で持つ不完全型のメンバを破棄するため、定義を cpp に置く */
+/** @brief unique_ptrで持つ不完全型のメンバを破棄するため、定義をcppに置く */
 Player::~Player() = default;
 
 /** @brief 武器の種類に対応する振る舞いを返す */
@@ -477,7 +478,7 @@ void Player::AddSpin(float degrees) {
     }
 }
 
-/** @brief 投げた武器などを浮かせる高さの位置（足元の pos_ から胸の高さへ上げた位置） */
+/** @brief 投げた武器などを浮かせる高さの位置（足元のpos_から胸の高さへ上げた位置） */
 Vector3 Player::GetSkillHoldPosition() const {
     return { pos_.x, pos_.y + Tuning().skillHoldHeight, pos_.z };
 }

@@ -17,24 +17,24 @@
 
 namespace engine::game {
 namespace {
-// 板の既定の見た目（UILayout の guide.* で上書きできる）
+// 板の既定の見た目（UILayoutのguide.* で上書きできる）
 constexpr Vector2 kGuideCenter = { gameConstants::kScreenCenterX, gameConstants::kScreenCenterY };
 constexpr float kGuideScale = 1.1f;
 constexpr float kGuideTitleScale = 1.6f;
 constexpr float kGuidePadding = 28.0f;
 constexpr float kGuideGap = 18.0f;
-constexpr float kGuidePanelAlpha = 0.92f; // 説明を読ませる間はゲームを止めるので、ほかの板より濃くする（色は UiTheme の板、文字は見出し=金・本文=ふつう・始め方=案内）
+constexpr float kGuidePanelAlpha = 0.92f; // 説明を読ませる間はゲームを止めるので、ほかの板より濃くする（色はUiThemeの板、文字は見出し=金・本文=ふつう・始め方=案内）
 constexpr float kMinFadeSeconds = 0.01f; ///< 出入りの長さが0の時に割り算で困らないための下限
 
 constexpr const char* kConfigPath = "Resources/Config/controls_guide.json";
-constexpr const char* kStageLayoutName = "gameplay"; ///< ステージの操作説明の配置（F2 で動かせる）
+constexpr const char* kStageLayoutName = "gameplay"; ///< ステージの操作説明の配置（F2で動かせる）
 
 /** @brief ステージの最初の操作説明の調整値（controls_guide.json、初期値はJSONに項目が無い時の既定値） */
 struct StageGuideTuning {
     std::string level = "Resources/Levels/level01.json"; ///< 操作説明を出すレベル（空なら出さない）
     std::string extraLevel = "Resources/Levels/tutorial.json"; ///< ほかにも操作説明を出すレベル（どちらかで一度見せたら、もう一方では出さない）
     std::string title = "操作説明";
-    std::string lines = "{Move}  移動\n{Jump}  ジャンプ\n{Attack}  攻撃（続けて押すとコンボ）\n{Down}+{Attack}  打ち上げ\n{Shoot}  射撃\n{Dodge}  回避（攻撃に合わせるとジャスト回避）\n{Skill}  武器の固有技\n{Steal}  倒した敵の武器を奪う\n{ThrowWeapon}  装備中の武器を投げて捨てる（2本以上のとき）\n{Awaken}  覚醒    {Finisher}  フィニッシャー\n{Pause}  ポーズ・音量設定";
+    std::string lines = "{Move}  移動\n{Jump}  ジャンプ\n{Attack}  攻撃（続けて押すとコンボ）\n{Down}+{Attack}  打ち上げ\n{Dodge}  回避（攻撃に合わせるとジャスト回避）\n{Skill}  武器の固有技\n{Steal}  倒した敵の武器を奪う\n{ThrowWeapon}  装備中の武器を投げて捨てる（2本以上のとき）\n{Awaken}  覚醒    {Finisher}  フィニッシャー\n{Pause}  ポーズ・音量設定";
     std::string confirm = "{Attack} / 決定キー で始める";
     float minSeconds = 0.6f; ///< 開いてから決定を受け付けるまで
     float fadeSeconds = 0.3f; ///< 出入りの長さ
@@ -50,7 +50,7 @@ constexpr JsonField<StageGuideTuning> kStageGuideFields[] = {
     { "stage", "fadeSeconds", &StageGuideTuning::fadeSeconds },
 };
 
-/** @brief controls_guide.json を読む（無ければ既定値） */
+/** @brief controls_guide.jsonを読む（無ければ既定値） */
 const StageGuideTuning& StageTune() {
     static const StageGuideTuning kTuning = ReadJsonFields(JsonHelper::Load(kConfigPath), kStageGuideFields);
     return kTuning;
@@ -58,7 +58,7 @@ const StageGuideTuning& StageTune() {
 
 } // namespace
 
-/** @brief 板と文字を FontRenderer へ積む */
+/** @brief 板と文字をFontRendererへ積む */
 void GuidePanel::Queue(FontRenderer& font, const std::string& layoutName, const Text& text, float alpha) {
     alpha = std::clamp(alpha, 0.0f, 1.0f);
     if (text.title.empty() || alpha <= 0.0f) {
@@ -97,7 +97,7 @@ void StageControlsGuide::Arm(const std::string& levelPath) {
     const StageGuideTuning& tune = StageTune();
     const bool listed = (!tune.level.empty() && levelPath == tune.level) || (!tune.extraLevel.empty() && levelPath == tune.extraLevel);
     armed_ = !RunData::GetInstance()->IsStageGuideShown() && listed;
-    // ふつうの操作説明に戻す（型の操作説明は ArmCustom の後でだけ使う）
+    // ふつうの操作説明に戻す（型の操作説明はArmCustomの後でだけ使う）
     customTitle_.clear();
     customLines_.clear();
 }
@@ -112,7 +112,7 @@ void StageControlsGuide::ArmCustom(const std::string& title, const std::string& 
     armed_ = true;
 }
 
-/** @brief 1フレーム進める（開いていて閉じ始めていない間と、閉じた攻撃ボタンが離されるまでは true） */
+/** @brief 1フレーム進める（開いていて閉じ始めていない間と、閉じた攻撃ボタンが離されるまではtrue） */
 bool StageControlsGuide::Update(const Input& input, bool canOpen) {
     const StageGuideTuning& tune = StageTune();
     const float fadeStep = gameConstants::kFrameDeltaTime / (std::max)(tune.fadeSeconds, kMinFadeSeconds);

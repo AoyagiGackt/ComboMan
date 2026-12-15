@@ -9,7 +9,7 @@ namespace engine {
 
 /**
  * @brief 1回の更新で進める時間は固定のまま、描画が遅れた分だけ更新を複数回回すための時計
- * @note 描画1回ごとに UpdatesThisFrame を1回呼び、返った回数だけゲームを更新する
+ * @note 描画1回ごとにUpdatesThisFrameを1回呼び、返った回数だけゲームを更新する
  *       処理が間に合っている時は毎回1回、重くて描画の間隔が延びた時だけ、遅れた分を数回の更新で取り戻す
  */
 class FixedStepClock {
@@ -21,8 +21,8 @@ public:
     explicit FixedStepClock(float stepSeconds);
 
     /**
-     * @brief 前回呼んだ時から実際に過ぎた時間を足し、今回の描画までに回す更新の回数を返す
-     * @return 1 以上 kMaxUpdatesPerFrame 以下の回数
+     * @brief 前回呼んだ時から実際に過ぎた時間を足して今回の描画までに回す更新の回数を返す
+     * @return 1以上kMaxUpdatesPerFrame以下の回数
      */
     int UpdatesThisFrame();
 
@@ -39,9 +39,9 @@ private:
     double stepSeconds_;
     /** @brief まだ更新で消化していない実際に過ぎた時間（秒） */
     double accumulatedSeconds_ = 0.0;
-    /** @brief 前回 UpdatesThisFrame を呼んだ時刻 */
+    /** @brief 前回UpdatesThisFrameを呼んだ時刻 */
     Clock::time_point last_ { };
-    /** @brief last_ が有効か（最初の1回と Reset 直後は false） */
+    /** @brief last_が有効か（最初の1回とReset直後はfalse） */
     bool started_ = false;
 };
 

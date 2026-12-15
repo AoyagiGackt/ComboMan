@@ -3,8 +3,8 @@
  * @brief 空間のゆがみの演出（SpaceDistortionEffect）の実装
  */
 #include "SpaceDistortionEffect.h"
+#include "FrameUploadAllocator.h"
 #include "PipelineHelper.h"
-#include "ResourceAlignment.h"
 #include "GraphicsTuning.h"
 #include "EngineAssert.h"
 #include "SrvManager.h"
@@ -22,10 +22,8 @@ void SpaceDistortionEffect::Initialize(DirectXCommon* dxCommon, SrvManager* srvM
     dxCommon_ = dxCommon;
     srvManager_ = srvManager;
 
-    cbResource_ = dxCommon_->CreateBufferResource(kConstantBufferAlignment);
-    cbResource_->Map(0, nullptr, reinterpret_cast<void**>(&cbData_));
-    *cbData_ = WarpParams { };
-    cbData_->aspect = static_cast<float>(WinApp::kClientWidth) / static_cast<float>(WinApp::kClientHeight);
+    params_ = WarpParams { };
+    params_.aspect = static_cast<float>(WinApp::kClientWidth) / static_cast<float>(WinApp::kClientHeight);
 
     // キャプチャテクスチャ（バックバッファと同フォーマット）
     captureTexture_ = pipelineHelper::CreateBackBufferCopyTexture(dxCommon_, srvManager_, captureSrvIndex_);
@@ -35,22 +33,20 @@ void SpaceDistortionEffect::Initialize(DirectXCommon* dxCommon, SrvManager* srvM
 
 /** @brief 空間のゆがみの描画資源を解放する */
 void SpaceDistortionEffect::Finalize() {
-    if (cbData_) {
-        cbResource_->Unmap(0, nullptr);
-        cbData_ = nullptr;
-    }
-    cbResource_.Reset();
     captureTexture_.Reset();
+    // 場面を開き直すたびにSRVの空きが減らないよう番号を返す
+    if (captureSrvIndex_ != UINT32_MAX) {
+        srvManager_->Free(captureSrvIndex_);
+        captureSrvIndex_ = UINT32_MAX;
+    }
     pipelineState_.Reset();
     rootSignature_.Reset();
 }
 
 /** @brief 歪みの中心を画面UV（0〜1）で設定する */
 void SpaceDistortionEffect::SetCenterUV(float u, float v) {
-    if (cbData_) {
-        cbData_->centerU = u;
-        cbData_->centerV = v;
-    }
+    params_.centerU = u;
+    params_.centerV = v;
 }
 
 /** @brief 歪みエネルギーを加える（合計は1にクランプ） */
@@ -68,11 +64,8 @@ void SpaceDistortionEffect::Update(float dt) {
     time_ += dt;
     const float decayTau = GraphicsTuning::Positive("spaceDistortion.decayTau", kDecayTau);
     energy_ *= std::exp(-dt / decayTau);
-
-    if (cbData_) {
-        cbData_->strength = energy_;
-        cbData_->time = time_;
-    }
+    params_.strength = energy_;
+    params_.time = time_;
 }
 
 /** @brief エネルギーを消して非アクティブに戻す */
@@ -81,10 +74,15 @@ void SpaceDistortionEffect::Reset() {
     time_ = 0.0f;
 }
 
-/** @brief バックバッファをキャプチャし、歪みを重ねて描画する3D描画の後に呼ぶ */
+/** @brief バックバッファをキャプチャして歪みを重ねて描画する3D描画の後に呼ぶ */
 void SpaceDistortionEffect::CaptureAndApply() {
-    pipelineHelper::CaptureAndDrawFullscreen(IsActive(), dxCommon_, srvManager_, captureTexture_,
-        rootSignature_.Get(), pipelineState_.Get(), cbResource_.Get(), captureSrvIndex_);
+    if (!IsActive()) {
+        return;
+    }
+    // 前のフレームの描画が読んでいる値を書き換えないよう、描くたびにフレームごとの領域へ写す
+    const D3D12_GPU_VIRTUAL_ADDRESS constants = dxCommon_->GetFrameUploadAllocator().Allocate(&params_, sizeof(params_));
+    pipelineHelper::CaptureAndDrawFullscreen(true, dxCommon_, srvManager_, captureTexture_,
+        rootSignature_.Get(), pipelineState_.Get(), constants, captureSrvIndex_);
 }
 
 /** @brief ルートシグネチャ・PSO・定数バッファを生成する */

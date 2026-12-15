@@ -1,6 +1,6 @@
 /**
  * @file ResourceStateTracker.cpp
- * @brief GPU リソースの今の状態を覚えておき、必要な状態との違いからバリアを作るクラスの実装
+ * @brief GPUリソースの今の状態を覚えておき、必要な状態との違いからバリアを作るクラスの実装
  */
 #include "ResourceStateTracker.h"
 #include "EngineAssert.h"

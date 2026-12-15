@@ -57,7 +57,7 @@ constexpr float kHairDurationRatio = 0.55f; // 表示時間（元の線に対す
 constexpr float kMinVisibleWidth = 0.4f; // これより細い層は描かない（ピクセル）
 constexpr float kMinVisibleAlpha = 0.004f; // これより薄い層は描かない
 
-/** @brief 0〜1 へ収めた割合を返す（分母が0なら1） */
+/** @brief 0〜1へ収めた割合を返す（分母が0なら1） */
 float Ratio(float value, float span) {
     if (span <= 0.0f) {
         return 1.0f;
@@ -106,9 +106,9 @@ std::unique_ptr<Sprite> SlashMark::AcquireSprite(Layer layer) {
     return sprite;
 }
 
-/** @brief 0〜1 の擬似乱数を返す（細い線のずれに使う） */
+/** @brief 0〜1の擬似乱数を返す（細い線のずれに使う） */
 float SlashMark::NextRandom() {
-    // xorshift で十分（見た目のばらつきにしか使わない）
+    // xorshiftで十分（見た目のばらつきにしか使わない）
     randomState_ ^= randomState_ << 13;
     randomState_ ^= randomState_ >> 17;
     randomState_ ^= randomState_ << 5;
@@ -155,7 +155,7 @@ void SlashMark::Spawn(const SlashMarkParams& params) {
     }
 }
 
-/** @brief 層1枚分のエントリを登録し、すぐ描ける状態にする */
+/** @brief 層1枚分のエントリを登録してすぐ描ける状態にする */
 void SlashMark::SpawnLayer(Layer layer, const Vector2& start, float angle, float length, float thickness,
     const Vector4& color, float delay, float duration) {
     Entry entry;
@@ -226,7 +226,7 @@ void SlashMark::ApplyEntry(Entry& entry) const {
     entry.sprite->Update();
 }
 
-/** @brief 毎フレームタイマーを更新し、時間切れの斬撃線を削除する */
+/** @brief 毎フレームタイマーを更新して時間切れの斬撃線を削除する */
 void SlashMark::Update(float dt) {
     for (auto& entry : entries_) {
         entry.timer += dt;
@@ -259,7 +259,7 @@ void SlashMark::Draw() {
 /** @brief 表示中の全斬撃線を指定色で一斉に光らせ、指定時間で消えるようにする */
 void SlashMark::FlashAll(const Vector4& color, float duration) {
     for (auto& entry : entries_) {
-        // 裂け目は暗いまま開き直し、ほかの層は濃さを保ったまま色だけ差し替える
+        // 裂け目は暗いまま開き直してほかの層は濃さを保ったまま色だけ差し替える
         if (entry.layer != Layer::kRift) {
             const float alpha = (std::min)(entry.baseColor.w, color.w);
             entry.baseColor = { color.x, color.y, color.z, alpha };

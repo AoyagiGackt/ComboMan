@@ -1,6 +1,6 @@
 /**
  * @file QTableLearner.cpp
- * @brief 表で覚える Q 学習の計算
+ * @brief 表で覚えるQ学習の計算
  */
 #include "QTableLearner.h"
 #include "AgentBinaryIo.h"
@@ -45,7 +45,7 @@ QTableLearner::Row& QTableLearner::RowOf(uint64_t key) {
     return row;
 }
 
-/** @brief 表で一番 Q 値が大きい操作を返す */
+/** @brief 表で一番Q値が大きい操作を返す */
 size_t QTableLearner::BestAction(const std::vector<float>& state, std::mt19937& rng) {
     const auto found = table_.find(KeyOf(state));
     // 一度も来ていない状態は、どの操作も同じ良さとして選ぶ
@@ -70,7 +70,7 @@ float QTableLearner::Novelty(const std::vector<float>& state) {
     return 1.0f / std::sqrt(static_cast<float>(row.visits));
 }
 
-/** @brief Q 値を、もらった報酬と次の状態の一番良い Q 値に少し寄せる */
+/** @brief Q値を、もらった報酬と次の状態の一番良いQ値に少し寄せる */
 void QTableLearner::Learn(const AgentTransition& transition, std::mt19937&) {
     const Row& next = RowOf(KeyOf(transition.nextState));
     const float nextBest = *std::max_element(next.values.begin(), next.values.end());

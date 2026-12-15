@@ -28,13 +28,13 @@ bool IsNumberRow(const nlohmann::json& value) {
         && std::all_of(value.begin(), value.end(), [](const nlohmann::json& v) { return v.is_number(); });
 }
 
-/** @brief 説明用の "_" で始まるキーか */
+/** @brief 説明用の"_"で始まるキーか */
 bool IsHiddenKey(const std::string& key) {
     return key.empty() || key[0] == '_';
 }
 } // namespace
 
-/** @brief 項目名を左側に出し、続く編集部品を右側に置く準備をする（変えた項目は色と印と戻すボタン） */
+/** @brief 項目名を左側に出して続く編集部品を右側に置く準備をする（変えた項目は色と印と戻すボタン） */
 bool JsonConfigEditor::BeginRow(const std::string& label, const std::string& path, const nlohmann::json& value, const nlohmann::json* saved) {
     const float labelWidth = ImGui::GetContentRegionAvail().x * kLabelWidthRatio;
     const bool modified = saved == nullptr || *saved != value;
@@ -79,7 +79,7 @@ bool JsonConfigEditor::BeginRow(const std::string& label, const std::string& pat
 /** @brief グループの見出しを色分けして描く（中の項目数と、保存時から変えた数を添える） */
 bool JsonConfigEditor::DrawSectionHeader(const std::string& label, const std::string& path, const nlohmann::json& value,
     const nlohmann::json* saved, int depth) {
-    // 数が変わっても開き具合が変わらないよう、ID は場所だけから作る（### の後ろ）
+    // 数が変わっても開き具合が変わらないよう、IDは場所だけから作る（### の後ろ）
     const int changes = CountChanges(value, saved);
     std::string caption = label + "  (" + std::to_string(CountValues(value)) + ")";
     if (changes > 0) {

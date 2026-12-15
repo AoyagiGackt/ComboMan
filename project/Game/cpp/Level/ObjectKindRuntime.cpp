@@ -127,18 +127,7 @@ WeaponType ChooseEnemyWeapon(const ObjectDesc& desc) {
         || rules.enemyWeaponPool.empty()) {
         return placed;
     }
-    std::vector<WeaponType> candidates;
-    for (const std::string& name : rules.enemyWeaponPool) {
-        const WeaponType type = ParseWeaponTypeName(name);
-        if (!WeaponManager::GetInstance()->Owns(type)) {
-            candidates.push_back(type);
-        }
-    }
-    if (candidates.empty()) {
-        for (const std::string& name : rules.enemyWeaponPool) {
-            candidates.push_back(ParseWeaponTypeName(name));
-        }
-    }
+    const auto candidates = GameRules::GetInstance()->EnemyWeaponCandidates(true, placed);
     static std::mt19937 sRng { engine::RandomSeed::Next() };
     std::uniform_int_distribution<size_t> pick(0, candidates.size() - 1);
     return candidates[pick(sRng)];
@@ -155,7 +144,7 @@ void ObjectKind::EnsureBasicEnemyInstance(StageEditor& editor, int index) {
     entry.enemyWeapon = ChooseEnemyWeapon(desc);
     entry.enemyInstanceId = editor.AllocateEnemyInstanceId();
     entry.enemy = std::make_unique<EnemyEntity>();
-    entry.enemy->Initialize(editor.modelCommon_, editor.WorldPositionOf(desc), entry.enemyWeapon, desc.isStageBoss);
+    entry.enemy->Initialize(editor.modelCommon_, editor.WorldPositionOf(desc), entry.enemyWeapon, desc.isStageBoss, desc.enemyModel);
     entry.enemy->SetArchetype(desc.spawnType);
     entry.enemy->SetStatScales(desc.enemyHpScale, desc.enemyDamageScale, desc.enemySpeedScale);
     if (!desc.enemyModel.empty()) {

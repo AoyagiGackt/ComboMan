@@ -1,7 +1,7 @@
 /**
  * @file GraphEditorDraw.cpp
  * @brief グラフのキャンバス・ノード値入力・リンク描画と編集操作を実装するファイル
- * @note GraphEditor のキャンバスの描画と編集操作だけを GraphEditor.cpp から分けて置いている（クラスは GraphEditor のまま）
+ * @note GraphEditorのキャンバスの描画と編集操作だけをGraphEditor.cppから分けて置いている（クラスはGraphEditorのまま）
  */
 #ifdef USE_IMGUI
 #include "GraphEditor.h"
@@ -46,7 +46,7 @@ GraphValueType ParamTypeOf(const std::string& nodeType, const std::string& key) 
     return GraphValueType::kAny;
 }
 
-/** @brief 種類・ノード・名前が一致するピンを探す（無ければ nullptr） */
+/** @brief 種類・ノード・名前が一致するピンを探す（無ければnullptr） */
 const GraphCanvasPin* FindPin(const std::vector<GraphCanvasPin>& pins, GraphPinKind kind, const std::string& nodeId, const std::string& name) {
     for (const GraphCanvasPin& pin : pins) {
         if (pin.kind == kind && pin.nodeId == nodeId && pin.name == name) {
@@ -129,7 +129,7 @@ bool ClearDataInLink(GraphDesc& graph, const GraphCanvasPin& pin) {
     return node != graph.nodes.end() && node->second.paramLinks.erase(pin.name) > 0;
 }
 
-/** @brief ピンの配線を外す処理（GraphPinKind の並びと同じ） */
+/** @brief ピンの配線を外す処理（GraphPinKindの並びと同じ） */
 using PinDisconnector = bool (*)(GraphDesc&, const GraphCanvasPin&);
 constexpr PinDisconnector kPinDisconnectors[] = {
     [](GraphDesc& graph, const GraphCanvasPin& pin) {
@@ -184,7 +184,7 @@ void GraphEditor::DrawCanvas() {
         DrawNode(dl, canvasOrigin_, id, node, state);
     }
 
-    // コメントの入力欄はノードの後に出してノードの操作を優先し、描画はチャンネルで最背面に置く
+    // コメントの入力欄はノードの後に出してノードの操作を優先して描画はチャンネルで最背面に置く
     DrawComments(dl);
 
     dl->ChannelsMerge();
@@ -302,7 +302,7 @@ void GraphEditor::DrawGrid(ImDrawList* dl) {
     }
 }
 
-/** @brief 全ノード（selectedOnly なら選択中のノードだけ）が収まるように表示を合わせる */
+/** @brief 全ノード（selectedOnlyなら選択中のノードだけ）が収まるように表示を合わせる */
 void GraphEditor::FrameNodes(bool selectedOnly) {
     ImVec2 boundsMin(FLT_MAX, FLT_MAX);
     ImVec2 boundsMax(-FLT_MAX, -FLT_MAX);
@@ -340,7 +340,7 @@ void GraphEditor::FrameNodes(bool selectedOnly) {
     panOffsetY_ = canvasSize_.y * 0.5f / zoom_ - (boundsMin.y + boundsMax.y) * 0.5f;
 }
 
-/** @brief ノード1つ分（タイトル・パラメータ・ピン・枠）を描画し、ドラッグ操作を処理する */
+/** @brief ノード1つ分（タイトル・パラメータ・ピン・枠）を描画してドラッグ操作を処理する */
 void GraphEditor::DrawNode(ImDrawList* dl, const ImVec2& origin, const std::string& id, GraphNode& node, CanvasFrameState& state) {
     GraphNodeRenderer::Draw(*this, dl, origin, id, node, &state);
 }
@@ -356,7 +356,7 @@ void GraphEditor::DrawNodeParams(ImDrawList* dl, const std::string& id, GraphNod
     for (auto& [key, val] : node.params) {
         ImGui::PushID(key.c_str());
         bool isLinked = node.paramLinks.count(key) > 0;
-        // 表示は日本語名にする（ImGui の識別子は PushID の key で区別しているので表示名が重なってもよい）
+        // 表示は日本語名にする（ImGuiの識別子はPushIDのkeyで区別しているので表示名が重なってもよい）
         const std::string paramLabel = GraphNodeLabels::ParamName(node.type, key);
         if (isLinked) {
             // データ配線されているパラメータはリテラル編集を出さず、接続元を表示する
@@ -381,7 +381,7 @@ void GraphEditor::DrawNodeParams(ImDrawList* dl, const std::string& id, GraphNod
             }
         }
 
-        // データ入力ピン（この行の左端）、配線の操作は全ノードを描いた後に UpdatePinInteraction で行う
+        // データ入力ピン（この行の左端）、配線の操作は全ノードを描いた後にUpdatePinInteractionで行う
         float rowCenterY = (ImGui::GetItemRectMin().y + ImGui::GetItemRectMax().y) * 0.5f;
         ImVec2 pinPos(nodeScreenPos.x - pinPad, rowCenterY);
 
@@ -467,6 +467,36 @@ void GraphEditor::ReportRejectedDrop(const CanvasFrameState& state) {
     statusTimer_ = kStatusNormalSeconds;
 }
 
+/** @brief 引いている配線を近くのピンへ吸着させ、離したら接続する */
+void GraphEditor::UpdateLinkDrag(ImDrawList* dl, CanvasFrameState& state, const ImVec2& mouse) {
+    // カーソルの近くでつなげるピンへ吸着する（実行の線はノードのどこに落としても入力ピンへつなぐ）
+    if (state.canvasHovered) {
+        state.snapPin = FindNearestPin(state.pins, mouse, GraphEditorDrawingStyle::kLinkSnapRadius, [this](const GraphCanvasPin& pin) {
+            return CanConnectLinkTo(pin);
+        });
+        if (state.snapPin == nullptr && linking_ && !state.hoveredNodeId.empty() && state.hoveredNodeId != linkFromNodeId_) {
+            state.snapPin = FindPin(state.pins, GraphPinKind::kExecIn, state.hoveredNodeId, GraphEditorDrawingStyle::kExecInPinName);
+        }
+    }
+    // つなげるピンに輪を付けて、どこへ落とせばよいかを見せる
+    for (const GraphCanvasPin& pin : state.pins) {
+        if (CanConnectLinkTo(pin)) {
+            dl->AddCircle(pin.position, pin.radius + GraphEditorDrawingStyle::kPinRingPadding,
+                &pin == state.snapPin ? GraphEditorDrawingStyle::kPinSnapColor : GraphEditorDrawingStyle::kPinRingColor,
+                0, GraphEditorDrawingStyle::kPinRingThickness);
+        }
+    }
+    if (ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
+        if (state.snapPin != nullptr) {
+            ConnectLinkTo(*state.snapPin);
+        } else {
+            ReportRejectedDrop(state);
+        }
+        linking_ = false;
+        dataLinking_ = false;
+    }
+}
+
 /** @brief ピンのホバー・配線の開始と吸着と接続・右クリックの配線解除を処理する */
 void GraphEditor::UpdatePinInteraction(ImDrawList* dl, CanvasFrameState& state) {
     const ImVec2 mouse = ImGui::GetIO().MousePos;
@@ -477,32 +507,7 @@ void GraphEditor::UpdatePinInteraction(ImDrawList* dl, CanvasFrameState& state) 
     }
 
     if (linking_ || dataLinking_) {
-        // カーソルの近くでつなげるピンへ吸着する（実行の線はノードのどこに落としても入力ピンへつなぐ）
-        if (state.canvasHovered) {
-            state.snapPin = FindNearestPin(state.pins, mouse, GraphEditorDrawingStyle::kLinkSnapRadius, [this](const GraphCanvasPin& pin) {
-                return CanConnectLinkTo(pin);
-            });
-            if (state.snapPin == nullptr && linking_ && !state.hoveredNodeId.empty() && state.hoveredNodeId != linkFromNodeId_) {
-                state.snapPin = FindPin(state.pins, GraphPinKind::kExecIn, state.hoveredNodeId, GraphEditorDrawingStyle::kExecInPinName);
-            }
-        }
-        // つなげるピンに輪を付けて、どこへ落とせばよいかを見せる
-        for (const GraphCanvasPin& pin : state.pins) {
-            if (CanConnectLinkTo(pin)) {
-                dl->AddCircle(pin.position, pin.radius + GraphEditorDrawingStyle::kPinRingPadding,
-                    &pin == state.snapPin ? GraphEditorDrawingStyle::kPinSnapColor : GraphEditorDrawingStyle::kPinRingColor,
-                    0, GraphEditorDrawingStyle::kPinRingThickness);
-            }
-        }
-        if (ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
-            if (state.snapPin != nullptr) {
-                ConnectLinkTo(*state.snapPin);
-            } else {
-                ReportRejectedDrop(state);
-            }
-            linking_ = false;
-            dataLinking_ = false;
-        }
+        UpdateLinkDrag(dl, state, mouse);
         return;
     }
 
@@ -512,7 +517,7 @@ void GraphEditor::UpdatePinInteraction(ImDrawList* dl, CanvasFrameState& state) 
     }
     dl->AddCircle(pin->position, pin->radius + GraphEditorDrawingStyle::kPinRingPadding, GraphEditorDrawingStyle::kPinSnapColor, 0, GraphEditorDrawingStyle::kPinRingThickness);
 
-    // 左ドラッグの開始（GraphPinKind の並びと同じ）
+    // 左ドラッグの開始（GraphPinKindの並びと同じ）
     using PinPress = void (*)(GraphEditor&, const GraphCanvasPin&);
     static constexpr PinPress kPinPressActions[] = {
         // 実行入力ピンからは線を引かない

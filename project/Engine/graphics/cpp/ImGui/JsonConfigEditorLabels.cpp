@@ -4,6 +4,8 @@
  */
 #ifdef USE_IMGUI
 #include "JsonConfigEditor.h"
+#include "JsonFieldInfo.h"
+#include "StringUtility.h"
 #include <algorithm>
 #include <cctype>
 #include <iterator>
@@ -22,19 +24,10 @@ constexpr UnitBySuffix kUnitsBySuffix[] = {
     { "scale", "倍" },
     { "degrees", "度" },
 };
-/** @brief キーにこの言葉を含み、値が 0〜1 なら割合としてスライダーにする */
+/** @brief キーにこの言葉を含み、値が0〜1なら割合としてスライダーにする */
 constexpr const char* kRatioWords[] = { "ratio", "alpha", "chance", "opacity" };
 
-/** @brief 英字だけ小文字にした文字列 */
-std::string Lowered(const std::string& text) {
-    std::string lower = text;
-    std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) {
-        return static_cast<char>(std::tolower(c));
-    });
-    return lower;
-}
-
-/** @brief 名前の表の項目（ファイルの表を先に、無ければどのファイルでも使う表から、どちらも無ければ nullptr） */
+/** @brief 名前の表の項目（ファイルの表を先に、無ければどのファイルでも使う表から、どちらも無ければnullptr） */
 const nlohmann::json* FindLabelEntry(const nlohmann::json& labels, const std::string& file, const std::string& path, const std::string& key) {
     const auto fileTable = labels.find(file);
     if (fileTable != labels.end() && fileTable->is_object()) {
@@ -54,13 +47,13 @@ const nlohmann::json* FindLabelEntry(const nlohmann::json& labels, const std::st
 }
 } // namespace
 
-/** @brief 名前の表から単位を引く（無ければキーの終わり方から決める、例: ～Seconds は 秒） */
+/** @brief 名前の表から単位を引く（無ければキーの終わり方から決める、例: ～Secondsは 秒） */
 std::string JsonConfigEditor::UnitFor(const std::string& path, const std::string& key) const {
     const nlohmann::json* entry = FindLabelEntry(labels_, currentFile_, path, key);
     if (entry != nullptr && entry->contains("unit")) {
         return entry->value("unit", std::string());
     }
-    const std::string lower = Lowered(key);
+    const std::string lower = StringUtility::ToLower(key);
     for (const UnitBySuffix& rule : kUnitsBySuffix) {
         const std::string suffix = rule.suffix;
         if (lower.size() >= suffix.size() && lower.compare(lower.size() - suffix.size(), suffix.size(), suffix) == 0) {
@@ -70,9 +63,9 @@ std::string JsonConfigEditor::UnitFor(const std::string& path, const std::string
     return {};
 }
 
-/** @brief 名前の表からスライダーの範囲を引く（無ければキーと値から 0〜1 の割合かを判断する） */
+/** @brief 名前の表からスライダーの範囲を引く（無ければキーと値から0〜1の割合かを判断する） */
 bool JsonConfigEditor::RangeFor(const std::string& path, const std::string& key, float value, float& outMin, float& outMax) const {
-    // 名前の表に min と max の両方が書いてあればその範囲
+    // 名前の表にminとmaxの両方が書いてあればその範囲
     const nlohmann::json* entry = FindLabelEntry(labels_, currentFile_, path, key);
     if (entry != nullptr && entry->contains("min") && entry->contains("max")
         && (*entry)["min"].is_number() && (*entry)["max"].is_number()) {
@@ -80,11 +73,18 @@ bool JsonConfigEditor::RangeFor(const std::string& path, const std::string& key,
         outMax = (*entry)["max"].get<float>();
         return outMin < outMax;
     }
-    // 割合らしいキーで、値が 0〜1 に収まっていれば 0〜1 のスライダー
+    // ゲームの対応表に書いてある範囲
+    const JsonRange range = JsonFieldInfo::FindRange(currentFile_, path);
+    if (range.IsSet()) {
+        outMin = range.min;
+        outMax = range.max;
+        return true;
+    }
+    // 割合らしいキーで、値が0〜1に収まっていれば0〜1のスライダー
     if (value < 0.0f || value > 1.0f) {
         return false;
     }
-    const std::string lower = Lowered(key);
+    const std::string lower = StringUtility::ToLower(key);
     const bool ratio = std::any_of(std::begin(kRatioWords), std::end(kRatioWords), [&](const char* word) {
         return lower.find(word) != std::string::npos;
     });
@@ -133,7 +133,7 @@ std::string JsonConfigEditor::HelpFor(const std::string& path) const {
     return entry != file->end() && entry->is_object() ? entry->value("help", std::string()) : std::string();
 }
 
-/** @brief 名前の表の choices に書いた文字列の候補を引く（無ければ空） */
+/** @brief 名前の表のchoicesに書いた文字列の候補を引く（無ければ空） */
 std::vector<std::string> JsonConfigEditor::ChoicesFor(const std::string& path, const std::string& key) const {
     std::vector<std::string> choices;
     const nlohmann::json* entry = FindLabelEntry(labels_, currentFile_, path, key);

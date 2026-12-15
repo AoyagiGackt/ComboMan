@@ -114,7 +114,7 @@ void ImGuiControlPanel::ShowPointLightSection() {
     ImGui::TextDisabled("最大 %d 個、毎フレーム VisitEditorPointLights() をシーンで適用してください", maxLights);
     ImGui::Separator();
 
-    // ライト追加ボタン（初期位置は EditorPointLight の既定値）
+    // ライト追加ボタン（初期位置はEditorPointLightの既定値）
     if (static_cast<int>(sEditorLights.size()) < maxLights) {
         if (ImGui::Button("+ ライトを追加")) {
             sEditorLights.push_back(EditorPointLight {});

@@ -13,6 +13,7 @@
 #include "EngineContext.h"
 #include "FrameProfiler.h"
 #include "GrayscaleEffect.h"
+#include "HeavyFrameLog.h"
 #include "HsvFilter.h"
 #include "ImageFilter.h"
 #include "LightManager.h"
@@ -30,6 +31,8 @@
 #include "TimeManager.h"
 #include "ToneMapEffect.h"
 #include "VignetteEffect.h"
+#include <stop_token>
+#include <thread>
 using namespace engine::graphics;
 
 namespace engine {
@@ -40,7 +43,8 @@ void Framework::Run() {
     const bool prepareAssets = commandLine.find(L"--prepare-assets") != std::wstring::npos;
     auto* assetPack = AssetPack::GetInstance();
     assetPack->Initialize(forceCook, prepareAssets);
-    AssetReferenceScanner::CheckDisk();
+    // 結果はログに出すだけなので起動を待たせない
+    const std::jthread assetCheck([](const std::stop_token& stop) { AssetReferenceScanner::CheckDisk(stop); });
     // 変更がなければ、ビルド後の素材準備はウィンドウやGPUを作らず終了する
     if (prepareAssets && !assetPack->IsCooking()) {
         assetPack->Finalize();
@@ -53,6 +57,7 @@ void Framework::Run() {
         Finalize();
         return;
     }
+    HeavyFrameLog heavyFrameLog(dxCommon_->GetGpuName());
     while (true) {
         FrameProfiler::GetInstance()->BeginFrame();
         {
@@ -70,6 +75,11 @@ void Framework::Run() {
             Draw();
         }
         FrameProfiler::GetInstance()->EndFrame();
+        // 速回しの自動テストは1フレームに何回も更新するので重いフレームとして数えない
+        if (!SmokeTestRunner::IsActive()) {
+            heavyFrameLog.SetPlace(PlaceName());
+            heavyFrameLog.Update();
+        }
     }
 
     Finalize();
@@ -108,7 +118,7 @@ void Framework::Initialize() {
     imguiManager_ = std::make_unique<ImGuiManager>();
     imguiManager_->Initialize(winApp_.get(), dxCommon_.get());
 
-    // ゲームが GetInstance を直接呼ばずに取り出せるよう、主な仕組みを入口へ登録する
+    // ゲームがGetInstanceを直接呼ばずに取り出せるよう、主な仕組みを入口へ登録する
     EngineServices services;
     services.dxCommon = dxCommon_.get();
     services.input = input_.get();
@@ -131,7 +141,7 @@ void Framework::Update() {
     input_->Update();
     imguiManager_->Begin();
 
-    // F11 でフルスクリーン/ウィンドウ切り替え
+    // F11でフルスクリーン/ウィンドウ切り替え
     if (input_->TriggerKey(DIK_F11)) {
         winApp_->ToggleFullscreen();
     }
@@ -139,7 +149,7 @@ void Framework::Update() {
     // シェーダーのファイルが書き換わっていたらパイプラインを作り直す（描く前に入れ替えておく）
     PipelineCache::GetInstance()->CheckHotReload();
 
-    // F10 でVSyncのON/OFF切り替え
+    // F10でVSyncのON/OFF切り替え
     if (input_->TriggerKey(DIK_F10)) {
         dxCommon_->ToggleVSync();
         Logger::LogInfo(dxCommon_->IsVSyncEnabled() ? "VSync: ON" : "VSync: OFF");

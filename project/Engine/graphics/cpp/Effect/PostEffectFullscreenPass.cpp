@@ -16,10 +16,10 @@ void* PostEffectFullscreenPass::InitializeCommon(DirectXCommon* dxCommon, SrvMan
     dxCommon_ = dxCommon;
     ID3D12Device* device = dxCommon->GetDevice();
 
-    // シーンをそのまま描き込むので、描画先の PSO と同じシーンの色バッファの形式にする
+    // シーンをそのまま描き込むので、描画先のPSOと同じシーンの色バッファの形式にする
     pipelineHelper::CreateRenderTarget(device, srvManager, WinApp::kClientWidth, WinApp::kClientHeight,
         pipelineHelper::kSceneColorTargetFormats, pipelineHelper::kOffscreenClearColor, { sceneTexture_, rtvHeap_, rtvHandle_, srvIndex_ });
-    // シーンの描き込み先の状態は、描画パスの宣言から RenderPassGraph が切り替える（作った直後は描画先の状態）
+    // シーンの描き込み先の状態は、描画パスの宣言からRenderPassGraphが切り替える（作った直後は描画先の状態）
     dxCommon->GetResourceStateTracker().Register(sceneTexture_.Get(), D3D12_RESOURCE_STATE_RENDER_TARGET);
 
     // 効果ごとの値を書き込む定数バッファ（呼び出し側へ書き込み先を返す）
@@ -41,7 +41,7 @@ void* PostEffectFullscreenPass::InitializeCommon(DirectXCommon* dxCommon, SrvMan
 
     D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = pipelineHelper::MakeFullscreenPsoDesc();
     psoDesc.pRootSignature = rootSignature_.Get();
-    // InputLayout なし: VS が SV_VertexID から頂点座標を生成する
+    // InputLayoutなし: VSがSV_VertexIDから頂点座標を生成する
 
     pipelineState_ = pipelineHelper::CreateGraphicsPipeline(dxCommon, psoDesc,
         L"Resources/shaders/postprocess/FullscreenVS.hlsl", psShaderPath);
@@ -61,12 +61,12 @@ void PostEffectFullscreenPass::FinalizeCommon() {
 
 /**
  * @brief オフスクリーンRTV（＋共有深度バッファ）をレンダーターゲットに設定しクリアする
- * @note 描画先の状態への切り替えは、このパスの宣言から RenderPassGraph が入れる
+ * @note 描画先の状態への切り替えは、このパスの宣言からRenderPassGraphが入れる
  */
 void PostEffectFullscreenPass::BeginScene() {
     auto* cmdList = dxCommon_->GetCommandList();
 
-    // 共有の深度バッファを再利用することで、3D 深度テストが正しく機能する
+    // 共有の深度バッファを再利用することで、3D深度テストが正しく機能する
     D3D12_CPU_DESCRIPTOR_HANDLE dsv = dxCommon_->GetDsvHandle();
     cmdList->OMSetRenderTargets(1, &rtvHandle_, FALSE, &dsv);
     dxCommon_->SetActiveDepthTarget(DirectXCommon::DepthTarget::kScene);
@@ -79,12 +79,12 @@ void PostEffectFullscreenPass::BeginScene() {
 
 /**
  * @brief シーン描画を終了する
- * @note 読む状態への切り替えは、合成するパスの宣言から RenderPassGraph が入れるので、ここでは何もしない
+ * @note 読む状態への切り替えは、合成するパスの宣言からRenderPassGraphが入れるので、ここでは何もしない
  */
 void PostEffectFullscreenPass::EndScene() {
 }
 
-/** @brief バックバッファをレンダーターゲットに戻し、オフスクリーン結果をフルスクリーンPSで合成する */
+/** @brief バックバッファをレンダーターゲットに戻してオフスクリーン結果をフルスクリーンPSで合成する */
 void PostEffectFullscreenPass::Apply(SrvManager* srvManager) {
     auto* cmdList = dxCommon_->GetCommandList();
 
@@ -96,7 +96,7 @@ void PostEffectFullscreenPass::Apply(SrvManager* srvManager) {
     cmdList->SetGraphicsRootConstantBufferView(pipelineHelper::fullscreenRootSlot::kConstants, cbResource_->GetGPUVirtualAddress());
     cmdList->SetGraphicsRootDescriptorTable(pipelineHelper::fullscreenRootSlot::kTexture, srvManager->GetGPUDescriptorHandle(srvIndex_));
 
-    // フルスクリーン三角形を描画する（頂点バッファなし、VS が SV_VertexID を使用）
+    // フルスクリーン三角形を描画する（頂点バッファなし、VSがSV_VertexIDを使用）
     pipelineHelper::DrawFullscreenTriangle(cmdList);
 }
 

@@ -8,7 +8,7 @@
 namespace engine::game {
 
 /**
- * @brief 汎用敵(EnemyEntity)とナイト型敵(KnightEnemy)に共通する読み取り操作をまとめた基底クラス
+ * @brief EnemyEntityの汎用敵とKnightEnemyのナイト型敵に共通する読み取り操作をまとめた基底クラス
  * @note ダメージ処理・撃破判定は両者で意味が異なる（ナイトはノックバックをTakeDamageの引数に含み、
  *       汎用敵はApplyComboReaction()へ分離しているなど）ため、あえてここには含めない
  *       シーン側が種別を問わず扱いたい、位置・HP参照・見た目更新だけを共通化する
@@ -26,17 +26,19 @@ public:
     virtual void RefreshVisualTransforms() = 0;
     /** @brief ほかの敵を押し退ける体として扱うか（倒れた敵は重なってよい） */
     virtual bool BlocksOtherEnemies() const = 0;
-    /** @brief 壁と当たる体の横幅の半分を返す（専用の大きさが無ければ fallback） */
+    /** @brief プレイヤーを通過する移動区間だけ相互の押し離しを省く */
+    virtual bool PassesThroughPlayer() const { return false; }
+    /** @brief 壁と当たる体の横幅の半分を返す（専用の大きさが無ければfallback） */
     virtual float WallBodyHalfWidth(float fallback) const {
         return fallback;
     }
-    /** @brief 壁と当たる体の高さを返す（専用の大きさが無ければ fallback） */
+    /** @brief 壁と当たる体の高さを返す（専用の大きさが無ければfallback） */
     virtual float WallBodyHeight(float fallback) const {
         return fallback;
     }
     /**
-     * @brief 持ち場（出てきた位置）へ戻し、吹き飛びの勢いを止める（ステージの外へ出てしまった時に使う）
-     * @return 戻せたら true（持ち場を持たない種類は false で、呼び出し側が別の方法で戻す）
+     * @brief 持ち場（出てきた位置）へ戻して吹き飛びの勢いを止める（ステージの外へ出てしまった時に使う）
+     * @return 戻せたらtrue（持ち場を持たない種類はfalseで、呼び出し側が別の方法で戻す）
      */
     virtual bool ReturnHome() {
         return false;

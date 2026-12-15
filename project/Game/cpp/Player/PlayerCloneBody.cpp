@@ -3,6 +3,7 @@
  * @brief 分身の体（PlayerCloneBody）の実装
  */
 #include "PlayerCloneBody.h"
+#include "AnimationBlendTuning.h"
 #include "EngineContext.h"
 #include "AllyBoss.h"
 #include "CharacterVisuals.h"
@@ -90,19 +91,19 @@ void PlayerCloneBody::PlayHeldAnimation(bool moving) {
     if (desired == pose_) {
         return;
     }
-    object_->SetAnimation(moving ? runAnimation_ : idleAnimation_);
+    object_->SetAnimation(moving ? runAnimation_ : idleAnimation_, AnimationBlendTuning::Get().locomotionSeconds);
     pose_ = desired;
 }
 
 /** @brief 攻撃のアニメを頭から出す */
 void PlayerCloneBody::PlayScriptedAttackAnimation() {
-    object_->SetAnimation(attackAnimation_);
+    object_->SetAnimation(attackAnimation_, AnimationBlendTuning::Get().attackSeconds);
     pose_ = Pose::kAttack;
 }
 
 /** @brief 体の行列を作り直し武器を手の骨に付け直す */
 void PlayerCloneBody::ApplyTransforms() {
-    // 分身の位置は床の上面から footOffset だけ上なので、モデルの足元はその分だけ下に置く
+    // 分身の位置は床の上面からfootOffsetだけ上なので、モデルの足元はその分だけ下に置く
     const float facingYaw = facing_ >= 0.0f ? gameConstants::kHalfPi : -gameConstants::kHalfPi;
     object_->SetRotation({ 0.0f, facingYaw, 0.0f });
     object_->SetPosition({ position_.x, position_.y - AllyTune().footOffset, position_.z });

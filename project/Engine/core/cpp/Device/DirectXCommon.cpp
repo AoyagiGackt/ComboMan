@@ -9,6 +9,7 @@
 #include "EngineAssert.h"
 #include "EngineConstants.h"
 #include "FrameProfiler.h"
+#include "GpuProfiler.h"
 #include "Input.h"
 #include "Logger.h"
 #include "StringUtility.h"
@@ -21,13 +22,13 @@ using Microsoft::WRL::ComPtr;
 namespace engine {
 namespace {
 
-// 状態をリソース自身へ保存し、解放後に同じアドレスが再利用されても
+// 状態をリソース自身へ保存して解放後に同じアドレスが再利用されても
 // 古い追跡情報を引き継がないようにする
 constexpr GUID kTrackedResourceStateGuid = {
     0x56f0ea61, 0x3f6b, 0x4f54, { 0xa8, 0x91, 0xc8, 0x15, 0x29, 0x6f, 0x6e, 0x31 }
 };
 
-/** @brief リソースに記録しておいた現在のリソース状態を読み出す（記録が無ければ false） */
+/** @brief リソースに記録しておいた現在のリソース状態を読み出す（記録が無ければfalse） */
 bool ReadTrackedState(ID3D12Resource* resource, D3D12_RESOURCE_STATES& state) {
     UINT size = sizeof(state);
     return resource
@@ -49,7 +50,7 @@ void WriteTrackedState(ID3D12Resource* resource, D3D12_RESOURCE_STATES state) {
 // 初期化とフレーム制御
 // ══════════════════════════════════════════════════════
 
-/** @brief FPS固定・デバイス・コマンド・スワップチェーンなど DirectX12 の基盤を順に初期化する */
+/** @brief FPS固定・デバイス・コマンド・スワップチェーンなどDirectX12の基盤を順に初期化する */
 void DirectXCommon::Initialize(WinApp* winApp) {
     ENGINE_ASSERT(winApp);
     winApp_ = winApp;
@@ -60,7 +61,7 @@ void DirectXCommon::Initialize(WinApp* winApp) {
     InitializeDevice();
     frameUploadAllocator_.Initialize(this, kFrameCount);
     bundleRecorder_.Initialize(device_.Get(), kFrameCount);
-    // DeferredComPtr が消える時の預け先にする
+    // DeferredComPtrが消える時の預け先にする
     DeferredReleaseQueue::SetCurrent(&deferredReleaseQueue_);
     // コマンド関連初期化
     CreateCommand();
@@ -83,17 +84,20 @@ void DirectXCommon::Initialize(WinApp* winApp) {
     graphics::PipelineCache::GetInstance()->Initialize(this);
     // 色バッファをスワップチェーンへ写すパイプライン作成（シェーダーを使うのでコンパイラの後）
     CreatePresentPipeline();
+    // どのシーンでもGPUの時間を測れるようにする
+    graphics::GpuProfiler::GetInstance()->Initialize(this);
 }
 
-/** @brief GPU の完了を待って遅延解放中の資源を手放しフェンス待機用のイベントを閉じる */
+/** @brief GPUの完了を待って遅延解放中の資源を手放しフェンス待機用のイベントを閉じる */
 void DirectXCommon::Finalize() {
-    // GPU の処理がすべて終わるまで待つ
+    // GPUの処理がすべて終わるまで待つ
     WaitForGpu();
-    // もう命令は残っていないので、預かっていた資源を全部手放し、以後は預けずにその場で手放させる
+    // もう命令は残っていないので、預かっていた資源を全部手放して以後は預けずにその場で手放させる
     deferredReleaseQueue_.ReleaseAll();
     DeferredReleaseQueue::SetCurrent(nullptr);
-    // このプレイで新しく作ったパイプラインをファイルへ保存し、覚えていたパイプラインを手放す
+    // このプレイで新しく作ったパイプラインをファイルへ保存して覚えていたパイプラインを手放す
     graphics::PipelineCache::GetInstance()->Finalize();
+    graphics::GpuProfiler::GetInstance()->Finalize();
 
     diagnostics_.Detach();
 
@@ -128,7 +132,7 @@ void DirectXCommon::PreDraw() {
         WaitForSingleObject(fenceEvent_, INFINITE);
     }
 
-    // GPU が使い終えたフレームで捨てられた資源を、ここで本当に手放す
+    // GPUが使い終えたフレームで捨てられた資源を、ここで本当に手放す
     deferredReleaseQueue_.ReleaseCompleted(fence_->GetCompletedValue());
 
     // GPUの使用が完了した定数領域を再利用する
@@ -140,6 +144,9 @@ void DirectXCommon::PreDraw() {
     ENGINE_ASSERT(SUCCEEDED(hr));
     hr = commandList_->Reset(commandAllocators_[backBufferIndex].Get(), nullptr);
     ENGINE_ASSERT(SUCCEEDED(hr));
+
+    // この番号で前に測った分はGPUが書き終えているのでここで受け取って測り直す
+    graphics::GpuProfiler::GetInstance()->BeginFrame(backBufferIndex);
 
     // 描画先はシーンの色バッファ（いつも描画先の状態で置いてあるのでバリアは要らない）と深度
     const D3D12_CPU_DESCRIPTOR_HANDLE sceneColorRtv = GetCurrentBackBufferHandle();
@@ -168,9 +175,10 @@ void DirectXCommon::PreDraw() {
 void DirectXCommon::PostDraw() {
     HRESULT hr;
 
-    // 描き終えた色バッファをスワップチェーンへ写し、画面へ出す状態にする
+    // 描き終えた色バッファをスワップチェーンへ写して画面へ出す状態にする
     UINT backBufferIndex = swapChain_->GetCurrentBackBufferIndex();
     CopySceneColorToSwapChain(backBufferIndex);
+    graphics::GpuProfiler::GetInstance()->EndFrame();
 
     // コマンドリストを閉じる
     hr = commandList_->Close();
@@ -192,13 +200,13 @@ void DirectXCommon::PostDraw() {
     }
     ENGINE_ASSERT(SUCCEEDED(hr));
     frameFenceValues_[backBufferIndex] = fenceValue_;
-    // このフレームに捨てられた資源は、GPU がこの値まで進んだら手放す
+    // このフレームに捨てられた資源は、GPUがこの値まで進んだら手放す
     deferredReleaseQueue_.EndFrame(fenceValue_);
 
     // 頼まれていれば、描き終えた絵を画面へ出す前に写し取って保存する
     screenCapture_.CaptureIfRequested(commandQueue_.Get(), swapChainResources_[backBufferIndex].Get(), GetBackBufferViewport());
 
-    // フリップ (画面更新)
+    // フリップ(画面更新)
     // VSyncオフ時はSyncInterval=0、ティアリング許可済みならALLOW_TEARINGを付けて真の非同期表示にする
     const UINT syncInterval = vsyncEnabled_ ? 1 : 0;
     const UINT presentFlags = (!vsyncEnabled_ && tearingSupported_) ? DXGI_PRESENT_ALLOW_TEARING : 0;
@@ -218,7 +226,7 @@ void DirectXCommon::PostDraw() {
         ENGINE_ASSERT(SUCCEEDED(hr));
     }
 
-    // FPS固定（GPU が動いている間に CPU 側で余った時間を使って待機）、速回しの時は待たない
+    // FPS固定（GPUが動いている間にCPU側で余った時間を使って待機）、速回しの時は待たない
     frameLimiter_.Wait();
 }
 
@@ -245,7 +253,7 @@ void DirectXCommon::OnResize(uint32_t width, uint32_t height) {
     swapChainResources_[0].Reset();
     swapChainResources_[1].Reset();
 
-    // フォーマットは DXGI_FORMAT_UNKNOWN を渡して既存のもの（作成時のUNORM）を維持する
+    // フォーマットはDXGI_FORMAT_UNKNOWNを渡して既存のもの（作成時のUNORM）を維持する
     // Flagsは作成時（tearingSupported_に応じたALLOW_TEARING）と同じ値にする必要がある
     const UINT flags = tearingSupported_ ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0;
     HRESULT hr = swapChain_->ResizeBuffers(kFrameCount, width, height, DXGI_FORMAT_UNKNOWN, flags);
@@ -292,7 +300,7 @@ D3D12_VIEWPORT DirectXCommon::GetBackBufferViewport() const {
     return viewport;
 }
 
-/** @brief GetBackBufferViewport() に対応するシザー矩形を取得する */
+/** @brief GetBackBufferViewport()に対応するシザー矩形を取得する */
 D3D12_RECT DirectXCommon::GetBackBufferScissorRect() const {
     const D3D12_VIEWPORT viewport = GetBackBufferViewport();
     D3D12_RECT rect = { };
@@ -303,17 +311,17 @@ D3D12_RECT DirectXCommon::GetBackBufferScissorRect() const {
     return rect;
 }
 
-/** @brief 縦横比を保って画面内の最大サイズへ拡大し、中央に配置するビューポートを取得する */
+/** @brief 縦横比を保って画面内の最大サイズへ拡大して中央に配置するビューポートを取得する */
 D3D12_VIEWPORT DirectXCommon::GetCenteredClientViewport() const {
     return GetBackBufferViewport();
 }
 
-/** @brief GetCenteredClientViewport() に対応するシザー矩形を取得する */
+/** @brief GetCenteredClientViewport()に対応するシザー矩形を取得する */
 D3D12_RECT DirectXCommon::GetCenteredClientScissorRect() const {
     return GetBackBufferScissorRect();
 }
 
-/** @brief バックバッファの RTV と深度を描画先にし、中央寄せのビューポートとシザーを設定する */
+/** @brief バックバッファのRTVと深度を描画先にして中央寄せのビューポートとシザーを設定する */
 void DirectXCommon::SetBackBufferRenderTarget() {
     const D3D12_CPU_DESCRIPTOR_HANDLE rtv = GetCurrentBackBufferHandle();
     const D3D12_CPU_DESCRIPTOR_HANDLE dsv = GetBackBufferDsvHandle();
@@ -326,7 +334,7 @@ void DirectXCommon::SetBackBufferRenderTarget() {
 }
 
 
-/** @brief 今の描画先（シーンの色バッファ）の RTV ハンドルを取得 */
+/** @brief 今の描画先（シーンの色バッファ）のRTVハンドルを取得 */
 D3D12_CPU_DESCRIPTOR_HANDLE DirectXCommon::GetCurrentBackBufferHandle() {
     return sceneColorRtvHeap_->GetCPUDescriptorHandleForHeapStart();
 }
@@ -398,7 +406,7 @@ D3D12_RESOURCE_BARRIER DirectXCommon::MakeTransitionBarrier(
     return barrier;
 }
 
-/** @brief リソースの状態遷移バリアを構築し、その場で1つだけ発行する */
+/** @brief リソースの状態遷移バリアを構築してその場で1つだけ発行する */
 void DirectXCommon::TransitionBarrier(
     ID3D12GraphicsCommandList* commandList, ID3D12Resource* resource,
     D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after, UINT subresource) {
@@ -426,12 +434,12 @@ std::string DirectXCommon::GetGpuName() const {
     return adapter_ && SUCCEEDED(adapter_->GetDesc(&desc)) ? StringUtility::ConvertString(std::wstring(desc.Description)) : std::string();
 }
 
-/** @brief このアプリが今使っている GPU のメモリの量 */
+/** @brief このアプリが今使っているGPUのメモリの量 */
 uint64_t DirectXCommon::GetGpuMemoryUsage() const {
     if (!adapter_) {
         return 0;
     }
-    // GPU に載っている分（ローカル）だけを数える
+    // GPUに載っている分（ローカル）だけを数える
     DXGI_QUERY_VIDEO_MEMORY_INFO info {};
     if (FAILED(adapter_->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &info))) {
         return 0;

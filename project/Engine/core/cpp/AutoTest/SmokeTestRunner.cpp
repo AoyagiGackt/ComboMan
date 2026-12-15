@@ -33,7 +33,7 @@ namespace {
 constexpr const wchar_t* kCommandLineFlag = L"--smoke-test";
 constexpr DWORD kCheckWithoutWaiting = 0; // イベントの状態だけを調べる待ち時間
 constexpr size_t kFirstStepNumber = 1; // 報告での最初の手順番号
-constexpr int kAsyncKeyHeldBit = 0x8000; // GetAsyncKeyState で、今押されていることを表すビット
+constexpr int kAsyncKeyHeldBit = 0x8000; // GetAsyncKeyStateで、今押されていることを表すビット
 constexpr const wchar_t* kStopEventOption = L"--stop-event"; // 起動役が渡す中断イベントの名前
 constexpr const wchar_t* kBugHuntFlag = L"--bug-hunt";
 constexpr const wchar_t* kScriptOption = L"--script"; // 手順の表を別の場所から読む時に続けて場所を書く
@@ -42,14 +42,14 @@ constexpr const wchar_t* kAllowInputFlag = L"--allow-input"; // 自動テスト�
 constexpr float kDefaultReplayLeadSeconds = 10.0f; // 再生で、見つけた所のこれだけ手前からふつうの速さにする
 constexpr float kDefaultReplayAfterSeconds = 5.0f; // 再生で見つけた所の後これだけ見せてから終える
 constexpr const wchar_t* kAllFlag = L"--all"; // 前回の記録に関係なく全部遊ぶ
-constexpr const wchar_t* kSpeedOption = L"--update-speed"; // 手順の表の speed と前に選んだ速さの代わりに使う速さ、続けて数を書く
+constexpr const wchar_t* kSpeedOption = L"--update-speed"; // 手順の表のspeedと前に選んだ速さの代わりに使う速さ、続けて数を書く
 constexpr const wchar_t* kRunLabelOption = L"--run-label"; // 結果のファイル名の後ろに付ける印、続けて英数字を書く
-constexpr const wchar_t* kSeedOption = L"--seed"; // 手順の表の seed の代わりに使う種、続けて数を書く
+constexpr const wchar_t* kSeedOption = L"--seed"; // 手順の表のseedの代わりに使う種、続けて数を書く
 constexpr int kSeedRadix = 10; // 種を10進数で読む
-constexpr const char* kAgentModelFolder = "models"; // 比べる記録の場所の中で、AI の学んだ中身を置くフォルダ
+constexpr const char* kAgentModelFolder = "models"; // 比べる記録の場所の中で、AIの学んだ中身を置くフォルダ
 constexpr const char* kAgentSnapshotFolder = "smoke_test/agent_models"; // 再生のために始めた時の学んだ中身を写しておくフォルダ
 constexpr const char* kAgentModelExtension = ".bin"; // 学んだ中身のファイルの拡張子
-constexpr uint32_t kAgentSeedSalt = 0x9E3779B9u; // AI の乱数を手順の乱数と別の並びにするために種に混ぜる数
+constexpr uint32_t kAgentSeedSalt = 0x9E3779B9u; // AIの乱数を手順の乱数と別の並びにするために種に混ぜる数
 constexpr const wchar_t* kRealtimeFlag = L"--realtime";
 constexpr const wchar_t* kSpeedWindowOption = L"--speed-window"; // 速さのキーを読む窓（起動役のコンソール）、続けて窓の番号を書く
 constexpr int kDecimalBase = 10; // 窓の番号を読む時の進数
@@ -85,14 +85,14 @@ std::string Describe(const nlohmann::json& step) {
     return text;
 }
 
-/** @brief テスト中は assert や abort のダイアログで止まらないようにする（止まると無人で回せないため、報告は CrashHandler が書く） */
+/** @brief テスト中はassertやabortのダイアログで止まらないようにする（止まると無人で回せないため、報告はCrashHandlerが書く） */
 void SuppressErrorDialogs() {
     _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
     _CrtSetReportMode(_CRT_ASSERT, _CRTDBG_MODE_DEBUG);
     _CrtSetReportMode(_CRT_ERROR, _CRTDBG_MODE_DEBUG);
 }
 
-/** @brief コマンド引数の optionName の後ろに書いた値を取り出す（無ければ空、空白を含む場所は "" で囲む） */
+/** @brief コマンド引数のoptionNameの後ろに書いた値を取り出す（無ければ空、空白を含む場所は""で囲む） */
 std::wstring WideOptionValue(const std::wstring& commandLine, const wchar_t* optionName) {
     const size_t option = commandLine.find(optionName);
     if (option == std::wstring::npos) {
@@ -112,7 +112,7 @@ std::wstring WideOptionValue(const std::wstring& commandLine, const wchar_t* opt
     return commandLine.substr(begin, end == std::wstring::npos ? std::wstring::npos : end - begin);
 }
 
-/** @brief コマンド引数の値を UTF-8 で返す */
+/** @brief コマンド引数の値をUTF-8で返す */
 std::string OptionValue(const std::wstring& commandLine, const wchar_t* optionName) {
     const std::wstring wide = WideOptionValue(commandLine, optionName);
     if (wide.empty()) {
@@ -122,6 +122,42 @@ std::string OptionValue(const std::wstring& commandLine, const wchar_t* optionNa
     std::string utf8(static_cast<size_t>((std::max)(length, 0)), '\0');
     WideCharToMultiByte(CP_UTF8, 0, wide.c_str(), static_cast<int>(wide.size()), utf8.data(), length, nullptr, nullptr);
     return utf8;
+}
+
+/** @brief 手順の表に書いた監視の決め事を読む、書いていない項目は監視の初期値のまま返す */
+SmokeTestMonitors::Settings MonitorSettingsFromScript(const nlohmann::json& script) {
+    SmokeTestMonitors::Settings monitorSettings;
+    monitorSettings.updateSpikeMs = script.value("updateSpikeMs", monitorSettings.updateSpikeMs);
+    monitorSettings.slowUpdateMs = script.value("slowUpdateMs", monitorSettings.slowUpdateMs);
+    monitorSettings.memoryGrowthMb = script.value("memoryGrowthMb", monitorSettings.memoryGrowthMb);
+    monitorSettings.maxScreenshots = script.value("maxScreenshots", monitorSettings.maxScreenshots);
+    return monitorSettings;
+}
+
+/** @brief 手順の表に書いた画面の見た目の監視の決め事を読む、割合と大きさは使える範囲に収めて返す */
+SmokeTestScreenAudit::Settings AuditSettingsFromScript(const nlohmann::json& script) {
+    SmokeTestScreenAudit::Settings auditSettings;
+    auditSettings.intervalSeconds = script.value("screenAuditSeconds", auditSettings.intervalSeconds);
+    auditSettings.blownOutRatio = script.value("blownOutRatio", auditSettings.blownOutRatio);
+    auditSettings.blownOutSamples = script.value("blownOutSamples", auditSettings.blownOutSamples);
+    auditSettings.textContrastMin = script.value("textContrastMin", auditSettings.textContrastMin);
+    auditSettings.textSamples = script.value("textSamples", auditSettings.textSamples);
+    auditSettings.overflowTolerance = (std::max)(0.0f, script.value("overflowTolerance", auditSettings.overflowTolerance));
+    auditSettings.panelOverlapRatio = std::clamp(script.value("panelOverlapRatio", auditSettings.panelOverlapRatio), 0.0f, 1.0f);
+    auditSettings.panelMinSide = (std::max)(0.0f, script.value("panelMinSide", auditSettings.panelMinSide));
+    auditSettings.panelMinAlpha = std::clamp(script.value("panelMinAlpha", auditSettings.panelMinAlpha), 0.0f, 1.0f);
+    return auditSettings;
+}
+
+/** @brief 印から英数字と_と- だけを順に残した文字列を返す、ファイル名にそのまま使える */
+std::string SanitizeRunLabel(const std::string& label) {
+    std::string sanitized;
+    for (const char c : label) {
+        if (std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '-') {
+            sanitized.push_back(c);
+        }
+    }
+    return sanitized;
 }
 } // namespace
 
@@ -155,11 +191,11 @@ void SmokeTestRunner::ApplySeedFromCommandLine(const SmokeTestGame& game) {
     if (!seedOption.empty() && OptionValue(commandLine, kReplayOption).empty()) {
         seed = static_cast<uint32_t>(std::strtoul(seedOption.c_str(), nullptr, kSeedRadix));
     }
-    // 0 なら毎回変える（決めた種は報告と再生ファイルに残るので、あとで同じ動きを試せる）
+    // 0なら毎回変える（決めた種は報告と再生ファイルに残るので、あとで同じ動きを試せる）
     if (seed == 0) {
         seed = std::random_device {}();
     }
-    // 元の種の 0 は決まっていない印なので使わない
+    // 元の種の0は決まっていない印なので使わない
     if (seed == 0) {
         seed = 1;
     }
@@ -167,14 +203,40 @@ void SmokeTestRunner::ApplySeedFromCommandLine(const SmokeTestGame& game) {
     engine::RandomSeed::SetBase(seed);
 }
 
-/** @brief コマンド引数に --smoke-test か --bug-hunt か --replay があれば手順を読み込んで始める */
+/** @brief コマンド引数に--smoke-testか--bug-huntか--replayがあれば手順を読み込んで始める */
 bool SmokeTestRunner::StartIfRequested(engine::Input* input, engine::DirectXCommon* dxCommon, SmokeTestGame& game) {
     game_ = &game;
     config_ = game.GetConfig();
     const std::wstring commandLine = experimentLog::Arguments().remaining;
+    nlohmann::json script;
+    if (!LoadScript(commandLine, script)) {
+        return false;
+    }
+    input_ = input;
+    dxCommon_ = dxCommon;
+    if (!script.is_object() || !script.contains("steps")) {
+        Logger::LogError("[SmokeTest] 手順のファイルを読めませんでした: " + scriptPath_);
+        return false;
+    }
+    ApplyScriptOptions(commandLine, script);
+    game_->LoadSettings(script);
+    ApplyStartSpeed(commandLine, script);
+    PrepareSteps(commandLine, script);
+    StartMonitors(commandLine, script);
+    game_->OnStart();
+    ResetRunState();
+    LogRunStart();
+    if (!OpenStopEvent(commandLine)) {
+        return true;
+    }
+    CrashBreadcrumbs::Add("smoke", "自動テスト開始");
+    return true;
+}
+
+/** @brief 再生ファイルか手順の表から手順を読んでscriptに入れる、replayPath_とscriptPath_を決め、読めなければfalseを返す */
+bool SmokeTestRunner::LoadScript(const std::wstring& commandLine, nlohmann::json& script) {
     // 再生の時は、再生ファイルに入れておいた手順の表を使う（あとで表を書き換えても同じ手順になる）
     replayPath_ = OptionValue(commandLine, kReplayOption);
-    nlohmann::json script;
     if (!replayPath_.empty()) {
         if (!replay_.Load(replayPath_)) {
             Logger::LogError("[SmokeTest] 再生ファイルを読めませんでした: " + replayPath_);
@@ -189,13 +251,12 @@ bool SmokeTestRunner::StartIfRequested(engine::Input* input, engine::DirectXComm
         }
         script = JsonHelper::Load(scriptPath_);
     }
-    input_ = input;
-    dxCommon_ = dxCommon;
-    if (!script.is_object() || !script.contains("steps")) {
-        Logger::LogError("[SmokeTest] 手順のファイルを読めませんでした: " + scriptPath_);
-        return false;
-    }
-    // AI に任せる時は学び方を手順の表に書き込む（再生ファイルに表ごと残るので、再生でも同じ学び方になる）
+    return true;
+}
+
+/** @brief AIの学び方をscriptに書き込んでから表を覚え、速さの窓と種とバグ探しの状態を決める */
+void SmokeTestRunner::ApplyScriptOptions(const std::wstring& commandLine, nlohmann::json& script) {
+    // AIに任せる時は学び方を手順の表に書き込む（再生ファイルに表ごと残るので、再生でも同じ学び方になる）
     const auto& agentOption = experimentLog::Arguments().agent;
     if (agentOption && replayPath_.empty()) {
         script["agent"]["learner"] = StringUtility::ConvertString(*agentOption);
@@ -221,10 +282,13 @@ bool SmokeTestRunner::StartIfRequested(engine::Input* input, engine::DirectXComm
         experimentMetrics_.clear();
         sActiveBugHunt = this;
     }
-    game_->LoadSettings(script);
+}
+
+/** @brief 手順の表と前に選んだ速さと起動引数から始める速さを決め、題名に出す */
+void SmokeTestRunner::ApplyStartSpeed(const std::wstring& commandLine, const nlohmann::json& script) {
     // 描くのを間引いて速く回す（ゲームの時間は1回ごとに決まった長さだけ進むので、何回進めても動きは同じ）
     updatesPerDraw_ = std::clamp(script.value("speed", 1), 1, kMaxUpdatesPerDraw);
-    // 前に速さのキーで選んだ速さがあれば、手順の表の speed よりそちらで始める（速さを変えても動きは同じ）
+    // 前に速さのキーで選んだ速さがあれば、手順の表のspeedよりそちらで始める（速さを変えても動きは同じ）
     ApplyRememberedSpeed();
     // 起動役が速さを決めた時はそれを使う（比べる時はいつも一番速く回す）
     if (const std::string speed = OptionValue(commandLine, kSpeedOption); !speed.empty() && replayPath_.empty()) {
@@ -232,6 +296,10 @@ bool SmokeTestRunner::StartIfRequested(engine::Input* input, engine::DirectXComm
         realtimeRequested_ = commandLine.find(kRealtimeFlag) != std::wstring::npos;
     }
     ShowSpeedInTitle();
+}
+
+/** @brief 回す所と技の表と手順をsteps_に用意して本物の入力と再生の進め方を決める */
+void SmokeTestRunner::PrepareSteps(const std::wstring& commandLine, const nlohmann::json& script) {
     // バグ探しの時は、前回の記録から変えた所だけを遊ぶ（再生の時は、記録した時と同じ所を回す）
     if (bugHunt_) {
         PrepareChanges(commandLine, replay_.IsPlaying() ? &replay_.Data().selection : nullptr);
@@ -250,37 +318,28 @@ bool SmokeTestRunner::StartIfRequested(engine::Input* input, engine::DirectXComm
         replayLeadFrames_ = static_cast<uint64_t>(SecondsToFrames(script.value("replayLeadSeconds", kDefaultReplayLeadSeconds)));
         replayAfterFrames_ = static_cast<uint64_t>(SecondsToFrames(script.value("replayAfterSeconds", kDefaultReplayAfterSeconds)));
     }
+}
+
+/** @brief 印とrunTag_を決めて監視と画面の見た目の監視と生存の知らせを始める、steps_を用意した後に呼ぶ */
+void SmokeTestRunner::StartMonitors(const std::wstring& commandLine, const nlohmann::json& script) {
     // ゲームの中身とは別の監視を始める（決め事は手順の表で変えられる）
-    SmokeTestMonitors::Settings monitorSettings;
-    monitorSettings.updateSpikeMs = script.value("updateSpikeMs", monitorSettings.updateSpikeMs);
-    monitorSettings.slowUpdateMs = script.value("slowUpdateMs", monitorSettings.slowUpdateMs);
-    monitorSettings.memoryGrowthMb = script.value("memoryGrowthMb", monitorSettings.memoryGrowthMb);
-    monitorSettings.maxScreenshots = script.value("maxScreenshots", monitorSettings.maxScreenshots);
-    // ファイル名に使えるよう、印は英数字と _ と - だけにする
-    sRunLabel.clear();
-    for (const char c : OptionValue(commandLine, kRunLabelOption)) {
-        if (std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '-') {
-            sRunLabel.push_back(c);
-        }
-    }
+    SmokeTestMonitors::Settings monitorSettings = MonitorSettingsFromScript(script);
+    // ファイル名に使えるよう、印は英数字と_と- だけにする
+    sRunLabel = SanitizeRunLabel(OptionValue(commandLine, kRunLabelOption));
     runTag_ = std::filesystem::path(ReportPath(replay_.IsPlaying() ? "replay_view" : "run", "txt")).stem().string();
     monitors_.Start(dxCommon_, monitorSettings, runTag_);
     ConfigureAgent();
     // 画面を間を空けて写し取り、白飛びと文字の見づらさを調べる（決め事は手順の表で変えられる）
-    SmokeTestScreenAudit::Settings auditSettings;
-    auditSettings.intervalSeconds = script.value("screenAuditSeconds", auditSettings.intervalSeconds);
-    auditSettings.blownOutRatio = script.value("blownOutRatio", auditSettings.blownOutRatio);
-    auditSettings.blownOutSamples = script.value("blownOutSamples", auditSettings.blownOutSamples);
-    auditSettings.textContrastMin = script.value("textContrastMin", auditSettings.textContrastMin);
-    auditSettings.textSamples = script.value("textSamples", auditSettings.textSamples);
-    auditSettings.overflowTolerance = (std::max)(0.0f, script.value("overflowTolerance", auditSettings.overflowTolerance));
-    auditSettings.panelOverlapRatio = std::clamp(script.value("panelOverlapRatio", auditSettings.panelOverlapRatio), 0.0f, 1.0f);
-    auditSettings.panelMinSide = (std::max)(0.0f, script.value("panelMinSide", auditSettings.panelMinSide));
-    auditSettings.panelMinAlpha = std::clamp(script.value("panelMinAlpha", auditSettings.panelMinAlpha), 0.0f, 1.0f);
+    SmokeTestScreenAudit::Settings auditSettings = AuditSettingsFromScript(script);
     screenAudit_.Start(dxCommon_, auditSettings, static_cast<uint64_t>(SecondsToFrames(auditSettings.intervalSeconds)));
     sMonitors = &monitors_;
     sMainThread = std::this_thread::get_id();
-    game_->OnStart();
+    heartbeat_.Start();
+    heartbeat_.Beat(totalFrames_, "最初の手順を始める前");
+}
+
+/** @brief 走っている印を立てて不具合の記録と手順の位置と切り替え回数を最初に戻す */
+void SmokeTestRunner::ResetRunState() {
     running_ = true;
     sActive = true;
     sIssues.clear();
@@ -288,6 +347,10 @@ bool SmokeTestRunner::StartIfRequested(engine::Input* input, engine::DirectXComm
     stepFrame_ = 0;
     lastSwitchCount_ = game_->GetSceneSwitchCount();
     switchCountAtStep_ = lastSwitchCount_;
+}
+
+/** @brief 再生の見せ所と始めた時の決め事と回す所を報告とログに書く */
+void SmokeTestRunner::LogRunStart() {
     if (replay_.IsPlaying()) {
         log_.push_back("再生: " + replayPath_ + "（frame " + std::to_string(replayTargetFrame_) + " で見つけた所を見せる）");
     }
@@ -297,21 +360,24 @@ bool SmokeTestRunner::StartIfRequested(engine::Input* input, engine::DirectXComm
         Logger::LogInfo("[SmokeTest] 回す所: " + changes_.Summary());
         log_.push_back("回す所: " + changes_.Summary());
     }
+}
+
+/** @brief バグ探しで起動役が名前を渡していれば中断イベントを開く、開けずに失敗として終えた時だけfalseを返す */
+bool SmokeTestRunner::OpenStopEvent(const std::wstring& commandLine) {
     if (bugHunt_ && !replay_.IsPlaying()) {
         const std::wstring name = WideOptionValue(commandLine, kStopEventOption);
         if (!name.empty()) {
             stopEvent_ = OpenEventW(SYNCHRONIZE, FALSE, name.c_str());
             if (!stopEvent_) {
                 Fail("中断イベントを開けませんでした");
-                return true;
+                return false;
             }
         }
     }
-    CrashBreadcrumbs::Add("smoke", "自動テスト開始");
     return true;
 }
 
-/** @brief キーの名前の配列を、押せるキーの番号へ直す（Esc など押せないキーは飛ばす） */
+/** @brief キーの名前の配列を、押せるキーの番号へ直す（Escなど押せないキーは飛ばす） */
 std::vector<uint8_t> SmokeTestRunner::ParseKeys(const nlohmann::json& names) {
     std::vector<uint8_t> keys;
     std::vector<std::string> keyNames;
@@ -326,7 +392,7 @@ std::vector<uint8_t> SmokeTestRunner::ParseKeys(const nlohmann::json& names) {
     }
     for (const std::string& name : keyNames) {
         const BYTE key = engine::Input::KeyFromName(name);
-        // Esc はゲームを閉じてしまうので押させない
+        // Escはゲームを閉じてしまうので押させない
         if (key == 0 || key == DIK_ESCAPE) {
             Logger::LogWarning("[SmokeTest] 押せないキーを飛ばしました: " + name);
             continue;
@@ -336,7 +402,7 @@ std::vector<uint8_t> SmokeTestRunner::ParseKeys(const nlohmann::json& names) {
     return keys;
 }
 
-/** @brief JSON の手順の配列を、繰り返しを展開しながら steps_ へ積む */
+/** @brief JSONの手順の配列を、繰り返しを展開しながらsteps_へ積む */
 void SmokeTestRunner::AppendSteps(const nlohmann::json& steps, int depth) {
     if (!steps.is_array() || depth > kMaxRepeatDepth) {
         return;
@@ -385,7 +451,7 @@ void SmokeTestRunner::AppendSteps(const nlohmann::json& steps, int depth) {
         if (action == "mark") {
             step.label = value.value("text", std::string("目印"));
         }
-        // AI と比べる時は、ステージの中で自由に遊ぶ区間（押し続けるキーが無いランダム探索）を同じ長さだけ AI に任せる
+        // AIと比べる時は、ステージの中で自由に遊ぶ区間（押し続けるキーが無いランダム探索）を同じ長さだけAIに任せる
         // 右へ進み続ける区間は手順のまま残すので、先へ進む部分は手法によらず同じになる
         if (agentReplacesExploration_ && (action == "random" || action == "monkey") && step.sameStage && step.holdKeys.empty()) {
             step.action = "agent";
@@ -403,20 +469,51 @@ bool SmokeTestRunner::Update() {
     if (finished_) {
         return true;
     }
+    if (HandleInterruptRequest()) {
+        return true;
+    }
+    UpdateSpeedKeys();
+    ++totalFrames_;
+    sFrame = totalFrames_;
+    heartbeat_.Beat(totalFrames_, sContext);
+    const uint32_t switchCount = TrackSceneSwitch();
+    TickMonitors();
+    UpdateCheckpoint();
+    if (UpdateReplay()) {
+        return true;
+    }
+    CheckFrameHitch();
+    game_->OnFrame();
+    ConfirmStageEntry(switchCount);
+
+    if (stepIndex_ >= steps_.size()) {
+        ReleaseKeys();
+        sExpectProgress = false;
+        Finish();
+        WriteReport(Outcome::kPassed, "");
+        return true;
+    }
+    return RunCurrentStep(switchCount);
+}
+
+/** @brief 起動役の中断イベントかゲームの窓でのEscを見つけたらバグ探しを中断する、中断した時はtrueを返す */
+bool SmokeTestRunner::HandleInterruptRequest() {
     if (stopEvent_ && WaitForSingleObject(stopEvent_, kCheckWithoutWaiting) == WAIT_OBJECT_0) {
         InterruptActiveBugHunt("起動役からの中断操作");
         return true;
     }
-    // バグ探しの間は本物の入力を切っているので、ゲームの窓が前にある時の Esc は Windows から直接読む
+    // バグ探しの間は本物の入力を切っているので、ゲームの窓が前にある時のEscはWindowsから直接読む
     const bool escapeHeld = input_ != nullptr && GetForegroundWindow() == input_->GetWindowHandle()
         && (GetAsyncKeyState(VK_ESCAPE) & kAsyncKeyHeldBit) != 0;
     if (sActiveBugHunt == this && escapeHeld) {
         InterruptActiveBugHunt("Esc キーで終了");
         return true;
     }
-    UpdateSpeedKeys();
-    ++totalFrames_;
-    sFrame = totalFrames_;
+    return false;
+}
+
+/** @brief 画面の切り替え回数を見て落ち着くまでのフレーム数を数え直すか進める、今の切り替え回数を返す */
+uint32_t SmokeTestRunner::TrackSceneSwitch() {
     // 画面が切り替わったら、落ち着くまでの数え直しを始める
     const uint32_t switchCount = game_->GetSceneSwitchCount();
     if (switchCount != lastSwitchCount_) {
@@ -425,11 +522,21 @@ bool SmokeTestRunner::Update() {
     } else {
         ++framesSinceSwitch_;
     }
+    return switchCount;
+}
+
+/** @brief 更新の重さとプールと画面の見た目の監視を1フレーム進める、TrackSceneSwitchの後に呼ぶ */
+void SmokeTestRunner::TickMonitors() {
     // 1回の更新の重さを数え、プールが溢れていないかを見る
     const bool settled = !game_->IsChangingScene() && framesSinceSwitch_ >= settleFrames_;
     monitors_.EndUpdate(settled, game_->GetCurrentSceneName());
     monitors_.CheckPools(totalFrames_);
-    screenAudit_.Tick(settled, game_->GetCurrentSceneName());
+    // 選ぶ画面で後ろを暗くしている間は、落ち着いていない時と同じく見やすさを調べない
+    screenAudit_.Tick(settled && !game_->IsBackgroundDimmed(), game_->GetCurrentSceneName());
+}
+
+/** @brief 再生中は状態の指紋を記録と比べてずれを不具合として残す、再生でなければ指紋を記録する */
+void SmokeTestRunner::UpdateCheckpoint() {
     // 状態の指紋: 再生の時は記録と比べ、そうでなければ残す
     if (replay_.IsPlaying()) {
         if (const std::optional<std::string> divergence = replay_.VerifyCheckpoint(totalFrames_, *game_)) {
@@ -438,11 +545,10 @@ bool SmokeTestRunner::Update() {
     } else {
         replay_.RecordCheckpoint(totalFrames_, *game_);
     }
-    if (UpdateReplay()) {
-        return true;
-    }
-    CheckFrameHitch();
-    game_->OnFrame();
+}
+
+/** @brief 待っていたステージが落ち着いたらステージの中にいる印とswitchCountを覚え、メモリの量を測る */
+void SmokeTestRunner::ConfirmStageEntry(uint32_t switchCount) {
     // 手順で入ったステージが落ち着いたら、その時の切り替え回数を覚える（以後に変わったらステージを出たとみなす）
     if (pendingStageEntry_ && IsSettledOn(config_.stageScene)) {
         pendingStageEntry_ = false;
@@ -451,14 +557,10 @@ bool SmokeTestRunner::Update() {
         // 入るたびにメモリの量を測り、出入りで増え続けていないかを見る
         monitors_.OnStageEntered(game_->GetStageLabel());
     }
+}
 
-    if (stepIndex_ >= steps_.size()) {
-        ReleaseKeys();
-        sExpectProgress = false;
-        Finish();
-        WriteReport(Outcome::Passed, "");
-        return true;
-    }
+/** @brief 今の手順を飛ばすか1フレーム進め、終わったら記録して次の手順へ移る、自動テストを終えたらtrueを返す */
+bool SmokeTestRunner::RunCurrentStep(uint32_t switchCount) {
     game_->BeforeAction();
     const SmokeTestStep& step = steps_[stepIndex_];
     if (stepFrame_ == 0) {
@@ -484,6 +586,8 @@ bool SmokeTestRunner::Update() {
         ReleaseKeys();
         sExpectProgress = false;
         screenAudit_.CancelLayout();
+        // 途中で飛ばした計測は場所が変わって比べられないので捨てる
+        perf_.Cancel();
         game_->OnStepFinished();
         ++stepIndex_;
         stepFrame_ = 0;
@@ -491,22 +595,22 @@ bool SmokeTestRunner::Update() {
     return false;
 }
 
-/** @brief 今の手順を1フレーム進める（終わったら true） */
-bool SmokeTestRunner::UpdateStep(const SmokeTestStep& step) {
-    const auto timedOut = [&]() {
-        if (stepFrame_ < step.timeoutFrames) {
-            return false;
-        }
-        Fail("止まりました: " + step.label + "（" + std::to_string(step.timeoutFrames) + " フレーム待っても進まない、今の画面は "
-            + game_->GetCurrentSceneName() + "）");
-        return true;
-    };
+/** @brief 今の手順を待つ上限を超えていたら失敗にする */
+void SmokeTestRunner::FailIfTimedOut(const SmokeTestStep& step) {
+    if (stepFrame_ < step.timeoutFrames) {
+        return;
+    }
+    Fail("止まりました: " + step.label + "（" + std::to_string(step.timeoutFrames) + " フレーム待っても進まない、今の画面は "
+        + game_->GetCurrentSceneName() + "）");
+}
 
+/** @brief 画面の切り替わりを待つ手順を1フレーム進める（待つ手順でなければ何も返さない） */
+std::optional<bool> SmokeTestRunner::UpdateWaitStep(const SmokeTestStep& step) {
     if (step.action == "waitScene") {
         if (IsSettledOn(step.scene)) {
             return true;
         }
-        timedOut();
+        FailIfTimedOut(step);
         return false;
     }
     if (step.action == "waitSettled") {
@@ -514,7 +618,7 @@ bool SmokeTestRunner::UpdateStep(const SmokeTestStep& step) {
         if (!game_->IsChangingScene() && framesSinceSwitch_ >= settleFrames_) {
             return true;
         }
-        timedOut();
+        FailIfTimedOut(step);
         return false;
     }
     if (step.action == "waitSceneChange") {
@@ -523,9 +627,14 @@ bool SmokeTestRunner::UpdateStep(const SmokeTestStep& step) {
         if (changed) {
             return true;
         }
-        timedOut();
+        FailIfTimedOut(step);
         return false;
     }
+    return std::nullopt;
+}
+
+/** @brief 決まったキーを押す手順を1フレーム進める（キーを押す手順でなければ何も返さない） */
+std::optional<bool> SmokeTestRunner::UpdateKeyStep(const SmokeTestStep& step) {
     if (step.action == "pressUntilScene") {
         if (IsSettledOn(step.scene)) {
             return true;
@@ -535,7 +644,7 @@ bool SmokeTestRunner::UpdateStep(const SmokeTestStep& step) {
         for (const uint8_t key : step.keys) {
             InjectKey(key, press);
         }
-        timedOut();
+        FailIfTimedOut(step);
         return false;
     }
     if (step.action == "press") {
@@ -551,6 +660,17 @@ bool SmokeTestRunner::UpdateStep(const SmokeTestStep& step) {
         }
         return stepFrame_ + 1 >= step.frames;
     }
+    return std::nullopt;
+}
+
+/** @brief 今の手順を1フレーム進める（終わったらtrue） */
+bool SmokeTestRunner::UpdateStep(const SmokeTestStep& step) {
+    if (const std::optional<bool> waited = UpdateWaitStep(step)) {
+        return *waited;
+    }
+    if (const std::optional<bool> pressed = UpdateKeyStep(step)) {
+        return *pressed;
+    }
     if (step.action == "agent") {
         return UpdateAgent(step);
     }
@@ -559,6 +679,9 @@ bool SmokeTestRunner::UpdateStep(const SmokeTestStep& step) {
     }
     if (step.action == "monkey") {
         return UpdateMonkey(step);
+    }
+    if (step.action == "measure") {
+        return UpdateMeasure(step);
     }
     if (step.action == "wait") {
         return stepFrame_ + 1 >= step.frames;
@@ -579,7 +702,27 @@ bool SmokeTestRunner::UpdateStep(const SmokeTestStep& step) {
     return false;
 }
 
-/** @brief 手順に AI の区間があれば、AI の決め事と学んだ中身の場所を用意する */
+/** @brief 立ったまま決まった長さだけ重さを測る */
+bool SmokeTestRunner::UpdateMeasure(const SmokeTestStep& step) {
+    const bool done = stepFrame_ + 1 >= step.frames;
+    // 再生は動きを見せるだけなので測らず記録した時と同じ長さだけ待つ
+    if (replay_.IsPlaying()) {
+        return done;
+    }
+    if (stepFrame_ == 0) {
+        perf_.Begin(game_->GetStageLabel() + " " + step.raw.value("name", std::string("重さ")));
+    }
+    // 等速では画面を出すまでの待ちが入り速回しの時の記録と比べられない
+    if (WantsRealtime()) {
+        perf_.Cancel();
+    }
+    if (done && !perf_.End()) {
+        AddLog("    重さを測れなかった（等速で回しているか、描いた回数が足りない）");
+    }
+    return done;
+}
+
+/** @brief 手順にAIの区間があれば、AIの決め事と学んだ中身の場所を用意する */
 void SmokeTestRunner::ConfigureAgent() {
     const bool hasAgentStep = std::any_of(steps_.begin(), steps_.end(), [](const SmokeTestStep& step) { return step.action == "agent"; });
     if (!hasAgentStep) {
@@ -617,7 +760,7 @@ void SmokeTestRunner::ConfigureAgent() {
     // 学んだ中身を読むのは最初の判断の時なので、その重さを監視に数えないよう読むのはここではしない
 }
 
-/** @brief AI の操作を選ぶ（ゲームから状態と報酬の元を集めて AI に渡す） */
+/** @brief AIの操作を選ぶ（ゲームから状態と報酬の元を集めてAIに渡す） */
 size_t SmokeTestRunner::ChooseAgentAction() {
     if (!agent_.IsConfigured()) {
         return std::uniform_int_distribution<size_t>(0, agentActions_.size() - 1)(rng_);
@@ -633,6 +776,7 @@ size_t SmokeTestRunner::ChooseAgentAction() {
     playtestAgent::AgentSignals signals;
     signals.progress = game_->GetAgentProgress();
     signals.coveredCount = testCoverage::CoveredCount();
+    signals.hotspotCount = game_->GetAgentHotspotCount();
     {
         const std::lock_guard<std::mutex> lock(sIssueMutex);
         signals.issueCount = sIssues.size();
@@ -696,7 +840,7 @@ bool SmokeTestRunner::UpdateAgent(const SmokeTestStep& step) {
     return done;
 }
 
-/** @brief random の手順を1フレーム進める（終わったら true） */
+/** @brief randomの手順を1フレーム進める（終わったらtrue） */
 bool SmokeTestRunner::UpdateRandom(const SmokeTestStep& step) {
     // 押し続けるキー（右へ歩くなど）は毎フレーム押す
     for (const uint8_t key : step.holdKeys) {
@@ -754,7 +898,7 @@ std::string SmokeTestRunner::DescribeFramePhases() {
         + "、このフレームの始まりから " + ms(profiler->GetMsSinceFrameStart()) + " ミリ秒）";
 }
 
-/** @brief 入ったステージから画面が変わっていたら true（sameStage の手順を飛ばす目安） */
+/** @brief 入ったステージから画面が変わっていたらtrue（sameStageの手順を飛ばす目安） */
 bool SmokeTestRunner::HasLeftStage() const {
     return !inStage_ || game_->GetSceneSwitchCount() != stageSwitchCount_;
 }
@@ -787,7 +931,7 @@ void SmokeTestRunner::ReportIssue(const std::string& kind, const std::string& su
     CrashBreadcrumbs::Add("smoke", "おかしな所: " + kind + " " + subject);
 }
 
-/** @brief 今の画面が scene で、切り替えも落ち着いているか */
+/** @brief 今の画面がsceneで、切り替えも落ち着いているか */
 bool SmokeTestRunner::IsSettledOn(const std::string& scene) const {
     return game_->GetCurrentSceneName() == scene && !game_->IsChangingScene() && framesSinceSwitch_ >= settleFrames_;
 }
@@ -813,7 +957,7 @@ void SmokeTestRunner::InterruptActiveBugHunt(const std::string& reason) {
     sExpectProgress = false;
     runner.log_.push_back("中断  " + step);
     runner.Finish();
-    runner.WriteReport(Outcome::Interrupted, reason + "、" + step);
+    runner.WriteReport(Outcome::kInterrupted, reason + "、" + step);
 }
 
 /** @brief 失敗として記録して終える */
@@ -822,10 +966,10 @@ void SmokeTestRunner::Fail(const std::string& reason) {
     sExpectProgress = false;
     log_.push_back("NG  手順 " + std::to_string(stepIndex_ + 1) + ": " + reason);
     Finish();
-    WriteReport(Outcome::Failed, reason);
+    WriteReport(Outcome::kFailed, reason);
 }
 
-/** @brief 前回の記録と比べて、遊ぶステージと近くで試す配置物を決める（--bug-hunt の時だけ） */
+/** @brief 前回の記録と比べて、遊ぶステージと近くで試す配置物を決める（--bug-huntの時だけ） */
 void SmokeTestRunner::PrepareChanges(const std::wstring& commandLine, const nlohmann::json* importedSelection) {
     const auto stages = game_->GetStages();
     // 再生の時は記録した時と同じステージと配置物を回す
@@ -836,13 +980,13 @@ void SmokeTestRunner::PrepareChanges(const std::wstring& commandLine, const nloh
     changes_.Prepare(stages, commandLine.find(kAllFlag) != std::wstring::npos, scriptPath_);
 }
 
-/** @brief 残りの手順を飛ばし、成功として終える（変えた所を全部回り終えた時） */
+/** @brief 残りの手順を飛ばして成功として終える（変えた所を全部回り終えた時） */
 void SmokeTestRunner::FinishEarly(const std::string& reason) {
     ReleaseKeys();
     sExpectProgress = false;
     log_.push_back("終わり: " + reason);
     Finish();
-    WriteReport(Outcome::Passed, "");
+    WriteReport(Outcome::kPassed, "");
 }
 
 /** @brief 指定したキーを押すか離す */

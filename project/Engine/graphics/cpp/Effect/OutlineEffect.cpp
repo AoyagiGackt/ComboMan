@@ -19,11 +19,11 @@ void OutlineEffect::Initialize(DirectXCommon* dxCommon) {
     // ルートシグネチャの設定
 
     // slot 0 (ALL shaders, b0)  OutlineParams
-    //   VS では width を使って頂点を法線方向に押し出す
-    //   PS では color を使ってピクセルを単一色で塗る
-    //   ALL にすることで VS と PS が同じスロットで同じ定数バッファを参照できる
+    //   VSではwidthを使って頂点を法線方向に押し出す
+    //   PSではcolorを使ってピクセルを単一色で塗る
+    //   ALLにすることでVSとPSが同じスロットで同じ定数バッファを参照できる
     // slot 1 (VS only, b1)  TransformationMatrix
-    //   Object3d が持つ WVP 行列などをここで受け取る
+    //   Object3dが持つWVP行列などをここで受け取る
     D3D12_ROOT_PARAMETER rootParams[2] = { };
     rootParams[0] = pipelineHelper::MakeCbvParam(0, D3D12_SHADER_VISIBILITY_ALL);
     rootParams[1] = pipelineHelper::MakeCbvParam(1, D3D12_SHADER_VISIBILITY_VERTEX);
@@ -32,10 +32,10 @@ void OutlineEffect::Initialize(DirectXCommon* dxCommon) {
         nullptr, 0, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
     ENGINE_ASSERT(rootSignature_);
 
-    // OutlineVS  法線方向にクリップ空間で頂点を膨らませる
-    // OutlinePS  単色で塗りつぶすだけ
+    // OutlineVS法線方向にクリップ空間で頂点を膨らませる
+    // OutlinePS単色で塗りつぶすだけ
 
-    // 頂点レイアウト（Model::VertexData と一致させること）
+    // 頂点レイアウト（Model::VertexDataと一致させること）
 
     D3D12_INPUT_ELEMENT_DESC inputElem[] = {
         { "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
@@ -61,15 +61,15 @@ void OutlineEffect::Initialize(DirectXCommon* dxCommon) {
 
     // 定数バッファ（アウトライン色と幅）
 
-    // 256 バイト確保するのは CBV が 256 バイトアライメント必須のため
+    // 256バイト確保するのはCBVが256バイトアライメント必須のため
     cbResource_ = dxCommon->CreateBufferResource(kConstantBufferAlignment);
     cbResource_->Map(0, nullptr, reinterpret_cast<void**>(&cbData_));
-    *cbData_ = OutlineParams { }; // デフォルト値で初期化（黒、幅 0.02）
+    *cbData_ = OutlineParams { }; // デフォルト値で初期化（黒、幅0.02）
 }
 
-/** @brief GPU リソースを解放する */
+/** @brief GPUリソースを解放する */
 void OutlineEffect::Finalize() {
-    // Map 済みのバッファを解放
+    // Map済みのバッファを解放
     pipelineHelper::ReleaseEffectResources(cbResource_, cbData_, pipelineState_, rootSignature_);
 }
 
@@ -77,11 +77,11 @@ void OutlineEffect::Finalize() {
 void OutlineEffect::BeginOutlinePass() {
     auto* cmdList = dxCommon_->GetCommandList();
 
-    // アウトライン用のルートシグネチャと PSO にコマンドリストを切り替える
+    // アウトライン用のルートシグネチャとPSOにコマンドリストを切り替える
     pipelineHelper::SetTrianglePipeline(cmdList, rootSignature_.Get(), pipelineState_.Get());
 
     // slot 0 (b0)  OutlineParams（色と幅）を定数バッファとしてバインド
-    // この後 Object3d::DrawOutline(this) を呼ぶと slot 1 (b1) に変換行列がバインドされる
+    // この後Object3d::DrawOutline(this)を呼ぶとslot 1 (b1)に変換行列がバインドされる
     cmdList->SetGraphicsRootConstantBufferView(pipelineHelper::outlineRootSlot::kParameters, cbResource_->GetGPUVirtualAddress());
 }
 

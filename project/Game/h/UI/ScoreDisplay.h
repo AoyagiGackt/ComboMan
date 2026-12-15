@@ -30,7 +30,7 @@ public:
 
     /**
      * @brief フレームごとにプールを先頭へリセットする
-     * @note Draw 系メソッドを呼ぶ前に必ず一度呼ぶこと
+     * @note Draw系メソッドを呼ぶ前に必ず一度呼ぶこと
      */
     void Reset();
 
@@ -38,9 +38,9 @@ public:
      * @brief 整数値をスプライトで描画する
      * @param value     表示する値（0以上）
      * @param pos       数値左上座標
-     * @param digitSize 1桁あたりのサイズ (幅, 高さ)
-     * @param gap       桁間の隙間 (px)
-     * @note spriteCommon->CommonDrawSettings() 後に呼ぶこと
+     * @param digitSize 1桁あたりのサイズ(幅, 高さ)
+     * @param gap       桁間の隙間(px)
+     * @note spriteCommon->CommonDrawSettings()後に呼ぶこと
      */
     void DrawNumber(int value, Vector2 pos,
         Vector2 digitSize = kDefaultDigitSize,

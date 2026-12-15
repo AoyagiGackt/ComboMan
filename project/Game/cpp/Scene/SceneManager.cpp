@@ -5,6 +5,7 @@
 #include "SceneManager.h"
 #include "EngineContext.h"
 #include "AssetPack.h"
+#include "AudioBridge.h"
 #include "GameRules.h"
 #include "WeaponManager.h"
 #include "CrashHandler.h"
@@ -34,8 +35,8 @@ namespace {
 constexpr const char* kDebugStartupPath = "Resources/Config/debug_startup.json";
 // cook時に素材を記録するため一度ずつ開く画面（ランを始めずに開けるもの、MAP/GAMEPLAYはフロアごとに別途開く）
 constexpr const char* kCookScenesWithoutRun[] = { "TITLE", "OPTIONS", "TRAINING", "BATTLETEST", "GAMEOVER", "CLEAR" };
-// Debug でエディターから選べる開始シーン（startsRun はラン中でないと開けない画面）
-/** @brief Debug の開始シーンの1行（シーン名・エディタの表示名・ランを始める画面か） */
+// Debugでエディターから選べる開始シーン（startsRunはラン中でないと開けない画面）
+/** @brief Debugの開始シーンの1行（シーン名・エディタの表示名・ランを始める画面か） */
 struct DebugStartScene {
     const char* name;
     const char* label;
@@ -52,7 +53,7 @@ constexpr DebugStartScene kDebugStartScenes[] = {
 constexpr int kDebugStartSceneCount = static_cast<int>(std::size(kDebugStartScenes));
 /** @brief エディタの戻るで覚えておくシーンの数 */
 constexpr size_t kMaxSceneHistory = 16;
-/** @brief 名前から Debug の開始シーンの定義を探す（無ければ nullptr） */
+/** @brief 名前からDebugの開始シーンの定義を探す（無ければnullptr） */
 const DebugStartScene* FindDebugStartScene(const std::string& scene) {
     const auto found = std::find_if(std::begin(kDebugStartScenes), std::end(kDebugStartScenes),
         [&scene](const DebugStartScene& entry) {
@@ -60,7 +61,7 @@ const DebugStartScene* FindDebugStartScene(const std::string& scene) {
         });
     return found != std::end(kDebugStartScenes) ? &*found : nullptr;
 }
-/** @brief Debug の開始シーンとして使える名前かを返す */
+/** @brief Debugの開始シーンとして使える名前かを返す */
 bool IsDebugStartScene(const std::string& scene) {
     return FindDebugStartScene(scene) != nullptr;
 }
@@ -81,6 +82,8 @@ void SceneManager::Initialize(DirectXCommon* dxCommon, Input* input, Audio* audi
     imguiManager_ = imgui;
     dxCommon_->GetDiagnostics().SetContext("TitleScene");
     CrashHandler::SetContext("TitleScene");
+    // 効果音の先読みは次の画面の初期化より前に動くので音の出力先を先に渡しておく
+    AudioBridge::GetInstance()->SetAudio(audio_);
 
     // cook中は、遊ばなかった画面の素材もpakへ入るよう、起動シーンを作る前に全シーンを一度ずつ読み込む
     // （起動シーンより後に行うと、破棄したシーンのカメラ等が共通設定に残ってしまうため先に済ませる）
@@ -88,7 +91,7 @@ void SceneManager::Initialize(DirectXCommon* dxCommon, Input* input, Audio* audi
         CookAllScenes();
     }
 
-    // 通常はタイトルから開始し、Debugだけエディターで保存した開始シーンを使う
+    // 通常はタイトルから開始してDebugだけエディターで保存した開始シーンを使う
     std::string startupScene = "TITLE";
 #ifdef _DEBUG
     const auto settings = JsonHelper::Load(kDebugStartupPath);
@@ -101,6 +104,7 @@ void SceneManager::Initialize(DirectXCommon* dxCommon, Input* input, Audio* audi
     debugStartScene_ = startupScene;
     if (const DebugStartScene* start = FindDebugStartScene(startupScene); start != nullptr && start->startsRun) {
         RunData::GetInstance()->StartNewRun();
+        WeaponManager::GetInstance()->ResetForNewRun();
     }
 #endif
     // 起動シーンを作る（作れない名前ならタイトルで代用する）
@@ -131,7 +135,9 @@ void SceneManager::Update() {
 #ifdef USE_IMGUI
     diagnosticsDraw::SetImageViewport();
 #endif
-    if (transition_.Update()) {
+    transition_.SetLoadingProgress(preloader_.Progress());
+    // 裏の読み込みが終わるまではロード画面を動かしながら待つ
+    if (transition_.Update() && preloader_.IsFinished()) {
         PerformSceneSwitch();
     }
 
@@ -173,8 +179,9 @@ void SceneManager::CookAllScenes() {
     const auto started = std::chrono::steady_clock::now();
     auto* runData = RunData::GetInstance();
     auto* weapons = WeaponManager::GetInstance();
+    collectingAssets_ = true;
 
-    // 作って初期化し、読み込みが終わったらすぐ破棄する（素材の記録はAssetPack側で自動的に行われる）
+    // 作って初期化して読み込みが終わったらすぐ破棄する（素材の記録はAssetPack側で自動的に行われる）
     auto loadOnce = [&](const char* sceneName) {
         std::unique_ptr<BaseScene> scene = sceneFactory_->CreateScene(sceneName);
         if (!scene) {
@@ -210,6 +217,7 @@ void SceneManager::CookAllScenes() {
     weapons->Reset();
     audio_->StopWave();
     UILayout::ResetUsedLayouts();
+    collectingAssets_ = false;
     const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now() - started).count();
     Logger::Log("[AssetPack] 全シーンの素材を読み込んで記録しました: " + std::to_string(elapsed) + " ms");
@@ -223,16 +231,17 @@ void SceneManager::PerformSceneSwitch() {
         Logger::LogError("シーンを生成できません: " + nextSceneName_);
         nextSceneName_ = currentSceneName_;
         goingBack_ = false;
+        preloader_.Stop();
         transition_.FinishSwitch();
         return;
     }
     const auto loadingStarted = std::chrono::steady_clock::now();
     audio_->StopWave(); // 前のシーンの音を止める
 
-    // PostDraw は複数フレームを並行実行するため、直前まで描画していた
-    // シーンの GPU リソースを Finalize する前に使用完了を保証する
+    // PostDrawは複数フレームを並行実行するため、直前まで描画していた
+    // シーンのGPUリソースをFinalizeする前に使用完了を保証する
     // ここで待たないと、解放済みのリソース／ディスクリプタ参照が次回の
-    // ExecuteCommandLists で検出されることがある
+    // ExecuteCommandListsで検出されることがある
     dxCommon_->WaitForGpu();
 
     // 前のシーンを終了処理してからリソースを解放
@@ -245,14 +254,17 @@ void SceneManager::PerformSceneSwitch() {
 
     // 工場を使って新しいシーンを作成・初期化
     currentScene_ = std::move(nextScene);
+    // 初期化の途中で落ちた時も、新しいシーンの名前が報告に残るようにする
+    dxCommon_->GetDiagnostics().SetContext(nextSceneName_);
+    CrashHandler::SetContext(nextSceneName_);
+    preloader_.BeginSceneInit(nextSceneName_);
     currentScene_->Init(dxCommon_, input_, audio_);
+    preloader_.EndSceneInit();
     // シーン切り替え時にロードされたテクスチャを一括転送・同期する
     engine::Services().textures->FlushUploads();
 
     // ImGuiのセット
     currentScene_->SetImGuiManager(imguiManager_);
-    dxCommon_->GetDiagnostics().SetContext(nextSceneName_);
-    CrashHandler::SetContext(nextSceneName_);
     // 戻る操作でなければ、離れたシーンを戻り先として覚える（やり直しで同じシーンを開き直した時は積まない、古い物から捨てる）
     if (!goingBack_ && !currentSceneName_.empty() && currentSceneName_ != nextSceneName_) {
         sceneHistory_.push_back(currentSceneName_);
@@ -275,8 +287,8 @@ void SceneManager::PerformSceneSwitch() {
 void SceneManager::Draw() {
     if (currentScene_) {
         // D3D12デバッグメッセージへ現在のシーンを添えて原因箇所を絞り込む
-        dxCommon_->GetDiagnostics().SetContext(nextSceneName_.empty() ? "TitleScene" : nextSceneName_);
-        CrashHandler::SetContext(nextSceneName_.empty() ? "TitleScene" : nextSceneName_);
+        dxCommon_->GetDiagnostics().SetContext(currentSceneName_);
+        CrashHandler::SetContext(currentSceneName_);
         currentScene_->Render();
     }
 
@@ -308,13 +320,13 @@ void SceneManager::Finalize() {
     }
 
     editorPreview_.Finalize();
+    preloader_.Stop();
 
     if (currentScene_) {
         currentScene_->Shutdown();
     }
 
     currentScene_.reset();
-    nextScene_.reset();
 
     transition_ = SceneTransitionOverlay {};
 
@@ -326,10 +338,11 @@ void SceneManager::ChangeScene(const std::string& sceneName, float fadeOut, floa
         return;
     }
     nextSceneName_ = sceneName;
+    preloader_.Begin(sceneName);
     transition_.Begin(fadeOut, fadeIn);
 }
 
-/** @brief Debug の開始シーンとして選べる数を返す */
+/** @brief Debugの開始シーンとして選べる数を返す */
 int SceneManager::GetDebugStartSceneCount() {
     return kDebugStartSceneCount;
 }
@@ -344,7 +357,7 @@ const char* SceneManager::GetDebugStartSceneLabel(int index) {
     return kDebugStartScenes[index].label;
 }
 
-/** @brief 名前から開始シーンの番号を探す（一覧に無ければ -1） */
+/** @brief 名前から開始シーンの番号を探す（一覧に無ければ-1） */
 int SceneManager::FindDebugStartSceneIndex(const std::string& sceneName) {
     const DebugStartScene* found = FindDebugStartScene(sceneName);
     return found != nullptr ? static_cast<int>(found - std::begin(kDebugStartScenes)) : -1;
@@ -365,6 +378,7 @@ void SceneManager::OpenSceneFromEditor(const std::string& sceneName) {
     const DebugStartScene* found = FindDebugStartScene(sceneName);
     if (found != nullptr && found->startsRun && !RunData::GetInstance()->IsRunActive()) {
         RunData::GetInstance()->StartNewRun();
+        WeaponManager::GetInstance()->ResetForNewRun();
     }
     ChangeScene(sceneName);
 }

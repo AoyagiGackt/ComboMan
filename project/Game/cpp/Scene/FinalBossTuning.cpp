@@ -1,6 +1,6 @@
 /**
  * @file FinalBossTuning.cpp
- * @brief ラスボス戦の調整値（FinalBossTuning）を final_boss.json から読み込む
+ * @brief ラスボス戦の調整値（FinalBossTuning）をfinal_boss.jsonから読み込む
  */
 #include "FinalBossTuning.h"
 #include "JsonFieldTable.h"
@@ -12,7 +12,7 @@ namespace engine::game {
 namespace {
 constexpr const char* kConfigPath = "Resources/Config/final_boss.json";
 
-/** @brief final_boss.json の項目と調整値のメンバの対応 */
+/** @brief final_boss.jsonの項目と調整値のメンバの対応 */
 constexpr JsonField<FinalBossTuning> kFinalBossFields[] = {
     // 舞台
     { "stage", "level", &FinalBossTuning::level },
@@ -138,7 +138,7 @@ constexpr JsonField<FinalBossTuning> kFinalBossFields[] = {
     { "defeat", "cinematicSeconds", &FinalBossTuning::defeatCinematicSeconds },
 };
 
-/** @brief final_boss.json を読んで調整値を作る（読めなければ既定値） */
+/** @brief final_boss.jsonを読んで調整値を作る（読めなければ既定値） */
 FinalBossTuning Load() {
     FinalBossTuning tuning;
     const nlohmann::json root = JsonHelper::Load(kConfigPath);
@@ -162,7 +162,7 @@ const FinalBossTuning& FinalBossTuningStore::Get() {
     return Mutable();
 }
 
-/** @brief final_boss.json を読み直す */
+/** @brief final_boss.jsonを読み直す */
 void FinalBossTuningStore::Reload() {
     Mutable() = Load();
 }

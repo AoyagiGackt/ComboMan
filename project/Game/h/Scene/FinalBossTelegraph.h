@@ -1,7 +1,7 @@
 /**
  * @file FinalBossTelegraph.h
  * @brief ラスボスの攻撃の予兆（床に出す当たる範囲の円と、突進の通り道の帯）
- * @note 毎フレーム BeginFrame で全部消し、技がその時に出したい印だけを Circle / Line で置く
+ * @note 毎フレームBeginFrameで全部消して技がその時に出したい印だけをCircle / Lineで置く
  */
 #pragma once
 #include "Object3d.h"
@@ -22,11 +22,11 @@ public:
     void Initialize(engine::graphics::ModelCommon* modelCommon);
     /** @brief このフレームの印を全部消す（技を進める前に呼ぶ） */
     void BeginFrame();
-    /** @brief 当たる範囲の円を床に置く（x はシーンの X、radius は半径） */
+    /** @brief 当たる範囲の円を床に置く（xはシーンのX、radiusは半径） */
     void Circle(float x, float floorY, float radius, const Vector4& color);
-    /** @brief 通り道の帯を床に置く（fromX〜toX、width は太さ） */
+    /** @brief 通り道の帯を床に置く（fromX〜toX、widthは太さ） */
     void Line(float fromX, float toX, float floorY, float width, const Vector4& color);
-    /** @brief 置いた印を描く（3D の描画の途中で呼ぶ） */
+    /** @brief 置いた印を描く（3Dの描画の途中で呼ぶ） */
     void Draw();
 
 private:

@@ -30,7 +30,7 @@ public:
     }
 
     UpdateMode Advance(GamePauseController& controller, bool toggle) const override;
-    /** @brief ポーズ中でないので false を返す */
+    /** @brief ポーズ中でないのでfalseを返す */
     bool IsPaused() const override {
         return false;
     }
@@ -46,7 +46,7 @@ public:
     }
 
     UpdateMode Advance(GamePauseController& controller, bool toggle) const override;
-    /** @brief ポーズ中なので true を返す */
+    /** @brief ポーズ中なのでtrueを返す */
     bool IsPaused() const override {
         return true;
     }

@@ -29,13 +29,13 @@ public:
         return strength_ > kMinStrength;
     }
 
-    /** @brief バックバッファをキャプチャし、ブラーを掛けて描き戻す（3D描画の後、UIの前に呼ぶ） */
+    /** @brief バックバッファをキャプチャしてブラーを掛けて描き戻す（3D描画の後、UIの前に呼ぶ） */
     void CaptureAndApply();
 
 private:
     static constexpr float kMinStrength = 0.001f; ///< これ未満は描画しない
 
-    /** @brief RadialBlurPS.hlsl の RadialBlurParams と一致させること */
+    /** @brief RadialBlurPS.hlslのRadialBlurParamsと一致させること */
     struct RadialBlurParams {
         float centerX = 0.5f;
         float centerY = 0.5f;
@@ -51,8 +51,7 @@ private:
 
     Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState_;
-    Microsoft::WRL::ComPtr<ID3D12Resource> cbResource_;
-    RadialBlurParams* cbData_ = nullptr;
+    RadialBlurParams params_; ///< 次に描く時にGPUへ送る値
 
     Microsoft::WRL::ComPtr<ID3D12Resource> captureTexture_;
     uint32_t captureSrvIndex_ = UINT32_MAX;

@@ -1,7 +1,7 @@
 /**
  * @file GamePlaySceneGameMode.cpp
  * @brief ゲームの型に合わせたカメラの付き方と、道に沿って自動で進む処理
- * @note 分割ファイル、クラスは GamePlayScene のまま、横スクロールの型では何もせず、今までの処理がそのまま動く
+ * @note 分割ファイル、クラスはGamePlaySceneのまま、横スクロールの型では何もせず、今までの処理がそのまま動く
  */
 #include "GamePlayScene.h"
 #include "StageIntro.h"
@@ -21,7 +21,7 @@
 
 namespace engine::game {
 namespace {
-/** @brief 奥へ進む型で、道が無い時に進む向き（ステージの奥行きではなく +X へ進む） */
+/** @brief 奥へ進む型で、道が無い時に進む向き（ステージの奥行きではなく +Xへ進む） */
 constexpr Vector3 kStageForward = { 1.0f, 0.0f, 0.0f };
 
 /** @brief 道の点の並びが同じか（位置と速さがすべて同じなら同じ） */
@@ -67,7 +67,7 @@ void GamePlayScene::UpdatePathScroll(float dt) {
     }
     lastPlayTest_ = playTest;
 
-    // 道の速さで進める（ヒットストップ中は dt が 0 なので止まる）
+    // 道の速さで進める（ヒットストップ中はdtが0なので止まる）
     pathDistance_ = (std::min)(pathDistance_ + pathTrack_.SpeedAt(pathDistance_) * dt, pathTrack_.TotalLength());
     const Vector3 anchor = pathTrack_.PositionAt(pathDistance_);
 
@@ -111,7 +111,7 @@ void GamePlayScene::PrepareDepthInput() {
     depthOverrideActive_ = true;
 }
 
-/** @brief 左右のキーの分だけ奥行きへ動かし、敵を同じ奥行きへ寄せてから、操作の置き換えを戻す */
+/** @brief 左右のキーの分だけ奥行きへ動かして敵を同じ奥行きへ寄せてから、操作の置き換えを戻す */
 void GamePlayScene::ApplyDepthMovement(float dt) {
     if (!depthOverrideActive_) {
         return;
@@ -122,7 +122,7 @@ void GamePlayScene::ApplyDepthMovement(float dt) {
     const GameModeDesc& mode = GameModeLibrary::GetInstance()->Find(GetStageEditor().GetGameMode());
     const GameModePlayerRules& rules = mode.player;
 
-    // カメラから見た右へ動く（進む向きが +X なら右は -Z、道があれば道の向きから求める）
+    // カメラから見た右へ動く（進む向きが +Xなら右は-Z、道があれば道の向きから求める）
     const bool pathActive = mode.path.follow && pathTrack_.IsValid();
     const Vector3 forward = pathActive ? pathTrack_.DirectionAt(pathDistance_) : kStageForward;
     const Vector3 right = { forward.z, 0.0f, -forward.x };

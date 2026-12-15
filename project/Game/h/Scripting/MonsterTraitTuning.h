@@ -38,7 +38,7 @@ struct MonsterTraitData {
     // 急降下
     float swoopSeconds = 0.45f; ///< プレイヤーの所まで降りる秒数
     float returnSeconds = 0.6f; ///< 元の高さへ戻る秒数
-    // 演出（hit_effects.json のレシピ名、空なら出さない）
+    // 演出（hit_effects.jsonのレシピ名、空なら出さない）
     std::string warningRing; ///< 身構えている間に出す輪
     std::string actSparks; ///< 動いた瞬間の火花
     std::string attackSparks; ///< 近接攻撃を出した瞬間の粒
@@ -48,12 +48,12 @@ struct MonsterTraitData {
     std::string landRing; ///< 着地した瞬間の輪
 };
 
-/** @brief モンスターの個性の置き場（初回に読み、Reload で読み直す） */
+/** @brief モンスターの個性の置き場（初回に読み、Reloadで読み直す） */
 class MonsterTraitTuning {
 public:
     /** @brief モンスターの種類の個性を返す（書いていない種類は個性なし） */
     static const MonsterTraitData& Get(const std::string& monsterKind);
-    /** @brief monster_traits.json を読み直す */
+    /** @brief monster_traits.jsonを読み直す */
     static void Reload();
 
 private:

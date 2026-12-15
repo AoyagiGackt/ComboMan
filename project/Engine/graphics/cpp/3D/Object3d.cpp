@@ -28,11 +28,11 @@ constexpr engine::graphics::ObjectMaterialLayout kDefaultMaterial {};
 /** @brief 画面外の判定で、モデルを囲む箱を広げる割合（シェーダーで頂点が少し動く物や丸め誤差で縁が欠けないようにする） */
 constexpr float kCullingBoundsPadding = 0.1f;
 
-/** @brief まとめ描きの見分けに使う 64bit FNV-1a の初期値と掛ける数 */
+/** @brief まとめ描きの見分けに使う64bit FNV-1aの初期値と掛ける数 */
 constexpr uint64_t kBatchKeyOffsetBasis = 14695981039346656037ull;
 constexpr uint64_t kBatchKeyPrime = 1099511628211ull;
 
-/** @brief 変換行列だけを指定スロットへ束縛し、材質を伴わないパスでモデル形状を描画する */
+/** @brief 変換行列だけを指定スロットへ束縛して材質を伴わないパスでモデル形状を描画する */
 void DrawGeometryWithTransform(Model* model, ModelCommon* common, D3D12_GPU_VIRTUAL_ADDRESS transform, UINT slot) {
     if (!model) {
         return;
@@ -54,7 +54,7 @@ bool Object3d::sFrustumCullingEnabled = true;
 std::atomic<uint32_t> Object3d::sDrawnCount = 0;
 std::atomic<uint32_t> Object3d::sCulledCount = 0;
 
-/** @brief 数えた描画の数を取り出して 0 に戻す */
+/** @brief 数えた描画の数を取り出して0に戻す */
 Object3d::CullingStats Object3d::TakeCullingStats() {
     CullingStats stats;
     stats.drawn = sDrawnCount.exchange(0);
@@ -78,6 +78,8 @@ bool Object3d::IsOutsideShadowView() const {
 
 /** @brief 画面外の判定をして描いた数と飛ばした数を数える */
 bool Object3d::PassesViewCulling() {
+    // 判定も描画も今のカメラで行う
+    RefreshViewMatrices();
     // 画面に映る範囲の外に完全に出ている物は、命令を積まずに飛ばす
     if (sFrustumCullingEnabled && IsOutsideView()) {
         ++sCulledCount;
@@ -95,16 +97,16 @@ void Object3d::BindObjectConstants(ID3D12GraphicsCommandList* commandList) {
     BindNormalMap(commandList);
 }
 
-/** @brief スロット7 に法線マップを設定する */
+/** @brief スロット7に法線マップを設定する */
 void Object3d::BindNormalMap(ID3D12GraphicsCommandList* commandList) const {
-    // 未設定時は diffuse をダミーとして流用する
+    // 未設定時はdiffuseをダミーとして流用する
     const std::string& normalPath = normalMapFilePath_.empty() ? model_->GetTextureFilePath() : normalMapFilePath_;
     commandList->SetGraphicsRootDescriptorTable(pipelineHelper::modelRootSlot::kNormalMap, TextureManager::GetInstance()->GetSrvHandleGPU(normalPath));
 }
 
 /** @brief ライト・シャドウマップのルート引数を再バインドする */
 void Object3d::RebindCommonLighting(ID3D12GraphicsCommandList* cmd) {
-    // OutlineEffect 等でルートシグネチャを切り替えた後、CommonDrawSettings() で
+    // OutlineEffect等でルートシグネチャを切り替えた後、CommonDrawSettings()で
     // 通常のルートシグネチャに戻しただけではライト/シャドウマップのスロットは未初期化のまま
     // （ルートシグネチャの切り替えは全スロットの束縛を破棄するため）、ここで再バインドする
     pipelineHelper::BindCommonLighting(cmd, sCommonObjectCommon, sCommonShadowManager);
@@ -115,12 +117,12 @@ void Object3d::SetCommonCamera(Camera* camera) {
     sCommonCamera = camera;
 }
 
-/** @brief 全 Object3d で共通して使うライト空間行列を設定する（毎フレーム GamePlayScene から呼ぶ） */
+/** @brief 通常モデルとスキンモデルの全部で共通して使うライト空間行列を設定する */
 void Object3d::SetLightViewProjection(const Matrix4x4& lvp) {
     sCommonLightVP = lvp;
 }
 
-/** @brief オブジェクトを初期化し、変換行列とマテリアルを既定値にする */
+/** @brief オブジェクトを初期化して変換行列とマテリアルを既定値にする */
 void Object3d::Initialize(ModelCommon* modelCommon) {
     modelCommon_ = modelCommon;
     // 更新はCPU側で行い、描画の直前にGPU用領域へ退避する
@@ -145,33 +147,43 @@ void Object3d::Initialize(ModelCommon* modelCommon) {
     material_.roughness = 0.5f;
 }
 
-/** @brief 毎フレームの更新処理トランスフォームからワールド行列とWVP行列を計算する */
-void Object3d::Update() {
-    Matrix4x4 worldMatrix = useLocalMatrix_
+/** @brief 共通カメラに溜まった変更を1つのスレッドだけが動いている間に行列へ反映する */
+void Object3d::PrepareParallelDraw() {
+    if (sCommonCamera) {
+        sCommonCamera->GetViewMatrix();
+    }
+}
+
+/** @brief ローカル行列が指定されていればそれを無ければトランスフォームからワールド行列を作る */
+void Object3d::UpdateWorldMatrix() {
+    transformationMatrix_.world = useLocalMatrix_
         ? localMatrix_
         : MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
+    transformationMatrix_.worldInverseTranspose = Transpose(Inverse(transformationMatrix_.world));
+    worldMatrixReady_ = true;
+}
 
-    Matrix4x4 viewMatrix;
-    Matrix4x4 projectionMatrix;
-
-    // カメラがあればカメラから行列をもらう
-    Camera* camera = camera_ ? camera_ : sCommonCamera;
-
+/** @brief 更新が止まっていても古いカメラのまま描かれないよう描く直前の値で行列を作る */
+void Object3d::RefreshViewMatrices() {
+    // 一度もUpdateされていない物も置いた場所に描けるようにする
+    if (!worldMatrixReady_) {
+        UpdateWorldMatrix();
+    }
+    Matrix4x4 viewProjection = MakeIdentity4x4();
+    const Camera* camera = camera_ ? camera_ : sCommonCamera;
     if (camera) {
-        viewMatrix = camera->GetViewMatrix();
-        projectionMatrix = camera->GetProjectionMatrix();
+        viewProjection = Multiply(camera->GetViewMatrix(), camera->GetProjectionMatrix());
         // カメラのワールド座標をマテリアルに書き込む（スペキュラ計算に使用）
         material_.cameraWorldPos = camera->GetTranslate();
     }
-
-    Matrix4x4 worldViewProjectionMatrix = Multiply(worldMatrix, Multiply(viewMatrix, projectionMatrix));
-
-    // 描画時にフレーム専用領域へ転送する行列を CPU 側で揃える
-    transformationMatrix_.wvp = worldViewProjectionMatrix;
-    transformationMatrix_.world = worldMatrix;
-    transformationMatrix_.worldInverseTranspose = Transpose(Inverse(worldMatrix));
+    transformationMatrix_.wvp = Multiply(transformationMatrix_.world, viewProjection);
     // シェーダーはモデル内の座標にそのまま掛けるので、ワールド行列を先に掛けておく
-    transformationMatrix_.lightVP = Multiply(worldMatrix, sCommonLightVP);
+    transformationMatrix_.lightVP = Multiply(transformationMatrix_.world, sCommonLightVP);
+}
+
+/** @brief 描く前に動いた分をワールド行列へ反映する、カメラと影の行列は描く側で計算する */
+void Object3d::Update() {
+    UpdateWorldMatrix();
 
     // 毎フレームライティングモードをマテリアルに反映させる（ロック済みオブジェクトは除外）
     if (!lockShadingType_) {
@@ -197,6 +209,7 @@ void Object3d::DrawShadow() {
     if (!model_) {
         return;
     }
+    RefreshViewMatrices();
     // シャドウマップに映る範囲の外の物は影を落とさないので飛ばす
     if (sFrustumCullingEnabled && IsOutsideShadowView()) {
         ++sCulledCount;
@@ -207,7 +220,8 @@ void Object3d::DrawShadow() {
 
 /** @brief WVP行列のみをバインドしてジオメトリだけを描画する（マテリアル/テクスチャなし） */
 void Object3d::DrawForNormalCapture() {
-    // NormalCapture RS  slot0 = VS b0 (TransformationMatrix) - DrawShadow と同じスロット配置
+    RefreshViewMatrices();
+    // NormalCapture RS  slot0 = VS b0 (TransformationMatrix) - DrawShadowと同じスロット配置
     DrawGeometryWithTransform(model_, modelCommon_, UploadTransform(), pipelineHelper::shadowRootSlot::kTransform);
 }
 
@@ -216,6 +230,7 @@ void Object3d::DrawOutline(OutlineEffect* effect) {
     if (!model_ || !effect) {
         return;
     }
+    RefreshViewMatrices();
     DrawGeometryWithTransform(model_, modelCommon_, UploadTransform(), pipelineHelper::outlineRootSlot::kTransform);
 }
 
@@ -225,7 +240,7 @@ void Object3d::SetModel(const std::string& filePath) {
     model_ = ModelManager::GetInstance()->FindModel(filePath);
 }
 
-/** @brief 法線マップテクスチャを読み込んで設定し、useNormalMapフラグを有効にする */
+/** @brief 法線マップテクスチャを読み込んで設定してuseNormalMapフラグを有効にする */
 void Object3d::SetNormalMap(const std::string& filePath) {
     normalMapFilePath_ = filePath;
     TextureManager::GetInstance()->LoadTexture(filePath);
@@ -237,7 +252,7 @@ void Object3d::Draw() {
     if (!model_) {
         return;
     }
-    // 画面外の物は飛ばす（影のパスは DrawShadow でシャドウマップの範囲を別に調べる）
+    // 画面外の物は飛ばす（影のパスはDrawShadowでシャドウマップの範囲を別に調べる）
     if (!PassesViewCulling()) {
         return;
     }
@@ -262,7 +277,7 @@ bool Object3d::DrawBatched(const Model*& boundModel) {
     return true;
 }
 
-/** @brief 定数を設定し、モデルが変わった時だけ頂点とテクスチャを設定してから1体描く */
+/** @brief 定数を設定してモデルが変わった時だけ頂点とテクスチャを設定してから1体描く */
 void Object3d::DrawPrepared(ID3D12GraphicsCommandList* commandList, const Model*& boundModel) {
     BindObjectConstants(commandList);
     // モデルが変わった時だけ、頂点・添字のバッファとテクスチャを設定する
@@ -273,9 +288,9 @@ void Object3d::DrawPrepared(ID3D12GraphicsCommandList* commandList, const Model*
     model_->DrawIndexed(modelCommon_);
 }
 
-/** @brief モデルの共通設定・マテリアルのバイト列・法線マップの名前から、64bit の見分けを作る */
+/** @brief モデルの共通設定・マテリアルのバイト列・法線マップの名前から、64bitの見分けを作る */
 uint64_t Object3d::ComputeBatchKey() const {
-    // 並びの中身をそのまま混ぜる（マテリアルは 4 バイトの値だけで詰め物が無いので、バイトで比べてよい）
+    // 並びの中身をそのまま混ぜる（マテリアルは4バイトの値だけで詰め物が無いので、バイトで比べてよい）
     uint64_t hash = kBatchKeyOffsetBasis;
     const auto mix = [&hash](const void* data, size_t size) {
         const auto* bytes = static_cast<const uint8_t*>(data);

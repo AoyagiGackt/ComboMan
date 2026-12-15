@@ -29,7 +29,7 @@ public:
     /** @brief 登録を解除する（敵を破棄する前に呼ぶこと） */
     void Unregister(const std::string& id);
 
-    /** @brief idから敵を検索する未登録なら nullptr */
+    /** @brief idから敵を検索する未登録ならnullptr */
     EnemyEntity* Find(const std::string& id) const;
 
     /** @brief 登録中の敵に、まだ倒されていない敵がいるか（出現前の敵は数えない） */

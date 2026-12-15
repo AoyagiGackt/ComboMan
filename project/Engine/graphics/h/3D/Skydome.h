@@ -12,7 +12,7 @@ namespace engine::graphics {
 class ModelCommon;
 
 /**
- * @brief 背景の空を常にカメラと同じ位置に配置し、無限の広がりを表現するクラス
+ * @brief 背景の空を常にカメラと同じ位置に配置して無限の広がりを表現するクラス
  */
 class Skydome {
 public:
@@ -36,7 +36,7 @@ public:
     void SetTexture(const std::string& texturePath);
 
     /**
-     * @brief カメラの位置を取得し、天球をその場所に移動させる
+     * @brief カメラの位置を取得して天球をその場所に移動させる
      * @param camera 追従対象のカメラポインタ
      */
     void Update(Camera* camera);

@@ -54,7 +54,7 @@ void StageEditor::UpdateGraphMove(ObjectEntry& entry, float dt) {
     }
 }
 
-/** @brief pickup配置物の回収判定と演出（プレイヤーが半径内に入ったら回収し、覚醒ゲージを増やす） */
+/** @brief pickup配置物の回収判定と演出（プレイヤーが半径内に入ったら回収して覚醒ゲージを増やす） */
 void StageEditor::UpdatePickupEntry(ObjectEntry& entry, ParticleManager* pm, const Vector3& playerPos) {
 
     const ObjectDesc& desc = entry.desc;
@@ -92,7 +92,7 @@ void StageEditor::UpdatePickupEntry(ObjectEntry& entry, ParticleManager* pm, con
 
 /** @brief ノーコード条件を評価して対応するゲームフラグへ反映する */
 void StageEditor::EvaluateEventConditions(float dt) {
-    // ノーコード条件を先に評価し、接続先が参照するゲームフラグへ反映する
+    // ノーコード条件を先に評価して接続先が参照するゲームフラグへ反映する
     for (int index = 0; index < static_cast<int>(objects_.size()); ++index) {
         if (objects_[index].desc.enabled) {
             ObjectKind::Of(objects_[index].desc.kind).UpdateCondition(*this, index, dt);
@@ -105,7 +105,7 @@ void StageEditor::UpdateRuntimeActivation(float dt) {
     // 対象ごとの遅延を評価する、有効化は成立後に待ち、無効化は成立後も遅延中だけ維持する
     for (auto& entry : objects_) {
         const ObjectDesc& desc = entry.desc;
-        // フラグの立ち上がりを遅延より先に検出し、扉の揺れ始めを通知する
+        // フラグの立ち上がりを遅延より先に検出して扉の揺れ始めを通知する
         const bool currentFlag = !desc.activationFlag.empty()
             && GameFlags::GetInstance()->GetFlag(desc.activationFlag);
         if (entry.activationFlagInitialized && !entry.previousActivationFlag && currentFlag
@@ -188,7 +188,7 @@ void StageEditor::UpdateRuntimeEntry(ObjectEntry& entry, ParticleManager* pm,
         }
     }
 
-    // 一時的なギミック変形だけを描画実体へ渡し、保存対象の編集値は維持する
+    // 一時的なギミック変形だけを描画実体へ渡して保存対象の編集値は維持する
     const Vector3 authoredPosition = entry.desc.position;
     const Vector3 authoredRotation = entry.desc.rotation;
     const GimmickMotion* motion = kind.MotionOf(entry.desc);
@@ -221,14 +221,85 @@ void StageEditor::UpdateRuntimeEntry(ObjectEntry& entry, ParticleManager* pm,
     }
 }
 
-/** @brief enemy系エントリ1つぶんの毎フレーム処理 */
-void StageEditor::UpdateEnemyEntry(ObjectEntry& entry, ParticleManager* pm, const Vector3& playerPos) {
+/** @brief 回復役の詠唱を1フレーム進める、詠唱中に体力が減れば中断して終われば周りの敵を回復する */
+void StageEditor::UpdateHealerEntry(ObjectEntry& entry, ParticleManager* pm) {
     // 詠唱（回復発動までのタメ）の間に被弾すると中断できる、数値はenemy_params.jsonのbasic節で調整する
     const BasicEnemyTuning& tuning = EnemyTuning::GetInstance()->Basic();
     const float kHealerPulseSeconds = tuning.healerPulseSeconds;
     const float kHealerCastSeconds = tuning.healerCastSeconds;
     const float kHealerRange = tuning.healerRange;
+    const int hpNow = entry.enemy->GetHp();
+    if (entry.healChanneling && hpNow < entry.healChannelHpAtStart) {
+        // 詠唱中にHPが減った＝回復を中断された、サイクルを最初からやり直させる
+        // （プレイヤーの直接攻撃に限らず、爆発バレルの爆風などダメージ源は問わない仕様）
+        entry.healChanneling = false;
+        entry.healTimer = 0.0f;
+        if (pm) {
+            pm->EmitHitStar("hit_spark", entry.enemy->GetPosition() + SceneVisualTuning::Level().healerEffectOffset,
+                SceneVisualTuning::Level().healInterruptedColor);
+        }
+    } else {
+        entry.healTimer += gameConstants::kFrameDeltaTime;
+        if (!entry.healChanneling && entry.healTimer >= kHealerPulseSeconds - kHealerCastSeconds) {
+            // 詠唱開始、ここから完了までの間に被弾すると上のブロックで中断される
+            entry.healChanneling = true;
+            entry.healChannelHpAtStart = hpNow;
+            if (pm) {
+                pm->EmitRing("heal_pulse", entry.enemy->GetPosition() + SceneVisualTuning::Level().healerEffectOffset,
+                    kHealerRange * SceneVisualTuning::Level().castRingRangeRatio, SceneVisualTuning::Level().castRingColor, SceneVisualTuning::Level().castRingCount, kHealerCastSeconds, SceneVisualTuning::Level().castRingSize);
+            }
+        }
+        if (entry.healTimer >= kHealerPulseSeconds) {
+            entry.healTimer = 0.0f;
+            entry.healChanneling = false;
+            ApplyHealPulse(entry, pm);
+        }
+    }
+}
+
+/** @brief 回復役のまわりの倒れていない敵を回復して緑の波と光の筋を出す（pmが無ければ回復だけ行う） */
+void StageEditor::ApplyHealPulse(const ObjectEntry& entry, ParticleManager* pm) const {
+    const BasicEnemyTuning& tuning = EnemyTuning::GetInstance()->Basic();
+    const float kHealerRange = tuning.healerRange;
     const int kHealerAmount = tuning.healerAmount;
+    const Vector3 healerPos = entry.enemy->GetPosition();
+    // 回復対象のHP状態にかかわらず、回復行動そのものを緑の波で知らせる
+    if (pm) {
+        pm->EmitRing("heal_pulse", healerPos + SceneVisualTuning::Level().healerEffectOffset,
+            kHealerRange, SceneVisualTuning::Level().pulseRingColor, SceneVisualTuning::Level().pulseRingCount, SceneVisualTuning::Level().pulseRingLifetime, SceneVisualTuning::Level().pulseRingSize);
+    }
+    bool healedAnyAlly = false;
+    for (auto& ally : objects_) {
+        if (!ally.enemy || ally.enemy.get() == entry.enemy.get() || ally.enemy->IsDefeated()) {
+            continue;
+        }
+        const Vector3 allyPos = ally.enemy->GetPosition();
+        const float dx = allyPos.x - healerPos.x;
+        const float dy = allyPos.y - healerPos.y;
+        if (dx * dx + dy * dy <= kHealerRange * kHealerRange) {
+            const int hpBefore = ally.enemy->GetHp();
+            ally.enemy->Heal(kHealerAmount);
+            if (ally.enemy->GetHp() > hpBefore) {
+                healedAnyAlly = true;
+                if (pm) {
+                    const Vector3 effectPos = allyPos + SceneVisualTuning::Level().healedAllyEffectOffset;
+                    pm->EmitRing("heal_pulse", effectPos, SceneVisualTuning::Level().allyRingSpeed,
+                        SceneVisualTuning::Level().allyRingColor, SceneVisualTuning::Level().allyRingCount, SceneVisualTuning::Level().allyRingLifetime, SceneVisualTuning::Level().allyRingSize);
+                    pm->EmitBurst("heal_pulse", effectPos,
+                        SceneVisualTuning::Level().allyBurstColor, SceneVisualTuning::Level().allyBurstCount, SceneVisualTuning::Level().allyBurstLifetime, SceneVisualTuning::Level().allyBurstSize, true);
+                    EmitHealLink(*pm, healerPos + SceneVisualTuning::Level().healerEffectOffset, effectPos);
+                }
+            }
+        }
+    }
+    if (healedAnyAlly && pm) {
+        pm->EmitBurst("heal_pulse", healerPos + SceneVisualTuning::Level().healerEffectOffset,
+            SceneVisualTuning::Level().healerBurstColor, SceneVisualTuning::Level().healerBurstCount, SceneVisualTuning::Level().healerBurstLifetime, SceneVisualTuning::Level().healerBurstSize, true);
+    }
+}
+
+/** @brief enemy系エントリ1つぶんの毎フレーム処理 */
+void StageEditor::UpdateEnemyEntry(ObjectEntry& entry, ParticleManager* pm, const Vector3& playerPos) {
     Vector3 worldPos = WorldPositionOf(entry.desc);
     // 編集中と、シーンが進行を止めている間（ポーズ・開始演出）は敵のAIと重力を進めない
     const bool holdEnemy = ShouldPauseGame() || gameplayHeld_;
@@ -260,66 +331,7 @@ void StageEditor::UpdateEnemyEntry(ObjectEntry& entry, ParticleManager* pm, cons
             }
             entry.desc.position = entry.enemy->GetPosition();
             if (entry.enemy->IsHealer() && !entry.enemy->IsDefeated()) {
-                const int hpNow = entry.enemy->GetHp();
-                if (entry.healChanneling && hpNow < entry.healChannelHpAtStart) {
-                    // 詠唱中にHPが減った＝回復を中断された、サイクルを最初からやり直させる
-                    // （プレイヤーの直接攻撃に限らず、爆発バレルの爆風などダメージ源は問わない仕様）
-                    entry.healChanneling = false;
-                    entry.healTimer = 0.0f;
-                    if (pm) {
-                        pm->EmitHitStar("hit_spark", entry.enemy->GetPosition() + SceneVisualTuning::Level().healerEffectOffset,
-                            SceneVisualTuning::Level().healInterruptedColor);
-                    }
-                } else {
-                    entry.healTimer += gameConstants::kFrameDeltaTime;
-                    if (!entry.healChanneling && entry.healTimer >= kHealerPulseSeconds - kHealerCastSeconds) {
-                        // 詠唱開始、ここから完了までの間に被弾すると上のブロックで中断される
-                        entry.healChanneling = true;
-                        entry.healChannelHpAtStart = hpNow;
-                        if (pm) {
-                            pm->EmitRing("heal_pulse", entry.enemy->GetPosition() + SceneVisualTuning::Level().healerEffectOffset,
-                                kHealerRange * SceneVisualTuning::Level().castRingRangeRatio, SceneVisualTuning::Level().castRingColor, SceneVisualTuning::Level().castRingCount, kHealerCastSeconds, SceneVisualTuning::Level().castRingSize);
-                        }
-                    }
-                    if (entry.healTimer >= kHealerPulseSeconds) {
-                        entry.healTimer = 0.0f;
-                        entry.healChanneling = false;
-                        const Vector3 healerPos = entry.enemy->GetPosition();
-                        // 回復対象のHP状態にかかわらず、回復行動そのものを緑の波で知らせる
-                        if (pm) {
-                            pm->EmitRing("heal_pulse", healerPos + SceneVisualTuning::Level().healerEffectOffset,
-                                kHealerRange, SceneVisualTuning::Level().pulseRingColor, SceneVisualTuning::Level().pulseRingCount, SceneVisualTuning::Level().pulseRingLifetime, SceneVisualTuning::Level().pulseRingSize);
-                        }
-                        bool healedAnyAlly = false;
-                        for (auto& ally : objects_) {
-                            if (!ally.enemy || ally.enemy.get() == entry.enemy.get() || ally.enemy->IsDefeated()) {
-                                continue;
-                            }
-                            const Vector3 allyPos = ally.enemy->GetPosition();
-                            const float dx = allyPos.x - healerPos.x;
-                            const float dy = allyPos.y - healerPos.y;
-                            if (dx * dx + dy * dy <= kHealerRange * kHealerRange) {
-                                const int hpBefore = ally.enemy->GetHp();
-                                ally.enemy->Heal(kHealerAmount);
-                                if (ally.enemy->GetHp() > hpBefore) {
-                                    healedAnyAlly = true;
-                                    if (pm) {
-                                        const Vector3 effectPos = allyPos + SceneVisualTuning::Level().healedAllyEffectOffset;
-                                        pm->EmitRing("heal_pulse", effectPos, SceneVisualTuning::Level().allyRingSpeed,
-                                            SceneVisualTuning::Level().allyRingColor, SceneVisualTuning::Level().allyRingCount, SceneVisualTuning::Level().allyRingLifetime, SceneVisualTuning::Level().allyRingSize);
-                                        pm->EmitBurst("heal_pulse", effectPos,
-                                            SceneVisualTuning::Level().allyBurstColor, SceneVisualTuning::Level().allyBurstCount, SceneVisualTuning::Level().allyBurstLifetime, SceneVisualTuning::Level().allyBurstSize, true);
-                                        EmitHealLink(*pm, healerPos + SceneVisualTuning::Level().healerEffectOffset, effectPos);
-                                    }
-                                }
-                            }
-                        }
-                        if (healedAnyAlly && pm) {
-                            pm->EmitBurst("heal_pulse", healerPos + SceneVisualTuning::Level().healerEffectOffset,
-                                SceneVisualTuning::Level().healerBurstColor, SceneVisualTuning::Level().healerBurstCount, SceneVisualTuning::Level().healerBurstLifetime, SceneVisualTuning::Level().healerBurstSize, true);
-                        }
-                    }
-                }
+                UpdateHealerEntry(entry, pm);
             }
         }
     }
@@ -337,7 +349,7 @@ void StageEditor::EmitHealLink(ParticleManager& pm, const Vector3& from, const V
     }
     // 立ちのぼる粒: 相手の体の幅に横へ並べ、外側ほど少し遅く上げる
     const int riseCount = (std::max)(visuals.healRiseCount, 1);
-    constexpr float kCenter = 0.5f; // 並びの真ん中（0〜1 の割合）
+    constexpr float kCenter = 0.5f; // 並びの真ん中（0〜1の割合）
     for (int i = 0; i < riseCount; ++i) {
         const float ratio = riseCount > 1 ? static_cast<float>(i) / static_cast<float>(riseCount - 1) : kCenter;
         const float side = ratio - kCenter;
@@ -349,7 +361,7 @@ void StageEditor::EmitHealLink(ParticleManager& pm, const Vector3& from, const V
 
 /** @brief 敵に設定された巡回ルートへ沿って位置を更新する */
 bool StageEditor::UpdatePatrol(ObjectEntry& entry) {
-    // 巡回ルートを持たない敵は巡回しない（false を返して通常の動きに任せる）
+    // 巡回ルートを持たない敵は巡回しない（falseを返して通常の動きに任せる）
     if (entry.desc.patrolRoute.empty()) {
         return false;
     }
@@ -385,7 +397,7 @@ bool StageEditor::UpdatePatrol(ObjectEntry& entry) {
         position.y += dy * ratio;
         position.z += dz * ratio;
     }
-    // 敵本体と配置情報の両方へ位置を書き戻し、見た目の行列を更新する
+    // 敵本体と配置情報の両方へ位置を書き戻して見た目の行列を更新する
     enemy->SetPosition(position);
     entry.desc.position = position;
     // 歩いて回っているので走るアニメにする（汎用の敵だけ、ナイトは自分の状態でアニメを決める）

@@ -6,14 +6,14 @@
 
 namespace engine::game {
 
-/** @brief アクションの手応えの調整値（Resources/Config/action_feel.json、初期値は JSON に項目が無い時の既定値） */
+/** @brief アクションの手応えの調整値（Resources/Config/action_feel.json、初期値はJSONに項目が無い時の既定値） */
 struct ActionFeelTuning {
     // ── 吹き飛んだ敵がほかの敵に当たる ──
     bool collideEnabled = true; ///< 使うか
     float collideMinSpeed = 0.12f; ///< これより速く横へ飛んでいる敵だけがほかの敵に当たる（1フレームの距離）
     int collideDamage = 2; ///< 当てられた敵へのダメージ
     float collideKnockY = 0.18f; ///< 当てられた敵を打ち上げる初速
-    int collideMaxChain = 2; ///< 当てられた敵がさらに別の敵へ当たれる連鎖の深さ（0 なら連鎖しない）
+    int collideMaxChain = 2; ///< 当てられた敵がさらに別の敵へ当たれる連鎖の深さ（0なら連鎖しない）
     float collideFlyerSpeedKeep = 0.7f; ///< 当たった後に飛んでいた敵の速さをどれだけ残すか
     float collideStyleGain = 0.04f; ///< 当てるたびにスタイルを足す量
     // ── 壁と床で跳ね返る ──
@@ -36,7 +36,7 @@ struct ActionFeelTuning {
     float dodgeSlowSeconds = 1.5f; ///< 遅くなる長さ（秒）
     float dodgeSlowScale = 0.35f; ///< 遅くなっている間に敵を進める割合
     float dodgeSlowRadius = 12.0f; ///< プレイヤーからこの距離の中の敵だけを遅くする
-    // ── パッドの振動（hit_effects.json の impacts に振動の値が無い時は、画面の揺れから決める） ──
+    // ── パッドの振動（hit_effects.jsonのimpactsに振動の値が無い時は、画面の揺れから決める） ──
     float rumblePerShake = 2.5f; ///< 画面の揺れの強さに掛けて振動の強さにする倍率
     float rumbleHighRatio = 0.6f; ///< 高い揺れのモーターを、低い揺れのモーターの何割にするか
     float rumbleMinSeconds = 0.08f; ///< 振動の最短の長さ（秒）

@@ -1,6 +1,6 @@
 /**
  * @file EnemyTypeEditor.h
- * @brief ステージエディタの「敵を作る」画面（動き方・見た目・武器・強さを選んで敵の種類を作り、ステージに置く）
+ * @brief ステージエディタの敵を作る画面（動き方・見た目・武器・強さを選んで敵の種類を作り、ステージに置く）
  */
 #pragma once
 #include "EnemyTypeLibrary.h"
@@ -13,15 +13,15 @@ namespace engine::game {
 
 /**
  * @brief 敵の種類を作って直す画面
- * @note 種類は Resources/Config/enemy_types.json、新しく作った見た目は enemy_params.json の visuals に保存する
- *       モデルとテクスチャの候補は Resources フォルダから自動で集めるので、ファイルを置くだけで選べる
+ * @note 種類はResources/Config/enemy_types.json、新しく作った見た目はenemy_params.jsonのvisualsに保存する
+ *       モデルとテクスチャの候補はResourcesフォルダから自動で集めるので、ファイルを置くだけで選べる
  */
 class EnemyTypeEditor {
 public:
-    /** @brief 「ステージに置く」を押した時に呼ぶ処理（今編集中の種類を渡す） */
+    /** @brief ステージに置くボタンを押した時に呼ぶ処理（今編集中の種類を渡す） */
     using PlaceCallback = std::function<void(const EnemyTypeDef&)>;
 
-    /** @brief 開いている間だけ画面を描く（× で閉じたら *open を false にする） */
+    /** @brief 開いている間だけ画面を描く（× で閉じたら *openをfalseにする） */
     void Draw(bool* open, const PlaceCallback& place);
 
 private:
@@ -40,20 +40,20 @@ private:
     void DrawTypeFields(EnemyTypeDef& type, const PlaceCallback& place);
     /** @brief 見た目の選択欄（サムネイル付き）と新しい見た目を作る欄を描く */
     void DrawLookFields(EnemyTypeDef& type);
-    /** @brief 新しい見た目を作る欄を描く（モデルとテクスチャは Resources から自動で集めた候補から選ぶ） */
+    /** @brief 新しい見た目を作る欄を描く（モデルとテクスチャはResourcesから自動で集めた候補から選ぶ） */
     void DrawNewLookFields(EnemyTypeDef& type);
     /** @brief 見た目のサムネイルを出す（まだ作っていなければ予約して何も出さない） */
     void DrawThumbnail(const std::string& model, const std::string& texture);
-    /** @brief Resources からモデルとテクスチャの候補を集め直す */
+    /** @brief Resourcesからモデルとテクスチャの候補を集め直す */
     void ScanAssets();
-    /** @brief 見た目を enemy_params.json に書き足し、敵の調整値を読み直す */
+    /** @brief 見た目をenemy_params.jsonに書き足して敵の調整値を読み直す */
     bool SaveNewLook(const NewLook& look, bool overwrite);
-    /** @brief 一覧の中で使われていない id を作る */
+    /** @brief 一覧の中で使われていないidを作る */
     std::string MakeUniqueId() const;
 
     engine::graphics::ModelThumbnailBaker thumbnails_;
-    std::vector<std::string> models_; ///< Resources にあるモデル（.obj / .gltf / .glb）
-    std::vector<std::string> textures_; ///< Resources にある画像（.png / .jpg）
+    std::vector<std::string> models_; ///< Resourcesにあるモデル（.obj / .gltf / .glb）
+    std::vector<std::string> textures_; ///< Resourcesにある画像（.png / .jpg）
     bool assetsScanned_ = false; ///< 素材一覧を作ったか（以後は一覧を更新ボタンでだけ作り直す）
     NewLook newLook_;
     int selected_ = 0;

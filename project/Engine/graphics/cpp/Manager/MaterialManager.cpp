@@ -5,7 +5,7 @@
 #include "MaterialManager.h"
 
 namespace engine::graphics {
-/** @brief 4 色のプリセットを用意し最初は赤を選択する */
+/** @brief 4色のプリセットを用意し最初は赤を選択する */
 MaterialManager::MaterialManager()
     : currentMaterialIndex_(0) {
     InitMaterials();
@@ -15,7 +15,7 @@ MaterialManager::MaterialManager()
 void MaterialManager::SetCurrentMaterialIndex(size_t index) {
     currentMaterialIndex_ = index;
 }
-/** @brief プリセットの選択番号を返す、初期値は赤を表す 0 */
+/** @brief プリセットの選択番号を返す、初期値は赤を表す0 */
 size_t MaterialManager::GetCurrentMaterialIndex() const {
     return currentMaterialIndex_;
 }
@@ -24,7 +24,7 @@ Material MaterialManager::GetCurrentMaterial() const {
     return materials_[currentMaterialIndex_];
 }
 
-/** @brief 各色とも照明を有効にし UV を変換しない状態で登録する */
+/** @brief 各色とも照明を有効にしUVを変換しない状態で登録する */
 void MaterialManager::InitMaterials() {
     materials_.push_back({ { 1, 0, 0, 1 }, 1, { 0, 0, 0 }, MakeIdentity4x4() });
     materials_.push_back({ { 0, 1, 0, 1 }, 1, { 0, 0, 0 }, MakeIdentity4x4() });

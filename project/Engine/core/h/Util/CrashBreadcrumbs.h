@@ -1,7 +1,7 @@
 /**
  * @file CrashBreadcrumbs.h
  * @brief 落ちる直前に何をしていたか（押したキー・画面の切り替え・ゲームの出来事）を最後の数十件だけ覚えておく記録
- * @note 落ちた時に CrashHandler がこの記録をクラッシュの報告へ書き出す
+ * @note 落ちた時にCrashHandlerがこの記録をクラッシュの報告へ書き出す
  *       例外の中から読むので、記録はヒープを使わない固定の箱に入れ、ロックも取らない
  */
 #pragma once
@@ -22,13 +22,13 @@ public:
     /** @brief 1件の記録 */
     struct Entry {
         uint64_t frame; ///< 何フレーム目の出来事か
-        char category[kCategorySize]; ///< 種類（key / pad / scene / game など）
+        char category[kCategorySize]; ///< 種類（key / pad / scene / gameなど）
         char text[kTextSize]; ///< 内容
     };
 
     /**
      * @brief 出来事を1件記録する
-     * @param category 種類（key / pad / scene / game など）
+     * @param category 種類（key / pad / scene / gameなど）
      * @param text     内容（長すぎる分は切る）
      */
     static void Add(std::string_view category, std::string_view text);
@@ -55,7 +55,7 @@ public:
 private:
     /** @brief これまでに記録した件数を返す */
     static uint64_t Count();
-    /** @brief 通し番号 index の記録を返す */
+    /** @brief 通し番号indexの記録を返す */
     static const Entry& At(uint64_t index);
     /**
      * @brief 記録の置き場（1つだけ、最初に使う時に作る）

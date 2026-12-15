@@ -9,7 +9,7 @@ namespace engine::graphics {
 
 /**
  * @brief バックバッファに周辺減光（ビネット）を合成するシングルトンクラス
- * @note シーン描画後に Apply() を呼ぶことでオーバーレイとして重ねる
+ * @note シーン描画後にApply()を呼ぶことでオーバーレイとして重ねる
  */
 class VignetteEffect {
 public:
@@ -32,7 +32,7 @@ public:
     // バックバッファ上にビネットオーバーレイを描画するシーン描画後に呼ぶ
     /**
      * @brief バックバッファに周辺減光をアルファブレンドで重ね描きする
-     * @note enabled_ が false の場合は何もしない
+     * @note enabled_がfalseの場合は何もしない
      */
     void Apply();
 

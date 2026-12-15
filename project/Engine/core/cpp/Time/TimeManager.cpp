@@ -11,7 +11,7 @@ constexpr float kMinSlowScale = 0.05f; // 完全に止まるとヒットスト�
 constexpr float kMaxTimeScale = 10.0f;
 } // namespace
 
-/** @brief 1フレーム進める（止めの残りを減らし、遅さの間はこのフレームを進めるかを決める） */
+/** @brief 1フレーム進める（止めの残りを減らして遅さの間はこのフレームを進めるかを決める） */
 void TimeFlow::Step(float realDeltaSeconds) {
     skipFrame_ = false;
     if (stopFrames_ > 0) {
@@ -35,7 +35,7 @@ void TimeFlow::RequestStop(int frames) {
     stopFrames_ = (std::max)(stopFrames_, frames);
 }
 
-/** @brief 止めが明けた後に、指定した実時間だけ scale の割合で進める */
+/** @brief 止めが明けた後に、指定した実時間だけscaleの割合で進める */
 void TimeFlow::RequestSlow(float seconds, float scale) {
     slowSeconds_ = (std::max)(slowSeconds_, seconds);
     slowScale_ = std::clamp(scale, kMinSlowScale, 1.0f);
@@ -68,7 +68,7 @@ float TimeManager::GetDeltaTime() const {
     return kBaseDeltaTime * timeScale_;
 }
 
-/** @brief 負の倍率は 0 に上限を超える倍率は kMaxTimeScale に収める */
+/** @brief 負の倍率は0に上限を超える倍率はkMaxTimeScaleに収める */
 void TimeManager::SetTimeScale(float scale) {
     timeScale_ = std::clamp(scale, 0.0f, kMaxTimeScale);
 }
@@ -97,7 +97,7 @@ void TimeManager::RequestChannelSlow(int channel, float seconds, float scale) {
     }
 }
 
-/** @brief その通り道の物をこのフレーム止めるか（全体が止まっている時も true） */
+/** @brief その通り道の物をこのフレーム止めるか（全体が止まっている時もtrue） */
 bool TimeManager::IsChannelStopped(int channel) const {
     if (IsHitStopped()) {
         return true;

@@ -1,6 +1,6 @@
 /**
  * @file GamePlaySceneFallRescue.cpp
- * @brief GamePlayScene のうち、床を抜けてステージの一番下より落ちた時に、最後に立っていた床へ戻す救済
+ * @brief GamePlaySceneのうち、床を抜けてステージの一番下より落ちた時に、最後に立っていた床へ戻す救済
  */
 #include "GamePlayScene.h"
 #include "GamePlayBugWatcher.h"

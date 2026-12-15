@@ -18,7 +18,7 @@ using engine::graphics::SpriteCommon;
  * @note 採点ルール:
  *       - 同じ技を連発するほど加点が減る（技IDごとの熱が冷めるまで戻らない）
  *       - 直前と違う技を出すとバリエーションボーナス
- *       - 攻撃が途切れるとポイントが減衰し、ランクも落ちていく
+ *       - 攻撃が途切れるとポイントが減衰してランクも落ちていく
  */
 class StyleMeter {
 public:
@@ -32,7 +32,7 @@ public:
 
     /**
      * @brief 攻撃ヒットを採点に登録する
-     * @param moveId     技の識別子（MeleeAttackDef::id や "shot" など）
+     * @param moveId     技の識別子
      * @param basePoints 技の基礎点（おおよそダメージに比例させる）
      */
     void RegisterHit(const std::string& moveId, float basePoints);
@@ -55,15 +55,15 @@ public:
 
     /**
      * @brief 右上HUDの文字列をフォントレンダラーへ積み、バースプライトの位置を更新する
-     * @note シーンの Update 中（fontRenderer.Reset() の後）に呼ぶこと
+     * @note シーンのUpdate中（fontRenderer.Reset()の後）に呼ぶこと
      */
     void UpdateHud(FontRenderer& font);
 
-    /** @brief ランクゲージのバースプライトを描画する（SpriteCommon 設定済みの状態で呼ぶ） */
+    /** @brief ランクゲージのバースプライトを描画する（SpriteCommon設定済みの状態で呼ぶ） */
     void DrawHud();
 
-    int GetRankIndex() const; ///< 0=D 〜 6=SSS
-    /** @brief 今の連続ヒット数、一定時間当てないと 0 に戻る */
+    int GetRankIndex() const; ///< 0=D〜、6=SSS
+    /** @brief 今の連続ヒット数、一定時間当てないと0に戻る */
     int GetHitCount() const {
         return hitCount_;
     }
@@ -73,7 +73,7 @@ public:
     }
     /** @brief 現在のランクに対応する表示色を返す（ランクアップ演出の色をHUDと一致させるのに使う） */
     Vector4 GetRankColor() const;
-    /** @brief ランクの文字（"S" など）に対応する表示色を返す（知らない文字なら D の色） */
+    /** @brief ランクの文字（"S"など）に対応する表示色を返す（知らない文字ならDの色） */
     static Vector4 ColorForRank(const std::string& letter);
     /** @brief 直前のUpdate()でランクが上がった瞬間ならtrue（1フレームだけ立つ、ランクアップ演出のトリガー用） */
     bool JustRankedUp() const {
@@ -81,7 +81,11 @@ public:
     }
 
 private:
-    float points_ = 0.0f; ///< スタイルポイント（0〜style_meter.json の maxPoints）
+    /** @brief ヒット数と残り時間を積む（その下に続く最高記録の高さを返す） */
+    float UpdateHitChain(FontRenderer& font, const Vector2& anchor, float hitScaleBase, float hitTextOffsetY, float bestChainY);
+    /** @brief 締めの文字を弾ませて積む */
+    void DrawFinisherText(FontRenderer& font, const Vector2& anchor) const;
+    float points_ = 0.0f; ///< スタイルポイント（0〜style_meter.jsonのmaxPoints）
     float noHitTimer_ = 0.0f; ///< 最後のヒットからの経過秒数（減衰開始の判定）
 
     // 技の使用熱、高いほど同じ技の加点が減る、時間で冷める

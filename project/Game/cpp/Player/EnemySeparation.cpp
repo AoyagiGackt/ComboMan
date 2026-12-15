@@ -71,7 +71,7 @@ bool HasTerrainBelow(float x, const Vector3& pos, const WallBodyShape& shape, co
     });
 }
 
-/** @brief 壁にめり込んでいれば、どの壁にもめり込まない一番近い横位置を返す（真下に地形がある所を優先し、ステージの端の壁の外へは出さない） */
+/** @brief 壁にめり込んでいれば、どの壁にもめり込まない一番近い横位置を返す（真下に地形がある所を優先してステージの端の壁の外へは出さない） */
 float PushOutOfWalls(const Vector3& pos, const WallBodyShape& shape, const std::vector<engine::AABB>& walls, const UniformGridX& grid, std::vector<uint32_t>& candidates, const EnemySeparationTuning& tuning) {
     if (!OverlapsAnyWall(pos.x, pos, shape, walls, grid, candidates, tuning)) {
         return pos.x;
@@ -109,7 +109,7 @@ float PushOutOfWalls(const Vector3& pos, const WallBodyShape& shape, const std::
     return best ? *best : bestOutside.value_or(pos.x);
 }
 
-/** @brief fromX から toX へ横に動かす途中で新しく当たる壁があれば、その手前で止めた横位置を返す（fromX で既に掛かっている壁は見ない） */
+/** @brief fromXからtoXへ横に動かす途中で新しく当たる壁があれば、その手前で止めた横位置を返す（fromXで既に掛かっている壁は見ない） */
 float StopAtFirstWall(float fromX, float toX, const Vector3& pos, const WallBodyShape& shape, const std::vector<engine::AABB>& walls, const UniformGridX& grid, std::vector<uint32_t>& candidates, const EnemySeparationTuning& tuning) {
     if (fromX == toX) {
         return toX;
@@ -168,45 +168,34 @@ std::optional<std::pair<float, float>> TerrainExtentX(const std::vector<engine::
     }
     return std::make_pair(minX, maxX);
 }
-} // namespace
-/** @brief 壁・敵どうし・プレイヤーとの重なりを解消し、見た目を更新した敵を返す */
-std::vector<IEnemyEntity*> EnemySeparation::Resolve(const std::vector<Target>& targets, const std::vector<AABB>& walls,
-    const std::optional<Vector3>& playerPosition) {
-    // 押し出しの強さは 0〜1 に丸める（1で一度に重なりを全部解く）
-    UniformGridX grid;
-    grid.Build(walls);
-    std::vector<uint32_t> candidates;
-    const EnemySeparationTuning& tuning = EnemyTuning::GetInstance()->Separation();
-    const float pushRate = std::clamp(tuning.pushRate, 0.0f, 1.0f);
+/** @brief 左右の向き */
+constexpr float kLeft = -1.0f;
+constexpr float kRight = 1.0f;
 
-    /** @brief 押し離し対象の敵と壁への接触状態 */
-    struct Body {
-        IEnemyEntity* enemy;
-        bool anchored; ///< 押されても動かない（ボス）
-        WallBodyShape shape; ///< 壁と当たる体の大きさ
-        bool wallLeft = false; ///< 左に壁が接していて左へは動けない
-        bool wallRight = false; ///< 右に壁が接していて右へは動けない
-        bool moved = false;
-        float startX = 0.0f; ///< 押し離す前の横位置（壁から押し出した後なので壁に掛かっていない）
-        /** @brief 指定した向き（左=-1, 右=+1）に壁が無く、横へずれられるか（固定かどうかは見ない） */
-        bool CanSlide(float side) const {
-            return !(side < 0.0f ? wallLeft : wallRight);
-        }
-        /** @brief 指定した向き（左=-1, 右=+1）へほかの敵に押された時に動けるか */
-        bool CanMove(float side) const {
-            return !anchored && CanSlide(side);
-        }
-    };
-    // 敵ごとに動かせるか・左右に壁があるかを持つ
-    std::vector<Body> bodies;
-    for (const auto& [enemy, anchored] : targets) {
-        bodies.push_back({ enemy, anchored, { enemy->WallBodyHalfWidth(tuning.bodyHalfWidth), enemy->WallBodyHeight(tuning.wallBandTop) } });
+/** @brief 押し離し対象の敵と壁への接触状態 */
+struct Body {
+    IEnemyEntity* enemy;
+    bool anchored; ///< 押されても動かない（ボス）
+    WallBodyShape shape; ///< 壁と当たる体の大きさ
+    bool wallLeft = false; ///< 左に壁が接していて左へは動けない
+    bool wallRight = false; ///< 右に壁が接していて右へは動けない
+    bool moved = false;
+    float startX = 0.0f; ///< 押し離す前の横位置（壁から押し出した後なので壁に掛かっていない）
+    /** @brief 指定した向き（左=-1, 右=+1）に壁が無く、横へずれられるか（固定かどうかは見ない） */
+    bool CanSlide(float side) const {
+        return !(side < 0.0f ? wallLeft : wallRight);
     }
-    std::vector<IEnemyEntity*> moved;
+    /** @brief 指定した向き（左=-1, 右=+1）へほかの敵に押された時に動けるか */
+    bool CanMove(float side) const {
+        return !anchored && CanSlide(side);
+    }
+};
+
+/** @brief 地形の外へ出た敵や壁にめり込んだ敵を戻して左右に壁があるかを調べる */
+void SettleOnTerrain(std::vector<Body>& bodies, const std::vector<AABB>& walls, const UniformGridX& grid,
+    std::vector<uint32_t>& candidates, const EnemySeparationTuning& tuning) {
     const std::optional<std::pair<float, float>> extent = TerrainExtentX(walls);
-    // 自分の移動で壁にめり込んだ敵を先に押し戻し、壁際の敵は壁の方へは押されないようにする
-    constexpr float kLeft = -1.0f;
-    constexpr float kRight = 1.0f;
+    // 自分の移動で壁にめり込んだ敵を先に押し戻して壁際の敵は壁の方へは押されないようにする
     for (Body& body : bodies) {
         Vector3 pos = body.enemy->GetPosition();
         const float startX = pos.x;
@@ -232,7 +221,12 @@ std::vector<IEnemyEntity*> EnemySeparation::Resolve(const std::vector<Target>& t
         body.wallLeft = WallOnSide(pos, body.shape, kLeft, walls, grid, candidates, tuning);
         body.wallRight = WallOnSide(pos, body.shape, kRight, walls, grid, candidates, tuning);
     }
+}
 
+/** @brief 近すぎる2体の組ごとに横へ押し離す */
+void SeparatePairs(std::vector<Body>& bodies, const EnemySeparationTuning& tuning) {
+    // 押し出しの強さは0〜1に丸める（1で一度に重なりを全部解く）
+    const float pushRate = std::clamp(tuning.pushRate, 0.0f, 1.0f);
     // 近すぎる2体の組ごとに横へ押し離す
     std::vector<size_t> order(bodies.size());
     std::iota(order.begin(), order.end(), 0);
@@ -256,7 +250,7 @@ std::vector<IEnemyEntity*> EnemySeparation::Resolve(const std::vector<Target>& t
             // 真上に重なっている時は並び順で向きを決め、2体が同じ側へ逃げないようにする
             const float direction = distanceX > 0.0f ? (dx > 0.0f ? 1.0f : -1.0f) : 1.0f;
             const float push = (tuning.minDistanceX - distanceX) * pushRate;
-            // A は -direction、B は +direction へずれる、片方が動けない時はもう片方が全部ずれ、両方動ける時は半分ずつ
+            // Aは-direction、Bは +directionへずれる、片方が動けない時はもう片方が全部ずれ、両方動ける時は半分ずつ
             const bool canMoveA = a.CanMove(-direction);
             const bool canMoveB = b.CanMove(direction);
             if (!canMoveA && !canMoveB) {
@@ -272,27 +266,55 @@ std::vector<IEnemyEntity*> EnemySeparation::Resolve(const std::vector<Target>& t
             b.moved = b.moved || shareB > 0.0f;
         }
     }
+}
+
+/** @brief プレイヤーに近すぎる敵を、プレイヤーと反対側へ離す */
+void PushFromPlayer(std::vector<Body>& bodies, const Vector3& playerPosition, const EnemySeparationTuning& tuning) {
+    const float playerPushRate = std::clamp(tuning.playerPushRate, 0.0f, 1.0f);
+    for (Body& body : bodies) {
+        // 回り込み中も地形や他の敵との衝突は通常どおり解決する
+        if (body.enemy->PassesThroughPlayer()) {
+            continue;
+        }
+        Vector3 pos = body.enemy->GetPosition();
+        const float dx = pos.x - playerPosition.x;
+        const float distanceX = std::abs(dx);
+        if (distanceX >= tuning.playerMinDistanceX || std::abs(pos.y - playerPosition.y) >= tuning.playerMinDistanceY) {
+            continue;
+        }
+        // 真上に重なっている時は右へ逃がす
+        const float direction = dx < 0.0f ? kLeft : kRight;
+        if (!body.CanSlide(direction)) {
+            continue;
+        }
+        pos.x += direction * (tuning.playerMinDistanceX - distanceX) * playerPushRate;
+        body.enemy->SetPosition(pos);
+        body.moved = true;
+    }
+}
+
+} // namespace
+/** @brief 壁・敵どうし・プレイヤーとの重なりを解消して見た目を更新した敵を返す */
+std::vector<IEnemyEntity*> EnemySeparation::Resolve(const std::vector<Target>& targets, const std::vector<AABB>& walls,
+    const std::optional<Vector3>& playerPosition) {
+    UniformGridX grid;
+    grid.Build(walls);
+    std::vector<uint32_t> candidates;
+    const EnemySeparationTuning& tuning = EnemyTuning::GetInstance()->Separation();
+    // 敵ごとに動かせるか・左右に壁があるかを持つ
+    std::vector<Body> bodies;
+    for (const auto& [enemy, anchored] : targets) {
+        bodies.push_back({ enemy, anchored, { enemy->WallBodyHalfWidth(tuning.bodyHalfWidth), enemy->WallBodyHeight(tuning.wallBandTop) } });
+    }
+    std::vector<IEnemyEntity*> moved;
+    SettleOnTerrain(bodies, walls, grid, candidates, tuning);
+
+    SeparatePairs(bodies, tuning);
 
     // プレイヤーに近すぎる敵を、プレイヤーと反対側へ離す（プレイヤーはボスにも押されないよう、ボスも離す）
     // 壁際で離れられない時は、プレイヤー側の押し出し（Player::ResolveEnemyOverlap）に任せる
     if (playerPosition) {
-        const float playerPushRate = std::clamp(tuning.playerPushRate, 0.0f, 1.0f);
-        for (Body& body : bodies) {
-            Vector3 pos = body.enemy->GetPosition();
-            const float dx = pos.x - playerPosition->x;
-            const float distanceX = std::abs(dx);
-            if (distanceX >= tuning.playerMinDistanceX || std::abs(pos.y - playerPosition->y) >= tuning.playerMinDistanceY) {
-                continue;
-            }
-            // 真上に重なっている時は右へ逃がす
-            const float direction = dx < 0.0f ? kLeft : kRight;
-            if (!body.CanSlide(direction)) {
-                continue;
-            }
-            pos.x += direction * (tuning.playerMinDistanceX - distanceX) * playerPushRate;
-            body.enemy->SetPosition(pos);
-            body.moved = true;
-        }
+        PushFromPlayer(bodies, *playerPosition, tuning);
     }
 
     // 動いた敵だけを後始末して呼び出し側へ返す

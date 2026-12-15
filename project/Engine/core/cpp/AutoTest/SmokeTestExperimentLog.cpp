@@ -24,7 +24,7 @@ constexpr double kBytesPerGb = 1073741824.0; // メモリの単位に含まれ�
 constexpr size_t kTimestampCapacity = 32; // 日時を文字にする入れ物の大きさ
 constexpr DWORD kMaxModulePath = 32768; // 実行ファイル名を取得できる最大の長さ
 constexpr size_t kProcessorNameCapacity = 256; // プロセッサー名を受け取る文字数
-constexpr const char* kUtf8Bom = "\xEF\xBB\xBF"; // 表計算ソフトに UTF-8 と分からせる先頭の印
+constexpr const char* kUtf8Bom = "\xEF\xBB\xBF"; // 表計算ソフトにUTF-8と分からせる先頭の印
 constexpr const char* kColumns[] = { // 表に出す順番
     "日時", "手法", "手法の設定", "結果", "乱数の種", "回した所", "かかったフレーム", "遊んだ秒",
     "実際にかかった秒", "速さの設定", "ビルド", "exe の更新日時", "CPU の名前", "GPU の名前", "メモリ GB",
@@ -80,7 +80,7 @@ std::string Ratio(size_t tried, size_t total) {
     return std::to_string(tried) + "/" + std::to_string(total);
 }
 
-/** @brief 表の値を文字にし、値が無い時は空欄にする */
+/** @brief 表の値を文字にして値が無い時は空欄にする */
 std::string Cell(const Json& value) {
     if (value.is_null()) {
         return {};
@@ -154,7 +154,7 @@ private:
     bool locked_ = false; ///< 鍵を取得したか
 };
 
-/** @brief 二つの記録へ一回分を追記し、書き込み失敗時は元の長さに戻す */
+/** @brief 二つの記録へ一回分を追記して書き込み失敗時は元の長さに戻す */
 bool Append(const fs::path& directory, const Json& row, const Json& detail) {
     if (directory.empty()) {
         return false;
@@ -213,7 +213,7 @@ void SmokeTestRunner::WriteExperiment(const std::string& verdict) const {
         MEMORYSTATUSEX memory {};
         memory.dwLength = sizeof(memory);
         const auto& method = experimentLog::Arguments().method;
-        // 手法の名前は 起動引数 → AI に任せた時は AI の学び方 → 手順の表 の順に決める
+        // 手法の名前は 起動引数 → AIに任せた時はAIの学び方 → 手順の表 の順に決める
         const std::string defaultMethod = agentUsed_ ? agent_.MethodLabel() : script_.value("method", std::string("手順の表"));
         std::string methodNote = script_.value("methodNote", std::string());
         if (agentUsed_) {

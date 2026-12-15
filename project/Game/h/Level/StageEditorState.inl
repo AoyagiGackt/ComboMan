@@ -56,6 +56,7 @@
     bool playTestMode_ = false; // パネルを表示したままゲームを動かすテスト状態を保持する
     bool gameplayHeld_ = false; ///< SetGameplayHeld() でゲームの進行を止めている間 true
     bool enemiesAvoidPlayer_ = false; ///< SetEnemiesAvoidPlayer() で敵をプレイヤーからも離す間 true
+    bool enemiesBlockedByBombs_ = true; ///< SetEnemiesBlockedByBombs() で敵を爆弾の外へ押し戻す間 true
     float savedTimeScale_ = 1.0f;
     bool showUIText_ = true; // falseなら編集中だけui_textのマーカーと実表示を隠す（配置物の陰になって邪魔な時用）
 
@@ -312,6 +313,12 @@
     // (オブジェクト位置 - マウスの接地位置)のオフセットを保持し、ドラッグ中はこれを保ったまま追従させる
     int parentLinkChildIndex_ = -1; // マウス親子リンクで親のクリックを待っている子
 
+    /** @brief 配置物の設定と親子やイベントの参照を調べ、問題の説明を issues の後ろへ足す */
+    void ValidateObjects(std::vector<std::string>& issues) const;
+    /** @brief トリガーの名前とフラグ名と半径を調べ、問題の説明を issues の後ろへ足す */
+    void ValidateTriggers(std::vector<std::string>& issues) const;
+    /** @brief グラフの紐付けと空の画像のファイルが実在するかを調べ、問題の説明を issues の後ろへ足す */
+    void ValidateReferencedFiles(std::vector<std::string>& issues) const;
     /** @brief 保存前検証を実行し修正が必要な項目を返す */
     std::vector<std::string> ValidateLevel() const;
     /** @brief 未保存内容を一定間隔で復旧用ファイルへ退避する */

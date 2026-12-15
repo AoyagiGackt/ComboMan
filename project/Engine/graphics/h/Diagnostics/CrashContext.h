@@ -12,7 +12,7 @@ namespace engine {
 /**
  * @brief クラッシュ発生時に参照する実行状況をスレッドセーフに管理する
  *
- * CrashHandlerから可変なグローバル状態を分離し、状態の更新と取得に必要な
+ * CrashHandlerから可変なグローバル状態を分離して状態の更新と取得に必要な
  * 排他制御を一か所へ集約する
  */
 class CrashContext {

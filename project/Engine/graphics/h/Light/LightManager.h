@@ -9,7 +9,7 @@ using engine::LightingMode;
 
 /**
  * @brief 描画側から共通の陰影計算方式を参照できるよう、選択中のモードを保持する
- * @note どこからでも LightManager::GetInstance() を通じてアクセスし、
+ * @note どこからでもLightManager::GetInstance()を通じてアクセスして
  * 現在のライティング設定を取得・変更することができる
  */
 class LightManager {
@@ -25,8 +25,8 @@ public:
 
     /**
      * @brief 現在のライティングモードを設定する
-     * @param mode 設定するライティングモード（LightingMode 列挙型の値）
-     * @note 例: LightingMode::kLambert や LightingMode::kHalfLambert を指定する
+     * @param mode 設定するライティングモード（LightingMode列挙型の値）
+     * @note 例: LightingMode::kLambertやLightingMode::kHalfLambertを指定する
      */
     void SetLightingMode(int mode) {
         lightingMode_ = mode;
@@ -34,7 +34,7 @@ public:
 
     /**
      * @brief 共通の陰影計算方式を返す、初期値はハーフランバート
-     * @return int 現在のライティングモード（LightingMode 列挙型の値）
+     * @return int現在のライティングモード（LightingMode列挙型の値）
      */
     int GetLightingMode() const {
         return lightingMode_;

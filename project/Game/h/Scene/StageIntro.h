@@ -1,8 +1,8 @@
 /**
  * @file StageIntro.h
  * @brief ステージ開始演出（画面を斬り開く → ステージ全体の見渡し → 奪う武器の紹介 → 降下・着地 → GO）を段階ごとに進めるクラス
- * @note 段階の並びと秒数・文字・演出レシピ名は Resources/Config/stage_intro.json で決める
- *       段階は IPhase の派生クラスで、名前の表から生成する（段階を足す時は派生クラスと表に1行足す）
+ * @note 段階の並びと秒数・文字・演出レシピ名はResources/Config/stage_intro.jsonで決める
+ *       段階はIPhaseの派生クラスで、名前の表から生成する（段階を足す時は派生クラスと表に1行足す）
  */
 #pragma once
 #include "Sprite.h"
@@ -55,7 +55,7 @@ public:
     StageIntro();
     ~StageIntro();
 
-    /** @brief 幕と斬線のスプライトを作る（シーンの Initialize で1回） */
+    /** @brief 幕と斬線のスプライトを作る（シーンのInitializeで1回） */
     void Initialize(engine::graphics::SpriteCommon* spriteCommon);
     /** @brief 演出を最初から始める（このステージを見るのが2回目以降なら初回だけの段階を飛ばす） */
     void Start(const Setup& setup, const Services& services);
@@ -73,9 +73,9 @@ public:
     float CameraZoom() const {
         return cameraZoom_;
     }
-    /** @brief 演出の文字を積む（シーンの Update 中、fontRenderer.Reset() の後に呼ぶ、演出の後も GO! が残っていれば積む） */
+    /** @brief 演出の文字を積む（シーンのUpdate中、fontRenderer.Reset()の後に呼ぶ、演出の後もGO! が残っていれば積む） */
     void QueueText(FontRenderer& font) const;
-    /** @brief 幕と斬線を描く（SpriteCommon の共通設定を済ませた後に呼ぶ） */
+    /** @brief 幕と斬線を描く（SpriteCommonの共通設定を済ませた後に呼ぶ） */
     void Draw();
 
     class IPhase;
@@ -88,7 +88,7 @@ public:
 private:
     /** @brief 段階を次へ進める（最後まで行ったら終える） */
     void AdvancePhase();
-    /** @brief 残りを飛ばして、操作できる状態にする（出ている GO! の文字は残す） */
+    /** @brief 残りを飛ばして、操作できる状態にする（出ているGO! の文字は残す） */
     void Finish();
     /** @brief GO! の文字を出してからの時間を進め、出し終えたら消す */
     void AdvanceGoText();
@@ -120,7 +120,7 @@ private:
     float slashAlpha_ = 0.0f;
     bool slashFlashed_ = false;
     float textAlpha_ = 0.0f; ///< 武器紹介の文字の濃さ
-    float goTimer_ = -1.0f; ///< GO の文字を出してからの秒数（負なら出していない）
+    float goTimer_ = -1.0f; ///< GOの文字を出してからの秒数（負なら出していない）
 
     std::unique_ptr<engine::graphics::Sprite> curtainTop_;
     std::unique_ptr<engine::graphics::Sprite> curtainBottom_;

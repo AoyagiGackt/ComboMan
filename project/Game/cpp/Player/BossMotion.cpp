@@ -13,21 +13,21 @@ namespace engine::game {
 namespace {
 constexpr const char* kConfigPath = "Resources/Config/boss_motion.json";
 constexpr const char* kDefaultBoss = "default"; ///< どのボスにも無い技の動きを探す名前
-constexpr size_t kReachBoneIndex = 0; ///< reaches の1件 [骨, 向き, 割合] の骨の位置
+constexpr size_t kReachBoneIndex = 0; ///< reachesの1件[骨, 向き, 割合]の骨の位置
 constexpr size_t kReachDirectionIndex = 1;
 constexpr size_t kReachWeightIndex = 2;
 constexpr size_t kReachItemCount = 3;
 constexpr size_t kVectorSize = 3;
-constexpr float kSmoothA = 3.0f; ///< なめらかにつなぐ曲線 t*t*(3-2t) の係数
+constexpr float kSmoothA = 3.0f; ///< なめらかにつなぐ曲線t*t*(3-2t)の係数
 constexpr float kSmoothB = 2.0f;
 
-/** @brief 0〜1 の割合を、始まりと終わりがゆっくりの曲線へ直す */
+/** @brief 0〜1の割合を、始まりと終わりがゆっくりの曲線へ直す */
 float Smooth(float t) {
     const float c = std::clamp(t, 0.0f, 1.0f);
     return c * c * (kSmoothA - kSmoothB * c);
 }
 
-/** @brief 角度を -π〜π の内へ戻す（一周ぶんの違いを無くす） */
+/** @brief 角度を-π〜π の内へ戻す（一周ぶんの違いを無くす） */
 float WrapAngle(float angle) {
     return std::remainder(angle, gameConstants::kTwoPi);
 }
@@ -38,7 +38,7 @@ float ReadFloat(const nlohmann::json& object, const char* key, float fallback) {
     return found != object.end() && found->is_number() ? found->get<float>() : fallback;
 }
 
-/** @brief [x, y, z] を読む（形が違えば既定値） */
+/** @brief [x, y, z]を読む（形が違えば既定値） */
 Vector3 ReadVector(const nlohmann::json& value, const Vector3& fallback) {
     if (!value.is_array() || value.size() < kVectorSize) {
         return fallback;
@@ -64,7 +64,7 @@ BossMotionKey ReadKey(const nlohmann::json& item) {
     if (offset != item.end()) {
         key.pose.weaponOffset = ReadVector(*offset, {});
     }
-    // [骨, [x, y, z], 割合] の並び
+    // [骨, [x, y, z], 割合]の並び
     const auto reaches = item.find("reaches");
     if (reaches == item.end() || !reaches->is_array()) {
         return key;
@@ -148,7 +148,7 @@ BossPose LerpBossPose(const BossPose& a, const BossPose& b, float t) {
     result.spin = a.spin + (b.spin - a.spin) * t;
     result.weaponAngle = a.weaponAngle + (b.weaponAngle - a.weaponAngle) * t;
     result.weaponOffset = Lerp(a.weaponOffset, b.weaponOffset, t);
-    // a の骨を順に並べ、b にしか無い骨を後ろへ足す（親から子の順はどちらのキーでも同じに書く）
+    // aの骨を順に並べ、bにしか無い骨を後ろへ足す（親から子の順はどちらのキーでも同じに書く）
     for (const BossMotionReach& from : a.reaches) {
         const auto to = std::find_if(b.reaches.begin(), b.reaches.end(), [&](const BossMotionReach& r) {
             return r.bone == from.bone;
@@ -186,7 +186,7 @@ BossPose BossMotionClip::Evaluate(float time) const {
     if (time >= keys.back().time) {
         return keys.back().pose;
     }
-    // time を挟む2つのキーの間をなめらかにつなぐ
+    // timeを挟む2つのキーの間をなめらかにつなぐ
     for (size_t i = 1; i < keys.size(); ++i) {
         const BossMotionKey& next = keys[i];
         if (time > next.time) {
@@ -223,12 +223,12 @@ const BossMotionLibrary& BossMotionLibrary::Get() {
     return Mutable();
 }
 
-/** @brief boss_motion.json を読み直す */
+/** @brief boss_motion.jsonを読み直す */
 void BossMotionLibrary::Reload() {
     Mutable() = Load();
 }
 
-/** @brief JSON から読む */
+/** @brief JSONから読む */
 BossMotionLibrary BossMotionLibrary::Load() {
     BossMotionLibrary library;
     const nlohmann::json root = JsonHelper::Load(kConfigPath);

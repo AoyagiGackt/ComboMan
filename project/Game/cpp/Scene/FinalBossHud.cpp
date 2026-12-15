@@ -39,7 +39,7 @@ constexpr Vector2 kLinePosition = { kCenterX, kScreenHeight - 114.0f };
 constexpr float kNameScale = 1.3f;
 constexpr float kRevealScale = 2.8f;
 constexpr float kLineScale = 1.4f;
-// 体力の色は UiTheme の危険の色を基に、ふだんは明るく、怒った後は濃い赤にする（下地はほかのゲージと同じ）
+// 体力の色はUiThemeの危険の色を基に、ふだんは明るく、怒った後は濃い赤にする（下地はほかのゲージと同じ）
 constexpr Vector4 kDelayedColor = { 1.0f, 1.0f, 1.0f, 0.85f };
 constexpr float kCalmLighten = 0.35f; // ふだんの体力の色へ白を混ぜる割合
 constexpr Vector4 kRageColor = { 0.95f, 0.12f, 0.2f, 1.0f };
@@ -179,7 +179,7 @@ void FinalBossHud::Draw() {
 
 /** @brief 戦闘の前の操作説明（下敷きの板・見出し・本文・始め方）を予約する */
 void FinalBossHud::QueueGuide() {
-    // 板の描き方はステージの操作説明と共通（配置は lastboss の guide.*）
+    // 板の描き方はステージの操作説明と共通（配置はlastbossのguide.*）
     if (font_ != nullptr) {
         GuidePanel::Queue(*font_, kLayout, { state_.guideTitle, state_.guide, state_.guideConfirm }, state_.guideAlpha);
     }

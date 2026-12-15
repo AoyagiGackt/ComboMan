@@ -24,9 +24,9 @@ inline constexpr int kMaxMessageLength = 1024;
 inline constexpr int kMaxBytesPerChar = 4;
 
 /**
- * @brief printf と同じ書式で、出力先が読める文字コードに直して出す
- * @note ソースは UTF-8 だが、ビルド後イベントの出力ウィンドウはコンソールの文字コード（日本語環境では Shift-JIS）
- *       として読むので、そのまま出すと日本語が化ける、コンソールへ直接出す時は WriteConsoleW で、
+ * @brief printfと同じ書式で、出力先が読める文字コードに直して出す
+ * @note ソースはUTF-8だが、ビルド後イベントの出力ウィンドウはコンソールの文字コード（日本語環境ではShift-JIS）
+ *       として読むので、そのまま出すと日本語が化ける、コンソールへ直接出す時はWriteConsoleWで、
  *       パイプ（ビルド後イベント）へ出す時はコンソールの文字コードへ変換して出す
  */
 inline void Print(const char* format, ...) {
@@ -67,7 +67,7 @@ inline void Print(const char* format, ...) {
 /**
  * @brief テストの失敗を ファイル(行): error MATHTEST: 日本語の説明 の形で出す
  * @param name   テスト名
- * @param detail 正しい値と実際の値など（無ければ nullptr）
+ * @param detail 正しい値と実際の値など（無ければnullptr）
  * @param where  失敗したチェックを書いた場所（呼び出し元で自動的に入る）
  * @note この形の行はMSBuildがエラーとして拾うので、ビルド後のテスト実行で失敗すると
  *       VSのエラー一覧に並び、ダブルクリックでそのチェックの行へ飛べる
@@ -87,7 +87,7 @@ class TestResults {
 public:
     static constexpr float kDefaultEpsilon = 1e-4f;
 
-    /** @brief 条件を記録し、失敗したら呼び出し元の位置と一緒に表示する */
+    /** @brief 条件を記録して失敗したら呼び出し元の位置と一緒に表示する */
     void Check(bool condition, const std::string& name,
         const std::source_location& where = std::source_location::current()) {
         Record(condition, name, nullptr, where);
@@ -103,7 +103,7 @@ public:
         Record(std::fabs(actual - expected) <= epsilon, name, detail, where);
     }
 
-    /** @brief 登録したテストの区切りを実行し、成功した数を表示する */
+    /** @brief 登録したテストの区切りを実行して成功した数を表示する */
     void RunSection(const char* name, void (*run)(TestResults&)) {
         Print("\n-- %s --\n", name);
         const int beforeTotal = testCount_;

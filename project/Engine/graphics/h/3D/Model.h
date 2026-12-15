@@ -1,6 +1,6 @@
 /**
  * @file Model.h
- * @brief 3Dモデル（OBJファイル等）の頂点データやテクスチャ情報を保持し、描画を行うファイル
+ * @brief 3Dモデル（OBJファイル等）の頂点データやテクスチャ情報を保持して描画を行うファイル
  */
 #pragma once
 #include "DirectXCommon.h"
@@ -13,7 +13,7 @@ namespace engine::graphics {
 class ModelCommon;
 
 /**
- * @brief 1 モデル分の頂点・インデックスバッファとテクスチャ情報を保持し通常描画と影描画で同じ形状を使う
+ * @brief 1モデル分の頂点・インデックスバッファとテクスチャ情報を保持し通常描画と影描画で同じ形状を使う
  * @note 初期化時にOBJまたはAssimp対応モデルを読み込み、描画用バッファを作成する
  */
 class Model {
@@ -23,10 +23,10 @@ public:
      */
     struct VertexData {
 
-        /** @brief 頂点座標（ローカル空間の X, Y, Z, W） */
+        /** @brief 頂点座標（ローカル空間のX, Y, Z, W） */
         Vector4 position;
 
-        /** @brief UV座標（テクスチャマッピング用の U, V） */
+        /** @brief UV座標（テクスチャマッピング用のU, V） */
         Vector2 texcoord;
 
         /** @brief 頂点法線ベクトル（ライティングの陰影計算に使用） */
@@ -47,7 +47,7 @@ public:
      * @brief プログラムで作った三角形の頂点列から描画用バッファを生成する
      * @param vertices 3つずつで1枚の三角形になる頂点列（添字は頂点の順に振る）
      * @param textureFilePath 貼り付けるテクスチャ画像のパス
-     * @note ファイルを持たないので pak には記録しない、法線マップを使わない前提で接線は 0 のまま
+     * @note ファイルを持たないのでpakには記録しない、法線マップを使わない前提で接線は0のまま
      */
     void InitializeFromVertices(ModelCommon* modelCommon, const std::vector<VertexData>& vertices, const std::string& textureFilePath);
 
@@ -58,16 +58,16 @@ public:
     void Draw(ModelCommon* modelCommon);
 
     /**
-     * @brief 頂点・添字のバッファとテクスチャを設定する（DrawIndexed の前に1回）
+     * @brief 頂点・添字のバッファとテクスチャを設定する（DrawIndexedの前に1回）
      * @param modelCommon モデル描画の共通設定を持つオブジェクトのポインタ
-     * @note 同じモデルを続けて描く時は、最初の1回だけ設定して DrawIndexed を繰り返せる
+     * @note 同じモデルを続けて描く時は、最初の1回だけ設定してDrawIndexedを繰り返せる
      */
     void BindForDraw(ModelCommon* modelCommon);
 
     /**
      * @brief 設定済みのバッファで描画の命令（DrawIndexedInstanced）だけを積む
      * @param modelCommon モデル描画の共通設定を持つオブジェクトのポインタ
-     * @param instanceCount 何体分を1回で描くか（まとめ描きの時だけ 2 以上）
+     * @param instanceCount 何体分を1回で描くか（まとめ描きの時だけ2以上）
      */
     void DrawIndexed(ModelCommon* modelCommon, UINT instanceCount = 1);
 
@@ -79,7 +79,7 @@ public:
 
     /**
      * @brief このモデルの頂点バッファビューを取得する
-     * @return D3D12_VERTEX_BUFFER_VIEW 描画に使用する頂点バッファビュー
+     * @return D3D12_VERTEX_BUFFER_VIEW描画に使用する頂点バッファビュー
      */
     D3D12_VERTEX_BUFFER_VIEW GetVertexBufferView() const {
         return vertexBufferView_;
@@ -87,7 +87,7 @@ public:
 
     /**
      * @brief このモデルのインデックスバッファビューを取得する
-     * @return D3D12_INDEX_BUFFER_VIEW 描画に使用するインデックスバッファビュー
+     * @return D3D12_INDEX_BUFFER_VIEW描画に使用するインデックスバッファビュー
      */
     D3D12_INDEX_BUFFER_VIEW GetIndexBufferView() const {
         return indexBufferView_;
@@ -95,7 +95,7 @@ public:
 
     /**
      * @brief モデルが持つ総頂点数を取得する
-     * @return size_t 頂点の総数
+     * @return size_t頂点の総数
      */
     size_t GetVertexCount() const {
         return vertices_.size();
@@ -103,7 +103,7 @@ public:
 
     /**
      * @brief モデルが持つ総インデックス数を取得する
-     * @return size_t インデックスの総数
+     * @return size_tインデックスの総数
      */
     size_t GetIndexCount() const {
         return indices_.size();
@@ -136,7 +136,7 @@ public:
 
     /**
      * @brief 環境マップ用キューブマップを設定する（事前にLoadTextureが呼ばれている必要あり）
-     * @param filePath キューブマップの DDS ファイルパス
+     * @param filePath キューブマップのDDSファイルパス
      */
     void SetEnvCubemap(const std::string& filePath) {
         envCubemapFilePath_ = filePath;
@@ -154,26 +154,26 @@ private:
     void RecordPackedGeometry(const std::string& packKey) const;
 
     /**
-     * @brief OBJファイルを解析し、頂点座標・UV・法線を読み込む内部関数
+     * @brief OBJファイルを解析して頂点座標・UV・法線を読み込む内部関数
      * @param filePath 読み込むOBJファイルのパス
      */
     void LoadObjFile(const std::string& filePath);
 
     /**
-     * @brief OBJファイルのテキストを解析し vertices_/indices_ を構築する
+     * @brief OBJファイルのテキストを解析しvertices_/indices_を構築する
      * @param filePath 読み込むOBJファイルのパス
      */
     void ParseObjFile(const std::string& filePath);
 
-    /** @brief vertices_/indices_ から三角形ごとにタンジェントを計算し格納する */
+    /** @brief vertices_/indices_から三角形ごとにタンジェントを計算し格納する */
     void ComputeTangents();
 
-    /** @brief vertices_ の全頂点を囲む箱を計算する（頂点が無ければ原点の点にする） */
+    /** @brief vertices_の全頂点を囲む箱を計算する（頂点が無ければ原点の点にする） */
     void ComputeLocalBounds();
 
     /** @brief テクスチャを読み込み、キューブマップかどうかを覚える（どの作り方でも最初に呼ぶ） */
     void LoadTextureForDraw(ModelCommon* modelCommon, const std::string& textureFilePath);
-    /** @brief vertices_ と indices_ から囲む箱を求めアップロードヒープに頂点と添字のバッファを作る */
+    /** @brief vertices_とindices_から囲む箱を求めアップロードヒープに頂点と添字のバッファを作る */
     void CreateGpuBuffers();
 
     /**

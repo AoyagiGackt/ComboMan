@@ -1,7 +1,7 @@
 /**
  * @file PipelineHelper.h
- * @brief RootSignature / PSO 生成の定型コードをまとめたヘルパー
- * @note ModelCommon / SpriteCommon / SkinCommon がそれぞれ持っていた
+ * @brief RootSignature / PSO生成の定型コードをまとめたヘルパー
+ * @note ModelCommon / SpriteCommon / SkinCommonがそれぞれ持っていた
  * 同一のボイラープレート（SRVレンジ・ルートパラメータ・静的サンプラー・
  * ブレンド設定・PSOひな形）を一本化したもの
  */
@@ -29,7 +29,7 @@ namespace engine::graphics::pipelineHelper {
  */
 inline constexpr float kOffscreenClearColor[4] = { 0.1f, 0.25f, 0.5f, 1.0f };
 
-/** @brief 共通の描画設定から全ブレンドモードのPSOを生成し、診断名を付ける */
+/** @brief 共通の描画設定から全ブレンドモードのPSOを生成して診断名を付ける */
 void CreateBlendPipelines(ID3D12Device* device, const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc,
     const std::wstring& namePrefix,
     Microsoft::WRL::ComPtr<ID3D12PipelineState> (&pipelines)[static_cast<size_t>(BlendMode::kCount)]);
@@ -86,14 +86,14 @@ inline constexpr UINT kTextureIndex = 2; ///< バインドレス版で、テク�
 namespace particleRootSlot {
 inline constexpr UINT kInstances = 0;
 inline constexpr UINT kTexture = 1;
-inline constexpr UINT kSoftConstants = 2; ///< ソフトパーティクルの定数（ピクセルシェーダーの b0）
-inline constexpr UINT kSceneDepth = 3; ///< 写し取った深度（ピクセルシェーダーの t2）
-inline constexpr UINT kDrawList = 4; ///< 生きている粒の番号の一覧（頂点シェーダーの t3）
+inline constexpr UINT kSoftConstants = 2; ///< ソフトパーティクルの定数（ピクセルシェーダーのb0）
+inline constexpr UINT kSceneDepth = 3; ///< 写し取った深度（ピクセルシェーダーのt2）
+inline constexpr UINT kDrawList = 4; ///< 生きている粒の番号の一覧（頂点シェーダーのt3）
 }
 
-/** @brief GPU パーティクルの計算用シェーダーのルートの並び（ParticleManagerPipeline.cpp で作る順と同じ） */
+/** @brief GPUパーティクルの計算用シェーダーのルートの並び（ParticleManagerPipeline.cppで作る順と同じ） */
 namespace particleComputeSlot {
-// ParticleInit.CS: b0 定数, u0 粒, u1 描画用, u2 空き一覧, u3 空きの数
+// ParticleInit.CS: b0定数, u0粒, u1描画用, u2空き一覧, u3空きの数
 namespace init {
 inline constexpr UINT kConstants = 0;
 inline constexpr UINT kParticles = 1;
@@ -101,7 +101,7 @@ inline constexpr UINT kInstances = 2;
 inline constexpr UINT kFreeList = 3;
 inline constexpr UINT kCounter = 4;
 }
-// ParticleSpawn.CS: b0 定数, t0 頼まれた粒, u0 粒, u2 空き一覧, u3 空きの数
+// ParticleSpawn.CS: b0定数, t0頼まれた粒, u0粒, u2空き一覧, u3空きの数
 namespace spawn {
 inline constexpr UINT kConstants = 0;
 inline constexpr UINT kRequests = 1;
@@ -109,14 +109,14 @@ inline constexpr UINT kParticles = 2;
 inline constexpr UINT kFreeList = 3;
 inline constexpr UINT kCounter = 4;
 }
-// EmitParticle.CS: b0 エミッター, u0 粒, u2 空き一覧, u3 空きの数
+// EmitParticle.CS: b0エミッター, u0粒, u2空き一覧, u3空きの数
 namespace emit {
 inline constexpr UINT kEmitter = 0;
 inline constexpr UINT kParticles = 1;
 inline constexpr UINT kFreeList = 2;
 inline constexpr UINT kCounter = 3;
 }
-// ParticleUpdate.CS: b0 定数, b1 出し直し, u0 粒, u1 描画用, u2 空き一覧, u3 空きの数, b2 場, u4 生きている粒の一覧
+// ParticleUpdate.CS: b0定数, b1出し直し, u0粒, u1描画用, u2空き一覧, u3空きの数, b2場, u4生きている粒の一覧
 namespace update {
 inline constexpr UINT kConstants = 0;
 inline constexpr UINT kLoop = 1;
@@ -127,7 +127,7 @@ inline constexpr UINT kCounter = 5;
 inline constexpr UINT kFields = 6;
 inline constexpr UINT kDrawList = 7;
 }
-// ParticleBuildArgs.CS: b0 定数, u3 空きの数と生きている数, u5 間接描画の引数
+// ParticleBuildArgs.CS: b0定数, u3空きの数と生きている数, u5間接描画の引数
 namespace buildArgs {
 inline constexpr UINT kConstants = 0;
 inline constexpr UINT kCounter = 1;
@@ -171,7 +171,7 @@ inline constexpr UINT kInstanceInputSlot = 1;
 
 /**
  * @brief まとめ描きで1体ごとに進む、行列の1行（float4）の入力要素を作る
- * @param semanticName シェーダーの意味の名前（INSTANCE_WVP など）
+ * @param semanticName シェーダーの意味の名前（INSTANCE_WVPなど）
  * @param row 行の番号（意味の番号になる）
  */
 constexpr D3D12_INPUT_ELEMENT_DESC MakeInstanceRowElement(const char* semanticName, UINT row) {
@@ -180,8 +180,8 @@ constexpr D3D12_INPUT_ELEMENT_DESC MakeInstanceRowElement(const char* semanticNa
 }
 
 /**
- * @brief まとめ描き用の頂点レイアウト（標準の4つ＋1体ごとの行列4つ、Object3dInstancedVS.hlsl と合わせる）
- * @note 行列の並びは Object3d の変換行列（wvp・world・worldInverseTranspose・lightVP）と同じ
+ * @brief まとめ描き用の頂点レイアウト（標準の4つ＋1体ごとの行列4つ、Object3dInstancedVS.hlslと合わせる）
+ * @note 行列の並びはObject3dの変換行列（wvp・world・worldInverseTranspose・lightVP）と同じ
  */
 inline constexpr D3D12_INPUT_ELEMENT_DESC kInstancedInputLayout[] = {
     kPositionElement, kTexcoordElement, kNormalElement, kTangentElement,
@@ -207,7 +207,7 @@ inline constexpr D3D12_INPUT_ELEMENT_DESC kInstancedInputLayout[] = {
 inline constexpr D3D12_INPUT_ELEMENT_DESC kEffectMeshInputLayout[] = { kPositionElement, kTexcoordElement, kNormalElement };
 
 /**
- * @brief t{baseRegister} を1つ参照するSRVディスクリプタレンジを作る
+ * @brief t{baseRegister}を1つ参照するSRVディスクリプタレンジを作る
  * @param baseRegister シェーダーレジスタ番号（t0なら0）
  */
 D3D12_DESCRIPTOR_RANGE MakeSrvRange(UINT baseRegister);
@@ -242,7 +242,7 @@ std::array<D3D12_DESCRIPTOR_RANGE, kModelTextureRangeCount> MakeModelTextureRang
 
 /**
  * @brief 通常モデル用のルート引数を既定のスロット順で作る
- * @param ranges t0〜t3 のSRVレンジ（ルート引数がこの配列を指すので、シグネチャを作り終えるまで残しておく）
+ * @param ranges t0〜t3のSRVレンジ（ルート引数がこの配列を指すので、シグネチャを作り終えるまで残しておく）
  */
 std::array<D3D12_ROOT_PARAMETER, kModelRootParameterCount> MakeModelRootParameters(
     const std::array<D3D12_DESCRIPTOR_RANGE, kModelTextureRangeCount>& ranges);
@@ -250,14 +250,14 @@ std::array<D3D12_ROOT_PARAMETER, kModelRootParameterCount> MakeModelRootParamete
 /** @brief 単一ミップ・単一サンプルの描画用2Dテクスチャ記述を作る */
 D3D12_RESOURCE_DESC MakeRenderTextureDesc(UINT width, UINT height, DXGI_FORMAT format);
 
-/** @brief 描画先テクスチャの形式（リソース本体・RTV・SRV で別の形式を使えるようにする） */
+/** @brief 描画先テクスチャの形式（リソース本体・RTV・SRVで別の形式を使えるようにする） */
 struct RenderTargetFormats {
-    DXGI_FORMAT resource; ///< テクスチャ本体（TYPELESS にすると RTV と SRV を SRGB で共有できる）
+    DXGI_FORMAT resource; ///< テクスチャ本体（TYPELESSにするとRTVとSRVをSRGBで共有できる）
     DXGI_FORMAT rtv; ///< 描き込む時の形式
     DXGI_FORMAT srv; ///< シェーダーから読む時の形式
 };
 
-/** @brief シーンを描き込むオフスクリーン（ポストエフェクトの描き込み先など）の形式、描画先の PSO と同じシーンの色バッファの形式にする */
+/** @brief シーンを描き込むオフスクリーン（ポストエフェクトの描き込み先など）の形式、描画先のPSOと同じシーンの色バッファの形式にする */
 inline constexpr RenderTargetFormats kSceneColorTargetFormats = {
     DirectXCommon::kSceneColorFormat, DirectXCommon::kSceneColorFormat, DirectXCommon::kSceneColorFormat
 };
@@ -266,17 +266,17 @@ inline constexpr RenderTargetFormats kSceneColorTargetFormats = {
 struct RenderTargetViews {
     Microsoft::WRL::ComPtr<ID3D12Resource>& texture; ///< テクスチャ本体
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>& rtvHeap; ///< RTV 1つぶんのヒープ
-    D3D12_CPU_DESCRIPTOR_HANDLE& rtvHandle; ///< RTV のハンドル
-    uint32_t& srvIndex; ///< SrvManager で確保した SRV の番号
+    D3D12_CPU_DESCRIPTOR_HANDLE& rtvHandle; ///< RTVのハンドル
+    uint32_t& srvIndex; ///< SrvManagerで確保したSRVの番号
 };
 
 /**
- * @brief 描画先テクスチャを作り、RTV と SRV を1つずつ作る
+ * @brief 描画先テクスチャを作り、RTVとSRVを1つずつ作る
  * @param device デバイス
- * @param srvManager SRV を確保する SrvManager
+ * @param srvManager SRVを確保するSrvManager
  * @param width 幅（ピクセル）
  * @param height 高さ（ピクセル）
- * @param formats 本体・RTV・SRV の形式
+ * @param formats 本体・RTV・SRVの形式
  * @param clearColor 最適化用の消去値（毎フレームの消去と同じ色にする）
  * @param out 作ったテクスチャとビューの書き込み先
  * @param initialState 作った直後のリソースの状態（既定は描き込める状態）
@@ -307,7 +307,7 @@ std::array<D3D12_STATIC_SAMPLER_DESC, 2> MakeDefaultSamplers(float s0MaxLod);
 
 /**
  * @brief ルートシグネチャをシリアライズして生成する
- * @return 生成したルートシグネチャ（失敗時は nullptr）
+ * @return 生成したルートシグネチャ（失敗時はnullptr）
  */
 Microsoft::WRL::ComPtr<ID3D12RootSignature> CreateRootSignature(
     ID3D12Device* device, const D3D12_ROOT_SIGNATURE_DESC& desc);
@@ -327,7 +327,7 @@ D3D12_RENDER_TARGET_BLEND_DESC MakeBlendDesc(BlendMode mode);
 /**
  * @brief 3D描画の標準PSO設定を埋めたひな形を作る
  * @note カリングなし・深度書き込みあり(LESS_EQUAL/D24S8)・シーンの色バッファ（浮動小数点）のレンダーターゲット1枚・三角形リスト
- * VS / PS / RootSignature / InputLayout / BlendState は呼び出し側で設定する
+ * VS / PS / RootSignature / InputLayout / BlendStateは呼び出し側で設定する
  */
 D3D12_GRAPHICS_PIPELINE_STATE_DESC MakeDefault3dPsoDesc();
 
@@ -344,7 +344,7 @@ void CreateVertexColorEffectPipeline(DirectXCommon* dxCommon,
     Microsoft::WRL::ComPtr<ID3D12PipelineState>& pipelineState);
 
 /**
- * @brief CreateVertexColorEffectPipeline で作ったパイプラインで、頂点色の三角形の並びを描く
+ * @brief CreateVertexColorEffectPipelineで作ったパイプラインで、頂点色の三角形の並びを描く
  * @param sceneConstants ビュー・プロジェクション行列の定数バッファ（b0）
  */
 void DrawVertexColorEffect(ID3D12GraphicsCommandList* cmd, ID3D12RootSignature* rootSignature,
@@ -356,7 +356,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateGraphicsPipeline(
     DirectXCommon* dxCommon, const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc,
     const wchar_t* vertexShaderPath, const wchar_t* pixelShaderPath);
 
-/** @brief コンピュートシェーダーが書き込むバッファ（DEFAULT ヒープ・UAV 可）を COMMON 状態で確保する */
+/** @brief コンピュートシェーダーが書き込むバッファ（DEFAULTヒープ・UAV可）をCOMMON状態で確保する */
 Microsoft::WRL::ComPtr<ID3D12Resource> CreateUnorderedAccessBuffer(ID3D12Device* device, UINT64 size);
 
 /** @brief 指定サイズのアップロードバッファをGENERIC_READ状態で確保する */
@@ -379,7 +379,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> CreateUploadBufferFrom(ID3D12Device* devi
 }
 
 /**
- * @brief 単一要素・単一ミップの行優先バッファ記述を作る（UAV などのフラグは呼び出し側で足す）
+ * @brief 単一要素・単一ミップの行優先バッファ記述を作る（UAVなどのフラグは呼び出し側で足す）
  * @param size バッファの大きさ（バイト）
  */
 D3D12_RESOURCE_DESC MakeBufferDesc(UINT64 size);
@@ -396,7 +396,7 @@ void SetMaterialValue(Material* material, Value Material::* const& member, const
 Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateGraphicsPipeline(
     ID3D12Device* device, const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc);
 
-/** @brief 指定したシェーダーをコンパイルし、コンピュートPSOを生成する */
+/** @brief 指定したシェーダーをコンパイルしてコンピュートPSOを生成する */
 Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateComputePipeline(
     DirectXCommon* dxCommon, ID3D12RootSignature* rootSignature, const wchar_t* shaderPath);
 
@@ -405,7 +405,7 @@ D3D12_STATIC_SAMPLER_DESC MakePixelSampler(D3D12_FILTER filter,
     D3D12_TEXTURE_ADDRESS_MODE addressU, D3D12_TEXTURE_ADDRESS_MODE addressV,
     D3D12_TEXTURE_ADDRESS_MODE addressW);
 
-/** @brief 全画面パスでよく使う、リニア補間・端を伸ばす（クランプ）ピクセル用サンプラー s0 を作る */
+/** @brief 全画面パスでよく使う、リニア補間・端を伸ばす（クランプ）ピクセル用サンプラーs0を作る */
 D3D12_STATIC_SAMPLER_DESC MakeLinearClampSampler();
 
 /** @brief 三角形描画のルートシグネチャ・PSO・トポロジーを設定する */
@@ -419,21 +419,21 @@ void DrawFullscreenTriangle(ID3D12GraphicsCommandList* cmd);
 void SetViewportAndScissor(ID3D12GraphicsCommandList* cmd,
     const D3D12_VIEWPORT& viewport, const D3D12_RECT& scissor);
 
-/** @brief 今のバックバッファを深度なしの描画先にし、ビューポートとシザーもバックバッファに合わせる */
+/** @brief 今のバックバッファを深度なしの描画先にしてビューポートとシザーもバックバッファに合わせる */
 void BindBackBufferTarget(DirectXCommon* dxCommon, ID3D12GraphicsCommandList* cmd);
 
 /** @brief ビューポートとシザーを内部解像度（WinApp::kClientWidth × kClientHeight）全体に合わせる */
 void SetClientViewportAndScissor(ID3D12GraphicsCommandList* cmd);
 
 /**
- * @brief バックバッファと同じ形式・大きさの、画面を写し取るためのテクスチャと SRV を作る
- * @param outSrvIndex 確保した SRV の番号を入れる先
- * @return シェーダーから参照できる状態のテクスチャ（CaptureRenderTarget の写し先に使う）
+ * @brief バックバッファと同じ形式・大きさの、画面を写し取るためのテクスチャとSRVを作る
+ * @param outSrvIndex 確保したSRVの番号を入れる先
+ * @return シェーダーから参照できる状態のテクスチャ（CaptureRenderTargetの写し先に使う）
  */
 Microsoft::WRL::ComPtr<ID3D12Resource> CreateBackBufferCopyTexture(DirectXCommon* dxCommon,
     SrvManager* srvManager, uint32_t& outSrvIndex);
 
-/** @brief 描画済みテクスチャをコピーし、コピー前の描画・参照状態へ戻す */
+/** @brief 描画済みテクスチャをコピーしてコピー前の描画・参照状態へ戻す */
 void CaptureRenderTarget(ID3D12GraphicsCommandList* cmd,
     ID3D12Resource* source, ID3D12Resource* destination);
 
@@ -468,7 +468,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateFullscreenPipeline(DirectXComm
 
 /**
  * @brief 画面の写し取り先を、バックバッファの中でゲームの絵がある範囲（余白を除いた部分）と同じ大きさにそろえる
- * @note 大きさが違う時だけ作り直す（全画面への切り替えなどでバックバッファの大きさが変わった後の最初の1回）、SRV の番号は使い回す
+ * @note 大きさが違う時だけ作り直す（全画面への切り替えなどでバックバッファの大きさが変わった後の最初の1回）、SRVの番号は使い回す
  */
 void MatchCaptureTextureToGameArea(DirectXCommon* dxCommon, SrvManager* srvManager,
     Microsoft::WRL::ComPtr<ID3D12Resource>& captureTexture, uint32_t textureSrvIndex);
@@ -477,12 +477,13 @@ void MatchCaptureTextureToGameArea(DirectXCommon* dxCommon, SrvManager* srvManag
 void CaptureGameArea(DirectXCommon* dxCommon, ID3D12Resource* destination);
 
 /**
- * @brief 現在の画面のゲームの絵がある範囲をコピーし、指定した全画面エフェクトで同じ範囲へ描き戻す
+ * @brief 現在の画面のゲームの絵がある範囲をコピーして指定した全画面エフェクトで同じ範囲へ描き戻す
  * @param captureTexture 写し取り先（バックバッファの大きさが変わっていたら作り直すので、持ち主の変数を渡す）
+ * @param constants 効果の定数のアドレス（毎フレーム変わる値は、GPUが前のフレームを読んでいる間に書き換えないようフレームごとの領域に置く）
  */
 void CaptureAndDrawFullscreen(bool active, DirectXCommon* dxCommon, SrvManager* srvManager,
     Microsoft::WRL::ComPtr<ID3D12Resource>& captureTexture, ID3D12RootSignature* signature, ID3D12PipelineState* pipeline,
-    ID3D12Resource* constantsResource, uint32_t textureSrvIndex);
+    D3D12_GPU_VIRTUAL_ADDRESS constants, uint32_t textureSrvIndex);
 
 /** @brief キャプチャ画像を深度なしでバックバッファ全体へ合成する */
 void DrawCapturedFullscreen(engine::DirectXCommon* dxCommon, SrvManager* srvManager,

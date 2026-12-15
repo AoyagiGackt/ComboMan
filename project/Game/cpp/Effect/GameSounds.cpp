@@ -24,11 +24,10 @@ struct CueSound {
     float volume = kDefaultVolume; ///< 音量（0〜1）
 };
 
-/** @brief SoundCue の並び順に、sounds.json での項目名 */
+/** @brief SoundCueの並び順に、sounds.jsonでの項目名 */
 constexpr const char* kCueKeys[] = {
     "dodge",
     "swing",
-    "shot",
     "finisherBeat",
     "finisherRelease",
     "glassShatter",
@@ -43,7 +42,7 @@ static_assert(std::size(kCueKeys) == static_cast<size_t>(SoundCue::kCount), "Sou
 
 using CueTable = std::unordered_map<std::string, CueSound>;
 
-/** @brief sounds.json の項目をすべて名前で引ける形に読む（path を持つ項目だけ） */
+/** @brief sounds.jsonの項目をすべて名前で引ける形に読む（pathを持つ項目だけ） */
 CueTable LoadCues() {
     CueTable cues;
     const nlohmann::json root = JsonHelper::Load(kConfigPath);
@@ -66,7 +65,7 @@ CueTable& Cues() {
     return sCues;
 }
 
-/** @brief 名前の音のパスが書いてあれば鳴らす（鳴らしたら true） */
+/** @brief 名前の音のパスが書いてあれば鳴らす（鳴らしたらtrue） */
 bool PlayKey(const std::string& key) {
     const auto it = Cues().find(key);
     if (it == Cues().end() || it->second.path.empty()) {
@@ -82,13 +81,24 @@ void Reload() {
     Cues() = LoadCues();
 }
 
-/** @brief sounds.json に書いた音を全部読み込んでおく（ステージの読み込み中に呼ぶ、読み込み済みの音は読み直さない） */
+/** @brief sounds.jsonに書いた音を全部読み込んでおく（ステージの読み込み中に呼ぶ、読み込み済みの音は読み直さない） */
 void PreloadAll() {
     for (const auto& [key, cue] : Cues()) {
         if (!cue.path.empty() && !AudioBridge::GetInstance()->Preload(cue.path)) {
             Logger::LogWarning("GameSounds: 先読みできませんでした: " + key + " " + cue.path);
         }
     }
+}
+
+/** @brief sounds.jsonに書いた音のパスを全部返す（空の物は除く） */
+std::vector<std::string> CollectPaths() {
+    std::vector<std::string> paths;
+    for (const auto& [key, cue] : Cues()) {
+        if (!cue.path.empty()) {
+            paths.push_back(cue.path);
+        }
+    }
+    return paths;
 }
 
 /** @brief 場面に割り当てた効果音を鳴らす（パスが空なら何もしない） */
@@ -99,7 +109,7 @@ void Play(SoundCue cue) {
     }
 }
 
-/** @brief sounds.json の 名前_style の音を鳴らす（無いか空なら 名前 の音） */
+/** @brief sounds.jsonの 名前_styleの音を鳴らす（無いか空なら 名前 の音） */
 void PlayStyled(const std::string& name, const std::string& style) {
     if (!style.empty() && PlayKey(name + "_" + style)) {
         return;
@@ -107,7 +117,7 @@ void PlayStyled(const std::string& name, const std::string& style) {
     PlayKey(name);
 }
 
-/** @brief プレイヤーのこのフレームの行動（回避・攻撃の振り・射撃）に合わせて鳴らす */
+/** @brief プレイヤーのこのフレームの行動（回避・攻撃の振り）に合わせて鳴らす */
 void PlayPlayerActions(const Player& player) {
     // 止まっている間は行動の印が前のフレームのまま残っているので鳴らさない
     if (engine::Services().time->IsHitStopped()) {
@@ -118,9 +128,6 @@ void PlayPlayerActions(const Player& player) {
     }
     if (player.JustStartedSwing()) {
         Play(SoundCue::kSwing);
-    }
-    if (player.JustFired()) {
-        Play(SoundCue::kShot);
     }
     // 覚醒乱舞: 始め・打ち上げ・連撃・締めで鳴らし分ける（最後の一撃は連撃の音の代わりに締めの音）
     if (player.JustStartedRampage()) {

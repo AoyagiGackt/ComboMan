@@ -1,6 +1,6 @@
 /// @file PlayerTypes.h
 /// @brief プレイヤーの見た目と動きの状態をまとめた構造体（リグ・ダッシュ・回避・ワープ・覚醒・乱舞・フィニッシャー）を定義するファイル
-/// @note Player の宣言を短く保つため外へ出してある、Player の中では同じ名前の別名やメンバとして使う
+/// @note Playerの宣言を短く保つため外へ出してある、Playerの中では同じ名前の別名やメンバとして使う
 #pragma once
 #include "Animation.h"
 #include "CollisionConfig.h"
@@ -37,15 +37,14 @@ struct DashMotion {
     float targetX = 0.0f; ///< 向かう横の位置
 };
 
-/** @brief 通常と覚醒の見た目1体ぶんのモデル・アニメーション・武器を付ける骨の名前一式（定義は CharacterVisuals.h の kNormalRigVisual / kAwakenedRigVisual） */
+/** @brief 通常と覚醒の見た目1体ぶんのモデル・アニメーション・武器を付ける骨の名前一式（定義はCharacterVisuals.hのkNormalRigVisual / kAwakenedRigVisual） */
 struct CharacterRig {
     Model* staticModel = nullptr; ///< 残像・分身演出用（ボーンなし、本体と同じ見た目）、実体はModelManagerが所有・共有する
     SkinnedModel* skinnedModel = nullptr; ///< 本体描画（ボーンアニメーション付き）、実体はModelManagerが所有・共有する
     std::unique_ptr<SkinnedObject3d> object; ///< 描く実体
     float modelScale = 1.0f; ///< モデルの大きさ
-    float modelOffsetY = 0.0f; ///< モデル原点（足元）を AABB 中心の pos_ に合わせる下げ幅
+    float modelOffsetY = 0.0f; ///< モデル原点（足元）をAABB中心のpos_に合わせる下げ幅
     const char* meleeBoneName = ""; ///< 近接武器のアタッチ先ボーン
-    const char* gunBoneName = ""; ///< 銃のアタッチ先ボーン
     const char* motionRigId = ""; ///< 加算モーションの保存キー（リグのモデルファイル名）
     engine::graphics::Animation idleAnim; ///< 待機
     engine::graphics::Animation runAnim; ///< 走り
@@ -77,7 +76,7 @@ struct DodgeState {
 /** @brief テレポート斬りの状態（向いている方へ短くワープする、全区間無敵） */
 struct WarpState {
     bool active = false; ///< ワープ中か
-    bool requestedByDodge = false; ///< ロックオン中に敵の方へ倒して回避を押し、回避の代わりにワープを頼んだか
+    bool requestedByDodge = false; ///< ロックオン中に敵の方へ倒して回避を押して回避の代わりにワープを頼んだか
     float timer = 0.0f; ///< 始めてからの秒数
     float startX = 0.0f; ///< 始めた横の位置
     float targetX = 0.0f; ///< 向かう横の位置
@@ -91,12 +90,12 @@ struct AwakenState {
     float timer = 0.0f; ///< 覚醒してからの秒数（色の脈打ちに使う）
 };
 
-/** @brief 覚醒乱舞の途中の値（段階そのものは IRampageState が持つ） */
+/** @brief 覚醒乱舞の途中の値（段階そのものはIRampageStateが持つ） */
 struct RampageData {
     int juggleSlashCount = 0; ///< 今回の乱舞で何回切ったか
     int juggleAngleIdx = 0; ///< 次のスラッシュ角度インデックス
     float timer = 0.0f; ///< 突進を始めてから、または最後に斬ってからの秒数（着かない・入力が止まった乱舞を打ち切る）
-    Vector3 target = { }; ///< 乱舞が向かう相手の位置（SetRampageTarget() で渡された時だけ使う）
+    Vector3 target = { }; ///< 乱舞が向かう相手の位置（SetRampageTarget()で渡された時だけ使う）
     bool hasTarget = false; ///< このフレームの乱舞の相手が渡されているか
 };
 
@@ -108,7 +107,7 @@ struct FinisherState {
 
 /** @brief 投げた武器を止める地形と、壁に当たって止まった知らせ */
 struct ThrowTerrain {
-    std::vector<AABB> blocks; ///< 投げた武器を止める地形（UpdateWeaponThrow で毎フレーム覚える）
+    std::vector<AABB> blocks; ///< 投げた武器を止める地形（UpdateWeaponThrowで毎フレーム覚える）
     bool wallHit = false; ///< 捨てて投げた武器がこのフレームに壁で止まったか
     Vector3 wallHitPosition {}; ///< 壁で止まった位置
 };

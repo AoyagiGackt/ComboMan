@@ -1,8 +1,8 @@
 /**
  * @file MeleeBossCombo.cpp
  * @brief ボスの武器を自分で振る時の専用のコンボの表（ボスがその武器で使っていた技を元にした、地上・空中・打ち上げ）
- * @note 段の動き（combo_motion.json）は repos/tools/combo_motion/forms_boss.js の型から gen.js で作る
- *       技の ID の頭（bhm bsp bdg bgs bsc bax）で gen.js が武器のリズムを選ぶので、ID を変える時は gen.js の WEAPON_OF_PREFIX も合わせる
+ * @note 段の動き（combo_motion.json）はrepos/tools/combo_motion/forms_boss.jsの型からgen.jsで作る
+ *       技のIDの頭（bhm bsp bdg bgs bsc bax）でgen.jsが武器のリズムを選ぶので、IDを変える時はgen.jsのWEAPON_OF_PREFIXも合わせる
  */
 #include "MeleeCombo.h"
 #include "GameConstants.h"
@@ -14,7 +14,7 @@ namespace engine::game {
 namespace {
 constexpr float kDeg = gameConstants::kDegToRad;
 
-// 並びは MeleeAttackDef と同じ:
+// 並びはMeleeAttackDefと同じ:
 // id, damageMult, duration, hitTime, cancelTime, lungeDist, rangeMult, knockX, knockY, launcher, hitFeel, animSpeed, slashAnim,
 // swingFrom, swingTo, bodyLeanFrom, bodyLeanTo, bodyTurns
 
@@ -110,7 +110,7 @@ constexpr MeleeComboSet kBossGreatswordSet = MakeBossSet(kBossGreatswordGround, 
 constexpr MeleeComboSet kBossScytheSet = MakeBossSet(kBossScytheGround, kBossScytheAir, kBossScytheLauncher);
 constexpr MeleeComboSet kBossAxeSet = MakeBossSet(kBossAxeGround, kBossAxeAir, kBossAxeLauncher);
 
-// WeaponType の並び順、ボスの武器が無い種類（刀など）は nullptr で、ふつうのコンボを使う
+// WeaponTypeの並び順、ボスの武器が無い種類（刀など）はnullptrで、ふつうのコンボを使う
 constexpr std::array<const MeleeComboSet*, kWeaponTypeCount> kBossSourceSets = {
     nullptr, // Sword（ラスボスの刀は奪わない）
     &kBossSpearSet, // Spear
@@ -123,9 +123,9 @@ constexpr std::array<const MeleeComboSet*, kWeaponTypeCount> kBossSourceSets = {
 };
 } // namespace
 
-/** @brief ボスの武器を自分で振る時のコンボを返す（その種類に専用のコンボが無ければ nullptr） */
+/** @brief ボスの武器を自分で振る時のコンボを返す（その種類に専用のコンボが無ければnullptr） */
 const MeleeComboSet* GetBossMeleeComboSet(WeaponType type) {
-    // 打ち上げて空中へ行かない武器（weapon_finishers.json の launcher=false）は、ふつうのコンボと同じく打ち上げ技を持たない
+    // 打ち上げて空中へ行かない武器（weapon_finishers.jsonの、launcher=false）は、ふつうのコンボと同じく打ち上げ技を持たない
     static const std::array<MeleeComboSet, kWeaponTypeCount> kSets = [] {
         std::array<MeleeComboSet, kWeaponTypeCount> sets {};
         for (size_t i = 0; i < kWeaponTypeCount; ++i) {

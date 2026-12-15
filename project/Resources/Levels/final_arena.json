@@ -1,5 +1,5 @@
 {
- "_comment": "ラスボス戦の円形闘技場（3面クリアの後）。床や柱は FinalBossArena がコードで置くので、配置物はボスだけ。ボスの体力と技は Resources/Config/final_boss.json",
+ "_comment": "ラスボス戦の円形闘技場（3面クリアの後）、床や柱はFinalBossArenaがコードで置くので、配置物はボスだけ、ボスの体力と技はResources/Config/final_boss.json",
  "playerSpawn": [
   0,
   0.4,

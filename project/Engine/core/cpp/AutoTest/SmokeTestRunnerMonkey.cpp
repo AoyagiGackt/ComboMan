@@ -1,10 +1,10 @@
 /**
  * @file SmokeTestRunnerMonkey.cpp
- * @brief 自動テストプレイのランダム探索（monkey の手順）を実装するファイル
- * @note 手順の表の monkeyMoves に書いた技（キーの組を順に押す並び）から、重みつきでいくつも選んでつなげて押す
+ * @brief 自動テストプレイのランダム探索（monkeyの手順）を実装するファイル
+ * @note 手順の表のmonkeyMovesに書いた技（キーの組を順に押す並び）から、重みつきでいくつも選んでつなげて押す
  *       ふつうに遊ぶ時には起きにくい組み合わせ（技の途中の持ち替え・回避の連打・ポーズの開け閉め など）を試すため
  *       乱数は自動テストの種から作るので、同じ種なら同じ順に押す
- *       SmokeTestRunner のランダム探索だけを SmokeTestRunner.cpp から分けて置いている（クラスは SmokeTestRunner のまま）
+ *       SmokeTestRunnerのランダム探索だけをSmokeTestRunner.cppから分けて置いている（クラスはSmokeTestRunnerのまま）
  */
 #include "SmokeTestRunner.h"
 #include "EngineConstants.h"
@@ -27,7 +27,7 @@ constexpr const char* kRightKeyName = "D"; // 右へ歩くキー
 constexpr int kDirectionChoices = 3; // 左右の向きの選び方の数（止まる・左・右）
 } // namespace
 
-/** @brief 手順の表の monkeyMoves を読む */
+/** @brief 手順の表のmonkeyMovesを読む */
 void SmokeTestRunner::LoadMonkeyMoves(const nlohmann::json& moves) {
     monkeyMoves_.clear();
     if (!moves.is_array()) {
@@ -55,7 +55,7 @@ void SmokeTestRunner::LoadMonkeyMoves(const nlohmann::json& moves) {
     }
 }
 
-/** @brief monkey で次の技を選ぶ */
+/** @brief monkeyで次の技を選ぶ */
 void SmokeTestRunner::PickMonkeyMove(const SmokeTestStep& step) {
     monkeyMoveIndex_ = -1;
     monkeySequenceIndex_ = 0;
@@ -111,7 +111,7 @@ void SmokeTestRunner::AdvanceMonkey(const SmokeTestStep& step) {
     }
     if (monkeyMoveIndex_ >= 0) {
         const MonkeyMove& move = monkeyMoves_[static_cast<size_t>(monkeyMoveIndex_)];
-        // 今の組を downFrames の間押し、gapFrames の間離す（離す間に、押した瞬間の判定が切れる）
+        // 今の組をdownFramesの間押してgapFramesの間離す（離す間に、押した瞬間の判定が切れる）
         const bool down = monkeySequenceFrame_ < move.downFrames;
         for (const uint8_t key : move.sequence[monkeySequenceIndex_]) {
             const bool held = std::find(step.holdKeys.begin(), step.holdKeys.end(), key) != step.holdKeys.end() || key == monkeyDirectionKey_;
@@ -130,18 +130,18 @@ void SmokeTestRunner::AdvanceMonkey(const SmokeTestStep& step) {
     }
 }
 
-/** @brief monkey の手順を1フレーム進める */
+/** @brief monkeyの手順を1フレーム進める */
 bool SmokeTestRunner::UpdateMonkey(const SmokeTestStep& step) {
     AdvanceMonkey(step);
     const bool done = stepFrame_ + 1 >= step.frames;
-    // 手順を終える時は、次の monkey の手順が最初から始まるように戻す
+    // 手順を終える時は、次のmonkeyの手順が最初から始まるように戻す
     if (done) {
         ResetMonkeyState();
     }
     return done;
 }
 
-/** @brief ランダム探索の途中の状態を消す（次の monkey が最初から始まるように） */
+/** @brief ランダム探索の途中の状態を消す（次のmonkeyが最初から始まるように） */
 void SmokeTestRunner::ResetMonkeyState() {
     monkeyMoveIndex_ = -1;
     monkeySequenceIndex_ = 0;

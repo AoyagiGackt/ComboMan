@@ -5,7 +5,7 @@
 #pragma once
 #include "MakeAffine.h"
 namespace engine::graphics {
-// GPU マテリアル定数バッファレイアウト（Object3dPS.hlsl の Material 構造体と一致させること）
+// GPUマテリアル定数バッファレイアウト（Object3dPS.hlslのMaterial構造体と一致させること）
 struct ObjectMaterialLayout {
     Vector4 color = { 1, 1, 1, 1 };
     int enableLighting = 1;

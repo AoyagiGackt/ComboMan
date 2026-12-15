@@ -15,13 +15,13 @@ using namespace engine::graphics;
 
 namespace engine::game {
 namespace {
-// 既定の配置（F2のエディタで動かした値は Resources/Config/UI/gameover.json に保存される）
+// 既定の配置（F2のエディタで動かした値はResources/Config/UI/gameover.jsonに保存される）
 constexpr const char* kLayoutName = "gameover";
 constexpr Vector2 kMenuPosition = { 440.0f, 310.0f };
 constexpr Vector2 kMenuItemSize = { 400.0f, 60.0f };
 constexpr float kMenuLabelScale = 2.0f;
 
-// 文字は画面の左右中央にそろえ、色は UiTheme（題=危険の色、操作の案内=控えめ、暗幕=幕）
+// 文字は画面の左右中央にそろえ、色はUiTheme（題=危険の色、操作の案内=控えめ、暗幕=幕）
 constexpr float kTitleTextY = 170.0f;
 constexpr float kTitleTextScale = 4.0f;
 constexpr float kHintTextY = 480.0f;
@@ -54,7 +54,7 @@ void GameOverScene::Initialize(DirectXCommon* dxCommon, Input* input, Audio* aud
     menu_.BindLayout(kLayoutName, "menu", kMenuPosition, kMenuItemSize, menuStyle);
     menu_.SetItems({ { "リスタート" }, { "タイトルに戻る" } });
 
-    // ローグライトのラン中に力尽きた場合のみ通算記録へ反映し、コンティニューデータを破棄する
+    // ローグライトのラン中に力尽きた場合のみ通算記録へ反映してコンティニューデータを破棄する
     auto* rd = RunData::GetInstance();
     if (rd->IsRunActive()) {
         SaveDataManager::GetInstance()->RecordRunResult(false, rd->GetFloor());
@@ -64,13 +64,13 @@ void GameOverScene::Initialize(DirectXCommon* dxCommon, Input* input, Audio* aud
 
 // 終了
 
-/** @brief 終了処理（所有する資源は unique_ptr が解放するので何もしない） */
+/** @brief 終了処理（所有する資源はunique_ptrが解放するので何もしない） */
 void GameOverScene::Finalize() {
 }
 
 // 更新
 
-/** @brief メニューを操作し、決定された項目（リスタート/タイトルへ）へ遷移する */
+/** @brief メニューを操作して決定された項目（リスタート/タイトルへ）へ遷移する */
 void GameOverScene::Update() {
     menu_.Update(input_);
     if (!menu_.ConsumeConfirm(input_)) {

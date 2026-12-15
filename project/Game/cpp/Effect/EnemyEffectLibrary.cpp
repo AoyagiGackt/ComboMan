@@ -15,7 +15,7 @@ constexpr const char* kConfigPath = "Resources/Config/enemy_effects.json";
 constexpr const char* kDefaultKind = "default"; // 種類に無い時に使う演出の名前
 constexpr const char* kKnightKind = "Knight"; // モンスターでない敵（騎士）の種類の名前
 
-/** @brief 敵1種類ぶんを JSON から読む */
+/** @brief 敵1種類ぶんをJSONから読む */
 EnemyEffectSet ReadSet(const std::string& kind, const nlohmann::json& json) {
     EnemyEffectSet set;
     set.color = JsonHelper::ReadColor(json.value("color", nlohmann::json()), set.color);
@@ -26,7 +26,7 @@ EnemyEffectSet ReadSet(const std::string& kind, const nlohmann::json& json) {
     return set;
 }
 
-/** @brief enemy_effects.json から種類ごとの演出を読む（_ で始まる項目は説明なので読まない） */
+/** @brief enemy_effects.jsonから種類ごとの演出を読む（_で始まる項目は説明なので読まない） */
 std::map<std::string, EnemyEffectSet> LoadSets() {
     std::map<std::string, EnemyEffectSet> sets;
     const nlohmann::json root = JsonHelper::Load(kConfigPath);
@@ -50,7 +50,7 @@ std::map<std::string, EnemyEffectSet>& EnemyEffectLibrary::Sets() {
     return sSets;
 }
 
-/** @brief enemy_effects.json を読み直す */
+/** @brief enemy_effects.jsonを読み直す */
 void EnemyEffectLibrary::Reload() {
     Sets() = LoadSets();
 }

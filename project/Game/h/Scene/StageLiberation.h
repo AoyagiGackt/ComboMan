@@ -1,7 +1,7 @@
 /**
  * @file StageLiberation.h
  * @brief ステージをクリアしてマップへ戻った時の解放演出（クリアした入口が光る → 光の柱と閃光で画面全体が光る → 解放の文字 → 次の入口へカメラが移って開く）を段階ごとに進めるクラス
- * @note 秒数・色・文字は Resources/Config/stage_liberation.json で決める、段階は IPhase の派生クラスで、並びは固定
+ * @note 秒数・色・文字はResources/Config/stage_liberation.jsonで決める、段階はIPhaseの派生クラスで、並びは固定
  */
 #pragma once
 #include "Sprite.h"
@@ -33,7 +33,7 @@ public:
         float portalScreenY = 0.0f; ///< 入口の中心の画面のY座標（光の玉を置く高さ）
     };
 
-    /** @brief 光の柱・光の玉・画面を覆う光のスプライトを作る（マップの Initialize で1回） */
+    /** @brief 光の柱・光の玉・画面を覆う光のスプライトを作る（マップのInitializeで1回） */
     void Initialize(engine::graphics::SpriteCommon* spriteCommon);
     /** @brief 演出を最初から始める */
     void Start(const Setup& setup);
@@ -58,9 +58,9 @@ public:
     float PortalScale(int index) const;
     /** @brief クリア済みの入口の色（解放されて光が残った色） */
     static Vector4 ClearedColor();
-    /** @brief 光の柱・光の玉・画面を覆う光を描く（3Dの後、文字の前、SpriteCommon の共通設定を済ませた後に呼ぶ） */
+    /** @brief 光の柱・光の玉・画面を覆う光を描く（3Dの後、文字の前、SpriteCommonの共通設定を済ませた後に呼ぶ） */
     void Draw(float cameraX);
-    /** @brief 解放の文字を積む（fontRenderer.Reset() の後に呼ぶ） */
+    /** @brief 解放の文字を積む（fontRenderer.Reset()の後に呼ぶ） */
     void QueueText(FontRenderer& font, float cameraX) const;
 
     class IPhase;

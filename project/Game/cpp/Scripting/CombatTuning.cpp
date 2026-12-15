@@ -64,10 +64,6 @@ constexpr JsonField<CombatTuningData> kFields[] = {
     { nullptr, "skillVarietyBonusRepeat", &CombatTuningData::skillVarietyBonusRepeat },
     { nullptr, "skillVarietyBonusFresh", &CombatTuningData::skillVarietyBonusFresh },
     { nullptr, "skillAwakenGaugeGain", &CombatTuningData::skillAwakenGaugeGain },
-    { nullptr, "gunBackRange", &CombatTuningData::gunBackRange },
-    { nullptr, "gunBaseStyleGain", &CombatTuningData::gunBaseStyleGain },
-    { nullptr, "gunComboStepStyleGain", &CombatTuningData::gunComboStepStyleGain },
-    { nullptr, "gunAwakenGaugeGain", &CombatTuningData::gunAwakenGaugeGain },
     { nullptr, "rampageRushRadiusX", &CombatTuningData::rampageRushRadiusX },
     { nullptr, "rampageRushRadiusY", &CombatTuningData::rampageRushRadiusY },
     { nullptr, "rampageBaseStyleGain", &CombatTuningData::rampageBaseStyleGain },
@@ -86,7 +82,6 @@ constexpr JsonField<CombatTuningData> kFields[] = {
     { nullptr, "bossWeaponFatigueMult", &CombatTuningData::bossWeaponFatigueMult },
     { nullptr, "styleRankAwakenGaugeBonus", &CombatTuningData::styleRankAwakenGaugeBonus },
     { nullptr, "weaponFatiguePerHit", &CombatTuningData::weaponFatiguePerHit },
-    { nullptr, "gunFatiguePerHit", &CombatTuningData::gunFatiguePerHit },
     { nullptr, "weaponFatigueRecoverPerSecond", &CombatTuningData::weaponFatigueRecoverPerSecond },
     { nullptr, "weaponFatigueFreeRatio", &CombatTuningData::weaponFatigueFreeRatio },
     { nullptr, "weaponFatigueMinDamageMult", &CombatTuningData::weaponFatigueMinDamageMult },
@@ -111,7 +106,6 @@ constexpr JsonField<CombatTuningData> kFields[] = {
     { nullptr, "hitstunPadding", &CombatTuningData::hitstunPadding },
     { nullptr, "defaultHitstunSeconds", &CombatTuningData::defaultHitstunSeconds },
     { nullptr, "skillHitstunSeconds", &CombatTuningData::skillHitstunSeconds },
-    { nullptr, "gunHitstunSeconds", &CombatTuningData::gunHitstunSeconds },
     { nullptr, "midStepShakePerFrame", &CombatTuningData::midStepShakePerFrame },
     { nullptr, "finisherShakePerFrame", &CombatTuningData::finisherShakePerFrame },
     { nullptr, "hitShakeDurationBase", &CombatTuningData::hitShakeDurationBase },
@@ -121,10 +115,8 @@ constexpr JsonField<CombatTuningData> kFields[] = {
     { nullptr, "skillHitStrength", &CombatTuningData::skillHitStrength },
     { nullptr, "slamHitStrength", &CombatTuningData::slamHitStrength },
     { nullptr, "weaponEnemySkillHitStrength", &CombatTuningData::weaponEnemySkillHitStrength },
-    { nullptr, "gunHitStrength", &CombatTuningData::gunHitStrength },
     { nullptr, "rampageHitStrength", &CombatTuningData::rampageHitStrength },
     { nullptr, "skillElementScale", &CombatTuningData::skillElementScale },
-    { nullptr, "gunElementScale", &CombatTuningData::gunElementScale },
     { nullptr, "monsterVanishDelay", &CombatTuningData::monsterVanishDelay },
     { nullptr, "monsterVanishGauge", &CombatTuningData::monsterVanishGauge },
     { nullptr, "absorbRange", &CombatTuningData::absorbRange },
@@ -142,7 +134,6 @@ constexpr JsonField<CombatTuningData> kFields[] = {
     { nullptr, "bossSkillBaseDamage", &CombatTuningData::bossSkillBaseDamage },
     { nullptr, "bossSlamBaseDamage", &CombatTuningData::bossSlamBaseDamage },
     { nullptr, "weaponEnemySlamBaseDamage", &CombatTuningData::weaponEnemySlamBaseDamage },
-    { nullptr, "gunBaseDamage", &CombatTuningData::gunBaseDamage },
     { nullptr, "rampageDamage", &CombatTuningData::rampageDamage },
     { nullptr, "contactDamage", &CombatTuningData::contactDamage },
     { nullptr, "swordBonusStartStep", &CombatTuningData::swordBonusStartStep },
@@ -163,14 +154,14 @@ CombatTuning* CombatTuning::GetInstance() {
     return &sInstance;
 }
 
-/** @brief combat_tuning.json を読み込んで初期化する */
+/** @brief combat_tuning.jsonを読み込んで初期化する */
 CombatTuning::CombatTuning() {
     Reload();
 }
 
 /** @brief JSONを読み直す */
 void CombatTuning::Reload() {
-    // まず既定値に戻し、読めない時はそのまま既定値で動かす
+    // まず既定値に戻して読めない時はそのまま既定値で動かす
     CombatTuningData defaults;
     data_ = defaults;
     fallingFloor_ = FallingFloorTiming {};

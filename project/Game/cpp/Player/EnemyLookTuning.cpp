@@ -13,9 +13,9 @@ namespace engine::game {
 namespace {
 constexpr const char* kPath = "Resources/Config/enemy_looks.json";
 constexpr JsonField<EnemyLookTuning> kFields[] = {
-    { "weaponTint", "strength", &EnemyLookTuning::strength },
+    { "weaponTint", "strength", &EnemyLookTuning::strength, { 0.0f, 1.0f } },
     { "boss", "visualScale", &EnemyLookTuning::visualScale },
-    { "boss", "darken", &EnemyLookTuning::darken },
+    { "boss", "darken", &EnemyLookTuning::darken, { 0.0f, 1.0f } },
     { "boss", "rimColor", &EnemyLookTuning::rimColor },
     { "boss", "rimPower", &EnemyLookTuning::rimPower },
     { "boss", "rimIntensity", &EnemyLookTuning::rimIntensity },
@@ -26,7 +26,7 @@ constexpr JsonField<EnemyLookTuning> kFields[] = {
 
 /** @brief ファイルから調整値を読み込む */
 EnemyLookTuning LoadTuning() {
-    return ReadJsonFields(JsonHelper::Load(kPath), kFields);
+    return LoadJsonFields(kPath, kFields);
 }
 
 /** @brief 初回に読み込んだ調整値の保管先を返す */

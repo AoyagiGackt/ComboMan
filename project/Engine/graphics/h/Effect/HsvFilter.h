@@ -21,7 +21,7 @@ public:
      * @param srvManager SRVディスクリプタヒープ管理
      */
     void Initialize(engine::DirectXCommon* dxCommon, SrvManager* srvManager);
-    /** @brief HSV フィルターの描画資源を解放する */
+    /** @brief HSVフィルターの描画資源を解放する */
     void Finalize() {
         // オフスクリーンRTV・定数バッファ・PSOを解放する
         FinalizeCommon();
@@ -67,7 +67,7 @@ private:
      * @brief HSV変換PS用の定数バッファに1:1で対応するパラメータ構造体
      */
     struct HsvFilterParams {
-        float hueShift = 0.0f; // -180 〜 +180 度
+        float hueShift = 0.0f; // -180〜 +180度
         float saturation = 1.0f; // 0=グレー, 1=そのまま
         float value = 1.0f; // 0=黒, 1=そのまま
         float pad = 0.0f;

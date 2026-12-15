@@ -1,6 +1,6 @@
 /**
  * @file AllyBoss.cpp
- * @brief 味方のボス（AllyBoss）の実装、自動で近くの敵を狙い、2P の時は操作どおりに動いて近接で攻撃する
+ * @brief 味方のボス（AllyBoss）の実装、自動で近くの敵を狙い、2Pの時は操作どおりに動いて近接で攻撃する
  */
 #include "AllyBoss.h"
 #include "GroundSupport.h"
@@ -33,7 +33,7 @@ bool HitsWall(const Vector3& position, float footOffset, const std::vector<engin
     });
 }
 
-/** @brief ally_boss.json の項目 */
+/** @brief ally_boss.jsonの項目 */
 constexpr JsonField<AllyBossTuning> kTuningFields[] = {
     { nullptr, "enabled", &AllyBossTuning::enabled },
     { nullptr, "maxHp", &AllyBossTuning::maxHp },
@@ -176,7 +176,7 @@ float AllyBoss::HpRatio() const {
     return static_cast<float>(hp_) / static_cast<float>(MaxHp());
 }
 
-/** @brief 一番近い生きている敵を返す（狙う距離の外なら nullptr） */
+/** @brief 一番近い生きている敵を返す（狙う距離の外ならnullptr） */
 EnemyEntity* AllyBoss::NearestEnemy(const AllySurroundings& around) const {
     EnemyEntity* nearest = nullptr;
     float best = AllyTune().aggroRange;
@@ -241,37 +241,11 @@ void AllyBoss::ApplyGravity(const std::vector<engine::AABB>& terrain) {
     }
 }
 
-/** @brief 1フレーム進める（自動か 2P の操作で動き、攻撃する） */
-bool AllyBoss::Update(const AllySurroundings& around, const AllyControl* control) {
-    if (!active_ || body_ == nullptr) {
-        return false;
-    }
+/** @brief 攻撃の入力と段を1フレーム進める（当たる瞬間ならtrue） */
+bool AllyBoss::UpdateAttack(const AllyControl* control, bool attackPressed) {
     const AllyBossTuning& tune = AllyTune();
     const float dt = gameConstants::kFrameDeltaTime;
-    UpdateRimGlow();
-    invincibleTimer_ = (std::max)(invincibleTimer_ - dt, 0.0f);
-    autoAttackCooldown_ = (std::max)(autoAttackCooldown_ - dt, 0.0f);
-
-    // 左右の動きと攻撃の入力を、2P の操作か自動の考えから決める
-    float moveX = 0.0f;
-    bool attackPressed = false;
-    if (control != nullptr) {
-        moveX = control->moveX;
-        attackPressed = control->attack;
-        if (control->jump && onGround_) {
-            velocityY_ = tune.jumpSpeed;
-        }
-        if (control->dodge && dodgeTimer_ <= 0.0f) {
-            dodgeTimer_ = tune.dodgeSeconds;
-            invincibleTimer_ = (std::max)(invincibleTimer_, tune.dodgeSeconds);
-        }
-    } else {
-        bool wantsAttack = false;
-        moveX = ThinkMoveX(around, wantsAttack);
-        attackPressed = wantsAttack && autoAttackCooldown_ <= 0.0f;
-    }
-
-    // 攻撃: 2P は押すたびに段が進み、自動は間隔ごとに1段だけ振る
+    // 攻撃: 2Pは押すたびに段が進み、自動は間隔ごとに1段だけ振る
     const bool attacking = attackTimer_ >= 0.0f;
     if (attackPressed) {
         if (!attacking) {
@@ -301,6 +275,40 @@ bool AllyBoss::Update(const AllySurroundings& around, const AllyControl* control
             }
         }
     }
+    return hitNow;
+}
+
+/** @brief 1フレーム進める（自動か2Pの操作で動き、攻撃する） */
+bool AllyBoss::Update(const AllySurroundings& around, const AllyControl* control) {
+    if (!active_ || body_ == nullptr) {
+        return false;
+    }
+    const AllyBossTuning& tune = AllyTune();
+    const float dt = gameConstants::kFrameDeltaTime;
+    UpdateRimGlow();
+    invincibleTimer_ = (std::max)(invincibleTimer_ - dt, 0.0f);
+    autoAttackCooldown_ = (std::max)(autoAttackCooldown_ - dt, 0.0f);
+
+    // 左右の動きと攻撃の入力を、2Pの操作か自動の考えから決める
+    float moveX = 0.0f;
+    bool attackPressed = false;
+    if (control != nullptr) {
+        moveX = control->moveX;
+        attackPressed = control->attack;
+        if (control->jump && onGround_) {
+            velocityY_ = tune.jumpSpeed;
+        }
+        if (control->dodge && dodgeTimer_ <= 0.0f) {
+            dodgeTimer_ = tune.dodgeSeconds;
+            invincibleTimer_ = (std::max)(invincibleTimer_, tune.dodgeSeconds);
+        }
+    } else {
+        bool wantsAttack = false;
+        moveX = ThinkMoveX(around, wantsAttack);
+        attackPressed = wantsAttack && autoAttackCooldown_ <= 0.0f;
+    }
+
+    const bool hitNow = UpdateAttack(control, attackPressed);
 
     // 横の動き（攻撃中は止まり、回避中は向いている逆へ飛びのく）
     if (std::abs(moveX) > kStepDeadZone) {
@@ -319,7 +327,7 @@ bool AllyBoss::Update(const AllySurroundings& around, const AllyControl* control
     if (around.terrain != nullptr && stepX != 0.0f && HitsWall(position_, tune.footOffset, *around.terrain)) {
         position_.x -= stepX;
     }
-    // 2P の時は画面の外へ出さない
+    // 2Pの時は画面の外へ出さない
     if (control != nullptr && around.cameraHalfWidth > 0.0f) {
         const float limit = around.cameraHalfWidth - tune.screenMargin;
         position_.x = std::clamp(position_.x, around.cameraX - limit, around.cameraX + limit);
@@ -404,7 +412,7 @@ void AllyBoss::StartArenaAssist(WeaponType weapon, const Vector4& color, const V
     assistCooldown_ = AllyTune().arenaAssistCooldown;
 }
 
-/** @brief ラスボス戦の援護を1フレーム進める（斬る瞬間なら true、終わったら体を隠す） */
+/** @brief ラスボス戦の援護を1フレーム進める（斬る瞬間ならtrue、終わったら体を隠す） */
 bool AllyBoss::UpdateArenaAssist() {
     if (assistTimer_ < 0.0f || body_ == nullptr) {
         return false;
@@ -439,7 +447,7 @@ void AllyBoss::UpdateRimGlow() {
     }
     const AllyBossTuning& tune = AllyTune();
     rimTimer_ += gameConstants::kFrameDeltaTime;
-    // 0〜1 で揺らし、一番弱い時でも pulseDepth の分しか減らさない（消えて敵と紛れないように）
+    // 0〜1で揺らして一番弱い時でもpulseDepthの分しか減らさない（消えて敵と紛れないように）
     const float wave = (1.0f + std::sin(rimTimer_ * tune.rimPulseSpeed)) * kHalf;
     const float intensity = tune.rimIntensity * (1.0f - tune.rimPulseDepth * wave);
     body_->SetRimGlow(tune.rimColor, tune.rimPower, intensity);

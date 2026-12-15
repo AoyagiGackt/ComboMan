@@ -8,6 +8,7 @@
 #include "EditorUI.h"
 #include "EditorFlowRow.h"
 #include "JsonHelper.h"
+#include "StringUtility.h"
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -34,7 +35,7 @@ using jsonConfigEditorShared::kLiveColor;
 using jsonConfigEditorShared::kNextBootColor;
 using jsonConfigEditorShared::SavedChild;
 using jsonConfigEditorShared::SavedElement;
-/** @brief UTF-8 の文字列からパスを作る（C++20 で非推奨になった u8path の代わり） */
+/** @brief UTF-8の文字列からパスを作る（C++20で非推奨になったu8pathの代わり） */
 std::filesystem::path Utf8Path(const std::string& text) {
     return std::filesystem::path(std::u8string(text.begin(), text.end()));
 }
@@ -61,18 +62,9 @@ std::string ToUtf8(const std::filesystem::path& path) {
     return std::string(text.begin(), text.end());
 }
 
-/** @brief 小文字にした文字列を返す（英字だけ、日本語はそのまま） */
-std::string ToLower(const std::string& text) {
-    std::string lower = text;
-    std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) {
-        return static_cast<char>(std::tolower(c));
-    });
-    return lower;
-}
-
 /** @brief 拡張子から素材の種類を返す（素材でなければ空） */
 std::string CategoryOf(const std::string& path) {
-    const std::string extension = ToLower(ToUtf8(std::filesystem::path(std::u8string(path.begin(), path.end())).extension()));
+    const std::string extension = StringUtility::ToLower(ToUtf8(std::filesystem::path(std::u8string(path.begin(), path.end())).extension()));
     for (const AssetCategory& category : kAssetCategories) {
         for (const char* candidate : category.extensions) {
             if (candidate != nullptr && extension == candidate) {
@@ -83,12 +75,12 @@ std::string CategoryOf(const std::string& path) {
     return {};
 }
 
-/** @brief 文字列がファイルの場所に見えるか（素材の拡張子で終わる、または Resources/ から始まる） */
+/** @brief 文字列がファイルの場所に見えるか（素材の拡張子で終わる、またはResources/ から始まる） */
 bool LooksLikeAssetPath(const std::string& text) {
     return !CategoryOf(text).empty() || text.rfind("Resources/", 0) == 0;
 }
 
-/** @brief "グループ.キー" の形で子の場所を作る */
+/** @brief "グループ.キー"の形で子の場所を作る */
 std::string JoinPath(const std::string& parent, const std::string& key) {
     return parent.empty() ? key : parent + "." + key;
 }
@@ -106,7 +98,7 @@ bool WriteConfig(const std::filesystem::path& path, const Json& data, const Json
         return false;
     }
     std::ofstream file(std::filesystem::path(temporary), std::ios::binary | std::ios::trunc);
-    // 文字列に壊れた UTF-8 が混じっていても例外にせず置き換え文字にして書き出す
+    // 文字列に壊れたUTF-8が混じっていても例外にせず置き換え文字にして書き出す
     file << data.dump(kIndent, ' ', false, Json::error_handler_t::replace) << '\n';
     file.close();
     // 書き出し中にも別の保存が入ったら次の保存操作であらためて比較する
@@ -128,7 +120,7 @@ bool SameValue(const Json* a, const Json* b) {
     return a && b ? *a == *b : a == b;
 }
 
-/** @brief 共通の元データを基準に双方の変更を統合し、異なる変更が重なった場所を集める */
+/** @brief 共通の元データを基準に双方の変更を統合して異なる変更が重なった場所を集める */
 std::optional<Json> MergeValue(const Json* base, const Json* mine, const Json* disk, const std::string& path,
     bool preferFile, std::vector<std::string>& conflicts) {
     const Json* chosen = mine;
@@ -167,12 +159,12 @@ bool IsNumberArray(const nlohmann::json& value, size_t size) {
     return std::all_of(value.begin(), value.end(), [](const nlohmann::json& v) { return v.is_number(); });
 }
 
-/** @brief 色として編集する配列か（キーに color を含む4つの数値、または不透明度の無い3つの数値） */
+/** @brief 色として編集する配列か（キーにcolorを含む4つの数値、または不透明度の無い3つの数値） */
 bool IsColor(const nlohmann::json& value, const std::string& key, size_t size) {
-    return IsNumberArray(value, size) && ToLower(key).find("color") != std::string::npos;
+    return IsNumberArray(value, size) && StringUtility::ToLower(key).find("color") != std::string::npos;
 }
 
-/** @brief 配列の要素の見出し（name / id / type のどれかがあればそれを添える） */
+/** @brief 配列の要素の見出し（name / id / typeのどれかがあればそれを添える） */
 std::string ElementCaption(const nlohmann::json& element, size_t index) {
     std::string caption = "[" + std::to_string(index) + "]";
     if (element.is_object()) {
@@ -225,7 +217,7 @@ void JsonConfigEditor::ScanConfigFiles() {
     const std::string selectedFile = selected_ >= 0 && selected_ < static_cast<int>(files_.size()) ? files_[selected_].fileName : std::string();
     std::vector<FileEntry> scanned;
     for (const auto& item : std::filesystem::directory_iterator(Utf8Path(configDirectory_), error)) {
-        if (!item.is_regular_file() || ToLower(ToUtf8(item.path().extension())) != ".json") {
+        if (!item.is_regular_file() || StringUtility::ToLower(ToUtf8(item.path().extension())) != ".json") {
             continue;
         }
         const std::string fileName = ToUtf8(item.path().filename());
@@ -279,7 +271,7 @@ void JsonConfigEditor::ScanAssets() {
     if (!std::filesystem::is_directory(assetDirectory_, error)) {
         return;
     }
-    // ゲームが読むのと同じ "Resources/..." の形にそろえる
+    // ゲームが読むのと同じ"Resources/..."の形にそろえる
     const std::filesystem::path base = std::filesystem::path(assetDirectory_).parent_path();
     for (auto it = std::filesystem::recursive_directory_iterator(assetDirectory_, error);
         it != std::filesystem::recursive_directory_iterator(); it.increment(error)) {
@@ -384,7 +376,7 @@ void JsonConfigEditor::SaveEntry(FileEntry& entry, bool resolved, bool preferFil
     FinishSave(entry, *merged, disk != entry.saved);
 }
 
-/** @brief 保存された値を表示に戻し、古い外部値を含む履歴を消す */
+/** @brief 保存された値を表示に戻して古い外部値を含む履歴を消す */
 void JsonConfigEditor::FinishSave(FileEntry& entry, const Json& merged, bool resetHistory) {
     status_ = "保存しました: " + entry.fileName;
     entry.data = merged;
@@ -486,7 +478,7 @@ void JsonConfigEditor::DrawMissingFile(FileEntry& entry) {
     engine::editor::FlowRow actions;
     if (actions.Button("別の名前で保存")) {
         // フォルダの指定や機器名を受け付けず、新規ファイルだけに書く
-        const auto stem = ToLower(name.substr(0, name.find('.')));
+        const auto stem = StringUtility::ToLower(name.substr(0, name.find('.')));
         constexpr size_t kDeviceNameLength = 4;
         const bool numberedDevice = stem.size() == kDeviceNameLength && (stem.starts_with("com") || stem.starts_with("lpt"))
             && std::isdigit(static_cast<unsigned char>(stem.back()));
@@ -496,7 +488,7 @@ void JsonConfigEditor::DrawMissingFile(FileEntry& entry) {
             || name.find_first_of("/\\\\:\"<>|?*") != std::string::npos || device) {
             status_ = "フォルダを含まない、有効なファイル名を入力してください";
         } else {
-            const std::string fileName = ToLower(name).ends_with(".json") ? name : name + ".json";
+            const std::string fileName = StringUtility::ToLower(name).ends_with(".json") ? name : name + ".json";
             const auto destination = Utf8Path(configDirectory_) / Utf8Path(fileName);
             // 別の未保存の編集が元の名前を保持している場合も、その名前を使わない
             const auto used = std::ranges::any_of(files_, [&](const FileEntry& other) {
@@ -657,7 +649,7 @@ bool JsonConfigEditor::DrawValue(nlohmann::json& value, const std::string& path,
         const bool ownMatch = depth > 0 && filter_[0] != '\0' && OwnNameMatches(path, key);
         filterMatchedAncestors_ += ownMatch ? 1 : 0;
         for (auto it = value.begin(); it != value.end(); ++it) {
-            // _comment などの "_" で始まるキーは説明用なので編集対象にしない
+            // _commentなどの"_"で始まるキーは説明用なので編集対象にしない
             if (it.key().empty() || it.key()[0] == '_') {
                 continue;
             }
@@ -676,7 +668,7 @@ bool JsonConfigEditor::DrawValue(nlohmann::json& value, const std::string& path,
         return DrawArray(value, path, key, label, depth, saved);
     }
 
-    // 戻すボタンが押されたら保存時の値へ戻し、続けて戻した値で部品を描く
+    // 戻すボタンが押されたら保存時の値へ戻して続けて戻した値で部品を描く
     if (BeginRow(label, path, value, saved)) {
         value = *saved;
         changed = true;
@@ -702,7 +694,7 @@ bool JsonConfigEditor::DrawValue(nlohmann::json& value, const std::string& path,
 
 /** @brief 数値を整数か小数のドラッグで編集する */
 bool JsonConfigEditor::DrawNumber(nlohmann::json& value, const std::string& path, const std::string& key) {
-    // 名前の表の型を優先し、無ければJSONに書かれた形（小数点の有無）で決める
+    // 名前の表の型を優先して無ければJSONに書かれた形（小数点の有無）で決める
     const std::string type = TypeFor(path, key);
     const bool isInt = type == "int" || (type.empty() && value.is_number_integer());
     if (isInt) {
@@ -713,7 +705,7 @@ bool JsonConfigEditor::DrawNumber(nlohmann::json& value, const std::string& path
         }
         return false;
     }
-    // 単位は数値の後ろに書く（%% は書式の中で % をそのまま出すための書き方）
+    // 単位は数値の後ろに書く（%%は書式の中で %をそのまま出すための書き方）
     float number = value.get<float>();
     std::string unit = UnitFor(path, key);
     for (size_t at = unit.find('%'); at != std::string::npos; at = unit.find('%', at + 2)) {
@@ -732,7 +724,7 @@ bool JsonConfigEditor::DrawNumber(nlohmann::json& value, const std::string& path
     return changed;
 }
 
-/** @brief 文字列を編集する（名前の表に choices があればその候補、ファイルの場所なら素材フォルダから自動で集めた候補のプルダウンにする） */
+/** @brief 文字列を編集する（名前の表にchoicesがあればその候補、ファイルの場所なら素材フォルダから自動で集めた候補のプルダウンにする） */
 bool JsonConfigEditor::DrawString(nlohmann::json& value, const std::string& path, const std::string& key) {
     std::string text = value.get<std::string>();
     // 決まった名前から選ぶ値（手応えの段など）は、書き間違えないよう候補から選ばせる
@@ -781,8 +773,8 @@ bool JsonConfigEditor::DrawString(nlohmann::json& value, const std::string& path
     return false;
 }
 
-/** @brief 配列を編集する（3つの数値=ベクトル、色=カラーピッカー、それ以外は要素の一覧と追加・削除） */
-bool JsonConfigEditor::DrawArray(nlohmann::json& value, const std::string& path, const std::string& key, const std::string& label, int depth,
+/** @brief 色・ベクトルの配列を1行で編集する（変えたか、どちらでもない配列なら何も返さない） */
+std::optional<bool> JsonConfigEditor::DrawArrayAsRow(nlohmann::json& value, const std::string& path, const std::string& key, const std::string& label,
     const nlohmann::json* saved) {
     // 色・ベクトルは1行で編集する（戻すボタンが押されたら保存時の値に戻してから描く）
     const bool rowValue = IsColor(value, key, kColorSize) || IsNumberArray(value, kVector3Size);
@@ -825,6 +817,53 @@ bool JsonConfigEditor::DrawArray(nlohmann::json& value, const std::string& path,
         }
         return reverted;
     }
+    return std::nullopt;
+}
+
+/** @brief 配列のi番目の要素を編集する（変えたらtrue、消すボタンが押されたらremoveIndexに番号を入れる） */
+bool JsonConfigEditor::DrawArrayElement(nlohmann::json& element, size_t i, const std::string& path, const std::string& key, int depth,
+    const nlohmann::json* saved, bool filtering, int& removeIndex) {
+    bool changed = false;
+    if (element.is_object() || element.is_array()) {
+        if (filtering) {
+            ImGui::SetNextItemOpen(true);
+        }
+        // 要素の中身は配列の場所と同じ名前の表で引く（例: 各武器のdamageは"damage"）
+        if (ImGui::TreeNode("##element", "%s", ElementCaption(element, i).c_str())) {
+            for (auto it = element.begin(); element.is_object() && it != element.end(); ++it) {
+                if (it.key().empty() || it.key()[0] == '_') {
+                    continue;
+                }
+                ImGui::PushID(it.key().c_str());
+                changed |= DrawValue(it.value(), JoinPath(path, it.key()), it.key(), LabelFor(JoinPath(path, it.key()), it.key()), depth + 2,
+                    SavedChild(SavedElement(saved, i), it.key()));
+                ImGui::PopID();
+            }
+            if (element.is_array()) {
+                changed |= DrawArray(element, path, key, ElementCaption(element, i), depth + 2, SavedElement(saved, i));
+            }
+            if (ImGui::SmallButton("この要素を消す")) {
+                removeIndex = static_cast<int>(i);
+            }
+            ImGui::TreePop();
+        }
+    } else {
+        // 入力欄は右端まで伸びるので消すボタンは左に置く
+        if (ImGui::SmallButton("x")) {
+            removeIndex = static_cast<int>(i);
+        }
+        ImGui::SameLine();
+        changed |= DrawValue(element, path, key, ElementCaption(element, i), depth + 1, SavedElement(saved, i));
+    }
+    return changed;
+}
+
+/** @brief 配列を編集する（3つの数値=ベクトル、色=カラーピッカー、それ以外は要素の一覧と追加・削除） */
+bool JsonConfigEditor::DrawArray(nlohmann::json& value, const std::string& path, const std::string& key, const std::string& label, int depth,
+    const nlohmann::json* saved) {
+    if (const std::optional<bool> rowChanged = DrawArrayAsRow(value, path, key, label, saved)) {
+        return *rowChanged;
+    }
 
     const std::string caption = label + " (" + std::to_string(value.size()) + ")##" + path;
     // 検索中は畳まれていても中身が見えるように開く
@@ -848,37 +887,7 @@ bool JsonConfigEditor::DrawArray(nlohmann::json& value, const std::string& path,
             moveFrom = static_cast<int>(i);
             moveTo = moveFrom + moveStep;
         }
-        if (element.is_object() || element.is_array()) {
-            if (filtering) {
-                ImGui::SetNextItemOpen(true);
-            }
-            // 要素の中身は配列の場所と同じ名前の表で引く（例: 各武器の damage は "damage"）
-            if (ImGui::TreeNode("##element", "%s", ElementCaption(element, i).c_str())) {
-                for (auto it = element.begin(); element.is_object() && it != element.end(); ++it) {
-                    if (it.key().empty() || it.key()[0] == '_') {
-                        continue;
-                    }
-                    ImGui::PushID(it.key().c_str());
-                    changed |= DrawValue(it.value(), JoinPath(path, it.key()), it.key(), LabelFor(JoinPath(path, it.key()), it.key()), depth + 2,
-                        SavedChild(SavedElement(saved, i), it.key()));
-                    ImGui::PopID();
-                }
-                if (element.is_array()) {
-                    changed |= DrawArray(element, path, key, ElementCaption(element, i), depth + 2, SavedElement(saved, i));
-                }
-                if (ImGui::SmallButton("この要素を消す")) {
-                    removeIndex = static_cast<int>(i);
-                }
-                ImGui::TreePop();
-            }
-        } else {
-            // 入力欄は右端まで伸びるので消すボタンは左に置く
-            if (ImGui::SmallButton("x")) {
-                removeIndex = static_cast<int>(i);
-            }
-            ImGui::SameLine();
-            changed |= DrawValue(element, path, key, ElementCaption(element, i), depth + 1, SavedElement(saved, i));
-        }
+        changed |= DrawArrayElement(element, i, path, key, depth, saved, filtering, removeIndex);
         ImGui::PopID();
     }
     if (removeIndex >= 0) {

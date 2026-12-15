@@ -26,7 +26,7 @@ constexpr const char* kPreviewMark = "（プレビュー中）";
 constexpr ImVec2 kInitialWindowSize = { 460.0f, 420.0f };
 /** @brief 編集中で保存していない時の見出しの色 */
 constexpr ImVec4 kUnsavedColor = { 1.0f, 0.8f, 0.3f, 1.0f };
-/** @brief JSON の文字列の配列を std::vector にする（文字列でない物は飛ばす） */
+/** @brief JSONの文字列の配列をstd::vectorにする（文字列でない物は飛ばす） */
 std::vector<std::string> ToNames(const nlohmann::json& value) {
     std::vector<std::string> names;
     if (!value.is_array()) {
@@ -40,7 +40,7 @@ std::vector<std::string> ToNames(const nlohmann::json& value) {
     return names;
 }
 
-/** @brief 名前の並びに name が入っているか */
+/** @brief 名前の並びにnameが入っているか */
 bool HasName(const std::vector<std::string>& names, const std::string& name) {
     return std::find(names.begin(), names.end(), name) != names.end();
 }
@@ -148,6 +148,52 @@ void PostProcessOrderEditor::Reload() {
     undoStack_.clear();
 }
 
+namespace {
+/** @brief 押された上へ・下へ・外すを並びに反映する（押されていない物は並びの数を渡す、変えたらtrue） */
+bool ApplyOrderButtons(std::vector<std::string>& order, std::vector<std::string>& disabled, size_t moveUp, size_t moveDown, size_t remove) {
+    bool changed = false;
+    // 並びを描き終えてから入れ替える（描いている途中で並びを変えない）
+    if (moveUp < order.size()) {
+        std::swap(order[moveUp], order[moveUp - 1]);
+        changed = true;
+    }
+    if (moveDown < order.size()) {
+        std::swap(order[moveDown], order[moveDown + 1]);
+        changed = true;
+    }
+    if (remove < order.size()) {
+        // 外した物は、登録されていれば最後に掛けられるので、止めたい時はチェックを外す
+        disabled.erase(std::remove(disabled.begin(), disabled.end(), order[remove]), disabled.end());
+        order.erase(order.begin() + static_cast<std::ptrdiff_t>(remove));
+        changed = true;
+    }
+    return changed;
+}
+/** @brief 並びに無い効果を足すボタンを出す（足したらtrue） */
+bool DrawAddCandidates(std::vector<std::string>& order) {
+    bool changed = false;
+    // 登録されているのに並びに無い物を、足す候補として出す
+    std::vector<std::string> candidates;
+    for (const std::string& name : PostProcessStack::GetKnownNames()) {
+        if (!HasName(order, name)) {
+            candidates.push_back(name);
+        }
+    }
+    if (!candidates.empty()) {
+        graphics::editorUI::TextDisabledWrapped("並びに無い物（この場面で登録されていればいちばん最後に掛かります）");
+        FlowRow addRow;
+        for (const std::string& name : candidates) {
+            const std::string label = "足す: " + PostProcessStack::GetDisplayName(name) + "##add" + name;
+            if (addRow.Button(label.c_str())) {
+                order.push_back(name);
+                changed = true;
+            }
+        }
+    }
+    return changed;
+}
+} // namespace
+
 /** @brief 1つの場面の列を、有効のチェック・上へ・下へ・外すのボタンで編集する */
 bool PostProcessOrderEditor::DrawStack(const std::string& stackName, nlohmann::json& stack) {
     const bool active = PostProcessStack::GetActiveStackName() == stackName;
@@ -176,7 +222,7 @@ bool PostProcessOrderEditor::DrawStack(const std::string& stackName, nlohmann::j
         FlowRow row;
         row.Next(CheckboxWidth(label.c_str()));
         if (ImGui::Checkbox(label.c_str(), &enabled)) {
-            // チェックを外した物は disabled に入れ、付けた物は disabled から出す
+            // チェックを外した物はdisabledに入れ、付けた物はdisabledから出す
             if (enabled) {
                 disabled.erase(std::remove(disabled.begin(), disabled.end(), order[i]), disabled.end());
             } else {
@@ -203,40 +249,9 @@ bool PostProcessOrderEditor::DrawStack(const std::string& stackName, nlohmann::j
         }
         ImGui::PopID();
     }
-    // 並びを描き終えてから入れ替える（描いている途中で並びを変えない）
-    if (moveUp < order.size()) {
-        std::swap(order[moveUp], order[moveUp - 1]);
-        changed = true;
-    }
-    if (moveDown < order.size()) {
-        std::swap(order[moveDown], order[moveDown + 1]);
-        changed = true;
-    }
-    if (remove < order.size()) {
-        // 外した物は、登録されていれば最後に掛けられるので、止めたい時はチェックを外す
-        disabled.erase(std::remove(disabled.begin(), disabled.end(), order[remove]), disabled.end());
-        order.erase(order.begin() + static_cast<std::ptrdiff_t>(remove));
-        changed = true;
-    }
+    changed |= ApplyOrderButtons(order, disabled, moveUp, moveDown, remove);
 
-    // 登録されているのに並びに無い物を、足す候補として出す
-    std::vector<std::string> candidates;
-    for (const std::string& name : PostProcessStack::GetKnownNames()) {
-        if (!HasName(order, name)) {
-            candidates.push_back(name);
-        }
-    }
-    if (!candidates.empty()) {
-        graphics::editorUI::TextDisabledWrapped("並びに無い物（この場面で登録されていればいちばん最後に掛かります）");
-        FlowRow addRow;
-        for (const std::string& name : candidates) {
-            const std::string label = "足す: " + PostProcessStack::GetDisplayName(name) + "##add" + name;
-            if (addRow.Button(label.c_str())) {
-                order.push_back(name);
-                changed = true;
-            }
-        }
-    }
+    changed |= DrawAddCandidates(order);
 
     if (changed) {
         // 変える前の中身を、1回分の元に戻す履歴として覚えてから書き換える
@@ -277,7 +292,7 @@ void PostProcessOrderEditor::Save() {
 } // namespace engine::editor
 #else
 namespace engine::editor {
-/** @brief ImGui を使わない構成では何も描かない */
+/** @brief ImGuiを使わない構成では何も描かない */
 void PostProcessOrderEditor::Draw(bool* open) {
     (void)open;
 }

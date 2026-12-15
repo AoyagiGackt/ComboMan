@@ -1,10 +1,12 @@
 {
-  "_comment": "auto=元素材の追加・変更・削除があればcook、それ以外はuse。元素材のない提出先はuse。素材は1つずつ圧縮して入れる（縮まない mp3 などは元のまま）。excludeRawPrefixes=元ファイルのまま入れる素材（JSON・mp3・wav）のうち pak に入れない場所（ゲームで使っていない素材のフォルダ）。pakはexeの隣のResourcesへ出力。off/cook/useの明示指定も可能。",
+  "_comment": "auto=元素材の追加・変更・削除があればcook、それ以外はuse、元素材のない提出先はuse、素材は1つずつ圧縮して入れる（縮まないmp3などは元のまま）、excludeRawPrefixes=元ファイルのまま入れる素材（JSON・mp3・wav）のうちpakに入れない場所（ゲームで使っていない素材のフォルダ）、pakはexeの隣のResourcesへ出力、off/cook/useの明示指定も可能、textureCompression.maxSize=pakに入れる画像の1辺の上限（縦横比を保って半分ずつ縮める、0で上限なし）、maxSizeExcludePrefixes=縮めない場所（画面いっぱいに映る空・大きさをそのまま使う画像）",
   "mode": "auto",
   "path": "Resources/game.pak",
   "excludeRawPrefixes": ["Resources/music/"],
   "textureCompression": {
     "enabled": true,
+    "maxSize": 1024,
+    "maxSizeExcludePrefixes": ["Resources/SkyDome/", "Resources/white.png"],
     "excludePrefixes": [
       "Resources/UI/", "Resources/Time/", "Resources/score/", "Resources/ranking/",
       "Resources/GameClear/", "Resources/GameOver/",

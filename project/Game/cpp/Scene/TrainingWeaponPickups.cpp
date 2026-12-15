@@ -56,7 +56,7 @@ void TrainingWeaponPickups::Initialize(ModelCommon* models) {
         pickup.object->Update();
     }
 }
-/** @brief 置いてある武器の表示を進め、プレイヤーが触れたら装備させる（装備した時 true） */
+/** @brief 置いてある武器の表示を進め、プレイヤーが触れたら装備させる（装備した時true） */
 bool TrainingWeaponPickups::Update(const Vector3& playerPosition, WeaponManager& weapons, float deltaSeconds) {
     bool equipped = false;
 

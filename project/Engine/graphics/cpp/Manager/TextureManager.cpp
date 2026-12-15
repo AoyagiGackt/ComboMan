@@ -54,8 +54,38 @@ HRESULT LoadWicTexture(const wchar_t* path, DirectX::WIC_FLAGS flags, DirectX::S
     return hr;
 }
 
+/**
+ * @brief 1辺が上限を超える画像を、縦横比を保って半分ずつ上限以下まで縮めミップマップを作り直す
+ * @return 縮めたらtrue（上限なし・上限以下・縮められなかった時はfalseで元の画像を使う）
+ */
+bool ShrinkTextureForPack(const std::string& filePath, const DirectX::ScratchImage& source, DirectX::ScratchImage& shrunk) {
+    const auto& metadata = source.GetMetadata();
+    const size_t maxSize = AssetPack::GetInstance()->TextureMaxSize(filePath);
+    if (maxSize == 0 || (metadata.width <= maxSize && metadata.height <= maxSize)
+        || metadata.IsCubemap() || DirectX::IsCompressed(metadata.format)
+        || metadata.dimension != DirectX::TEX_DIMENSION_TEXTURE2D) {
+        return false;
+    }
+    size_t width = metadata.width;
+    size_t height = metadata.height;
+    while (width > maxSize || height > maxSize) {
+        width = (std::max)(width / 2, size_t { 1 });
+        height = (std::max)(height / 2, size_t { 1 });
+    }
+    DirectX::ScratchImage resized;
+    if (FAILED(DirectX::Resize(*source.GetImage(0, 0, 0), width, height, DirectX::TEX_FILTER_DEFAULT, resized))
+        || FAILED(DirectX::GenerateMipMaps(resized.GetImages(), resized.GetImageCount(), resized.GetMetadata(),
+            DirectX::TEX_FILTER_BOX, 0, shrunk))) {
+        Logger::LogWarning("[AssetPack] 画像を縮められなかったため元の大きさで記録します: " + filePath);
+        return false;
+    }
+    return true;
+}
+
 /** @brief cook用の画像をRGBA8へ揃え、アルファに応じたBC形式のDDSへ圧縮する */
-bool CompressTextureForPack(const std::string& filePath, const DirectX::ScratchImage& source, DirectX::Blob& blob) {
+bool CompressTextureForPack(const std::string& filePath, const DirectX::ScratchImage& original, DirectX::Blob& blob) {
+    DirectX::ScratchImage shrunk;
+    const DirectX::ScratchImage& source = ShrinkTextureForPack(filePath, original, shrunk) ? shrunk : original;
     const auto& metadata = source.GetMetadata();
     if (!AssetPack::GetInstance()->ShouldCompressTexture(filePath)
         || metadata.IsCubemap() || DirectX::IsCompressed(metadata.format)
@@ -107,7 +137,7 @@ bool CompressTextureForPack(const std::string& filePath, const DirectX::ScratchI
     return true;
 }
 
-/** @brief WIC で読める画像ファイルを読み込む */
+/** @brief WICで読める画像ファイルを読み込む */
 HRESULT LoadDefaultWicTexture(const wchar_t* path, DirectX::ScratchImage& result) {
     return LoadWicTexture(path, DirectX::WIC_FLAGS_FORCE_SRGB, result);
 }
@@ -132,7 +162,7 @@ constexpr TextureLoader kTextureLoaders[] = {
 // 初期化とテクスチャデコード
 // ══════════════════════════════════════════════════════
 
-/** @brief TextureManager の唯一のインスタンスを返す */
+/** @brief TextureManagerの唯一のインスタンスを返す */
 TextureManager* TextureManager::GetInstance() {
     static TextureManager sInstance;
     return &sInstance;
@@ -160,7 +190,7 @@ void TextureManager::Initialize(DirectXCommon* dxCommon) {
     hr = device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_COPY,
         copyAllocator_.Get(), nullptr, IID_PPV_ARGS(&copyCmdList_));
     ENGINE_ASSERT(SUCCEEDED(hr));
-    // LoadTexture() がいつでも記録できるよう Open 状態のままにしておく
+    // LoadTexture()がいつでも記録できるようOpen状態のままにしておく
 
     // コピーフェンスとイベントを作成（再利用するため永続化）
     hr = device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&copyFence_));
@@ -174,8 +204,80 @@ void TextureManager::Initialize(DirectXCommon* dxCommon) {
     hr = device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT,
         transAllocator_.Get(), nullptr, IID_PPV_ARGS(&transCmdList_));
     ENGINE_ASSERT(SUCCEEDED(hr));
-    transCmdList_->Close(); // FlushUploads() で Reset して使うため最初は閉じておく
+    transCmdList_->Close(); // FlushUploads()でResetして使うため最初は閉じておく
 }
+
+namespace {
+/** @brief 拡張子に合った読み込み方で画像ファイルを読む */
+void LoadTextureFile(const std::wstring& path, const std::string& ext, DirectX::ScratchImage& image) {
+    auto loader = &LoadDefaultWicTexture;
+    for (const auto& entry : kTextureLoaders) {
+        if (ext == entry.extension) {
+            loader = entry.load;
+            break;
+        }
+    }
+    const HRESULT hr = loader(path.c_str(), image);
+    ENGINE_ASSERT(SUCCEEDED(hr));
+}
+
+/** @brief 展開とミップマップ生成を終えた画像を、DDSとしてpakへ記録する */
+void RecordTextureToPack(const std::string& filePath, const std::string& packKey, const DirectX::ScratchImage& image) {
+    // 描画用の画像は変更せず、pak用の非圧縮画像だけRGBA8へ揃える
+    DirectX::ScratchImage packImage;
+    const DirectX::ScratchImage* packSource = &image;
+    const auto& sourceMetadata = image.GetMetadata();
+    const DXGI_FORMAT rgbaFormat = DirectX::IsSRGB(sourceMetadata.format)
+        ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM;
+    if (!DirectX::IsCompressed(sourceMetadata.format) && sourceMetadata.format != rgbaFormat) {
+        if (SUCCEEDED(DirectX::Convert(image.GetImages(), image.GetImageCount(), sourceMetadata,
+                rgbaFormat, DirectX::TEX_FILTER_DEFAULT, DirectX::TEX_THRESHOLD_DEFAULT, packImage))) {
+            packSource = &packImage;
+        } else {
+            Logger::LogWarning("[AssetPack] 画像のRGBA8変換に失敗したため元のDDSを記録します: " + filePath);
+        }
+    }
+    DirectX::Blob blob;
+    if (SUCCEEDED(DirectX::SaveToDDSMemory(packSource->GetImages(), packSource->GetImageCount(),
+            packSource->GetMetadata(), DirectX::DDS_FLAGS_NONE, blob))) {
+        DirectX::Blob compressedBlob;
+        const bool compressed = CompressTextureForPack(filePath, *packSource, compressedBlob)
+            && compressedBlob.GetBufferSize() < blob.GetBufferSize();
+        const DirectX::Blob& recordedBlob = compressed ? compressedBlob : blob;
+        const auto* begin = static_cast<const uint8_t*>(recordedBlob.GetBufferPointer());
+        AssetPack::GetInstance()->Record(packKey, std::vector<uint8_t>(begin, begin + recordedBlob.GetBufferSize()),
+            compressed ? blob.GetBufferSize() : 0);
+    }
+}
+
+/** @brief 画像の全サブリソースをアップロードバッファへ書き込む */
+void WriteUploadBuffer(ID3D12Resource* uploadBuffer, const DirectX::ScratchImage& image,
+    const std::vector<D3D12_PLACED_SUBRESOURCE_FOOTPRINT>& footprints, const std::vector<UINT>& numRows, const std::vector<UINT64>& rowSizes) {
+    const DirectX::TexMetadata& metadata = image.GetMetadata();
+    // BC形式ではnumRowsがブロック行数、rowSizesとrowPitchがブロック行のバイト数になる
+    // アップロードバッファをマップして全サブリソースを1行ずつ書き込む
+    BYTE* pMappedData = nullptr;
+    const HRESULT hr = uploadBuffer->Map(0, nullptr, reinterpret_cast<void**>(&pMappedData));
+    ENGINE_ASSERT(SUCCEEDED(hr));
+
+    for (size_t arrayIndex = 0; arrayIndex < metadata.arraySize; ++arrayIndex) {
+        for (size_t mipLevel = 0; mipLevel < metadata.mipLevels; ++mipLevel) {
+            const UINT subresource = UINT(mipLevel + arrayIndex * metadata.mipLevels);
+            const DirectX::Image* img = image.GetImage(mipLevel, arrayIndex, 0);
+            const D3D12_PLACED_SUBRESOURCE_FOOTPRINT& fp = footprints[subresource];
+            for (UINT row = 0; row < numRows[subresource]; ++row) {
+                memcpy(
+                    pMappedData + fp.Offset + static_cast<UINT64>(row) * fp.Footprint.RowPitch,
+                    img->pixels + static_cast<UINT64>(row) * img->rowPitch,
+                    rowSizes[subresource]);
+            }
+        }
+    }
+
+    uploadBuffer->Unmap(0, nullptr);
+}
+
+} // namespace
 
 /** @brief 画像ファイルをデコードしGPUリソース／アップロードバッファを作成する（コピーコマンドはまだ記録しない） */
 DecodedTexture TextureManager::DecodeTexture(const std::string& filePath) {
@@ -193,14 +295,10 @@ DecodedTexture TextureManager::DecodeTexture(const std::string& filePath) {
     // 画像ファイルを読み込む
     std::wstring filePathW = StringUtility::ConvertString(filePath);
 
-    std::string ext = filePath.substr(filePath.find_last_of('.') + 1);
-    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) {
-        return std::tolower(c);
-    });
+    const std::string ext = StringUtility::ToLower(filePath.substr(filePath.find_last_of('.') + 1));
 
     // 最終的な画像データを格納するScratchImage
     DirectX::ScratchImage finalImage { };
-    HRESULT hr;
 
     // pakにミップマップ生成済みの変換結果があれば、PNGの展開とミップマップ生成を丸ごと省く
     const std::string packKey = "tex:" + filePath;
@@ -208,44 +306,12 @@ DecodedTexture TextureManager::DecodeTexture(const std::string& filePath) {
     const bool loadedFromPack = AssetPack::GetInstance()->Read(packKey, packed)
         && SUCCEEDED(DirectX::LoadFromDDSMemory(packed.data(), packed.size(), DirectX::DDS_FLAGS_NONE, nullptr, finalImage));
     if (!loadedFromPack) {
-        auto loader = &LoadDefaultWicTexture;
-        for (const auto& entry : kTextureLoaders) {
-            if (ext == entry.extension) {
-                loader = entry.load;
-                break;
-            }
-        }
-        hr = loader(filePathW.c_str(), finalImage);
-        ENGINE_ASSERT(SUCCEEDED(hr));
+        LoadTextureFile(filePathW, ext, finalImage);
     }
 
     // cook中は、展開とミップマップ生成を終えた結果をDDSとしてpakへ記録する（元がDDSのキューブマップ等もそのまま入れる）
     if (!loadedFromPack && AssetPack::GetInstance()->IsCooking()) {
-        // 描画用の画像は変更せず、pak用の非圧縮画像だけRGBA8へ揃える
-        DirectX::ScratchImage packImage;
-        const DirectX::ScratchImage* packSource = &finalImage;
-        const auto& sourceMetadata = finalImage.GetMetadata();
-        const DXGI_FORMAT rgbaFormat = DirectX::IsSRGB(sourceMetadata.format)
-            ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM;
-        if (!DirectX::IsCompressed(sourceMetadata.format) && sourceMetadata.format != rgbaFormat) {
-            if (SUCCEEDED(DirectX::Convert(finalImage.GetImages(), finalImage.GetImageCount(), sourceMetadata,
-                    rgbaFormat, DirectX::TEX_FILTER_DEFAULT, DirectX::TEX_THRESHOLD_DEFAULT, packImage))) {
-                packSource = &packImage;
-            } else {
-                Logger::LogWarning("[AssetPack] 画像のRGBA8変換に失敗したため元のDDSを記録します: " + filePath);
-            }
-        }
-        DirectX::Blob blob;
-        if (SUCCEEDED(DirectX::SaveToDDSMemory(packSource->GetImages(), packSource->GetImageCount(),
-                packSource->GetMetadata(), DirectX::DDS_FLAGS_NONE, blob))) {
-            DirectX::Blob compressedBlob;
-            const bool compressed = CompressTextureForPack(filePath, *packSource, compressedBlob)
-                && compressedBlob.GetBufferSize() < blob.GetBufferSize();
-            const DirectX::Blob& recordedBlob = compressed ? compressedBlob : blob;
-            const auto* begin = static_cast<const uint8_t*>(recordedBlob.GetBufferPointer());
-            AssetPack::GetInstance()->Record(packKey, std::vector<uint8_t>(begin, begin + recordedBlob.GetBufferSize()),
-                compressed ? blob.GetBufferSize() : 0);
-        }
+        RecordTextureToPack(filePath, packKey, finalImage);
     }
 
     const DirectX::TexMetadata& metadata = finalImage.GetMetadata();
@@ -260,11 +326,11 @@ DecodedTexture TextureManager::DecodeTexture(const std::string& filePath) {
     resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION(metadata.dimension);
 
     // VRAM（DEFAULT heap）にテクスチャリソースを作成
-    // COMMON 状態で作成することで、コピーキューが COPY_DEST へ自動昇格し、
-    // ExecuteCommandLists 後に COMMON へ自動復帰する（implicit promotion / decay）
+    // COMMON状態で作成することで、コピーキューがCOPY_DESTへ自動昇格して
+    // ExecuteCommandLists後にCOMMONへ自動復帰する（implicit promotion / decay）
     auto resource = pipelineHelper::CreateDefaultResource(device, resourceDesc, D3D12_RESOURCE_STATE_COMMON);
 
-    // GetCopyableFootprints でサブリソースごとのレイアウトと合計サイズを取得
+    // GetCopyableFootprintsでサブリソースごとのレイアウトと合計サイズを取得
     const UINT subresourceCount = UINT(metadata.mipLevels * metadata.arraySize);
     std::vector<D3D12_PLACED_SUBRESOURCE_FOOTPRINT> footprints(subresourceCount);
     std::vector<UINT> numRows(subresourceCount);
@@ -276,27 +342,7 @@ DecodedTexture TextureManager::DecodeTexture(const std::string& filePath) {
     // 全サブリソースぶんの大きさのアップロードバッファ
     ComPtr<ID3D12Resource> uploadBuffer = pipelineHelper::CreateUploadBuffer(device, totalSize);
 
-    // BC形式ではnumRowsがブロック行数、rowSizesとrowPitchがブロック行のバイト数になる
-    // アップロードバッファをマップして全サブリソースを1行ずつ書き込む
-    BYTE* pMappedData = nullptr;
-    hr = uploadBuffer->Map(0, nullptr, reinterpret_cast<void**>(&pMappedData));
-    ENGINE_ASSERT(SUCCEEDED(hr));
-
-    for (size_t arrayIndex = 0; arrayIndex < metadata.arraySize; ++arrayIndex) {
-        for (size_t mipLevel = 0; mipLevel < metadata.mipLevels; ++mipLevel) {
-            const UINT subresource = UINT(mipLevel + arrayIndex * metadata.mipLevels);
-            const DirectX::Image* img = finalImage.GetImage(mipLevel, arrayIndex, 0);
-            const D3D12_PLACED_SUBRESOURCE_FOOTPRINT& fp = footprints[subresource];
-            for (UINT row = 0; row < numRows[subresource]; ++row) {
-                memcpy(
-                    pMappedData + fp.Offset + static_cast<UINT64>(row) * fp.Footprint.RowPitch,
-                    img->pixels + static_cast<UINT64>(row) * img->rowPitch,
-                    rowSizes[subresource]);
-            }
-        }
-    }
-
-    uploadBuffer->Unmap(0, nullptr);
+    WriteUploadBuffer(uploadBuffer.Get(), finalImage, footprints, numRows, rowSizes);
 
     if (comInitializedHere) {
         CoUninitialize();
@@ -313,10 +359,10 @@ DecodedTexture TextureManager::DecodeTexture(const std::string& filePath) {
 // GPUアップロード
 // ══════════════════════════════════════════════════════
 
-/** @brief デコード結果の転送コマンドを記録し、まとめて実行するまで保留する */
+/** @brief デコード結果の転送コマンドを記録してまとめて実行するまで保留する */
 void TextureManager::QueueUpload(const DecodedTexture& decoded) {
     // 永続コピーコマンドリストにサブリソースごとの転送コマンドを記録する
-    // （実行は FlushUploads() で一括して行う）
+    // （実行はFlushUploads()で一括して行う）
     for (UINT subresource = 0; subresource < decoded.subresourceCount; ++subresource) {
         D3D12_TEXTURE_COPY_LOCATION dst { };
         dst.pResource = decoded.resource.Get();
@@ -331,7 +377,7 @@ void TextureManager::QueueUpload(const DecodedTexture& decoded) {
         copyCmdList_->CopyTextureRegion(&dst, 0, 0, 0, &src, nullptr);
     }
 
-    // GPU完了まで uploadBuffer と resource を保持する（FlushUploads() で解放）
+    // GPU完了までuploadBufferとresourceを保持する（FlushUploads()で解放）
     pendingUploadBuffers_.push_back(decoded.uploadBuffer);
     pendingResources_.push_back(decoded.resource);
     hasPendingCopies_ = true;
@@ -360,7 +406,7 @@ void TextureManager::LoadMissingTexture(const std::string& filePath) {
 
 /** @brief 複数のテクスチャをまとめて読み込む */
 void TextureManager::LoadTexturesParallel(const std::vector<std::string>& filePaths) {
-    // 読み込み済みは飛ばし、ファイルも pak にも無いものは警告用のテクスチャで代用する
+    // 読み込み済みは飛ばしてファイルもpakにも無いものは警告用のテクスチャで代用する
     std::vector<std::string> toLoad;
     toLoad.reserve(filePaths.size());
     for (auto& path : filePaths) {
@@ -411,7 +457,7 @@ void TextureManager::LoadTexturesParallel(const std::vector<std::string>& filePa
     }
 }
 
-/** @brief 画像ファイルを読み込み GPUリソースを作成する */
+/** @brief 画像ファイルを読み込みGPUリソースを作成する */
 void TextureManager::LoadTexture(const std::string& filePath) {
     // 読み込み済みなら早期リターン
     if (textureDatas_.contains(filePath)) {
@@ -427,7 +473,7 @@ void TextureManager::LoadTexture(const std::string& filePath) {
     DirectX::TexMetadata metadata;
     ComPtr<ID3D12Resource> resource = LoadAndQueueUpload(filePath, metadata);
 
-    // SRV作成はCPUのみの操作なので GPU完了前でも安全
+    // SRV作成はCPUのみの操作なのでGPU完了前でも安全
     uint32_t srvIndex = SrvManager::GetInstance()->Allocate();
 
     if (metadata.IsCubemap()) {
@@ -450,7 +496,7 @@ void TextureManager::LoadTexture(const std::string& filePath) {
 // テクスチャ参照
 // ══════════════════════════════════════════════════════
 
-/** @brief 読み込み済みテクスチャの SRV インデックスを返す */
+/** @brief 読み込み済みテクスチャのSRVインデックスを返す */
 uint32_t TextureManager::GetTextureIndexByFilePath(const std::string& filePath) {
     ENGINE_ASSERT(textureDatas_.contains(filePath));
     return textureDatas_[filePath].srvIndex;
@@ -473,7 +519,7 @@ const DirectX::TexMetadata& TextureManager::GetMetaData(const std::string& fileP
 // アップロード確定と再読み込み
 // ══════════════════════════════════════════════════════
 
-/** @brief 保留中のテクスチャ転送を一括実行し、GPU との同期を1回だけ行う */
+/** @brief 保留中のテクスチャ転送を一括実行してGPUとの同期を1回だけ行う */
 void TextureManager::FlushUploads() {
     if (!hasPendingCopies_) {
         return;
@@ -495,8 +541,8 @@ void TextureManager::FlushUploads() {
     // コピー完了後にアップロードバッファを解放する
     pendingUploadBuffers_.clear();
 
-    // 3. COMMON → PIXEL_SHADER_RESOURCE バリアをグラフィックスキューで一括処理
-    //    （コピーキューの ExecuteCommandLists 後、リソースは COMMON 状態に復帰している）
+    // 3. COMMON → PIXEL_SHADER_RESOURCEバリアをグラフィックスキューで一括処理
+    //    （コピーキューのExecuteCommandLists後、リソースはCOMMON状態に復帰している）
 
     hr = transAllocator_->Reset();
     ENGINE_ASSERT(SUCCEEDED(hr));
@@ -517,7 +563,7 @@ void TextureManager::FlushUploads() {
     ID3D12CommandList* transCmds[] = { transCmdList_.Get() };
     dxCommon_->GetCommandQueue()->ExecuteCommandLists(1, transCmds);
 
-    // グラフィックスキューの完了待機（DirectXCommon の永続フェンスを再利用）
+    // グラフィックスキューの完了待機（DirectXCommonの永続フェンスを再利用）
     dxCommon_->WaitForGpu();
     pendingResources_.clear();
 
@@ -529,7 +575,7 @@ void TextureManager::FlushUploads() {
     ENGINE_ASSERT(SUCCEEDED(hr));
 }
 
-/** @brief 読み込み済みテクスチャのファイル更新日時をチェックし、変更があれば再読み込みする */
+/** @brief 読み込み済みテクスチャのファイル更新日時をチェックして変更があれば再読み込みする */
 void TextureManager::CheckHotReload() {
     if (!hotReloadEnabled_) {
         return;
@@ -543,7 +589,7 @@ void TextureManager::CheckHotReload() {
     std::vector<Reloaded> reloaded;
 
     for (auto& [path, data] : textureDatas_) {
-        // LoadFromRawRGBA8 生成のテクスチャ（ファイルを持たない）は対象外
+        // LoadFromRawRGBA8生成のテクスチャ（ファイルを持たない）は対象外
         if (data.lastWriteTime == std::filesystem::file_time_type { }) {
             continue;
         }
@@ -585,7 +631,7 @@ void TextureManager::LoadFromRawRGBA8(const std::string& name,
     if (textureDatas_.contains(name)) {
         return;
     }
-    // RGBA の画素データから、ミップ1段のテクスチャを作る
+    // RGBAの画素データから、ミップ1段のテクスチャを作る
     ID3D12Device* device = dxCommon_->GetDevice();
     HRESULT hr;
     // テクスチャリソース（DEFAULT heap）
@@ -604,7 +650,7 @@ void TextureManager::LoadFromRawRGBA8(const std::string& name,
     const UINT64 rowPitch = ((static_cast<UINT64>(width) * kRgbaBytesPerPixel + D3D12_TEXTURE_DATA_PITCH_ALIGNMENT - 1) / D3D12_TEXTURE_DATA_PITCH_ALIGNMENT) * D3D12_TEXTURE_DATA_PITCH_ALIGNMENT;
     const UINT64 uploadSize = rowPitch * height;
     ComPtr<ID3D12Resource> uploadBuffer = pipelineHelper::CreateUploadBuffer(device, uploadSize);
-    // ピクセルデータを行ごとにコピー（RowPitch のパディングに対応）
+    // ピクセルデータを行ごとにコピー（RowPitchのパディングに対応）
     BYTE* pMapped = nullptr;
     hr = uploadBuffer->Map(0, nullptr, reinterpret_cast<void**>(&pMapped));
     ENGINE_ASSERT(SUCCEEDED(hr));
@@ -633,7 +679,7 @@ void TextureManager::LoadFromRawRGBA8(const std::string& name,
     pendingUploadBuffers_.push_back(uploadBuffer);
     pendingResources_.push_back(resource);
     hasPendingCopies_ = true;
-    // SRV 作成
+    // SRV作成
     uint32_t srvIndex = SrvManager::GetInstance()->Allocate();
     SrvManager::GetInstance()->CreateSrvForTexture2D(
         srvIndex, resource.Get(), DXGI_FORMAT_R8G8B8A8_UNORM, 1);

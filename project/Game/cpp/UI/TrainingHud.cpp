@@ -13,19 +13,19 @@
 namespace engine::game {
 namespace {
 constexpr const char* kPanelTexture = "Resources/white.png";
-// 板と文字の色は UiTheme（板=板の色と上の金の線、見出し=金、案内=ふつうの文字、補足=控えめ）
+// 板と文字の色はUiTheme（板=板の色と上の金の線、見出し=金、案内=ふつうの文字、補足=控えめ）
 
 // 右下のナビゲーション枠（上の縁に、ほかの板と同じ金の線を重ねる）
 constexpr Vector2 kNavigationPosition = { 852.0f, 654.0f };
 constexpr Vector2 kNavigationSize = { 404.0f, 58.0f };
 
-// 左上の見出し＋操作ヒントの背景パネル（初期位置、毎フレームアンカーに追従させる、右の操作説明の板は DrawControlsHud が敷く）
+// 左上の見出し＋操作ヒントの背景パネル（初期位置、毎フレームアンカーに追従させる、右の操作説明の板はDrawControlsHudが敷く）
 constexpr Vector2 kWeaponPanelPosition = { 4.0f, 4.0f };
 constexpr Vector2 kWeaponPanelSize = { 520.0f, 78.0f }; // 見出し1行と操作ヒント2行が収まる高さ
 
 // 操作説明パネルが画面外へはみ出さないためのアンカー可動範囲
 constexpr float kControlsAnchorMin = 8.0f;
-constexpr float kControlsAnchorMaxX = gameConstants::kScreenWidth - kControlsAnchorMin; // 板の幅が入らない分は DrawControlsHud が左へ寄せる
+constexpr float kControlsAnchorMaxX = gameConstants::kScreenWidth - kControlsAnchorMin; // 板の幅が入らない分はDrawControlsHudが左へ寄せる
 constexpr float kControlsAnchorMaxY = 450.0f;
 
 // 見出しの下に出す操作ヒント
@@ -38,7 +38,7 @@ constexpr float kStageSelectTextScale = 1.1f;
 constexpr Vector2 kTitleTextOffset = { 20.0f, 35.0f };
 constexpr float kTitleTextScale = 0.9f;
 
-// 既定の配置（F2のエディタで動かした値は Resources/Config/UI/training.json に保存される）
+// 既定の配置（F2のエディタで動かした値はResources/Config/UI/training.jsonに保存される）
 constexpr const char* kLayoutName = "training";
 constexpr Vector2 kControlsAnchor = { 1050.0f, 12.0f }; // 画面の右上（バトルテストと同じ）
 }
@@ -104,7 +104,7 @@ void TrainingHud::QueueText(FontRenderer& font) const {
     };
     hint(prompt(L"{Attack}：コンボ　{Down}+{Attack}：打ち上げ　空中{Attack}：追撃"), y);
     hint(prompt(L"{Dodge}：回避　{Skill}：武器固有技"), y + kHintLineHeight);
-    sceneShared::DrawControlsHud(font, controlsAnchor_, L": バトルテストへ移動");
+    sceneShared::DrawControlsHud(font, controlsAnchor_, L": 実戦トレーニングへ移動");
 
     const Vector2 stageSelect = { navigationPosition_.x + kStageSelectTextOffset.x, navigationPosition_.y + kStageSelectTextOffset.y };
     const float stageSelectScale = layout.Float("navigation.stage_select_scale", kStageSelectTextScale);

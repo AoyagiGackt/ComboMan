@@ -1,7 +1,7 @@
 /**
  * @file BattleTestSceneHud.cpp
  * @brief BattleTestSceneの武器スロットHUD（アイコン切替演出・描画）を実装するファイル
- * @note BattleTestScene の武器スロットHUDだけを BattleTestScene.cpp から分けて置いている（クラスは BattleTestScene のまま）
+ * @note BattleTestSceneの武器スロットHUDだけをBattleTestScene.cppから分けて置いている（クラスはBattleTestSceneのまま）
  */
 #include "BattleTestScene.h"
 #include "WeaponSlotHud.h"

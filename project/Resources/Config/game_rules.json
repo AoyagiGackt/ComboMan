@@ -1,21 +1,20 @@
 {
-  "_comment": "本編ステージの進行ルール。clearFlagはノードグラフのRequestStageClearノードやSetFlagノードからも立てられる。finalFloorが0ならlevelPathsの数が最終フロアになる。gunSwitchEnabledをfalseにすると銃は最初の1丁だけになり、銃切替の案内も出さない。randomEnemyWeaponsをtrueにすると、道中の武器持ちの敵の武器を、プレイヤーがまだ持っていない enemyWeaponPool の武器から抽選する（ボスは配置どおり）。allPickupsBonusはステージのエネルギーコアを全部集めてクリアした時に結果画面で加えるスコア。",
+  "_comment": "本編ステージの進行ルール、clearFlagはノードグラフのRequestStageClearノードやSetFlagノードからも立てられる、finalFloorが0ならlevelPathsの数が最終フロアになる、randomEnemyWeaponsをtrueにすると、道中の武器持ちの敵の武器を、プレイヤーがまだ持っていないenemyWeaponPoolの武器から抽選する（ボスは配置どおり）、allPickupsBonusはステージのエネルギーコアを全部集めてクリアした時に結果画面で加えるスコア",
   "requireBossWeaponSteal": true,
   "clearFlag": "stage_clear",
   "gameOverOnHpZero": true,
   "resultDisplaySeconds": 2.5,
   "finalFloor": 0,
   "bossHp": {
-    "combat": 22,
-    "elite": 36,
-    "boss": 56
+    "combat": 36,
+    "elite": 60,
+    "boss": 95
   },
-  "weaponEnemyHp": 7,
-  "flyingWeaponEnemyHp": 4,
+  "weaponEnemyHp": 11,
+  "flyingWeaponEnemyHp": 6,
   "playerMaxHp": 30,
   "starterWeapon": "Sword",
   "bossStealWeapon": "Hammer",
-  "gunSwitchEnabled": false,
   "randomEnemyWeapons": true,
   "enemyWeaponPool": ["Sword", "Spear", "Hammer", "Dagger", "Greatsword", "Scythe", "Axe"],
   "bossColor": [

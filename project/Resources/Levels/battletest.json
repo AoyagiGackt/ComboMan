@@ -336,6 +336,61 @@
       "textSpace": "screen",
       "texture": "Resources/block/terrain/terrain_palette_dusk.png",
       "type": "row"
+    },
+    {
+      "activationDelay": 0.0,
+      "activationFlag": "",
+      "activeWhenFlag": true,
+      "axis": "x",
+      "cameraBlendSeconds": 0.5,
+      "cameraHoldSeconds": 2.0,
+      "conditionSeconds": 0.0,
+      "conditionType": "manual",
+      "count": 1,
+      "enabled": true,
+      "enemyGroup": "",
+      "gimmickMotion": "swing",
+      "kind": "gimmick",
+      "lighting": true,
+      "meshCollider": false,
+      "model": "Resources/block/gimmick/gimmick_swing.obj",
+      "motionAmount": 0.7,
+      "motionSpeed": 1.6,
+      "name": "test_swing",
+      "parent": "",
+      "patrolRoute": "",
+      "patrolSpeed": 1.5,
+      "position": [
+        15.0,
+        9.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "routeOrder": 0,
+      "scale": [
+        1.0,
+        4.5,
+        1.0
+      ],
+      "solid": false,
+      "spawnType": "basic",
+      "step": 1.0,
+      "text": "",
+      "textBold": false,
+      "textColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "textScale": 1.5,
+      "textSpace": "screen",
+      "texture": "Resources/block/gimmick/gimmick_palette.png",
+      "type": "static"
     }
   ],
   "playerSpawn": [

@@ -8,7 +8,7 @@ namespace engine {
 
 /** @brief プロセス内で共有する実行状況管理を返す */
 CrashContext& CrashContext::GetInstance() {
-    // 関数ローカルstaticを利用し、初回アクセス時の生成をC++ランタイムへ委ねる
+    // 関数ローカルstaticを利用して初回アクセス時の生成をC++ランタイムへ委ねる
     static CrashContext sInstance;
     return sInstance;
 }

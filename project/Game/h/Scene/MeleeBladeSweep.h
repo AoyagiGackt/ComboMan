@@ -25,21 +25,16 @@ public:
         next_ = 0;
     }
     /**
-     * @brief 武器の届く範囲の箱を、刃が通った所（横と上下に padding を足す）との重なりに絞る
-     * @return 重なりの箱、刃を覚えていなければ range のまま、重ならなければ無し
-     * @note 奥行きは 2.5D の厚みいっぱいの range のままにする（刃の奥行きで狭めると手前と奥の敵に当たらない）
+     * @brief 武器の届く範囲の箱を、刃が通った所（横と上下にpaddingを足す）との重なりに絞る
+     * @return 重なりの箱、刃を覚えていなければrangeのまま、重ならなければ無し
+     * @note 奥行きは2.5Dの厚みいっぱいのrangeのままにする（刃の奥行きで狭めると手前と奥の敵に当たらない）
      */
     std::optional<AABB> Clamp(const AABB& range, float padding) const {
-        if (count_ == 0) {
+        const std::optional<AABB> swept = Bounds();
+        if (!swept) {
             return range;
         }
-        AABB blade = { samples_[0].base, samples_[0].base };
-        for (int i = 0; i < count_; ++i) {
-            for (const Vector3& point : { samples_[i].base, samples_[i].tip }) {
-                blade.min = { (std::min)(blade.min.x, point.x), (std::min)(blade.min.y, point.y), blade.min.z };
-                blade.max = { (std::max)(blade.max.x, point.x), (std::max)(blade.max.y, point.y), blade.max.z };
-            }
-        }
+        const AABB& blade = *swept;
         AABB result = range;
         result.min.x = (std::max)(range.min.x, blade.min.x - padding);
         result.max.x = (std::min)(range.max.x, blade.max.x + padding);
@@ -49,6 +44,24 @@ public:
             return std::nullopt;
         }
         return result;
+    }
+
+    /**
+     * @brief 覚えている刃の根元と先端を全部囲む横と上下の範囲を返す
+     * @return 刃を覚えていなければ無し、奥行きは最初の根元の値のままで使わない
+     */
+    std::optional<AABB> Bounds() const {
+        if (count_ == 0) {
+            return std::nullopt;
+        }
+        AABB blade = { samples_[0].base, samples_[0].base };
+        for (int i = 0; i < count_; ++i) {
+            for (const Vector3& point : { samples_[i].base, samples_[i].tip }) {
+                blade.min = { (std::min)(blade.min.x, point.x), (std::min)(blade.min.y, point.y), blade.min.z };
+                blade.max = { (std::max)(blade.max.x, point.x), (std::max)(blade.max.y, point.y), blade.max.z };
+            }
+        }
+        return blade;
     }
 
 private:

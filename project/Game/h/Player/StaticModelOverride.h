@@ -51,8 +51,8 @@ public:
     }
 
 private:
-    engine::graphics::Model* model_ = nullptr; ///< 実体は ModelManager が所有・共有する
-    std::unique_ptr<engine::graphics::Object3d> object_; ///< 描く実体（差し替えていなければ nullptr）
+    engine::graphics::Model* model_ = nullptr; ///< 実体はModelManagerが所有・共有する
+    std::unique_ptr<engine::graphics::Object3d> object_; ///< 描く実体（差し替えていなければnullptr）
     float footOffset_ = 0.0f; ///< モデル原点から最下点までの距離（大きさをそろえた後、中心が原点のモデルでも足元を合わせる）
     std::string modelPath_; ///< 差し替えに使っているモデルのパス
     std::string texturePath_; ///< 差し替えに使っているテクスチャのパス

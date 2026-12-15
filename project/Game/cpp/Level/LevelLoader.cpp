@@ -115,7 +115,7 @@ namespace {
     constexpr const char* kGameModeKey = "gameMode"; // ゲームの型の項目名
     constexpr const char* kPathKey = "path"; // 道の項目名
 
-    /** @brief JSON配列の各要素を対応表で読み、読んだ後に extra で個別の項目を足す */
+    /** @brief JSON配列の各要素を対応表で読み、読んだ後にextraで個別の項目を足す */
     template <class Desc, size_t N, class Extra>
     std::vector<Desc> ReadList(const nlohmann::json& list, const JsonField<Desc> (&fields)[N], const Extra& extra) {
         std::vector<Desc> result;
@@ -131,7 +131,7 @@ namespace {
         return result;
     }
 
-    /** @brief 一覧の各要素を対応表で書き出し、extra で個別の項目を足したJSON配列を返す */
+    /** @brief 一覧の各要素を対応表で書き出してextraで個別の項目を足したJSON配列を返す */
     template <class Desc, size_t N, class Extra>
     nlohmann::json WriteList(const std::vector<Desc>& list, const JsonField<Desc> (&fields)[N], const Extra& extra) {
         nlohmann::json result = nlohmann::json::array();
@@ -239,7 +239,7 @@ LevelSpawnResult levelLoader::Spawn(const LevelData& data, ModelCommon* modelCom
     LevelSpawnResult result;
     std::unordered_map<std::string, Model*> modelCache;
 
-    // 親チェーンをたどってワールド位置を求める（エディタと同じく親のZ回転も反映し、循環参照は深さ上限で打ち切る）
+    // 親チェーンをたどってワールド位置を求める（エディタと同じく親のZ回転も反映して循環参照は深さ上限で打ち切る）
     std::unordered_map<std::string, const ObjectDesc*> byName;
     for (const auto& desc : data.objects) {
         if (!desc.name.empty()) {
@@ -254,7 +254,7 @@ LevelSpawnResult levelLoader::Spawn(const LevelData& data, ModelCommon* modelCom
         return ResolveWorldPosition(desc, findParent);
     };
 
-    // モデルを読み込み、所有権は result に持たせて生ポインタをキャッシュする
+    // モデルを読み込み、所有権はresultに持たせて生ポインタをキャッシュする
     auto getModel = [&](const std::string& modelPath, const std::string& texPath) -> Model* {
         std::string key = modelPath + '|' + texPath;
         auto it = modelCache.find(key);
@@ -283,7 +283,7 @@ LevelSpawnResult levelLoader::Spawn(const LevelData& data, ModelCommon* modelCom
         Model* model = getModel(desc.model, desc.texture);
         Vector3 basePos = worldPositionOf(desc);
 
-        // 1個置くか axis方向へ count 個並べる
+        // 1個置くかaxis方向へcount個並べる
         const int copies = PlacementCopyCount(desc);
         for (int i = 0; i < copies; ++i) {
             const Vector3 pos = PlacementInstancePosition(desc, basePos, i);

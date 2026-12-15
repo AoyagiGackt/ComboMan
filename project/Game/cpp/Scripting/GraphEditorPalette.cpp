@@ -24,7 +24,7 @@
 namespace engine::game {
 namespace {
 constexpr float kNodeSearchWidth = 200.0f;
-/** @brief お手本のグラフを置くフォルダ（ここに置いた .json はすべて一覧に出る） */
+/** @brief お手本のグラフを置くフォルダ（ここに置いた .jsonはすべて一覧に出る） */
 constexpr const char* kTemplateDirectory = "Resources/Graphs/Templates";
 constexpr ImVec2 kVariablesWindowPos = { 20.0f, 470.0f };
 constexpr ImVec2 kVariablesWindowSize = { 300.0f, 220.0f };
@@ -89,7 +89,7 @@ void GraphEditor::InsertTemplate(const GraphDesc& sample) {
         graph_.nodes[copy.id] = std::move(copy);
     }
 
-    // お手本の中の線を追加先につなぎ直し、説明も同じ距離だけ動かす
+    // お手本の中の線を追加先につなぎ直して説明も同じ距離だけ動かす
     for (const auto& id : selectedNodeIds_) {
         RemapNodeLinks(graph_.nodes.at(id), ids);
     }
@@ -145,10 +145,87 @@ void GraphEditor::DrawTemplateMenu() {
     ImGui::EndMenu();
 }
 
+/** @brief メニュー項目を出してマウスを乗せたら説明、押したらそのノードを追加する */
+void GraphEditor::DrawAddNodeItem(const std::string& type) {
+    // 日本語名で並べ右にtype名を薄く添える
+    const std::string label = GraphNodeLabels::TypeName(type) + "##" + type;
+    bool clicked = ImGui::MenuItem(label.c_str(), type.c_str());
+    if (ImGui::IsItemHovered()) {
+        // 説明が登録されているノードだけツールチップを出す
+        const NodeTypeSpec* spec = NodeRegistry::GetInstance()->FindSpec(type);
+        if (spec && !spec->description.empty()) {
+            graphics::editorUI::TooltipWrapped("%s", spec->description.c_str());
+        }
+    }
+    if (clicked) {
+        AddNodeOfType(type);
+    }
+}
+
+/** @brief 検索に当てはまるノードを並べる（Enterが押されていれば先頭を追加する） */
+void GraphEditor::DrawNodeSearchResults(bool enterPressed) {
+    // 検索中はカテゴリ分けをやめ、名前・ジャンル・説明のどれかに一致した物をフラットに並べる
+    const std::string query = nodeSearchBuf_;
+    namespace editorUI = graphics::editorUI;
+    bool anyMatch = false;
+    for (const std::string& type : NodeRegistry::GetInstance()->GetRegisteredTypes()) {
+        // 大文字小文字を区別せずに比べる（説明の無いノードは名前だけで判定）
+        const NodeTypeSpec* spec = NodeRegistry::GetInstance()->FindSpec(type);
+        bool match = editorUI::ContainsIgnoreCase(type, query)
+            || editorUI::ContainsIgnoreCase(GraphNodeLabels::TypeName(type), query)
+            || (spec && (editorUI::ContainsIgnoreCase(spec->category, query) || editorUI::ContainsIgnoreCase(spec->description, query)));
+        if (match) {
+            // 検索欄でEnterを押したら先頭の候補を追加して閉じる
+            if (enterPressed && !anyMatch) {
+                AddNodeOfType(type);
+                ImGui::CloseCurrentPopup();
+            }
+            DrawAddNodeItem(type);
+            anyMatch = true;
+        }
+    }
+    // 1件も当たらなかったことを伝える
+    if (!anyMatch) {
+        ImGui::TextDisabled("該当なし");
+    }
+}
+
+/** @brief ノードを分類ごとに並べる */
+void GraphEditor::DrawNodeCategories() {
+    // カテゴリごとにグループ化する（よく使う分類は直接、他はサブメニューにまとめる）
+    std::map<std::string, std::vector<std::string>> byCategory;
+    for (const std::string& type : NodeRegistry::GetInstance()->GetRegisteredTypes()) {
+        const NodeTypeSpec* spec = NodeRegistry::GetInstance()->FindSpec(type);
+        std::string cat = (spec && !spec->category.empty()) ? spec->category : "その他";
+        byCategory[cat].push_back(type);
+    }
+
+    // よく使う分類はサブメニューに入れず、先頭に直接並べる
+    auto itFreq = byCategory.find("よく使う");
+    if (itFreq != byCategory.end()) {
+        for (const std::string& type : itFreq->second) {
+            DrawAddNodeItem(type);
+        }
+        // 下のサブメニューに二重に出ないよう表から外す
+        byCategory.erase(itFreq);
+        ImGui::Separator();
+    }
+
+    // 残りの分類はサブメニューにする（mapなので分類名の順に並ぶ）
+    for (auto& [cat, types] : byCategory) {
+        if (ImGui::BeginMenu(cat.c_str())) {
+            for (const std::string& type : types) {
+                DrawAddNodeItem(type);
+            }
+            ImGui::EndMenu();
+        }
+    }
+}
+
 /** @brief ノードを追加するメニューを出す */
 void GraphEditor::DrawAddNodeMenu() {
     if (ImGui::BeginPopup("AddNodePopup")) {
-        // メニューを開いた直後は検索欄へフォーカスし、そのままタイプして絞り込めるようにする
+        // メニューを開いた直後は検索欄へフォーカスしてそのままタイプして絞り込めるようにする
         if (ImGui::IsWindowAppearing()) {
             ImGui::SetKeyboardFocusHere();
         }
@@ -156,48 +233,8 @@ void GraphEditor::DrawAddNodeMenu() {
         const bool enterPressed = ImGui::InputTextWithHint("##nodeSearch", "検索（Enterで先頭を追加）", nodeSearchBuf_, sizeof(nodeSearchBuf_), ImGuiInputTextFlags_EnterReturnsTrue);
         ImGui::Separator();
 
-        // メニュー項目を出し、マウスを乗せたら説明、押したらそのノードを追加する
-        auto drawItem = [&](const std::string& type) {
-            // 日本語名で並べ右に type 名を薄く添える
-            const std::string label = GraphNodeLabels::TypeName(type) + "##" + type;
-            bool clicked = ImGui::MenuItem(label.c_str(), type.c_str());
-            if (ImGui::IsItemHovered()) {
-                // 説明が登録されているノードだけツールチップを出す
-                const NodeTypeSpec* spec = NodeRegistry::GetInstance()->FindSpec(type);
-                if (spec && !spec->description.empty()) {
-                    graphics::editorUI::TooltipWrapped("%s", spec->description.c_str());
-                }
-            }
-            if (clicked) {
-                AddNodeOfType(type);
-            }
-        };
-
         if (nodeSearchBuf_[0] != '\0') {
-            // 検索中はカテゴリ分けをやめ、名前・ジャンル・説明のどれかに一致した物をフラットに並べる
-            const std::string query = nodeSearchBuf_;
-            namespace editorUI = graphics::editorUI;
-            bool anyMatch = false;
-            for (const std::string& type : NodeRegistry::GetInstance()->GetRegisteredTypes()) {
-                // 大文字小文字を区別せずに比べる（説明の無いノードは名前だけで判定）
-                const NodeTypeSpec* spec = NodeRegistry::GetInstance()->FindSpec(type);
-                bool match = editorUI::ContainsIgnoreCase(type, query)
-                    || editorUI::ContainsIgnoreCase(GraphNodeLabels::TypeName(type), query)
-                    || (spec && (editorUI::ContainsIgnoreCase(spec->category, query) || editorUI::ContainsIgnoreCase(spec->description, query)));
-                if (match) {
-                    // 検索欄でEnterを押したら先頭の候補を追加して閉じる
-                    if (enterPressed && !anyMatch) {
-                        AddNodeOfType(type);
-                        ImGui::CloseCurrentPopup();
-                    }
-                    drawItem(type);
-                    anyMatch = true;
-                }
-            }
-            // 1件も当たらなかったことを伝える
-            if (!anyMatch) {
-                ImGui::TextDisabled("該当なし");
-            }
+            DrawNodeSearchResults(enterPressed);
             // 検索中はカテゴリ一覧とコメント枠の項目を出さずに閉じる
             ImGui::EndPopup();
             return;
@@ -206,34 +243,7 @@ void GraphEditor::DrawAddNodeMenu() {
         DrawTemplateMenu();
         ImGui::Separator();
 
-        // カテゴリごとにグループ化する（よく使う分類は直接、他はサブメニューにまとめる）
-        std::map<std::string, std::vector<std::string>> byCategory;
-        for (const std::string& type : NodeRegistry::GetInstance()->GetRegisteredTypes()) {
-            const NodeTypeSpec* spec = NodeRegistry::GetInstance()->FindSpec(type);
-            std::string cat = (spec && !spec->category.empty()) ? spec->category : "その他";
-            byCategory[cat].push_back(type);
-        }
-
-        // よく使う分類はサブメニューに入れず、先頭に直接並べる
-        auto itFreq = byCategory.find("よく使う");
-        if (itFreq != byCategory.end()) {
-            for (const std::string& type : itFreq->second) {
-                drawItem(type);
-            }
-            // 下のサブメニューに二重に出ないよう表から外す
-            byCategory.erase(itFreq);
-            ImGui::Separator();
-        }
-
-        // 残りの分類はサブメニューにする（map なので分類名の順に並ぶ）
-        for (auto& [cat, types] : byCategory) {
-            if (ImGui::BeginMenu(cat.c_str())) {
-                for (const std::string& type : types) {
-                    drawItem(type);
-                }
-                ImGui::EndMenu();
-            }
-        }
+        DrawNodeCategories();
 
         ImGui::Separator();
         // 右クリックした位置にコメント枠を作って選択する
@@ -254,12 +264,12 @@ void GraphEditor::DrawAddNodeMenu() {
     }
 }
 
-/** @brief コメント（注釈用の色付き矩形）の描画とテキスト編集（移動とリサイズは UpdateCommentDrag） */
+/** @brief コメント（注釈用の色付き矩形）の描画とテキスト編集（移動とリサイズはUpdateCommentDrag） */
 void GraphEditor::DrawComments(ImDrawList* dl) {
     // ノードより奥に重なるチャンネルへ描く
     dl->ChannelsSetCurrent(GraphEditorDrawingStyle::kCommentChannel);
     for (auto& [id, c] : graph_.comments) {
-        // ボタンの名前がコメントごとに重ならないよう id で区別する
+        // ボタンの名前がコメントごとに重ならないようidで区別する
         ImGui::PushID(id.c_str());
 
         // グラフ上の座標を、スクロールと拡大率を掛けて画面の座標へ直す
@@ -300,7 +310,7 @@ void GraphEditor::DrawComments(ImDrawList* dl) {
     }
 }
 
-/** @brief Run中のグラフ変数を一覧表示し、その場で上書きテストできるパネル */
+/** @brief Run中のグラフ変数を一覧表示してその場で上書きテストできるパネル */
 void GraphEditor::DrawVariablesPanel() {
     if (!testRuntime_.IsRunning()) {
         return;
@@ -574,7 +584,7 @@ void GraphEditor::UpdateHoverCursor(const CanvasFrameState& state) {
 
 /** @brief 右クリックメニュー・Delete・全体表示などの操作を処理する */
 void GraphEditor::HandleCanvasShortcuts(const CanvasFrameState& state) {
-    // 右クリックはカーソルの下の物で分ける（ピンの配線解除は UpdatePinInteraction で処理済み）
+    // 右クリックはカーソルの下の物で分ける（ピンの配線解除はUpdatePinInteractionで処理済み）
     // ドラッグや配線の途中はメニューを開かない
     const bool busy = drag_.kind != CanvasDragKind::kNone || linking_ || dataLinking_;
     if (!busy && state.canvasHovered && state.hoveredPin == nullptr && ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {

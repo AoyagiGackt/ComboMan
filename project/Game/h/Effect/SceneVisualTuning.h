@@ -104,7 +104,6 @@ struct PlayerVisualSettings {
     float awakenPulseBase = 0.7f;
     float awakenRed = 0.15f;
     float awakenGreen = 0.55f;
-    bool showGunModel = false; ///< 手に銃のモデルを持たせて描くか（描かない時は弾の光だけで射撃を見せる）
     float fusionPartnerScale = 0.8f; ///< 合体の素材の武器を土台の柄頭に付ける時の大きさ（素材そのままの大きさに対する倍率）
     float fusionPartnerGap = 0.1f; ///< 合体の素材の武器を土台の柄頭からどれだけ先へずらすか（手の骨の空間の長さ）
 };
@@ -209,15 +208,10 @@ struct LevelVisualSettings {
     float pickupFlashSeconds = 0.08f;
 };
 
-/** @brief 訓練戦闘の命中と射撃演出の調整値 */
+/** @brief 訓練戦闘の命中演出の調整値 */
 struct BattleCombatVisualSettings {
     Vector4 slamFlashColor = { 1.0f, 0.6f, 0.3f, 0.30f };
     float slamFlashDuration = 0.10f;
-    float muzzleSpeedStep = 1.0f; ///< /< 1粒ごとの速度加算
-    float muzzleLifeTime = 0.35f; ///< /< パーティクル寿命（秒）
-    float muzzleScale = 0.14f; ///< /< パーティクルの大きさ
-    int minMuzzleBullets = 2; ///< /< 単発の銃でも扇に見えるよう最低限出す粒数
-    float muzzleHalfRange = 0.5f; ///< /< 粒の並びを -0.5〜+0.5 に割り振る
     float hitEffectHeight = 0.5f; ///< /< ダミー中心からヒット演出を出す高さ
     float knightHitEffectHeight = 0.7f;
     Vector4 launcherFlashColor = { 1.0f, 0.95f, 0.7f, 0.25f };
@@ -265,15 +259,13 @@ struct BattleFinisherVisualSettings {
 
 /** @brief 訓練場のポータルと画面演出の調整値 */
 struct TrainingVisualSettings {
-    int warpPortalBlockCount = 5;
-    float warpPortalBlockSpacing = 1.0f;
     Vector4 warpPortalColor = { 0.1f, 0.9f, 1.0f, 0.9f };
     float warpPulseBase = 0.6f;
     float warpPulseAmplitude = 0.4f;
     float warpPulseSpeed = 4.0f;
     float warpPulseAlpha = 0.85f;
     float warpLabelWorldY = 5.0f;
-    float warpLabelScale = 1.5f;
+    float warpLabelScale = 1.0f;
     Vector4 warpLabelColor = { 0.2f, 1.0f, 1.0f, 1.0f };
     Vector4 finisherFlashColor = { 0.75f, 0.95f, 1.0f, 0.65f };
     float slashLineLengthMin = 4.0f;
@@ -292,8 +284,6 @@ struct BattleVisualSettings {
     float barUp = 70.0f;
     float barH = 8.0f;
     float barW = 60.0f;
-    int warpPortalBlockCount = 5;
-    float warpPortalBlockSpacing = 1.0f;
     Vector4 warpPortalColor = { 1.0f, 0.5f, 0.1f, 0.9f };
     float warpPulseBase = 0.6f;
     float warpPulseAmplitude = 0.4f;
@@ -348,7 +338,7 @@ public:
     static const GameplayVisualSettings& Gameplay();
     /** @brief 配置物の回復と取得演出の設定を参照する */
     static const LevelVisualSettings& Level();
-    /** @brief 訓練戦闘の命中と射撃演出の設定を参照する */
+    /** @brief 訓練戦闘の命中演出の設定を参照する */
     static const BattleCombatVisualSettings& BattleCombat();
     /** @brief 訓練フィニッシャーの開始と解放演出の設定を参照する */
     static const BattleFinisherVisualSettings& BattleFinisher();

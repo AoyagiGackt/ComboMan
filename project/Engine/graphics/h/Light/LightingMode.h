@@ -6,7 +6,7 @@
 namespace engine {
 /**
  * @brief ライティングの計算方式を指定する列挙型
- * @note マテリアル設定（Material構造体）の shadingType 等に使用します
+ * @note マテリアル設定（Material構造体）のshadingType等に使用します
  */
 enum class LightingMode {
 
@@ -19,17 +19,17 @@ enum class LightingMode {
     kLambert = 1,
 
     /** * @brief ハーフランバート（Half-Lambert）
-     * @note 影の範囲を 0.5~1.0 に補正する方式影が真っ暗にならず、柔らかい印象になります
+     * @note 影の範囲を0.5~1.0に補正する方式影が真っ暗にならず、柔らかい印象になります
      */
     kHalfLambert = 2,
 
-    /** @brief Lambert 拡散 + Phong 鏡面反射 */
+    /** @brief Lambert拡散 + Phong鏡面反射 */
     kLambertPhong = 3,
 
-    /** @brief HalfLambert 拡散 + Phong 鏡面反射 */
+    /** @brief HalfLambert拡散 + Phong鏡面反射 */
     kHalfLambertPhong = 4,
 
-    /** @brief Cook-Torrance PBR（GGX NDF + Smith-Schlick 幾何 + Fresnel-Schlick）*/
+    /** @brief Cook-Torrance PBR（GGX NDF + Smith-Schlick幾何 + Fresnel-Schlick）*/
     kPBR = 5
 };
 

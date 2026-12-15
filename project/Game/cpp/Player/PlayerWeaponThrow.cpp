@@ -65,7 +65,7 @@ void Player::UpdateWeaponThrow(Input* input, const std::vector<AABB>& blocks) {
     }
 }
 
-/** @brief from から toX へ横に投げた物が、地形とステージの端の手前で止まる横位置を返す */
+/** @brief fromからtoXへ横に投げた物が、地形とステージの端の手前で止まる横位置を返す */
 float Player::ClampThrowX(const Vector3& from, float toX, float radius) const {
     float result = ClampToStageX(toX);
     const bool forward = toX >= from.x;
@@ -83,6 +83,14 @@ float Player::ClampThrowX(const Vector3& from, float toX, float radius) const {
         }
     }
     return result;
+}
+
+/** @brief 投げた物の位置を中に含む地形があるか調べる */
+bool Player::IsThrowBuried(const Vector3& position) const {
+    return std::any_of(throwTerrain_.blocks.begin(), throwTerrain_.blocks.end(), [&](const AABB& block) {
+        return position.x > block.min.x && position.x < block.max.x && position.y > block.min.y && position.y < block.max.y
+            && position.z >= block.min.z && position.z <= block.max.z;
+    });
 }
 
 /** @brief 捨てて投げた武器がこのフレームに壁で止まったら、その位置を返して知らせを消す */

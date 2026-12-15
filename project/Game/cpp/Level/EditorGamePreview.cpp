@@ -10,7 +10,7 @@
 #include "StageEditor.h"
 using namespace engine::graphics;
 namespace engine::game {
-/** @brief プレビュー用テクスチャをバックバッファと同じ大きさで用意し、表示位置と一緒にエディタへ渡す */
+/** @brief プレビュー用テクスチャをバックバッファと同じ大きさで用意して表示位置と一緒にエディタへ渡す */
 void EditorGamePreview::Prepare(DirectXCommon& graphics, StageEditor& editor) {
 #ifdef USE_IMGUI
     auto desc = graphics.GetCurrentBackBufferResource()->GetDesc();
@@ -56,7 +56,7 @@ void EditorGamePreview::Capture(DirectXCommon& graphics, const StageEditor& edit
         DirectXCommon::MakeTransitionBarrier(texture_.Get(), D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE)
     };
     cmd->ResourceBarrier(2, after);
-    // ゲーム映像は小窓にだけ表示し、編集画面の背景は落ち着いた色にする
+    // ゲーム映像は小窓にだけ表示して編集画面の背景は落ち着いた色にする
     constexpr float kEditorBackgroundColor[] = { 0.018f, 0.022f, 0.032f, 1.0f };
     const float* background = kEditorBackgroundColor;
     cmd->ClearRenderTargetView(graphics.GetCurrentBackBufferHandle(), background, 0, nullptr);

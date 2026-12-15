@@ -15,7 +15,7 @@ struct VertexDataSprite {
     Vector4 position; /// 頂点座標（2D空間）
     Vector2 texcoord; /// UV座標（テクスチャの切り出し位置）
     Vector3 normal; /// 法線ベクトル（ライティング用）
-    Vector3 tangent; /// 接線ベクトル（Object3dVS.hlsl が要求）
+    Vector3 tangent; /// 接線ベクトル（Object3dVS.hlslが要求）
 };
 
 /**
@@ -32,18 +32,18 @@ struct MaterialSprite {
 
 /**
  * @brief スプライトの座標変換用データ
- * Object3dVS.hlsl が WVP/World/WorldInverseTranspose/LightVP の 4 行列すべてを読むため、
- * スプライトで不要な後半 2 行列もバッファサイズ確保のために定義する（値は単位行列固定）
+ * Object3dVS.hlslがWVP/World/WorldInverseTranspose/LightVPの4行列すべてを読むため、
+ * スプライトで不要な後半2行列もバッファサイズ確保のために定義する（値は単位行列固定）
  */
 struct TransformationMatrixSprite {
     Matrix4x4 wvp; /// ワールド・ビュー・プロジェクション行列（2D正投影）
     Matrix4x4 world; /// ワールド行列
-    Matrix4x4 worldInverseTranspose; /// VS が読むため確保（スプライトは enableLighting=false なので未使用）
-    Matrix4x4 lightVP; /// VS が読むため確保（スプライトは影を受けないので未使用）
+    Matrix4x4 worldInverseTranspose; /// VSが読むため確保（スプライトは、enableLighting=falseなので未使用）
+    Matrix4x4 lightVP; /// VSが読むため確保（スプライトは影を受けないので未使用）
 };
 
 /**
- * @brief 画像を切り出す範囲と画面上の配置を 1 枚ごとに保持し共通のスプライトパイプラインで描画する
+ * @brief 画像を切り出す範囲と画面上の配置を1枚ごとに保持し共通のスプライトパイプラインで描画する
  */
 class Sprite {
 public:
@@ -61,7 +61,7 @@ public:
 
     /**
      * @brief スプライトを描画するコマンドを積む
-     * @note 事前に SpriteCommon::CommonDrawSettings() が呼ばれている必要があり
+     * @note 事前にSpriteCommon::CommonDrawSettings()が呼ばれている必要があり
      */
     void Draw();
 
@@ -77,7 +77,7 @@ public:
         position_ = position;
     }
 
-    /** @brief 画面内の Z 軸回転をラジアンで返す */
+    /** @brief 画面内のZ軸回転をラジアンで返す */
     float GetRotation() const {
         return rotation_;
     }
@@ -102,7 +102,7 @@ public:
         return anchorPoint_;
     }
 
-    /** @brief 画像の基準点を設定（例: {0.5f, 0.5f} で中心基準） */
+    /** @brief 画像の基準点を設定（例: {0.5f, 0.5f}で中心基準） */
     void SetAnchorPoint(const Vector2& anchorPoint) {
         anchorPoint_ = anchorPoint;
     }
@@ -112,7 +112,7 @@ public:
         return material_.color;
     }
 
-    /** @brief スプライトの色・透明度を設定（デフォは {1,1,1,1}） */
+    /** @brief スプライトの色・透明度を設定（デフォは{1,1,1,1}） */
     void SetColor(const Vector4& color) {
         material_.color = color;
     }

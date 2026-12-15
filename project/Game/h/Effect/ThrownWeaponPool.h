@@ -44,19 +44,19 @@ struct ThrownWeaponHit {
     EnemyEntity* target = nullptr; ///< 当たった敵
     Vector3 position {}; ///< 当たった時の斧の位置
     bool returning = false; ///< 帰りの当たりか
-    bool wall = false; ///< 敵ではなく壁に当たって跳ね返ったか（target は nullptr）
+    bool wall = false; ///< 敵ではなく壁に当たって跳ね返ったか（targetはnullptr）
 };
 
 /**
  * @brief 2本の斧を事前に用意し往復移動と貫通命中を管理する
- * @note 投げるたびに作ると描画中の資源を手放すことになるので 2本を最初に作って使い回す
+ * @note 投げるたびに作ると描画中の資源を手放すことになるので2本を最初に作って使い回す
  *       本編のシーンが持ちプレイヤーは投げる頼みと戻ってきた知らせだけをやり取りする
  */
 class ThrownWeaponPool {
 public:
     /** @brief 指定した球に重なる生きた敵の一覧を取得する */
     using EnemyQuery = std::function<std::vector<EnemyEntity*>(const Vector3& position, float radius)>;
-    /** @brief from から toX へ横に進んだ時に、壁の手前で止まる横位置を返す */
+    /** @brief fromからtoXへ横に進んだ時に、壁の手前で止まる横位置を返す */
     using TerrainQuery = std::function<float(const Vector3& from, float toX)>;
     /** @brief 空のプールを作る */
     ThrownWeaponPool();

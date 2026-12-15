@@ -132,7 +132,7 @@ void StageEditor::RecordUndoSnapshotNow() {
     dirty_ = true;
 }
 
-/** @brief ドラッグ/テキスト編集の開始時に変更前を仮記録する、IsItemActivated() の直後に呼ぶ */
+/** @brief ドラッグ/テキスト編集の開始時に変更前を仮記録する、IsItemActivated()の直後に呼ぶ */
 void StageEditor::BeginUndoCapture() {
     if (!history_.IsCapturing()) {
         history_.Begin(MakeSnapshot());
@@ -145,14 +145,14 @@ void StageEditor::MarkUndoDirty() {
     dirty_ = true;
 }
 
-/** @brief ドラッグ/テキスト編集の終了時に呼ぶ、実際に変化していた場合だけ Undo スタックへ確定する */
+/** @brief ドラッグ/テキスト編集の終了時に呼ぶ、実際に変化していた場合だけUndoスタックへ確定する */
 void StageEditor::CommitUndoCapture() {
     history_.Commit();
 }
 
-/** @brief 直前の ImGui の項目の操作に合わせて Undo の記録を始める・変更を記録する・確定する */
+/** @brief 直前のImGuiの項目の操作に合わせてUndoの記録を始める・変更を記録する・確定する */
 bool StageEditor::CaptureItemUndo(bool changed) {
-    // 操作を始めた時に変更前を記録し、値が変わったら印を付け、操作を終えた時に確定する
+    // 操作を始めた時に変更前を記録して値が変わったら印を付け、操作を終えた時に確定する
     if (ImGui::IsItemActivated()) {
         BeginUndoCapture();
     }
@@ -195,10 +195,8 @@ float StageEditor::SnapValue(float v) const {
     return snap_.Snap(v, ImGui::GetIO().KeyCtrl);
 }
 
-/** @brief 保存前検証を実行し修正が必要な項目を返す */
-std::vector<std::string> StageEditor::ValidateLevel() const {
-    // 配置物: 名前の空・重複、モデル未設定、種類ごとの検査、拡縮、列配置、親子、イベント接続元を確かめる
-    std::vector<std::string> issues;
+/** @brief 配置物の設定と親子やイベントの参照を調べ、問題の説明をissuesの後ろへ足す */
+void StageEditor::ValidateObjects(std::vector<std::string>& issues) const {
     std::unordered_set<std::string> names;
     for (const auto& entry : objects_) {
         const ObjectDesc& desc = entry.desc;
@@ -250,8 +248,10 @@ std::vector<std::string> StageEditor::ValidateLevel() const {
             }
         }
     }
+}
 
-    // トリガー: 名前の空・重複とフラグ名・半径の設定
+/** @brief トリガーの名前とフラグ名と半径を調べ、問題の説明をissuesの後ろへ足す */
+void StageEditor::ValidateTriggers(std::vector<std::string>& issues) const {
     std::unordered_set<std::string> triggerNames;
     for (const auto& trigger : triggers_) {
         const TriggerDesc& desc = trigger.GetDesc();
@@ -262,8 +262,10 @@ std::vector<std::string> StageEditor::ValidateLevel() const {
             issues.push_back("トリガー設定が不正です: " + desc.name);
         }
     }
+}
 
-    // グラフ: 紐付けの入力漏れとファイルが実在するか
+/** @brief グラフの紐付けと空の画像のファイルが実在するかを調べ、問題の説明をissuesの後ろへ足す */
+void StageEditor::ValidateReferencedFiles(std::vector<std::string>& issues) const {
     for (const auto& binding : flagGraphs_) {
         if (binding.flag.empty() || binding.graphPath.empty()) {
             issues.push_back("フラグ起動グラフのフラグ名またはパスが空です");
@@ -286,6 +288,19 @@ std::vector<std::string> StageEditor::ValidateLevel() const {
             issues.push_back("空の画像が見つかりません: " + sky_);
         }
     }
+}
+
+/** @brief 保存前検証を実行し修正が必要な項目を返す */
+std::vector<std::string> StageEditor::ValidateLevel() const {
+    // 配置物: 名前の空・重複、モデル未設定、種類ごとの検査、拡縮、列配置、親子、イベント接続元を確かめる
+    std::vector<std::string> issues;
+    ValidateObjects(issues);
+
+    // トリガー: 名前の空・重複とフラグ名・半径の設定
+    ValidateTriggers(issues);
+
+    // グラフと空の画像: 紐付けの入力漏れとファイルが実在するか
+    ValidateReferencedFiles(issues);
     // ゲームの型に合っているか
     for (std::string& issue : StageEditorGameModePanel::CollectGameModeIssues(*this)) {
         issues.push_back(std::move(issue));

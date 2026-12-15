@@ -14,7 +14,7 @@ namespace engine::graphics {
 namespace {
 /** @brief 法線の描画先を消去する色（法線なし） */
 constexpr float kNormalClearColor[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-/** @brief AO とそのぼかしの描画先を消去する色（遮蔽なし＝白） */
+/** @brief AOとそのぼかしの描画先を消去する色（遮蔽なし＝白） */
 constexpr float kOcclusionClearColor[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
 
 // 半球サンプリング
@@ -29,7 +29,7 @@ using namespace Microsoft::WRL;
 
 // ランダム半球カーネル
 
-/** @brief 法線側の半球に偏った SSAO のサンプル方向を count 個作る */
+/** @brief 法線側の半球に偏ったSSAOのサンプル方向をcount個作る */
 static void GenerateKernel(Vector4* out, int count) {
     std::mt19937 rng(kKernelSeed);
     std::uniform_real_distribution<float> distF(-1.0f, 1.0f);
@@ -37,7 +37,7 @@ static void GenerateKernel(Vector4* out, int count) {
 
     int n = 0;
     while (n < count) {
-        // z を[0,1]にすることで法線側（+Z）半球に偏ったサンプルにする（SSAOは表面より上だけを見ればよい）
+        // zを[0,1]にすることで法線側（+Z）半球に偏ったサンプルにする（SSAOは表面より上だけを見ればよい）
         float x = distF(rng), y = distF(rng), z = dist01(rng);
         float len = std::sqrt(x * x + y * y + z * z);
         if (len < kKernelDirectionEpsilon) {
@@ -77,7 +77,7 @@ void SSAOEffect::CreateRT(ID3D12Device* device, SrvManager* srvManager,
     uint32_t& srvIndex,
     const float (&clearColor)[4]) {
     // 生成直後からシェーダで読める状態(PIXEL_SHADER_RESOURCE)にしておく、描画時はここからRTV用に遷移する
-    // 消去値は実際に消去で使う色を登録し、ドライバ側のクリア最適化を効かせる
+    // 消去値は実際に消去で使う色を登録してドライバ側のクリア最適化を効かせる
     pipelineHelper::CreateRenderTarget(device, srvManager, w, h, { fmt, fmt, fmt }, clearColor,
         { res, rtvHeap, rtvHandle, srvIndex }, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 }
@@ -96,7 +96,7 @@ static ComPtr<ID3D12RootSignature> CreateNormalCaptureRS(ID3D12Device* device) {
     return rs;
 }
 
-// SSAO・ブラー用のルートシグネチャ: slot0 = CBV (全ステージ, b0) / slot1 = SRVのディスクリプタテーブル (PS, t0)
+// SSAO・ブラー用のルートシグネチャ: slot0 = CBV (全ステージ, b0) / slot1 = SRVのディスクリプタテーブル(PS, t0)
 static ComPtr<ID3D12RootSignature> CreateRS_CBV_SRV(ID3D12Device* device) {
     auto rs = pipelineHelper::CreateConstantTextureSignature(device, D3D12_SHADER_VISIBILITY_PIXEL,
         pipelineHelper::MakeLinearClampSampler(), D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
@@ -104,7 +104,7 @@ static ComPtr<ID3D12RootSignature> CreateRS_CBV_SRV(ID3D12Device* device) {
     return rs;
 }
 
-// 合成用のルートシグネチャ: slot0 = SRVのディスクリプタテーブル (PS, t0)
+// 合成用のルートシグネチャ: slot0 = SRVのディスクリプタテーブル(PS, t0)
 static ComPtr<ID3D12RootSignature> CreateApplyRS(ID3D12Device* device) {
     const D3D12_DESCRIPTOR_RANGE srvRange = pipelineHelper::MakeSrvRange(0); // t0
 
@@ -148,7 +148,7 @@ static ComPtr<ID3D12PipelineState> CreateFullscreenPSO(
 
 // 定数バッファ生成ヘルパー
 
-/** @brief アップロードヒープに定数バッファを作り、書き込み先を mapped へ返す */
+/** @brief アップロードヒープに定数バッファを作り、書き込み先をmappedへ返す */
 template <typename T>
 static Microsoft::WRL::ComPtr<ID3D12Resource> CreateUploadCB(ID3D12Device* device, T** mapped) {
     auto res = pipelineHelper::CreateUploadBuffer(device, AlignConstantBufferSize(sizeof(T)));
@@ -160,35 +160,8 @@ static Microsoft::WRL::ComPtr<ID3D12Resource> CreateUploadCB(ID3D12Device* devic
 // 初期化と終了処理
 // ══════════════════════════════════════════════════════
 
-/** @brief レンダーターゲット・PSO・定数バッファを作成して初期化する */
-void SSAOEffect::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager) {
-    dxCommon_ = dxCommon;
-    srvManager_ = srvManager;
-    ID3D12Device* device = dxCommon->GetDevice();
-
-    UINT width = WinApp::kClientWidth;
-    UINT height = WinApp::kClientHeight;
-
-    // レンダーターゲット作成（法線は0で、AO とそのぼかしは遮蔽なし＝白で消去する）
-
-    CreateRT(device, srvManager, width, height, DXGI_FORMAT_R16G16B16A16_FLOAT,
-        normalTex_, normalRtvHeap_, normalRtvHandle_, normalSrvIndex_, kNormalClearColor);
-
-    CreateRT(device, srvManager, width, height, DXGI_FORMAT_R8_UNORM,
-        ssaoTex_, ssaoRtvHeap_, ssaoRtvHandle_, ssaoSrvIndex_, kOcclusionClearColor);
-
-    CreateRT(device, srvManager, width, height, DXGI_FORMAT_R8_UNORM,
-        blurTex_, blurRtvHeap_, blurRtvHandle_, blurSrvIndex_, kOcclusionClearColor);
-
-    // NormalCapture 専用深度バッファ
-    {
-        depthTex_ = pipelineHelper::CreateDepthTexture(device, width, height, 1, DXGI_FORMAT_D32_FLOAT);
-
-        dsvHeap_ = DirectXCommon::CreateDescriptorHeap(device, D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1);
-        dsvHandle_ = dsvHeap_->GetCPUDescriptorHandleForHeapStart();
-        device->CreateDepthStencilView(depthTex_.Get(), nullptr, dsvHandle_);
-    }
-
+/** @brief 法線・遮蔽・ぼかしの定数バッファを作り、調整値を入れる */
+void SSAOEffect::CreateConstantBuffers(ID3D12Device* device, UINT width, UINT height) {
     // 定数バッファ
     normalCb_ = CreateUploadCB<NormalCaptureCB>(device, &normalCbData_);
 
@@ -203,11 +176,43 @@ void SSAOEffect::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager) {
     ssaoCbData_->numSamples = GraphicsTuning::Int("ssao.numSamples", kKernelSampleCount, 1, kKernelSampleCount);
     GenerateKernel(ssaoCbData_->kernel, kKernelSampleCount);
 
-    // AO のぼかしに使う画面の大きさ
+    // AOのぼかしに使う画面の大きさ
     blurCb_ = CreateUploadCB<BlurParams>(device, &blurCbData_);
     blurCbData_->texW = float(width);
     blurCbData_->texH = float(height);
     blurCbData_->pad[0] = blurCbData_->pad[1] = 0.0f;
+}
+
+/** @brief レンダーターゲット・PSO・定数バッファを作成して初期化する */
+void SSAOEffect::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager) {
+    dxCommon_ = dxCommon;
+    srvManager_ = srvManager;
+    ID3D12Device* device = dxCommon->GetDevice();
+
+    UINT width = WinApp::kClientWidth;
+    UINT height = WinApp::kClientHeight;
+
+    // レンダーターゲット作成（法線は0で、AOとそのぼかしは遮蔽なし＝白で消去する）
+
+    CreateRT(device, srvManager, width, height, DXGI_FORMAT_R16G16B16A16_FLOAT,
+        normalTex_, normalRtvHeap_, normalRtvHandle_, normalSrvIndex_, kNormalClearColor);
+
+    CreateRT(device, srvManager, width, height, DXGI_FORMAT_R8_UNORM,
+        ssaoTex_, ssaoRtvHeap_, ssaoRtvHandle_, ssaoSrvIndex_, kOcclusionClearColor);
+
+    CreateRT(device, srvManager, width, height, DXGI_FORMAT_R8_UNORM,
+        blurTex_, blurRtvHeap_, blurRtvHandle_, blurSrvIndex_, kOcclusionClearColor);
+
+    // NormalCapture専用深度バッファ
+    {
+        depthTex_ = pipelineHelper::CreateDepthTexture(device, width, height, 1, DXGI_FORMAT_D32_FLOAT);
+
+        dsvHeap_ = DirectXCommon::CreateDescriptorHeap(device, D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1);
+        dsvHandle_ = dsvHeap_->GetCPUDescriptorHandleForHeapStart();
+        device->CreateDepthStencilView(depthTex_.Get(), nullptr, dsvHandle_);
+    }
+
+    CreateConstantBuffers(device, width, height);
 
     Microsoft::WRL::ComPtr<IDxcBlob> fsVS = dxCommon->GetShaderCompiler().CompileShader(L"Resources/shaders/postprocess/FullscreenVS.hlsl", L"vs_6_0");
     Microsoft::WRL::ComPtr<IDxcBlob> ssaoPS = dxCommon->GetShaderCompiler().CompileShader(L"Resources/shaders/postprocess/SSAOPS.hlsl", L"ps_6_0");
@@ -244,7 +249,7 @@ void SSAOEffect::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager) {
     blurRS_ = CreateRS_CBV_SRV(device);
     blurPSO_ = CreateFullscreenPSO(device, blurRS_.Get(), fsVS.Get(), blurPS.Get(), DXGI_FORMAT_R8_UNORM);
 
-    // Apply PSO (multiply blend → AO を乗算でシーンに合成)
+    // Apply PSO (multiply blend → AOを乗算でシーンに合成)
     applyRS_ = CreateApplyRS(device);
     applyPSO_ = CreateFullscreenPSO(device, applyRS_.Get(), fsVS.Get(), applyPS.Get(),
         DirectXCommon::kSceneColorFormat, /*multiplyBlend=*/true);
@@ -311,7 +316,7 @@ void SSAOEffect::EndNormalCapture(DirectXCommon* dxCommon) {
     normalInRTV_ = false;
 }
 
-/** @brief ノーマルキャプチャ中に Object3d から呼ぶper-object トランスフォームを slot 0 に設定する */
+/** @brief ノーマルキャプチャ中にObject3dから呼ぶper-objectトランスフォームをslot 0に設定する */
 void SSAOEffect::SetObjectTransform(ID3D12GraphicsCommandList* cmd,
     D3D12_GPU_VIRTUAL_ADDRESS transformAddr) const {
     cmd->SetGraphicsRootConstantBufferView(pipelineHelper::normalPrepassRootSlot::kTransform, transformAddr);
@@ -323,7 +328,7 @@ void SSAOEffect::SetObjectTransform(ID3D12GraphicsCommandList* cmd,
 // SSAO計算と合成
 // ══════════════════════════════════════════════════════
 
-/** @brief 法線と深度から AO の値を計算する */
+/** @brief 法線と深度からAOの値を計算する */
 void SSAOEffect::Compute(DirectXCommon* dxCommon, Camera* camera) {
     if (!enabled_) {
         return;
@@ -353,7 +358,7 @@ void SSAOEffect::Compute(DirectXCommon* dxCommon, Camera* camera) {
         D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 }
 
-/** @brief AO テクスチャにブラーをかける */
+/** @brief AOテクスチャにブラーをかける */
 void SSAOEffect::Blur(DirectXCommon* dxCommon) {
     if (!enabled_) {
         return;
@@ -380,9 +385,9 @@ void SSAOEffect::Blur(DirectXCommon* dxCommon) {
         D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
 }
 
-// Apply (乗算ブレンドで AO をシーンに合成)
+// Apply (乗算ブレンドでAOをシーンに合成)
 
-/** @brief 計算した AO をシーンに乗算して適用する（メイン描画の後に呼ぶ） */
+/** @brief 計算したAOをシーンに乗算して適用する（メイン描画の後に呼ぶ） */
 void SSAOEffect::Apply(DirectXCommon* dxCommon, SrvManager* srvManager) {
     if (!enabled_) {
         return;
@@ -390,7 +395,7 @@ void SSAOEffect::Apply(DirectXCommon* dxCommon, SrvManager* srvManager) {
 
     ID3D12GraphicsCommandList* cmd = dxCommon->GetCommandList();
 
-    // blurTex_ はすでに PIXEL_SHADER_RESOURCE 状態
+    // blurTex_はすでにPIXEL_SHADER_RESOURCE状態
     pipelineHelper::SetTrianglePipeline(cmd, applyRS_.Get(), applyPSO_.Get());
     cmd->SetGraphicsRootDescriptorTable(pipelineHelper::singleTextureRootSlot::kTexture, srvManager->GetGPUDescriptorHandle(blurSrvIndex_));
     pipelineHelper::DrawFullscreenTriangle(cmd);

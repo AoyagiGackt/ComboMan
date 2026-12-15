@@ -13,7 +13,7 @@ class EnemySeparation {
 public:
     using Target = std::pair<IEnemyEntity*, bool>;
     /**
-     * @brief 対象の敵と固定フラグから位置を補正し、移動した敵を返す
+     * @brief 対象の敵と固定フラグから位置を補正して移動した敵を返す
      * @param playerPosition 渡すと、敵をプレイヤーからも離す（プレイヤーは動かさない、ボスも離す側に含める）
      */
     static std::vector<IEnemyEntity*> Resolve(const std::vector<Target>& targets, const std::vector<AABB>& walls,

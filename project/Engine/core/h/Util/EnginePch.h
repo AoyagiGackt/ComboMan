@@ -1,13 +1,13 @@
 /**
  * @file EnginePch.h
- * @brief プリコンパイル済みヘッダー（全部の cpp が最初に読む、重くてほとんど変わらないヘッダーの集まり）
- * @note EngineLib.vcxproj の設定で全部の cpp に強制で先頭に読ませる（cpp に #include を書かなくてよい）
+ * @brief プリコンパイル済みヘッダー（全部のcppが最初に読む、重くてほとんど変わらないヘッダーの集まり）
+ * @note EngineLib.vcxprojの設定で全部のcppに強制で先頭に読ませる（cppに#includeを書かなくてよい）
  *       ここには標準ライブラリ・Windows・DirectX・外部ライブラリのヘッダーだけを入れる
  *       エンジンやゲームのヘッダーを入れると、それを書き換えるたびに全部をコンパイルし直すことになる
  */
 #pragma once
 
-// Windows.h の min / max のマクロを止める（std::min を括弧なしで書いている所があるため）
+// Windows.hのmin / maxのマクロを止める（std::minを括弧なしで書いている所があるため）
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -38,7 +38,7 @@
 #include <utility>
 #include <vector>
 
-// Windows と DirectX
+// WindowsとDirectX
 #include <Windows.h>
 #include <wrl/client.h>
 #include <d3d12.h>

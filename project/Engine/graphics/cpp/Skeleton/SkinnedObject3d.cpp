@@ -29,13 +29,15 @@ namespace {
 constexpr float kAnimationFramesPerSecond = engineConstants::kTargetFps;
 /** @brief 画面外の判定で、構えの姿勢の箱を広げる割合（動きで手足や体が構えの箱から大きくはみ出すので、静止物より広く取る） */
 constexpr float kSkinnedCullingBoundsPadding = 1.0f;
+// 始めと終わりをゆるやかにする補間の式3t^2 - 2t^3の係数
+constexpr float kSmoothStepA = 3.0f;
+constexpr float kSmoothStepB = 2.0f;
 
 }
 
 using namespace Microsoft::WRL;
 
 Camera* SkinnedObject3d::sCommonCamera = nullptr;
-Matrix4x4 SkinnedObject3d::sCommonLightVP = MakeIdentity4x4();
 Object3dCommon* SkinnedObject3d::sCommonObjectCommon = nullptr;
 ShadowManager* SkinnedObject3d::sCommonShadowManager = nullptr;
 ModelCommon* SkinnedObject3d::sCommonModelCommon = nullptr;
@@ -44,24 +46,20 @@ ModelCommon* SkinnedObject3d::sCommonModelCommon = nullptr;
 void SkinnedObject3d::SetCommonCamera(Camera* camera) {
     sCommonCamera = camera;
 }
-/** @brief 全インスタンス共通のライト視点ビュープロジェクション行列を設定する（シャドウ判定用） */
-void SkinnedObject3d::SetLightViewProjection(const Matrix4x4& lvp) {
-    sCommonLightVP = lvp;
-}
-/** @brief 全インスタンス共通の Object3dCommon（ライト・共有描画設定）を設定する */
+/** @brief 全インスタンス共通のObject3dCommon（ライト・共有描画設定）を設定する */
 void SkinnedObject3d::SetCommonObjectCommon(Object3dCommon* oc) {
     sCommonObjectCommon = oc;
 }
-/** @brief 全インスタンス共通の ShadowManager を設定する */
+/** @brief 全インスタンス共通のShadowManagerを設定する */
 void SkinnedObject3d::SetCommonShadowManager(ShadowManager* sm) {
     sCommonShadowManager = sm;
 }
-/** @brief 全インスタンス共通の ModelCommon（CS スキニング済みパスの PSO）を設定する */
+/** @brief 全インスタンス共通のModelCommon（CSスキニング済みパスのPSO）を設定する */
 void SkinnedObject3d::SetCommonModelCommon(ModelCommon* mc) {
     sCommonModelCommon = mc;
 }
 
-/** @brief スキンモデルの描画共通設定を作り、全インスタンス共通の ModelCommon とカメラ（通常モデルと同じもの）を設定する */
+/** @brief スキンモデルの描画共通設定を作り、全インスタンス共通のModelCommonとカメラ（通常モデルと同じもの）を設定する */
 std::unique_ptr<SkinCommon> SkinnedObject3d::CreateSharedCommon(ModelCommon* modelCommon) {
     auto skinCommon = std::make_unique<SkinCommon>();
     skinCommon->Initialize(modelCommon->GetDxCommon());
@@ -76,7 +74,7 @@ void SkinnedObject3d::SetModel(SkinnedModel* model) {
     InitializeSkinCS();
 }
 
-/** @brief model_ と skinCommon_ が両方設定済みなら SkinCS を初期化する（未設定時は何もしない） */
+/** @brief model_とskinCommon_が両方設定済みならSkinCSを初期化する（未設定時は何もしない） */
 void SkinnedObject3d::InitializeSkinCS() {
     if (!model_ || !skinCommon_) {
         return;
@@ -92,11 +90,11 @@ void SkinnedObject3d::InitializeSkinCS() {
 void SkinnedObject3d::Initialize(SkinCommon* skinCommon) {
     skinCommon_ = skinCommon;
 
-    // 定数はCPU側で編集し、各描画でフレーム専用領域へ転送する
+    // 定数はCPU側で編集して各描画でフレーム専用領域へ転送する
     material_ = ObjectMaterialLayout { }; // 既定値（ライティング有効・リム無効など）
     material_.uvTransform = MakeIdentity4x4();
 
-    // パレット: 256 バイト境界に合わせる（128 * 64 = 8192 はすでに倍数）
+    // パレット: 256バイト境界に合わせる（128 * 64 = 8192はすでに倍数）
     for (int i = 0; i < kMaxJoints; ++i) {
         palette_[i] = MakeIdentity4x4();
     }
@@ -161,7 +159,51 @@ void SkinnedObject3d::ApplyPoseLayer() {
     }
 }
 
-/** @brief アニメーションを適用してスケルトンとスキニングパレット、ワールド/WVP行列を更新する */
+/** @brief 再生クリップを差し替え秒数があれば今の姿勢を覚えて混ぜ始める */
+void SkinnedObject3d::SetAnimation(Animation anim, float blendSeconds) {
+    StopAnimationBlend();
+    if (blendSeconds > 0.0f && hasEvaluatedPose_) {
+        // 重ねた差分は切り替えた後も毎回掛け直されるので差分を外した土台の姿勢だけを覚える
+        RestoreLayerTransforms();
+        const size_t jointCount = skeleton_.GetJointCount();
+        blendFromPose_.reserve(jointCount);
+        for (size_t i = 0; i < jointCount; ++i) {
+            blendFromPose_.push_back(skeleton_.GetJoint(static_cast<int32_t>(i)).transform);
+        }
+        blendSeconds_ = blendSeconds;
+        blendElapsed_ = 0.0f;
+    }
+    animation_ = std::move(anim);
+    animTime_ = 0.0f;
+}
+
+/** @brief 切り替えた瞬間の姿勢から今のクリップの姿勢へ時間をかけて寄せる */
+void SkinnedObject3d::ApplyAnimationBlend() {
+    if (blendFromPose_.empty()) {
+        return;
+    }
+    // 再生を止めたまま見た目だけ更新する呼び出しでは進めない
+    if (animSpeed_ != 0.0f) {
+        blendElapsed_ += 1.0f / kAnimationFramesPerSecond;
+    }
+    if (blendElapsed_ >= blendSeconds_ || blendFromPose_.size() != skeleton_.GetJointCount()) {
+        StopAnimationBlend();
+        return;
+    }
+    const float ratio = blendElapsed_ / blendSeconds_;
+    const float weight = ratio * ratio * (kSmoothStepA - kSmoothStepB * ratio);
+    for (size_t i = 0; i < blendFromPose_.size(); ++i) {
+        const int32_t jointIndex = static_cast<int32_t>(i);
+        const QuaternionTransform& from = blendFromPose_[i];
+        QuaternionTransform pose = skeleton_.GetJoint(jointIndex).transform;
+        pose.scale = Lerp(from.scale, pose.scale, weight);
+        pose.rotate = Normalize(Slerp(from.rotate, pose.rotate, weight));
+        pose.translate = Lerp(from.translate, pose.translate, weight);
+        skeleton_.SetJointTransform(jointIndex, pose);
+    }
+}
+
+/** @brief アニメーションを適用してスケルトンとスキニングパレット、ワールド行列を更新する */
 void SkinnedObject3d::Update() {
     if (!model_) {
         return;
@@ -198,8 +240,10 @@ void SkinnedObject3d::Update() {
         }
     }
 
+    ApplyAnimationBlend();
     ApplyPoseLayer();
     skeleton_.Update();
+    hasEvaluatedPose_ = true;
 
     // スキニングパレット = inverseBindMatrix * skeletonSpaceMatrix
     const auto& boneNames = model_->GetBoneNames();
@@ -221,22 +265,26 @@ void SkinnedObject3d::Update() {
     if (useWorldPostTransform_) {
         worldMatrix_ = Multiply(worldMatrix_, worldPostTransform_);
     }
-    Matrix4x4 world = worldMatrix_;
-    Matrix4x4 vp = MakeIdentity4x4();
-    if (sCommonCamera) {
-        vp = Multiply(sCommonCamera->GetViewMatrix(), sCommonCamera->GetProjectionMatrix());
-        material_.cameraWorldPos = sCommonCamera->GetTranslate();
-    }
-    transformationMatrix_.wvp = Multiply(world, vp);
-    transformationMatrix_.world = world;
-    transformationMatrix_.worldInverseTranspose = Transpose(Inverse(world));
-    // シェーダーはモデル内の座標にそのまま掛けるので、ワールド行列を先に掛けておく
-    transformationMatrix_.lightVP = Multiply(world, sCommonLightVP);
+    transformationMatrix_.world = worldMatrix_;
+    transformationMatrix_.worldInverseTranspose = Transpose(Inverse(worldMatrix_));
 
     material_.shadingType = LightManager::GetInstance()->GetLightingMode();
 }
 
-/** @brief ImGui 有効時にスケルトンのジョイント・ボーンをワールド空間へデバッグ描画する */
+/** @brief 更新が止まっていても古いカメラのまま描かれないよう描く直前の値で行列を作る */
+void SkinnedObject3d::RefreshViewMatrices() {
+    Matrix4x4 viewProjection = MakeIdentity4x4();
+    if (sCommonCamera) {
+        viewProjection = Multiply(sCommonCamera->GetViewMatrix(), sCommonCamera->GetProjectionMatrix());
+        material_.cameraWorldPos = sCommonCamera->GetTranslate();
+    }
+    transformationMatrix_.wvp = Multiply(worldMatrix_, viewProjection);
+    // シェーダーはモデル内の座標にそのまま掛けるので、ワールド行列を先に掛けておく
+    // 場面ごとの渡し忘れで前の場面の影を拾わないよう通常モデルと同じ行列を使う
+    transformationMatrix_.lightVP = Multiply(worldMatrix_, Object3d::GetLightViewProjection());
+}
+
+/** @brief ImGui有効時にスケルトンのジョイント・ボーンをワールド空間へデバッグ描画する */
 void SkinnedObject3d::DiagnosticsDraw() {
 #ifdef USE_IMGUI
     if (skeletonDebugRenderer_) {
@@ -270,11 +318,12 @@ void SkinnedObject3d::BindSharedSlots(ID3D12GraphicsCommandList* cmd) const {
     cmd->SetGraphicsRootDescriptorTable(pipelineHelper::modelRootSlot::kEnvironment, TextureManager::GetInstance()->GetSrvHandleGPU(envTexture));
 }
 
-/** @brief スキニング済み頂点を描画する（CS スキニング可なら CS 結果を、不可なら VS 内ボーン計算にフォールバックする） */
+/** @brief スキニング済み頂点を描画する（CSスキニング可ならCS結果を、不可ならVS内ボーン計算にフォールバックする） */
 void SkinnedObject3d::Draw() {
     if (!model_) {
         return;
     }
+    RefreshViewMatrices();
     // 画面に映る範囲の外に完全に出ている時は、スキニングの計算ごと飛ばす（静止物と同じ切り替えに従う）
     if (Object3d::IsFrustumCullingEnabled()
         && IsPaddedBoxOutsideClipSpace(transformationMatrix_.wvp,
@@ -285,33 +334,33 @@ void SkinnedObject3d::Draw() {
     ID3D12GraphicsCommandList* cmd = skinCommon_->GetDxCommon()->GetCommandList();
 
     if (skinCSReady_ && sCommonModelCommon) {
-        // CS スキニング済みパス:
-        // Draw() 内で Dispatch することでコマンドリストが確実に開いている状態で実行される
+        // CSスキニング済みパス:
+        // Draw()内でDispatchすることでコマンドリストが確実に開いている状態で実行される
         skinCS_.Dispatch(cmd, UploadPalette());
 
-        // 計算済み頂点バッファ (position/texcoord/normal/tangent) を使い、
-        // ModelCommon の標準 PSO (Object3dVS + Object3dPS) で描画する
+        // 計算済み頂点バッファ(position/texcoord/normal/tangent)を使い、
+        // ModelCommonの標準PSO (Object3dVS + Object3dPS)で描画する
         sCommonModelCommon->CommonDrawSettings();
 
-        // スロット 0・1・3・4・5（マテリアル・変換行列・ライト・影・環境マップ）
+        // スロット0・1・3・4・5（マテリアル・変換行列・ライト・影・環境マップ）
         BindSharedSlots(cmd);
-        // スロット 2 (t0): テクスチャ
+        // スロット2 (t0): テクスチャ
         const D3D12_GPU_DESCRIPTOR_HANDLE texHandle = TextureManager::GetInstance()->GetSrvHandleGPU(model_->GetTextureFilePath());
         cmd->SetGraphicsRootDescriptorTable(pipelineHelper::modelRootSlot::kTexture, texHandle);
 
-        // CS が書き込んだ頂点バッファをセット (ボーンデータなし: pos/uv/normal/tangent)
+        // CSが書き込んだ頂点バッファをセット(ボーンデータなし: pos/uv/normal/tangent)
         DrawSkinnedVertices(cmd);
     } else {
-        // フォールバック: SkinCommon の PSO (SkinnedVS) でボーン計算を VS 内で行う従来パス
+        // フォールバック: SkinCommonのPSO (SkinnedVS)でボーン計算をVS内で行う従来パス
         BindSharedSlots(cmd);
 
-        // スロット 6 (VS, b1): スキニングパレット
+        // スロット6 (VS, b1): スキニングパレット
         cmd->SetGraphicsRootConstantBufferView(pipelineHelper::skinnedRootSlot::kPalette, UploadPalette());
-        // スロット 7 (PS, b2): ポイントライト
+        // スロット7 (PS, b2): ポイントライト
         if (sCommonObjectCommon) {
             sCommonObjectCommon->SetPointLights(cmd, pipelineHelper::skinnedRootSlot::kPointLights);
         }
-        // スロット 8 (PS, t3): 法線マップ（スキンドメッシュ未使用のためテクスチャで代替）
+        // スロット8 (PS, t3): 法線マップ（スキンドメッシュ未使用のためテクスチャで代替）
         {
             D3D12_GPU_DESCRIPTOR_HANDLE texHandle = TextureManager::GetInstance()->GetSrvHandleGPU(model_->GetTextureFilePath());
             cmd->SetGraphicsRootDescriptorTable(pipelineHelper::skinnedRootSlot::kNormalMap, texHandle);
@@ -320,25 +369,26 @@ void SkinnedObject3d::Draw() {
     }
 }
 
-/** @brief アウトライン2パス描画（OutlineEffect::BeginOutlinePass() の後に呼ぶ） */
+/** @brief アウトライン2パス描画（OutlineEffect::BeginOutlinePass()の後に呼ぶ） */
 void SkinnedObject3d::DrawOutline(OutlineEffect* effect) {
-    // フォールバックパス（VS 内ボーン計算）は頂点レイアウトがボーンウェイト付きで
-    // OutlineVS の入力（POSITION/TEXCOORD/NORMAL のみ）と一致しないため未対応
+    // フォールバックパス（VS内ボーン計算）は頂点レイアウトがボーンウェイト付きで
+    // OutlineVSの入力（POSITION/TEXCOORD/NORMALのみ）と一致しないため未対応
     if (!model_ || !effect || !skinCSReady_) {
         return;
     }
+    RefreshViewMatrices();
 
     ID3D12GraphicsCommandList* cmd = skinCommon_->GetDxCommon()->GetCommandList();
 
-    // アウトラインパスは Draw() より先に呼ばれる想定なので、
-    // 今フレーム分のスキニング結果をここで計算しておく（Draw() 側でも再計算するが軽量なので許容）
-    // ※ Dispatch はコンピュート用 PSO にコマンドリストを切り替えるため、
-    //    このあと BeginOutlinePass() でグラフィックス用ルートシグネチャ/PSO に戻す必要がある
-    //    （通常の Draw() は直後に CommonDrawSettings() で戻しているが、こちらは戻していなかった）
+    // アウトラインパスはDraw()より先に呼ばれる想定なので、
+    // 今フレーム分のスキニング結果をここで計算しておく（Draw()側でも再計算するが軽量なので許容）
+    // ※ Dispatchはコンピュート用PSOにコマンドリストを切り替えるため、
+    //    このあとBeginOutlinePass()でグラフィックス用ルートシグネチャ/PSOに戻す必要がある
+    //    （通常のDraw()は直後にCommonDrawSettings()で戻しているが、こちらは戻していなかった）
     skinCS_.Dispatch(cmd, UploadPalette());
     effect->BeginOutlinePass();
 
-    // slot 1 (VS b1): 座標変換行列（OutlineEffect のルートシグネチャに合わせる）
+    // slot 1 (VS b1): 座標変換行列（OutlineEffectのルートシグネチャに合わせる）
     cmd->SetGraphicsRootConstantBufferView(pipelineHelper::modelRootSlot::kTransform, UploadTransform());
 
     DrawSkinnedVertices(cmd);

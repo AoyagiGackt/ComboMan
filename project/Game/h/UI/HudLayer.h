@@ -39,6 +39,7 @@ struct HudFrame {
     float pulseTime = 0.0f;
     const engine::Input* input = nullptr; ///< 操作の案内をキー名に置き換えるのに使う（無ければ前の表示のまま）
 };
+/** @brief 画面の部品へ知らせる出来事 */
 enum class HudEvent { kWeaponAcquired };
 
 /** @brief 表示要素の共通契約、実装側だけがスプライトや演出状態を操作する */
@@ -58,7 +59,7 @@ public:
     virtual void Notify(HudEvent) {}
 };
 
-/** @brief HUD要素を所有し、具体的な型に依存せず更新・描画する */
+/** @brief HUD要素を所有して具体的な型に依存せず更新・描画する */
 class HudLayer {
 public:
     /** @brief HUD要素を追加する */

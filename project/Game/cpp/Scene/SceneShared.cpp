@@ -1,6 +1,6 @@
 /**
  * @file SceneShared.cpp
- * @brief BattleTestScene/TrainingScene/GamePlayScene間で共通の武器切替・カメラ追従・HUD描画処理（SceneShared名前空間）の実装
+ * @brief BattleTestScene/TrainingScene/GamePlayScene間で共通の武器切替・カメラ追従・HUD描画処理（sceneShared名前空間）の実装
  */
 #include "SceneShared.h"
 #include "EngineContext.h"
@@ -8,7 +8,6 @@
 #include "GameActions.h"
 // 乱数の種を共通の窓口から取得する
 #include "RandomSeed.h"
-#include "GameRules.h"
 #include "PlayerBridge.h"
 #include "AudioBridge.h"
 #include "HitEffectLibrary.h"
@@ -22,7 +21,6 @@
 #include "GameConstants.h"
 #include "GameSettings.h"
 #include "GamepadRumble.h"
-#include "GunCombo.h"
 #include "Input.h"
 #include "JsonHelper.h"
 #include "LevelLoader.h"
@@ -59,7 +57,7 @@ using namespace engine::graphics;
 
 namespace engine::game::sceneShared {
 
-/** @brief レベルに対応する空の画像を設定する（レベルの JSON の sky、毎回読み直すので、書き換えはステージを読み直せば効く） */
+/** @brief レベルに対応する空の画像を設定する（レベルのJSONのsky、毎回読み直すので、書き換えはステージを読み直せば効く） */
 void ApplyStageSky(Skydome* skydome, const std::string& levelPath) {
     if (skydome == nullptr) {
         return;
@@ -114,7 +112,7 @@ namespace {
     constexpr float kUpsideDownFlashSeconds = 0.10f;
     constexpr float kRangeHalfDepth = 0.5f; // 攻撃判定の奥行きの半分（2Dの面に沿った薄い箱にする）
 
-    /** @brief 向いている方向へ frontRange、背後へ backRange 伸ばした、高さ ±halfHeight の判定の箱を作る */
+    /** @brief 向いている方向へfrontRange、背後へbackRange伸ばした、高さ ±halfHeightの判定の箱を作る */
     engine::AABB MakeFacingBox(const Vector3& playerPos, float dirX, float frontRange, float backRange, float halfHeight) {
         const float left = (dirX >= 0.0f) ? backRange : frontRange;
         const float right = (dirX >= 0.0f) ? frontRange : backRange;
@@ -148,7 +146,7 @@ std::vector<WeaponIconAsset> LoadWeaponIconAssets(const std::string& jsonPath) {
         }
     }
     if (assets.empty()) {
-        // Resources/Config/weapon_icons.json が無い場合の後方互換の既定値（目視調整済み）
+        // Resources/Config/weapon_icons.jsonが無い場合の後方互換の既定値（目視調整済み）
         assets = {
             { WeaponType::kSword, "Resources/Knight/OBJ/Sword.obj", "Resources/Knight/OBJ/SwordPalette.png", 0.18f, 0.0f },
             { WeaponType::kDagger, "Resources/MedievalWeaponsPack/OBJ/Dagger.obj", "Resources/MedievalWeaponsPack/OBJ/DaggerPalette.png", 0.31f, 0.0f },
@@ -195,15 +193,15 @@ void CreateParticleGroupsFromJson(ParticleManager* pm, const std::string& jsonPa
         }
         pm->CreateParticleGroup(name, group.value("texture", ""));
         pm->SetAdditiveBlend(name, group.value("additive", false));
-        // 場（衝撃・渦・引きずり）の効き方、斬撃の線や武器の軌跡のように形を崩したくない物は 0 にする
+        // 場（衝撃・渦・引きずり）の効き方、斬撃の線や武器の軌跡のように形を崩したくない物は0にする
         pm->SetFieldScale(name, group.value("fields", 1.0f));
     }
 }
 
-/** @brief 武器切替入力（Q/E、数字キー）を処理するweaponCycleTimer は呼び出し側が保持するクールダウン */
+/** @brief 武器切替入力（Q/E、数字キー）を処理するweaponCycleTimerは呼び出し側が保持するクールダウン */
 void UpdateWeaponCycle(Input* input, WeaponManager* weaponManager,
     float& weaponCycleTimer, bool cycleAllUnlocked) {
-    // 武器切り替え（Q/E、数字キー 1〜スロット数）
+    // 武器切り替え（Q/E、数字キー1〜スロット数）
     weaponCycleTimer -= gameConstants::kFrameDeltaTime;
     if (weaponCycleTimer <= 0.0f) {
         if (input->TriggerKey(DIK_Q)) {
@@ -242,7 +240,7 @@ void UpdateSpinShotFire(Player* player, BulletPool& bulletPool) {
     Vector3 firePos = { pp.x, pp.y, 0.0f };
 
     if (player->IsUpsideDown()) {
-        // 逆さ: 下方向中心に 5 方向ばらまき
+        // 逆さ: 下方向中心に5方向ばらまき
         constexpr float kBaseAngle = 270.0f * gameConstants::kDegToRad; // 真下
         constexpr float kSpread = 30.0f * gameConstants::kDegToRad; // 30°間隔
         constexpr int kSideShots = 2; // 中央の左右に撃つ本数
@@ -253,12 +251,12 @@ void UpdateSpinShotFire(Player* player, BulletPool& bulletPool) {
         engine::Services().time->RequestHitStop(feelTier::HitStopFrames(kUpsideDownFeel));
         ScreenFlash::GetInstance()->Request(kUpsideDownFlashColor, kUpsideDownFlashSeconds);
     } else {
-        // 通常: 向いている方向に 1 発
+        // 通常: 向いている方向に1発
         bulletPool.Spawn(firePos, { player->GetLastDirX() * kBulletSpeed, 0.0f, 0.0f });
     }
 }
 
-/** @brief 向いている方向に厚く、背後は控えめな攻撃判定AABBを作る（近接・射撃共通） */
+/** @brief 向いている方向に厚く、背後は控えめな攻撃判定AABBを作る */
 engine::AABB MakeDirectionalRange(const Vector3& playerPos, float dirX, float frontRange, float backRange) {
     // 縦方向の許容量、大きすぎると足場の上下に離れた（＝見た目では当たっていない）敵まで
     // 判定に巻き込んでしまう（高低差のあるステージで顕在化する）
@@ -266,10 +264,10 @@ engine::AABB MakeDirectionalRange(const Vector3& playerPos, float dirX, float fr
     return MakeFacingBox(playerPos, dirX, frontRange, backRange, kVerticalHalfHeight);
 }
 
-/** @brief 高さの異なる敵へ誤命中しない射撃用の横長判定を生成する */
-engine::AABB MakeDirectionalShotRange(const Vector3& playerPos, float dirX, float frontRange, float backRange) {
-    constexpr float kShotHalfHeight = 0.3f;
-    return MakeFacingBox(playerPos, dirX, frontRange, backRange, kShotHalfHeight);
+/** @brief 高さの異なる敵へ誤命中しない近接用の横長判定を生成する */
+engine::AABB MakeDirectionalMeleeRange(const Vector3& playerPos, float dirX, float frontRange, float backRange) {
+    constexpr float kMeleeHalfHeight = 0.3f;
+    return MakeFacingBox(playerPos, dirX, frontRange, backRange, kMeleeHalfHeight);
 }
 
 /** @brief ワールド座標をスクリーン座標に変換する（ギズモのピッキング等、外部から使う用） */
@@ -280,11 +278,11 @@ void WorldToScreen(float worldX, float worldY, float camX, float camY, float& ou
 
 /** @brief プレイヤーにカメラを追従させる（ステージ境界クランプ込み） */
 void UpdateCameraFollow(Camera* camera, const Vector3& playerPos, const std::vector<AABB>& stageSolids, const Vector3* lockTarget) {
-    // ロックオン中はカメラをほんの少しだけ対象側へ寄せる（気付きにくいという声への対策、
+    // ロックオン中はカメラをほんの少しだけ対象側へ寄せる（狙いが変わったことに気付けるように、
     // 派手に振るとロック対象がプレイヤーの目の前にいる時に画角が窮屈になるので控えめにする）
     constexpr float kLockOnCameraShiftRatio = 0.15f;
     // stageSolidsが空の場合(配置ブロックが1つも無いシーン)に使う既定ステージ範囲
-    // 通常のトレーニング/バトルテストステージの境界ブロック配置(BorderBlockBuilder参照)に合わせた値
+    // 通常のトレーニング/バトルテストステージの境界ブロック配置(border_layout.json)に合わせた値
     constexpr float kBlockRadius = 0.5f;
     constexpr float kDefaultStageLeft = 2.0f;
     constexpr float kDefaultStageRight = 36.0f;
@@ -318,7 +316,7 @@ void UpdateCameraFollow(Camera* camera, const Vector3& playerPos, const std::vec
         }
     }
 
-    // Xと同様にYも組んだブロックの範囲内へクランプし、ジャンプ等でブロックの外（未構築の空間）が
+    // Xと同様にYも組んだブロックの範囲内へクランプしてジャンプ等でブロックの外（未構築の空間）が
     // 画面に映り込まないようにする
     const float cameraMinY = stageBottom + gameConstants::kCameraHalfH;
     const float cameraMaxY = stageTop - gameConstants::kCameraHalfH;
@@ -329,7 +327,7 @@ void UpdateCameraFollow(Camera* camera, const Vector3& playerPos, const std::vec
     camera->SetTranslate({ cameraX, cameraY, gameConstants::kCameraDistanceZ });
 }
 
-/** @brief 近接判定 + ENTER キーでのシーン遷移を行うポータル処理近接中なら true を返す */
+/** @brief 近接判定 + ENTERキーでのシーン遷移を行うポータル処理近接中ならtrueを返す */
 bool UpdatePortalTransition(Input* input, const Vector3& playerPos,
     float portalX, float proximity, const char* sceneName, const char* outcome,
     const char* fallbackScene, Audio* audio) {
@@ -343,7 +341,7 @@ bool UpdatePortalTransition(Input* input, const Vector3& playerPos,
     return isNear;
 }
 
-/** @brief BGMまたはSEの音量を0〜1の範囲で増減し、Audioへ反映して設定ファイルへ保存する */
+/** @brief BGMまたはSEの音量を0〜1の範囲で増減してAudioへ反映して設定ファイルへ保存する */
 void AdjustVolume(Audio* audio, bool bgm, float delta) {
     GameSettings settings = GameSettingsManager::GetInstance()->Get();
     float& volume = bgm ? settings.bgmVolume : settings.seVolume;
@@ -362,7 +360,7 @@ void AdjustVolume(Audio* audio, bool bgm, float delta) {
     GameSettingsManager::GetInstance()->Save();
 }
 
-/** @brief オプション欄に出す音量の表示（< 100% > の形） */
+/** @brief オプション欄に出す音量の表示（< 100% >の形） */
 std::string VolumeLabel(float volume) {
     constexpr float kPercentScale = 100.0f;
     constexpr float kRoundingOffset = 0.5f;
@@ -385,7 +383,7 @@ const char* AutoComboLabel() {
     return GameSettingsManager::GetInstance()->Get().autoCombo ? "< ON >" : "< OFF >";
 }
 
-/** @brief 武器の合体の ON/OFF を切り替えて保存する（選択音も鳴らす） */
+/** @brief 武器の合体のON/OFFを切り替えて保存する（選択音も鳴らす） */
 void ToggleWeaponFusion(Audio* audio) {
     GameSettings settings = GameSettingsManager::GetInstance()->Get();
     settings.weaponFusion = !settings.weaponFusion;
@@ -423,15 +421,15 @@ const char* VibrationLabel() {
     return GameSettingsManager::GetInstance()->Get().vibration ? kVibrationOnLabel : kVibrationOffLabel;
 }
 namespace {
-// 武器一覧HUDの文字の既定値（hud.json の weapon_list.* で上書きできる）
+// 武器一覧HUDの文字の既定値（hud.jsonのweapon_list.* で上書きできる）
 constexpr float kControlsDefaultScale = 1.05f; ///< 操作説明パネルの文字の大きさ（行が多いので本文より少し小さい）
 constexpr float kControlsRightMargin = 16.0f; ///< 操作説明パネルの右端と画面の右端の間
 constexpr float kTwoSides = 2.0f; ///< 板の左右・上下の両側に余白を足す倍数
 } // namespace
 
-/** @brief 武器一覧HUDと同じ体裁でシーン名の見出しだけを描画し、次に描画すべきY座標を返す */
+/** @brief 武器一覧HUDと同じ体裁でシーン名の見出しだけを描画して次に描画すべきY座標を返す */
 float DrawHudHeader(FontRenderer& fontRenderer, const wchar_t* headerText, const Vector2& anchor) {
-    // 見出しは全画面で同じ金色の文字にし、明るい空の上でも読めるよう下敷きを敷く（色と大きさの既定は ui_theme.json）
+    // 見出しは全画面で同じ金色の文字にして明るい空の上でも読めるよう下敷きを敷く（色と大きさの既定はui_theme.json）
     const UiTheme& theme = Theme();
     UILayout& layout = UILayout::Get(kSharedHudLayoutName);
     const float scale = layout.Float("weapon_list.scale", theme.scaleBody);
@@ -471,10 +469,10 @@ void DrawControlsPanel(FontRenderer& fontRenderer, const Vector2& anchor, const 
 }
 
 /** @brief 右側の操作説明パネルを本編の操作の一覧で描画する */
-void DrawControlsHud(FontRenderer& fontRenderer, const Vector2& anchor, const wchar_t* portalActionLabel, const std::wstring& header) {
+void DrawControlsHud(FontRenderer& fontRenderer, const Vector2& anchor, const wchar_t* portalActionLabel, const std::wstring& header, bool showHitboxAction) {
     std::vector<std::wstring> rows;
 
-    // {操作名} は最後に使った機器（キーボード/パッド）のボタン名へ置き換わる
+    // {操作名}は最後に使った機器（キーボード/パッド）のボタン名へ置き換わる
     const Input* input = Input::GetCurrent();
     auto row = [&](const wchar_t* key, const wchar_t* desc) {
         const std::wstring keyText = input ? input->ExpandPrompts(key) : std::wstring(key);
@@ -484,10 +482,6 @@ void DrawControlsHud(FontRenderer& fontRenderer, const Vector2& anchor, const wc
     row(L"{Jump}", L": ジャンプ");
     row(L"{Dodge}", L": 回避（無敵）");
     row(L"{Attack}", L": コンボ (x3)");
-    row(L"{Shoot}", L": 銃コンボ");
-    if (GameRules::GetInstance()->Get().gunSwitchEnabled) {
-        row(L"{GunSwitch}", L": 銃切替");
-    }
     row(L"{Skill}", L": 武器固有技");
     row(L"{Steal}", L": 倒した敵の武器を奪う");
     row(L"{LockOn}", L": ロックオン");
@@ -496,8 +490,11 @@ void DrawControlsHud(FontRenderer& fontRenderer, const Vector2& anchor, const wc
     row(L"{Interact}", portalActionLabel);
     row(L"{Awaken}", L": 覚醒発動");
     row(L"{Finisher}", L": フィニッシャー");
+    if (showHitboxAction) {
+        row(L"{HitboxView}", L": 当たり判定");
+    }
     row(L"{Pause}", L": ポーズ・音量設定");
-    // 全画面の切り替えはキーボードだけ（パッドに割り当てが無いので、機器に関係なく F11 と出す）
+    // 全画面の切り替えはキーボードだけ（パッドに割り当てが無いので、機器に関係なくF11と出す）
     row(L"[F11]", L": 全画面の切り替え");
 
     DrawControlsPanel(fontRenderer, anchor, header, rows);
@@ -534,40 +531,6 @@ void EmitFinisherCharge(ParticleManager* pm,
     }
 
     pm->EmitRing(ringGroup, pos, kChargeRingSpeed, kFinisherGlowColor, kChargeRingCount, kChargeRingLifetime, kChargeRingSize);
-}
-
-/** @brief 銃口から的へ飛ぶ見た目の弾を出す */
-void EmitGunShotParticles(const HitEffectPlayer& fx, const Vector3& muzzle, const Vector3& target, const GunShotDef* shot,
-    const Vector4& color) {
-    const auto& visuals = HitEffectLibrary::GetInstance()->SceneParticles();
-    const int bullets = (shot != nullptr) ? (std::max)(shot->bullets, visuals.minBullets) : visuals.fallbackBullets;
-    const float spread = (shot != nullptr) ? shot->spreadDeg * gameConstants::kDegToRad : visuals.fallbackSpread;
-    // 寿命のうちに的へ届く速さにする
-    const float lifetime = HitEffectLibrary::GetInstance()->Particle("gun_shot").lifetime;
-    const float perSecond = lifetime > 0.0f ? 1.0f / lifetime : 0.0f;
-    // 銃のモデルを持たないので、体の中心から少し撃つ向きへ出した所を銃口にする
-    const Vector3 toTarget = { target.x - muzzle.x, target.y - muzzle.y, target.z - muzzle.z };
-    const float distance = std::sqrt(toTarget.x * toTarget.x + toTarget.y * toTarget.y + toTarget.z * toTarget.z);
-    const float forward = distance > visuals.muzzleForward ? visuals.muzzleForward / distance : 0.0f;
-    const Vector3 origin = { muzzle.x + toTarget.x * forward, muzzle.y + toTarget.y * forward, muzzle.z + toTarget.z * forward };
-    const Vector3 aim = { (target.x - origin.x) * perSecond, (target.y - origin.y) * perSecond, (target.z - origin.z) * perSecond };
-    // 銃口の光
-    fx.Particle("gun_muzzle_flash", origin);
-    // 散弾は上下へ扇状に広げる（単発は的へまっすぐ）
-    for (int i = 0; i < bullets; ++i) {
-        const float t = (bullets > 1) ? (i / (bullets - 1.0f) - visuals.halfRange) : 0.0f;
-        const float speed = visuals.fanSpeedBase + i * visuals.fanSpeedStep;
-        const Vector3 velocity = { aim.x, aim.y + speed * spread * t, aim.z };
-        fx.Particle("gun_shot", origin, { .color = color, .velocity = velocity });
-        // 少しずつ遅い粒を同じ向きへ放ち、弾の後ろに伸びる光の尾にする（後ろの粒ほど小さく薄い）
-        for (int k = 1; k <= visuals.tracerCount; ++k) {
-            const float lag = (std::max)(1.0f - visuals.tracerSpeedStep * static_cast<float>(k), 0.0f);
-            const float fade = (std::max)(1.0f - visuals.tracerAlphaStep * static_cast<float>(k), 0.0f);
-            const float shrink = (std::max)(1.0f - visuals.tracerSizeStep * static_cast<float>(k), 0.0f);
-            fx.Particle("gun_tracer", origin, { .scale = shrink, .color = color, .alphaScale = fade,
-                .velocity = Vector3 { velocity.x * lag, velocity.y * lag, velocity.z * lag } });
-        }
-    }
 }
 
 /** @brief 締めの斬線を画面に出す */
@@ -676,28 +639,12 @@ void SpawnSlashMarkWorld(const Vector2& start, const Vector2& end, float camX, f
 /** @brief 白い画像からHPバーの下地と前景の2枚を作る */
 void CreateHpBarSprites(SpriteCommon* spriteCommon, std::unique_ptr<Sprite>& background,
     std::unique_ptr<Sprite>& foreground, const Vector4& backgroundColor) {
-    // 下地は指定色で塗り、前景は白のまま作る（幅と色は UpdateWorldHpBar 側で毎フレーム決める）
+    // 下地は指定色で塗り、前景は白のまま作る（幅と色はUpdateWorldHpBar側で毎フレーム決める）
     background = std::make_unique<Sprite>();
     background->Initialize(spriteCommon, "Resources/white.png");
     background->SetColor(backgroundColor);
     foreground = std::make_unique<Sprite>();
     foreground->Initialize(spriteCommon, "Resources/white.png");
-}
-
-/** @brief 戻りポータルの目印になるブロックを、指定位置から上へ等間隔に積む */
-void CreateWarpPortalBlocks(ModelCommon* modelCommon, Model* blockModel, const Vector3& base, int count, float spacing,
-    const Vector4& color, std::vector<std::unique_ptr<Object3d>>& outBlocks) {
-    for (int i = 0; i < count; ++i) {
-        // ライティングを切った単色のブロックを、下から順に間隔をあけて置く
-        auto block = std::make_unique<Object3d>();
-        block->Initialize(modelCommon);
-        block->SetModel(blockModel);
-        block->SetEnableLighting(false);
-        block->SetPosition({ base.x, base.y + static_cast<float>(i) * spacing, base.z });
-        block->SetColor(color);
-        block->Update();
-        outBlocks.push_back(std::move(block));
-    }
 }
 
 /** @brief 少しずらした影を先に描いてから本体を重ね、明るい背景でも読める文字にする */
@@ -706,7 +653,7 @@ void DrawShadowedTextW(FontRenderer& fontRenderer, const std::wstring& text, flo
     fontRenderer.DrawStringW(text, x, y, style.scale, style.color);
 }
 
-/** @brief 武器一覧の下に出す操作ヒントの見た目を UI レイアウトから読む（書かれていない項目は defaults のまま） */
+/** @brief 武器一覧の下に出す操作ヒントの見た目をUIレイアウトから読む（書かれていない項目はdefaultsのまま） */
 ShadowedTextStyle ReadWeaponHintStyle(UILayout& layout, const ShadowedTextStyle& defaults) {
     return {
         layout.Float("weapon_list.hint_scale", defaults.scale),
@@ -716,7 +663,7 @@ ShadowedTextStyle ReadWeaponHintStyle(UILayout& layout, const ShadowedTextStyle&
     };
 }
 
-/** @brief HP比率を前景の幅と色へ反映し、背景と同じ画面位置に配置する */
+/** @brief HP比率を前景の幅と色へ反映して背景と同じ画面位置に配置する */
 void UpdateWorldHpBar(Sprite* background, Sprite* foreground, const Vector3& position,
     const Vector3& cameraPosition, float ratio, const HpBarStyle& style) {
     float screenX, screenY;
@@ -736,7 +683,7 @@ Vector2 MouseScreenPosition(const engine::Input* input, const engine::DirectXCom
     };
 }
 
-/** @brief ゲーム画面のクリックを受けてよいか（デバッグUIがマウスを使っている間は false） */
+/** @brief ゲーム画面のクリックを受けてよいか（デバッグUIがマウスを使っている間はfalse） */
 bool IsMouseFreeForGame() {
 #ifdef USE_IMGUI
     return !ImGui::GetIO().WantCaptureMouse;

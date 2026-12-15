@@ -1,5 +1,5 @@
 {
-  "_comment": "敵AIの調整値。basic=汎用敵(EnemyEntity) knight=ナイト(KnightEnemy) bullet=敵弾 blownAwayKillRise/blownAwaySettleSeconds=吹き飛んだ敵が元の高さよりこれ以上高い所で止まったら倒す高さと、止まってから調べるまでの秒数（壁を突き抜けた敵も倒す） healFlashSeconds/healFlashColor=回復された敵の体が緑に光る秒数と色 bossSlam=ボスの叩きつけ（予告の長さ・範囲・ダメージ。出す時機は boss_battle.json の技の並び） separation=敵どうし・敵とプレイヤーの押し離し visuals=モンスターの見た目（depthOffset=見た目だけ奥へずらす量。大きい体に近づいたプレイヤーが隠れないように）（playerMinDistanceX は player_params.json の minEnemyDistanceX より小さくする。大きいとプレイヤーが歩いて敵を押せてしまう）",
+  "_comment": "敵AIの調整値、basic=EnemyEntityの汎用敵、knight=KnightEnemyのナイト、bullet=敵弾、blownAwayKillRise/blownAwaySettleSeconds=吹き飛んだ敵が元の高さよりこれ以上高い所で止まったら倒す高さと、止まってから調べるまでの秒数（壁を突き抜けた敵も倒す）、healFlashSeconds/healFlashColor=回復された敵の体が緑に光る秒数と色、bossSlam=ボスの叩きつけ（予告の長さ・範囲・ダメージ、出す時機はboss_battle.jsonの技の並び）、separation=敵どうし・敵とプレイヤーの押し離し、visuals=モンスターの見た目（depthOffset=見た目だけ奥へずらす量、大きい体に近づいたプレイヤーが隠れないように、body=骨付きの体の名前enemy_bodies.jsonのbodies、書くと静止モデルの代わりにアニメで動く体で描く）（playerMinDistanceXはplayer_params.jsonのminEnemyDistanceXより小さくする、大きいとプレイヤーが歩いて敵を押せてしまう）",
   "basic": {
     "attackInterval": 1.5,
     "attackTelegraph": 0.38,
@@ -43,7 +43,7 @@
     "blownAwaySettleSeconds": 0.3
   },
   "knight": {
-    "maxHp": 3,
+    "maxHp": 5,
     "idleDuration": 0.7,
     "telegraphDuration": 0.35,
     "dashDuration": 0.22,
@@ -105,8 +105,8 @@
       "texture": "Resources/AnimatedMonsterPackby@Quaternius/OBJ/SkeletonPalette.png",
       "scale": 0.215,
       "yawOffset": 0,
-      "bodyHeight": 1.1,
-      "depthOffset": 0.6
+      "depthOffset": 0.6,
+      "body": "skeleton_minion"
     }
   }
 }

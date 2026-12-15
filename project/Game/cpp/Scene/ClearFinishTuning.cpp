@@ -1,6 +1,6 @@
 /**
  * @file ClearFinishTuning.cpp
- * @brief クリアの決め演出の調整値を clear_finish.json から読み込む
+ * @brief クリアの決め演出の調整値をclear_finish.jsonから読み込む
  */
 #include "ClearFinishTuning.h"
 #include "JsonFieldTable.h"
@@ -12,10 +12,10 @@
 namespace engine::game::clearFinishTuning {
 namespace {
 constexpr const char* kConfigPath = "Resources/Config/clear_finish.json";
-constexpr size_t kUvSize = 2; // 弾痕の位置 [u, v] の要素数
 
-/** @brief clear_finish.json の項目と、読み込み先のメンバの対応 */
+/** @brief clear_finish.jsonの項目と、読み込み先のメンバの対応 */
 constexpr JsonField<FinishTuning> kFinishFields[] = {
+    { nullptr, "style", &FinishTuning::style },
     { nullptr, "dimColor", &FinishTuning::dimColor },
     { nullptr, "dimSeconds", &FinishTuning::dimSeconds },
     { "cuts", "count", &FinishTuning::cutCount },
@@ -24,6 +24,10 @@ constexpr JsonField<FinishTuning> kFinishFields[] = {
     { "cuts", "intervalJitter", &FinishTuning::cutIntervalJitter },
     { "cuts", "spreadU", &FinishTuning::cutSpreadU },
     { "cuts", "spreadV", &FinishTuning::cutSpreadV },
+    { "cuts", "layout", &FinishTuning::cutLayout },
+    { "cuts", "angleDegrees", &FinishTuning::cutAngleDegrees },
+    { "cuts", "angleJitter", &FinishTuning::cutAngleJitter },
+    { "cuts", "ringRadius", &FinishTuning::cutRingRadius },
     { "cuts", "seconds", &FinishTuning::cutSeconds },
     { "cuts", "thickness", &FinishTuning::cutThickness },
     { "cuts", "remainThickness", &FinishTuning::cutRemainThickness },
@@ -44,34 +48,14 @@ constexpr JsonField<FinishTuning> kFinishFields[] = {
     { "blade", "flash", &FinishTuning::slashFlash },
     { "blade", "impact", &FinishTuning::slashImpact },
     { "blade", "sound", &FinishTuning::slashSound },
-    { "spray", "count", &FinishTuning::sprayCount },
-    { "spray", "countJitter", &FinishTuning::sprayCountJitter },
-    { "spray", "interval", &FinishTuning::sprayInterval },
-    { "spray", "intervalJitter", &FinishTuning::sprayIntervalJitter },
-    { "spray", "margin", &FinishTuning::sprayMargin },
-    { "spray", "holeScale", &FinishTuning::sprayHoleScale },
-    { "spray", "flash", &FinishTuning::sprayFlash },
-    { "spray", "impact", &FinishTuning::sprayImpact },
-    { "spray", "sound", &FinishTuning::spraySound },
-    { "gun", "silenceSeconds", &FinishTuning::gunSilenceSeconds },
-    { "gun", "interval", &FinishTuning::shotInterval },
-    { "gun", "holeSize", &FinishTuning::holeSize },
-    { "gun", "popScale", &FinishTuning::holePopScale },
-    { "gun", "popSeconds", &FinishTuning::holePopSeconds },
-    { "gun", "holeColor", &FinishTuning::holeColor },
-    { "gun", "sparkScale", &FinishTuning::sparkScale },
-    { "gun", "sparkSeconds", &FinishTuning::sparkSeconds },
-    { "gun", "sparkColor", &FinishTuning::sparkColor },
-    { "gun", "holdSeconds", &FinishTuning::shotHoldSeconds },
-    { "gun", "shotJitter", &FinishTuning::shotJitter },
-    { "gun", "flash", &FinishTuning::shotFlash },
-    { "gun", "impact", &FinishTuning::shotImpact },
-    { "gun", "sound", &FinishTuning::shotSound },
     { "blasts", "count", &FinishTuning::blastCount },
     { "blasts", "countJitter", &FinishTuning::blastCountJitter },
     { "blasts", "interval", &FinishTuning::blastInterval },
     { "blasts", "intervalJitter", &FinishTuning::blastIntervalJitter },
     { "blasts", "margin", &FinishTuning::blastMargin },
+    { "blasts", "layout", &FinishTuning::blastLayout },
+    { "blasts", "rowV", &FinishTuning::blastRowV },
+    { "blasts", "flame", &FinishTuning::blastFlame },
     { "blasts", "size", &FinishTuning::blastSize },
     { "blasts", "seconds", &FinishTuning::blastSeconds },
     { "blasts", "coreScale", &FinishTuning::blastCoreScale },
@@ -93,7 +77,7 @@ constexpr JsonField<FinishTuning> kFinishFields[] = {
     { nullptr, "soundVolume", &FinishTuning::soundVolume },
 };
 
-/** @brief blade.slashes（{ angleDegrees, delay } の配列）を読む（無ければ fallback を返す） */
+/** @brief blade.slashes（{ angleDegrees, delay }の配列）を読む（無ければfallbackを返す） */
 std::vector<FinishSlash> ReadSlashes(const nlohmann::json& root, const std::vector<FinishSlash>& fallback) {
     const auto blade = root.find("blade");
     if (blade == root.end() || !blade->contains("slashes") || !(*blade)["slashes"].is_array()) {
@@ -109,23 +93,24 @@ std::vector<FinishSlash> ReadSlashes(const nlohmann::json& root, const std::vect
     return slashes.empty() ? fallback : slashes;
 }
 
-/** @brief gun.shots（画面上の位置 [u, v] の配列、0〜1）を読む（無ければ fallback を返す） */
-std::vector<Vector2> ReadShots(const nlohmann::json& root, const std::vector<Vector2>& fallback) {
-    const auto gun = root.find("gun");
-    if (gun == root.end() || !gun->contains("shots") || !(*gun)["shots"].is_array()) {
-        return fallback;
-    }
-    std::vector<Vector2> shots;
-    for (const auto& item : (*gun)["shots"]) {
-        // 数字でない組は読まない（そのまま取り出すと例外で止まる）
-        if (item.is_array() && item.size() >= kUvSize && item[0].is_number() && item[1].is_number()) {
-            shots.push_back({ item[0].get<float>(), item[1].get<float>() });
-        }
-    }
-    return shots.empty() ? fallback : shots;
+/** @brief 本数を負にせず、減らす数を0〜本数の範囲に収める（スプライトを最初に最大の本数だけ作るため） */
+void SanitizeCounts(FinishTuning& tuning) {
+    tuning.cutCount = (std::max)(tuning.cutCount, 0);
+    tuning.blastCount = (std::max)(tuning.blastCount, 0);
+    tuning.cutCountJitter = std::clamp(tuning.cutCountJitter, 0, tuning.cutCount);
+    tuning.blastCountJitter = std::clamp(tuning.blastCountJitter, 0, tuning.blastCount);
 }
 
-/** @brief clear_finish.json からクリアの決め演出の設定を読み込む */
+/** @brief scopeに書いた項目だけをfallbackから差し替えた決め方を作る */
+FinishProfile ReadProfile(const nlohmann::json& scope, const FinishProfile& fallback) {
+    FinishProfile profile = fallback;
+    ReadJsonFields(scope, kFinishFields, profile.tuning);
+    profile.slashes = ReadSlashes(scope, fallback.slashes);
+    SanitizeCounts(profile.tuning);
+    return profile;
+}
+
+/** @brief clear_finish.jsonからクリアの決め演出の設定を読み込む */
 FinishConfig LoadConfig() {
     FinishConfig config;
     const nlohmann::json root = JsonHelper::Load(kConfigPath);
@@ -133,18 +118,39 @@ FinishConfig LoadConfig() {
         Logger::LogWarning(std::string("ClearFinish: ") + kConfigPath + " が読めません。既定値で動きます");
         return config;
     }
-    ReadJsonFields(root, kFinishFields, config.tuning);
-    config.slashes = ReadSlashes(root, config.slashes);
-    config.shots = ReadShots(root, config.shots);
-    // 本数は負にしない（スプライトを最初にこの数だけ作る）
-    config.tuning.cutCount = (std::max)(config.tuning.cutCount, 0);
-    config.tuning.sprayCount = (std::max)(config.tuning.sprayCount, 0);
-    config.tuning.blastCount = (std::max)(config.tuning.blastCount, 0);
-    // 減らす数は 0〜本数 の範囲に収める
-    config.tuning.cutCountJitter = std::clamp(config.tuning.cutCountJitter, 0, config.tuning.cutCount);
-    config.tuning.sprayCountJitter = std::clamp(config.tuning.sprayCountJitter, 0, config.tuning.sprayCount);
-    config.tuning.blastCountJitter = std::clamp(config.tuning.blastCountJitter, 0, config.tuning.blastCount);
+    config.base = ReadProfile(root, config.base);
+    // weaponsには倒し方ごとに既定と違う項目だけを書く
+    const auto weapons = root.find("weapons");
+    if (weapons == root.end() || !weapons->is_object()) {
+        return config;
+    }
+    for (const auto& item : weapons->items()) {
+        if (item.key().starts_with('_') || !item.value().is_object()) {
+            continue;
+        }
+        config.profiles.emplace_back(item.key(), ReadProfile(item.value(), config.base));
+    }
     return config;
+}
+
+/** @brief 決め方1つぶんの斬線のスプライトの数 */
+size_t SlashSpritesOf(const FinishProfile& profile) {
+    return static_cast<size_t>(profile.tuning.cutCount) + profile.slashes.size();
+}
+
+/** @brief 決め方1つぶんの衝撃のスプライトの数（最後の一撃の1つを足す） */
+size_t BlastSpritesOf(const FinishProfile& profile) {
+    return static_cast<size_t>(profile.tuning.blastCount) + 1;
+}
+
+/** @brief すべての決め方の中で一番多いスプライトの数 */
+size_t MaxSpritesOver(size_t (*countOf)(const FinishProfile&)) {
+    const FinishConfig& config = Config();
+    size_t most = countOf(config.base);
+    for (const auto& entry : config.profiles) {
+        most = (std::max)(most, countOf(entry.second));
+    }
+    return most;
 }
 } // namespace
 
@@ -154,8 +160,24 @@ const FinishConfig& Config() {
     return kConfig;
 }
 
-/** @brief 読み込み済みの調整値を取得する */
-const FinishTuning& Tune() {
-    return Config().tuning;
+/** @brief 倒し方の名前に合う決め方を探して無ければ既定の決め方 */
+const FinishProfile& ProfileFor(const std::string& name) {
+    const FinishConfig& config = Config();
+    for (const auto& [profileName, profile] : config.profiles) {
+        if (profileName == name) {
+            return profile;
+        }
+    }
+    return config.base;
+}
+
+/** @brief どの決め方でも足りる斬線のスプライトの数 */
+size_t MaxSlashSprites() {
+    return MaxSpritesOver(&SlashSpritesOf);
+}
+
+/** @brief どの決め方でも足りる衝撃のスプライトの数 */
+size_t MaxBlastSprites() {
+    return MaxSpritesOver(&BlastSpritesOf);
 }
 } // namespace engine::game::clearFinishTuning

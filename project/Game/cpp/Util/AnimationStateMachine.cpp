@@ -31,7 +31,7 @@ void AnimationStateMachine::AddTransition(const std::string& from,
     transitions_[from].push_back({ to, trigger });
 }
 
-/** @brief アニメーション終了時の自動遷移を追加する（loop=false の状態向け） */
+/** @brief アニメーション終了時の自動遷移を追加する（loop=falseの状態向け） */
 void AnimationStateMachine::AddAutoTransition(const std::string& from,
     const std::string& to) {
     auto it = states_.find(from);
@@ -85,7 +85,7 @@ void AnimationStateMachine::Update(float dt) {
     currentTime_ += dt * s.speed;
 
     if (s.loop) {
-        // ループ  duration を超えたら先頭に折り返す
+        // ループdurationを超えたら先頭に折り返す
         currentTime_ = std::fmod(currentTime_, s.anim->duration);
     } else {
         // 非ループ  終端でクランプし自動遷移があれば遷移
@@ -100,7 +100,7 @@ void AnimationStateMachine::Update(float dt) {
 
 // 情報取得
 
-/** @brief 今の状態の engine::graphics::Animation を返す（状態が無ければ nullptr） */
+/** @brief 今の状態のengine::graphics::Animationを返す（状態が無ければnullptr） */
 const engine::graphics::Animation* AnimationStateMachine::GetCurrentAnimation() const {
     if (currentState_.empty()) {
         return nullptr;
@@ -112,7 +112,7 @@ const engine::graphics::Animation* AnimationStateMachine::GetCurrentAnimation() 
     return it->second.anim;
 }
 
-/** @brief 現在の状態のアニメーションが終端まで達したか（loop=false の場合のみ有効） */
+/** @brief 現在の状態のアニメーションが終端まで達したか（loop=falseの場合のみ有効） */
 bool AnimationStateMachine::IsCurrentAnimationFinished() const {
     if (currentState_.empty()) {
         return false;
@@ -132,7 +132,7 @@ bool AnimationStateMachine::IsCurrentAnimationFinished() const {
 
 // 内部  状態遷移
 
-/** @brief 状態を stateName へ切り替え、再生時刻を0に戻す（同じ状態なら何もしない） */
+/** @brief 状態をstateNameへ切り替え、再生時刻を0に戻す（同じ状態なら何もしない） */
 void AnimationStateMachine::TransitionTo(const std::string& stateName) {
     if (stateName == currentState_) {
         return;

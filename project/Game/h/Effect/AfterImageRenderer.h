@@ -15,7 +15,7 @@ using engine::graphics::Object3d;
 
 /**
  * @brief プレイヤーの残像エフェクトを管理するクラス
- * @note 一定間隔で過去のポジション・姿勢をリングバッファに記録し、
+ * @note 一定間隔で過去のポジション・姿勢をリングバッファに記録して
  *       アルファ値を減衰させながら同一モデルで重ね描画する
  */
 class AfterImageRenderer {
@@ -38,16 +38,19 @@ public:
 
     /**
      * @brief 毎フレーム残像を更新する
-     * @param active 残像を生成するか（false のとき新規スポーンしない）
+     * @param active 残像を生成するか（falseのとき新規スポーンしない）
      * @param dense  乱舞中など高頻度スポーンモード（trueで設定ファイルの高頻度用間隔を使用）
      * @param pos    現在のワールド座標
      * @param yaw    左右回転（ラジアン）
-     * @param spinZ  Z 軸スピン（度）
+     * @param spinZ  Z軸スピン（度）
      */
     void Update(bool active, bool dense, const Vector3& pos, float yaw, float spinZ);
 
-    /** @brief 全残像を描画する（半透明のため通常の Draw() の後に呼ぶ） */
+    /** @brief 全残像を描画する（半透明のため通常のDraw()の後に呼ぶ） */
     void Draw();
+
+    /** @brief 残像を全部消す（Updateが呼ばれない演出の間に、薄れないまま残らないように） */
+    void Clear();
 
 private:
     /** @brief 残像1体の姿勢と消えるまでの経過時間 */

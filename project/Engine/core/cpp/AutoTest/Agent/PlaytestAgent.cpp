@@ -1,6 +1,6 @@
 /**
  * @file PlaytestAgent.cpp
- * @brief AI プレイテストのまとめ役の処理
+ * @brief AIプレイテストのまとめ役の処理
  */
 #include "PlaytestAgent.h"
 #include "AgentBinaryIo.h"
@@ -15,8 +15,8 @@ namespace {
 using Clock = std::chrono::steady_clock;
 constexpr uint32_t kModelMagic = 0x47415450u; // 学んだ中身のファイルの始めの印
 constexpr uint32_t kModelVersion = 1; // 学んだ中身のファイルの形の版
-constexpr const char* kQTableName = "qtable"; // 表の Q 学習の名前
-constexpr const char* kNetworkName = "network"; // ネットの Q 学習の名前
+constexpr const char* kQTableName = "qtable"; // 表のQ学習の名前
+constexpr const char* kNetworkName = "network"; // ネットのQ学習の名前
 constexpr const char* kRandomName = "random"; // 常にランダムの名前
 constexpr double kMillisecondsPerSecond = 1000.0; // 1秒のミリ秒
 constexpr const char* kTemporarySuffix = ".tmp"; // 書き終えるまでの仮のファイルの後ろに付ける文字
@@ -27,7 +27,7 @@ double SecondsSince(Clock::time_point start) {
 }
 } // namespace
 
-/** @brief 手順の表の agent から読む */
+/** @brief 手順の表のagentから読む */
 void AgentSettings::Load(const nlohmann::json& json) {
     if (!json.is_object()) {
         return;
@@ -35,6 +35,7 @@ void AgentSettings::Load(const nlohmann::json& json) {
     learner = json.value("learner", learner);
     noveltyReward = json.value("noveltyReward", noveltyReward);
     coverageReward = json.value("coverageReward", coverageReward);
+    hotspotReward = json.value("hotspotReward", hotspotReward);
     issueReward = json.value("issueReward", issueReward);
     progressReward = json.value("progressReward", progressReward);
     discount = json.value("discount", discount);
@@ -149,11 +150,13 @@ size_t PlaytestAgent::Decide(const std::vector<float>& state, size_t actionCount
     if (hasPending_) {
         const float noveltyPart = settings_.noveltyReward * novelty;
         const float coveragePart = settings_.coverageReward * static_cast<float>(signals.coveredCount - (std::min)(signals.coveredCount, pendingSignals_.coveredCount));
+        const float hotspotPart = settings_.hotspotReward * static_cast<float>(signals.hotspotCount - (std::min)(signals.hotspotCount, pendingSignals_.hotspotCount));
         const float issuePart = settings_.issueReward * static_cast<float>(signals.issueCount - (std::min)(signals.issueCount, pendingSignals_.issueCount));
         const float progressPart = settings_.progressReward * (std::max)(0.0f, signals.progress - bestProgress_);
-        const float reward = noveltyPart + coveragePart + issuePart + progressPart;
+        const float reward = noveltyPart + coveragePart + hotspotPart + issuePart + progressPart;
         noveltyRewardTotal_ += noveltyPart;
         coverageRewardTotal_ += coveragePart;
+        hotspotRewardTotal_ += hotspotPart;
         issueRewardTotal_ += issuePart;
         progressRewardTotal_ += progressPart;
         rewardTotal_ += reward;
@@ -210,6 +213,7 @@ void PlaytestAgent::Finish(std::map<std::string, double>& metrics) {
     metrics["AI_報酬の合計"] = rewardTotal_;
     metrics["AI_報酬_初めての状態"] = noveltyRewardTotal_;
     metrics["AI_報酬_新しく試せた物"] = coverageRewardTotal_;
+    metrics["AI_報酬_危ない所"] = hotspotRewardTotal_;
     metrics["AI_報酬_おかしな所"] = issueRewardTotal_;
     metrics["AI_報酬_初めて進めた所"] = progressRewardTotal_;
     metrics["AI_状態の数"] = static_cast<double>(stateSize_);

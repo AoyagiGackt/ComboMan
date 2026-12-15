@@ -22,8 +22,8 @@ public:
      * @brief 直前の入力部品に説明と戻すメニューを付ける
      * @param changed 直前の部品が値を変えたか
      * @param value   直前の部品が編集した変数
-     * @param help    マウスを乗せた時の説明（nullptr なら出さない）
-     * @return 部品で変えたか、メニューで戻したら true（呼び出し側で反映する）
+     * @param help    マウスを乗せた時の説明（nullptrなら出さない）
+     * @return 部品で変えたか、メニューで戻したらtrue（呼び出し側で反映する）
      */
     template <class T>
     bool Track(bool changed, T& value, const char* help) {

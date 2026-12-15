@@ -6,26 +6,52 @@
 #include "AssetPack.h"
 #include "Logger.h"
 #include <Windows.h>
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
+#include <string>
+#include <vector>
 namespace engine {
+namespace {
+
+/** @brief 壊れたJSONの何行目が原因かをログに書く */
+void ReportParseError(const std::string& path, const std::string& text) {
+    try {
+        // 場所は例外でしか教えてもらえないので失敗した時だけ例外を使って解析し直す
+        const nlohmann::json ignored = nlohmann::json::parse(text);
+    } catch (const nlohmann::json::parse_error& error) {
+        const size_t offset = (std::min)(static_cast<size_t>(error.byte), text.size());
+        const auto line = 1 + std::count(text.begin(), text.begin() + static_cast<std::ptrdiff_t>(offset), '\n');
+        Logger::LogError("JSONが壊れています: " + path + " の " + std::to_string(line) + " 行目の近く / " + error.what());
+    }
+}
+
+/** @brief 例外を使わずに解析し壊れたJSONは呼び出し側が既定値を使えるよう空として返す */
+nlohmann::json ParseOrReport(const std::string& path, const std::string& text) {
+    nlohmann::json parsed = nlohmann::json::parse(text, nullptr, false);
+    if (parsed.is_discarded()) {
+        ReportParseError(path, text);
+        return nlohmann::json();
+    }
+    return parsed;
+}
+
+} // namespace
 
 /** @brief JSONファイルを読み込んでパースする */
 nlohmann::json JsonHelper::Load(const std::string& path) {
     // 配布時はResourcesが無いので、pakへそのまま入れた元ファイルから読む
     std::vector<uint8_t> packed;
     if (AssetPack::GetInstance()->ReadRawIfMissing(path, packed)) {
-        // 例外を使わずに解析し壊れた JSON は呼び出し側が既定値を使えるよう空として返す
-        nlohmann::json parsed = nlohmann::json::parse(packed.begin(), packed.end(), nullptr, false);
-        return parsed.is_discarded() ? nlohmann::json() : parsed;
+        return ParseOrReport(path, std::string(packed.begin(), packed.end()));
     }
 
-    std::ifstream f(path);
+    std::ifstream f(path, std::ios::binary);
     if (!f) {
         return { };
     }
-    nlohmann::json parsed = nlohmann::json::parse(f, nullptr, false);
-    return parsed.is_discarded() ? nlohmann::json() : parsed;
+    return ParseOrReport(path, std::string(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>()));
 }
 
 /** @brief JSONをファイルへ書き出す（親ディレクトリが無ければ作成する） */
@@ -52,7 +78,7 @@ bool JsonHelper::Save(const std::string& path, const nlohmann::json& j, int inde
     }
     {
         std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
-        // 文字列に壊れた UTF-8 が混じっていても例外にせず置き換え文字にして書き出す
+        // 文字列に壊れたUTF-8が混じっていても例外にせず置き換え文字にして書き出す
         file << j.dump(indent, ' ', false, nlohmann::json::error_handler_t::replace) << '\n';
         file.flush();
         if (!file) {

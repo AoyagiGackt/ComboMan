@@ -1,6 +1,6 @@
 /**
  * @file PlayerDefeatTuning.cpp
- * @brief やられ演出の調整値（DefeatTuning）を player_defeat.json から読み込む
+ * @brief やられ演出の調整値（DefeatTuning）をplayer_defeat.jsonから読み込む
  */
 #include "PlayerDefeatTuning.h"
 #include "JsonFieldTable.h"
@@ -82,7 +82,7 @@ constexpr JsonField<DefeatTuning> kDefeatFields[] = {
     { "choice", "lockSeconds", &DefeatTuning::choiceLockSeconds },
 };
 
-/** @brief player_defeat.json からやられ演出の調整値を読み込む */
+/** @brief player_defeat.jsonからやられ演出の調整値を読み込む */
 DefeatTuning LoadTuning() {
     DefeatTuning tuning;
     const nlohmann::json root = JsonHelper::Load(kConfigPath);
@@ -106,7 +106,7 @@ const DefeatTuning& DefeatTuningStore::Get() {
     return Mutable();
 }
 
-/** @brief player_defeat.json を読み直す */
+/** @brief player_defeat.jsonを読み直す */
 void DefeatTuningStore::Reload() {
     Mutable() = LoadTuning();
 }

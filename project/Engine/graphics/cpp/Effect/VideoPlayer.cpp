@@ -2,13 +2,13 @@
  * @file VideoPlayer.cpp
  * @brief 動画ファイルをリアルタイムで再生してスプライトとして表示するクラス
  *
- * Media Foundation（Windows の音声・動画デコードライブラリ）で動画をフレームごとに読み取り、
- * DirectX 12 のテクスチャとして GPU に転送して、スプライトとして画面に表示する
+ * Media Foundation（Windowsの音声・動画デコードライブラリ）で動画をフレームごとに読み取り、
+ * DirectX 12のテクスチャとしてGPUに転送して、スプライトとして画面に表示する
  *
  * 動画の1フレームを表示するステップ:
- *   Media Foundation でフレームの RGB ピクセルデータを取得する
- *   アップロードバッファ（CPU から書き込めるメモリ）にコピーする
- *   コマンドリストでアップロードバッファ → GPU テクスチャに転送する
+ *   Media FoundationでフレームのRGBピクセルデータを取得する
+ *   アップロードバッファ（CPUから書き込めるメモリ）にコピーする
+ *   コマンドリストでアップロードバッファ → GPUテクスチャに転送する
  *   スプライトがそのテクスチャを参照して描画する
  */
 #include "VideoPlayer.h"
@@ -39,28 +39,44 @@ VideoPlayer::~VideoPlayer() {
 }
 
 // 動画を読み込んで再生準備をする
-// dxCommon  DirectX12 の中核（GPU コマンド発行に使う）
+// dxCommon  DirectX12の中核（GPUコマンド発行に使う）
 // spriteCommon  2D描画の共通設定
-// filePath  再生する動画ファイルのパス（例  "Resources/movie.mp4"）
+// filePath再生する動画ファイルのパス（例"Resources/movie.mp4"）
 void VideoPlayer::Initialize(DirectXCommon* dxCommon, SpriteCommon* spriteCommon, const std::string& filePath) {
     dxCommon_ = dxCommon;
     spriteCommon_ = spriteCommon;
 
-    HRESULT hr;
+    OpenVideo(filePath);
 
-    // Media Foundation を初期化する（動画デコードの準備）
-    hr = MFStartup(MF_VERSION);
+    // GPUテクスチャの作成
+
+    CreateVideoTexture();
+
+    sprite_ = std::make_unique<Sprite>();
+    sprite_->Initialize(spriteCommon_, "Resources/uvChecker.png"); // テクスチャは後で差し替える
+
+    sprite_->SetPosition({ kPreviewX, kPreviewY }); // 画面右上あたりに配置
+    sprite_->SetSize({ kPreviewWidth, kPreviewHeight }); // 動画の表示サイズ
+
+    // スプライトが参照するテクスチャを、動画用SRVに差し替える
+    sprite_->SetExternalTexture(srvIndex_);
+}
+
+/** @brief 動画ファイルを開き、RGB32で読める形にして解像度を調べる */
+void VideoPlayer::OpenVideo(const std::string& filePath) {
+    // Media Foundationを初期化する（動画デコードの準備）
+    HRESULT hr = MFStartup(MF_VERSION);
     ENGINE_ASSERT(SUCCEEDED(hr));
 
-    // 属性オブジェクトを作成し、ビデオ処理を有効にするフラグを立てる
-    // → これにより RGB32 形式への自動変換が有効になる
+    // 属性オブジェクトを作成してビデオ処理を有効にするフラグを立てる
+    // → これによりRGB32形式への自動変換が有効になる
     ComPtr<IMFAttributes> attributes;
     hr = MFCreateAttributes(&attributes, 1);
     ENGINE_ASSERT(SUCCEEDED(hr));
     hr = attributes->SetUINT32(MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING, TRUE);
     ENGINE_ASSERT(SUCCEEDED(hr));
 
-    // ファイルパスを string から wstring に変換する（Windows API が wstring を要求するため）
+    // ファイルパスをstringからwstringに変換する（Windows APIがwstringを要求するため）
     std::wstring wFilePath = StringUtility::ConvertString(filePath);
 
     hr = MFCreateSourceReaderFromURL(wFilePath.c_str(), attributes.Get(), &pSourceReader_);
@@ -70,7 +86,7 @@ void VideoPlayer::Initialize(DirectXCommon* dxCommon, SpriteCommon* spriteCommon
     }
 
     // デコード先のフォーマットをRGB32に設定する
-    // RGB32 = 1ピクセルを R・G・B・X の 4バイトで表す形式（DirectX で扱いやすい）
+    // RGB32 = 1ピクセルをR・G・B・Xの4バイトで表す形式（DirectXで扱いやすい）
     ComPtr<IMFMediaType> pMediaType;
     MFCreateMediaType(&pMediaType);
     pMediaType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
@@ -87,10 +103,11 @@ void VideoPlayer::Initialize(DirectXCommon* dxCommon, SpriteCommon* spriteCommon
     MFGetAttributeSize(pOutputMediaType.Get(), MF_MT_FRAME_SIZE, &width, &height);
     videoWidth_ = width;
     videoHeight_ = height;
+}
 
-    // GPU テクスチャの作成
-
-    // GPU 側のテクスチャ（DEFAULT ヒープ  GPU だけが読み書きできる高速なメモリ）
+/** @brief 動画を映すテクスチャと転送用のバッファとSRVを作る */
+void VideoPlayer::CreateVideoTexture() {
+    // GPU側のテクスチャ（DEFAULTヒープGPUだけが読み書きできる高速なメモリ）
     D3D12_HEAP_PROPERTIES defaultHeapProps { };
     defaultHeapProps.Type = D3D12_HEAP_TYPE_DEFAULT;
 
@@ -100,42 +117,80 @@ void VideoPlayer::Initialize(DirectXCommon* dxCommon, SpriteCommon* spriteCommon
     resDesc.Height = videoHeight_;
     resDesc.DepthOrArraySize = 1;
     resDesc.MipLevels = 1; // ミップマップなし（1解像度のみ）
-    resDesc.Format = DXGI_FORMAT_B8G8R8X8_UNORM; // RGB32 に対応するフォーマット
+    resDesc.Format = DXGI_FORMAT_B8G8R8X8_UNORM; // RGB32に対応するフォーマット
     resDesc.SampleDesc.Count = 1;
 
-    hr = dxCommon_->GetDevice()->CreateCommittedResource(
+    HRESULT hr = dxCommon_->GetDevice()->CreateCommittedResource(
         &defaultHeapProps, D3D12_HEAP_FLAG_NONE, &resDesc,
         D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, nullptr, // 最初はシェーダーから読める状態
         IID_PPV_ARGS(&textureResource_));
     ENGINE_ASSERT(SUCCEEDED(hr));
 
-    // CPU 書き込み用の中間バッファ（UPLOAD ヒープ  CPU が書き込める、GPUへの転送用）
-    // 毎フレームここにピクセルデータを書いて、GPU テクスチャにコピーする
-    // 必要なバッファサイズを GPU に問い合わせる（行ごとのパディングがあるため計算が必要）
+    // CPU書き込み用の中間バッファ（UPLOADヒープCPUが書き込める、GPUへの転送用）
+    // 毎フレームここにピクセルデータを書いて、GPUテクスチャにコピーする
+    // 必要なバッファサイズをGPUに問い合わせる（行ごとのパディングがあるため計算が必要）
     UINT64 uploadBufferSize = 0;
     dxCommon_->GetDevice()->GetCopyableFootprints(&resDesc, 0, 1, 0, nullptr, nullptr, nullptr, &uploadBufferSize);
 
     uploadBuffer_ = pipelineHelper::CreateUploadBuffer(dxCommon_->GetDevice(), uploadBufferSize);
 
-    // テクスチャを GPU のシェーダーから参照できるよう SRV（シェーダーリソースビュー）を作成する
+    // テクスチャをGPUのシェーダーから参照できるようSRV（シェーダーリソースビュー）を作成する
     srvIndex_ = SrvManager::GetInstance()->Allocate();
     SrvManager::GetInstance()->CreateSrvForTexture2D(
         srvIndex_, textureResource_.Get(), resDesc.Format, 1);
-
-    sprite_ = std::make_unique<Sprite>();
-    sprite_->Initialize(spriteCommon_, "Resources/uvChecker.png"); // テクスチャは後で差し替える
-
-    sprite_->SetPosition({ kPreviewX, kPreviewY }); // 画面右上あたりに配置
-    sprite_->SetSize({ kPreviewWidth, kPreviewHeight }); // 動画の表示サイズ
-
-    // スプライトが参照するテクスチャを、動画用 SRV に差し替える
-    sprite_->SetExternalTexture(srvIndex_);
 }
 
-// 毎フレーム呼ぶ動画の次のフレームを取り出して GPU テクスチャに転送する
+/** @brief 動画から取り出した1フレームをGPUテクスチャへ転送する */
+void VideoPlayer::CopySampleToTexture(IMFSample* pSample) {
+    // サンプルをひとつの連続したメモリバッファに変換する
+    ComPtr<IMFMediaBuffer> pBuffer;
+    HRESULT hr = pSample->ConvertToContiguousBuffer(&pBuffer);
+
+    if (SUCCEEDED(hr)) {
+        // バッファをロックしてピクセルデータへのポインタを取得する
+        BYTE* pData = nullptr;
+        DWORD maxLength = 0, currentLength = 0;
+        pBuffer->Lock(&pData, &maxLength, &currentLength);
+
+        // GPUへのアップロードバッファをマップ（CPUから書き込めるようにする）
+        BYTE* pMappedData = nullptr;
+        uploadBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&pMappedData));
+
+        // GPUが期待するテクスチャのレイアウト情報を取得する
+        // RowPitch = 1行あたりのバイト数（GPUのアライメントでパディングが入ることがある）
+        D3D12_RESOURCE_DESC desc = textureResource_->GetDesc();
+        D3D12_PLACED_SUBRESOURCE_FOOTPRINT footprint;
+        UINT numRows;
+        UINT64 rowSizeInBytes, totalBytes;
+        dxCommon_->GetDevice()->GetCopyableFootprints(&desc, 0, 1, 0, &footprint, &numRows, &rowSizeInBytes, &totalBytes);
+
+        // 動画の1行あたりのバイト数（パディングなし  幅 × 4バイト/ピクセル）
+        LONG mfStride = videoWidth_ * kRgbaBytesPerPixel;
+
+        // 1行ずつコピーする（GPUのRowPitchに合わせてアドレスを計算）
+        for (int y = 0; y < videoHeight_; ++y) {
+            memcpy(
+                pMappedData + y * footprint.Footprint.RowPitch, // コピー先（GPU行境界に合わせる）
+                pData + y * mfStride, // コピー元（動画データ）
+                videoWidth_ * kRgbaBytesPerPixel); // コピーするバイト数
+        }
+
+        uploadBuffer_->Unmap(0, nullptr); // マップを解除
+        pBuffer->Unlock();
+
+        isNewFrame_ = true; // 新しいフレームが準備できた
+        currentFootprint_ = footprint; // Draw()でも使うので保存しておく
+
+        // アップロードバッファの内容をGPUテクスチャにコピーする
+        // コピー中はテクスチャのリソースバリアをコピー先に切り替える必要がある
+        UploadFrame(footprint);
+    }
+}
+
+// 毎フレーム呼ぶ動画の次のフレームを取り出してGPUテクスチャに転送する
 void VideoPlayer::Update() {
     // 動画のフレームレートより速く読み取らないよう、タイマーで間引きを行う
-    // frameDuration_ = 動画の 1フレームあたりの時間（例  30FPS なら約0.0333秒）
+    // frameDuration_ = 動画の1フレームあたりの時間（例30FPSなら約0.0333秒）
     timeCount_ += engineConstants::kFrameDeltaTime;
 
     if (timeCount_ < frameDuration_) {
@@ -160,49 +215,7 @@ void VideoPlayer::Update() {
         MF_SOURCE_READER_FIRST_VIDEO_STREAM, 0, nullptr, &flags, &timestamp, &pSample);
 
     if (SUCCEEDED(hr) && pSample) {
-        // サンプルをひとつの連続したメモリバッファに変換する
-        ComPtr<IMFMediaBuffer> pBuffer;
-        hr = pSample->ConvertToContiguousBuffer(&pBuffer);
-
-        if (SUCCEEDED(hr)) {
-            // バッファをロックしてピクセルデータへのポインタを取得する
-            BYTE* pData = nullptr;
-            DWORD maxLength = 0, currentLength = 0;
-            pBuffer->Lock(&pData, &maxLength, &currentLength);
-
-            // GPU へのアップロードバッファをマップ（CPU から書き込めるようにする）
-            BYTE* pMappedData = nullptr;
-            uploadBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&pMappedData));
-
-            // GPU が期待するテクスチャのレイアウト情報を取得する
-            // RowPitch = 1行あたりのバイト数（GPU のアライメントでパディングが入ることがある）
-            D3D12_RESOURCE_DESC desc = textureResource_->GetDesc();
-            D3D12_PLACED_SUBRESOURCE_FOOTPRINT footprint;
-            UINT numRows;
-            UINT64 rowSizeInBytes, totalBytes;
-            dxCommon_->GetDevice()->GetCopyableFootprints(&desc, 0, 1, 0, &footprint, &numRows, &rowSizeInBytes, &totalBytes);
-
-            // 動画の 1行あたりのバイト数（パディングなし  幅 × 4バイト/ピクセル）
-            LONG mfStride = videoWidth_ * kRgbaBytesPerPixel;
-
-            // 1行ずつコピーする（GPU の RowPitch に合わせてアドレスを計算）
-            for (int y = 0; y < videoHeight_; ++y) {
-                memcpy(
-                    pMappedData + y * footprint.Footprint.RowPitch, // コピー先（GPU 行境界に合わせる）
-                    pData + y * mfStride, // コピー元（動画データ）
-                    videoWidth_ * kRgbaBytesPerPixel); // コピーするバイト数
-            }
-
-            uploadBuffer_->Unmap(0, nullptr); // マップを解除
-            pBuffer->Unlock();
-
-            isNewFrame_ = true; // 新しいフレームが準備できた
-            currentFootprint_ = footprint; // Draw() でも使うので保存しておく
-
-            // アップロードバッファの内容を GPU テクスチャにコピーする
-            // コピー中はテクスチャのリソースバリアをコピー先に切り替える必要がある
-            UploadFrame(footprint);
-        }
+        CopySampleToTexture(pSample.Get());
     } else if (flags & MF_SOURCE_READERF_ENDOFSTREAM) {
         // 動画の最後まで再生したら先頭に戻してループ再生する
         PROPVARIANT var;
@@ -234,13 +247,13 @@ void VideoPlayer::Draw() {
 
 // リソースをすべて解放するデストラクタから自動的に呼ばれる
 void VideoPlayer::Finalize() {
-    pSourceReader_.Reset(); // Media Foundation のリーダーを解放
-    textureResource_.Reset(); // GPU テクスチャを解放
+    pSourceReader_.Reset(); // Media Foundationのリーダーを解放
+    textureResource_.Reset(); // GPUテクスチャを解放
     uploadBuffer_.Reset(); // アップロードバッファを解放
     sprite_.reset(); // スプライトを解放
 }
 
-/** @brief 動画フレームを転送し、テクスチャをシェーダー参照状態へ戻す */
+/** @brief 動画フレームを転送してテクスチャをシェーダー参照状態へ戻す */
 void VideoPlayer::UploadFrame(const D3D12_PLACED_SUBRESOURCE_FOOTPRINT& footprint) {
     ID3D12GraphicsCommandList* commandList = dxCommon_->GetCommandList();
 

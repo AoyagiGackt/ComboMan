@@ -59,7 +59,7 @@ void StageEditor::SetPlayTestMode(bool enabled) {
     engine::Services().time->SetTimeScale(enabled ? savedTimeScale_ : 0.0f);
 }
 
-/** @brief モデル+テクスチャの組み合わせをキャッシュから探し、無ければロードして登録する */
+/** @brief モデル+テクスチャの組み合わせをキャッシュから探して無ければロードして登録する */
 Model* StageEditor::GetOrLoadModel(const std::string& modelPath, const std::string& texPath) {
     const std::string key = modelPath + '|' + texPath;
     Model* model = engine::Services().models->GetOrLoad(modelCommon_, modelPath, texPath);
@@ -119,7 +119,7 @@ void StageEditor::RegenerateInstances(ObjectEntry& entry) {
 /** @brief ファクトリが生成した配置データをレベル実体へ追加する */
 void StageEditor::AppendGeneratedContent(StageEditorGeneratedContent content) {
 #ifdef USE_IMGUI
-    // 部屋や敵の列はまとまりのまま下ろし、トリガーも同じだけ動かす
+    // 部屋や敵の列はまとまりのまま下ろしてトリガーも同じだけ動かす
     const float shift = GroupFloorShift(content.objects);
     for (auto& part : content.objects) {
         if (part.kind != objectKindName::kUIText || part.textSpace == TextSpace::kWorld) {
@@ -158,7 +158,7 @@ void StageEditor::RefreshTransforms(ObjectEntry& entry) {
     }
 }
 
-/** @brief 画面中央(z=0平面)に新規の配置物(prop)を1つ追加して選択状態にする（+ボタン/アセットパレット共通） */
+/** @brief 画面中央(z=0平面)に新規の配置物を1つ追加して選択状態にする（+ボタン/アセットパレット共通） */
 void StageEditor::AddPropAtScreenCenter(const std::string& model, const std::string& texture) {
 #ifdef USE_IMGUI
     const Vector3 center = ViewCenterOnGround();
@@ -179,9 +179,9 @@ void StageEditor::AddPropAtScreenCenter(const std::string& model, const std::str
 #endif
 }
 
-/** @brief 「敵を作る」で作った種類の敵を画面中央に置いて選択する */
+/** @brief 敵を作る画面で作った種類の敵を画面中央に置いて選択する */
 void StageEditor::PlaceEnemyOfType(const EnemyTypeDef& type) {
-    // 置いてから種類の値を写し、写した設定で敵の実体を作り直す
+    // 置いてから種類の値を写して写した設定で敵の実体を作り直す
     const int index = AddObjectAt(objectKindName::kEnemyBasic, ViewCenterOnGround());
     ObjectEntry& entry = objects_[index];
     EnemyTypeLibrary::ApplyTo(type, entry.desc);
@@ -235,9 +235,9 @@ bool StageEditor::IsRuntimeActive(const ObjectDesc& desc) const {
 // ランタイム更新と描画
 // ══════════════════════════════════════════════════════
 
-/** @brief 配置オブジェクトのギミックとトランスフォームを1フレーム分進める（Draw 前に毎フレーム呼ぶ） */
+/** @brief 配置オブジェクトのギミックとトランスフォームを1フレーム分進める（Draw前に毎フレーム呼ぶ） */
 void StageEditor::UpdateObjects(ParticleManager* pm, const Vector3& playerPos) {
-    // 描画済み状態を更新開始時に戻し、BaseScene側の二重描画判定をフレーム単位に保つ
+    // 描画済み状態を更新開始時に戻してBaseScene側の二重描画判定をフレーム単位に保つ
     objectsDrawnThisFrame_ = false;
 #ifdef USE_IMGUI
     if (playTestMode_ && !gameplayHeld_) {
@@ -260,16 +260,19 @@ void StageEditor::UpdateObjects(ParticleManager* pm, const Vector3& playerPos) {
     UpdateRuntimeActivation(kRuntimeDeltaSeconds);
     // ヒットストップ中（時間が止まっている間）は押し離しも止め、止まった敵が滑って見えないようにする
     const bool separateEnemies = !ShouldPauseGame() && !gameplayHeld_ && kRuntimeDeltaSeconds > 0.0f;
-    // 地形はこのフレームの動く床の位置で作る（GetSolidColliders と同じく実体の更新前に集める）
+    // 地形はこのフレームの動く床の位置で作る（GetSolidCollidersと同じく実体の更新前に集める）
     // 進行を止めている間（演出・ヒットストップ）も、倒した敵の武器を浮かべる位置は地形に合わせるので集める
     const bool resolveWeapons = !ShouldPauseGame();
     const std::vector<engine::AABB> walls = resolveWeapons ? CollectSolidColliders(false) : std::vector<engine::AABB> {};
     for (auto& entry : objects_) {
         UpdateRuntimeEntry(entry, pm, playerPos, kRuntimeDeltaSeconds);
     }
+    // 押し戻さないフレーム（ヒットストップ・ポーズ）にも前の記録で爆弾を転がさないよう毎フレーム消す
+    enemyBombBumps_.clear();
     if (separateEnemies) {
         UpdateEnemiesOnTerrain(walls);
         SeparateOverlappingEnemies(walls, enemiesAvoidPlayer_ ? std::optional<Vector3>(playerPos) : std::nullopt);
+        PushEnemiesOutOfBombs(CollectBombBlockers());
     } else if (resolveWeapons) {
         ResolveDroppedWeapons(walls);
     }
@@ -279,7 +282,7 @@ void StageEditor::UpdateObjects(ParticleManager* pm, const Vector3& playerPos) {
     }
 }
 
-/** @brief 配置された敵を位置補正へ渡し、移動結果を配置情報へ反映する */
+/** @brief 配置された敵を位置補正へ渡して移動結果を配置情報へ反映する */
 void StageEditor::SeparateOverlappingEnemies(const std::vector<engine::AABB>& walls, const std::optional<Vector3>& playerPosition) {
     std::vector<EnemySeparation::Target> targets;
     std::unordered_map<IEnemyEntity*, ObjectEntry*> entries;
@@ -292,6 +295,51 @@ void StageEditor::SeparateOverlappingEnemies(const std::vector<engine::AABB>& wa
     }
     for (IEnemyEntity* enemy : EnemySeparation::Resolve(targets, walls, playerPosition)) {
         entries.at(enemy)->desc.position = enemy->GetPosition();
+    }
+}
+
+/** @brief 爆弾を通り抜けないよう敵を押し戻し接触をシーンへ知らせる */
+void StageEditor::PushEnemiesOutOfBombs(const std::vector<engine::AABB>& bombs) {
+    if (bombs.empty()) {
+        return;
+    }
+    // 爆弾と体のすき間（押し出した直後に計算の誤差で触れたままにならないように）
+    constexpr float kClearance = 0.001f;
+    constexpr float kHalf = 0.5f; // 爆弾の真ん中を求める
+    const EnemySeparationTuning& tuning = EnemyTuning::GetInstance()->Separation();
+    for (auto& entry : objects_) {
+        // ボスは技の動き（突進など）を爆弾で止めないよう対象にしない、倒れた体も押さない
+        if (!entry.runtimeActive || !entry.enemy || entry.desc.isStageBoss || entry.enemy->IsDefeated()) {
+            continue;
+        }
+        EnemyEntity& enemy = *entry.enemy;
+        Vector3 pos = enemy.GetPosition();
+        const float halfWidth = enemy.WallBodyHalfWidth(tuning.bodyHalfWidth);
+        const float bottom = pos.y + tuning.wallBandBottom;
+        const float top = pos.y + enemy.WallBodyHeight(tuning.wallBandTop);
+        bool moved = false;
+        for (const engine::AABB& bomb : bombs) {
+            const bool overlaps = pos.x + halfWidth > bomb.min.x && pos.x - halfWidth < bomb.max.x && top > bomb.min.y && bottom < bomb.max.y;
+            if (!overlaps) {
+                continue;
+            }
+            // 押し戻すと爆弾と重ならなくなるので戻す前の体の箱と位置を積む
+            const engine::AABB body = { { pos.x - halfWidth, bottom, bomb.min.z }, { pos.x + halfWidth, top, bomb.max.z } };
+            enemyBombBumps_.push_back({ body, pos.x, entry.enemy.get() });
+            // 押し戻さない時は重なったまま通す（爆弾の手前で止まると後ろの敵も詰まって動けなくなる）
+            if (!enemiesBlockedByBombs_) {
+                continue;
+            }
+            // 体の真ん中が爆弾のどちら側にあるかで、近い側の外へ出す
+            const float bombCenterX = (bomb.min.x + bomb.max.x) * kHalf;
+            pos.x = pos.x < bombCenterX ? bomb.min.x - halfWidth - kClearance : bomb.max.x + halfWidth + kClearance;
+            moved = true;
+        }
+        if (moved) {
+            enemy.SetPosition(pos);
+            enemy.RefreshVisualTransforms();
+            entry.desc.position = pos;
+        }
     }
 }
 
@@ -373,7 +421,7 @@ StageEditor::ObjectEntry* StageEditor::FindEntryByName(const std::string& name) 
     return nullptr;
 }
 
-/** @brief 名前から配置物の設定を探す（無ければ nullptr） */
+/** @brief 名前から配置物の設定を探す（無ければnullptr） */
 const ObjectDesc* StageEditor::FindDescByName(const std::string& name) const {
     for (const auto& entry : objects_) {
         if (entry.desc.name == name) {

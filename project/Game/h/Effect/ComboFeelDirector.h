@@ -53,12 +53,12 @@ struct WeaponFeel {
     int finisherEnemyStopFrames = 0; ///< 締めの後、全体のヒットストップが明けてから敵だけを止めるフレーム数（自分は動ける）
 };
 
-/** @brief 演出ごとのオン/オフと調整値（Resources/Config/combo_feel.json に保存する） */
+/** @brief 演出ごとのオン/オフと調整値（Resources/Config/combo_feel.jsonに保存する） */
 struct ComboFeelSettings {
-    static constexpr int kWeaponTypeCount = static_cast<int>(engine::game::kWeaponTypeCount); ///< WeaponType の要素数
+    static constexpr int kWeaponTypeCount = static_cast<int>(engine::game::kWeaponTypeCount); ///< WeaponTypeの要素数
     static constexpr const char* kFilePath = "Resources/Config/combo_feel.json"; ///< 保存先
     static constexpr int kMaxSlashExtraLines = 6; ///< 斬撃線に平行に重ねる細い線の上限
-    /** @brief WeaponType の並び順の武器の名前（パネルと JSON のキーに使う） */
+    /** @brief WeaponTypeの並び順の武器の名前（パネルとJSONのキーに使う） */
     static constexpr std::array<const char*, kWeaponTypeCount> kBladeWeaponNames = {
         "Sword", "Spear", "Hammer", "Dagger", "Ball", "Greatsword", "Scythe", "Axe"
     };
@@ -70,7 +70,7 @@ struct ComboFeelSettings {
     float trailTipAlpha = 0.85f; ///< 刃先側の不透明度
     float trailBaseAlpha = 0.0f; ///< 根元側の不透明度
     float trailTint = 0.35f; ///< 刃先の色を武器の属性色へ寄せる割合（0で白）
-    std::array<BladeRange, kWeaponTypeCount> blades { }; ///< WeaponType 順の刃の範囲
+    std::array<BladeRange, kWeaponTypeCount> blades { }; ///< WeaponType順の刃の範囲
 
     // 締めの重さ
     bool impactEnabled = true;
@@ -106,20 +106,20 @@ struct ComboFeelSettings {
     float awakenImpactScale = 1.4f; ///< 締め演出（ブラー・ズーム・スロー）の強さの倍率
 
     // 武器ごとの手応え
-    std::array<WeaponFeel, kWeaponTypeCount> weaponFeels { }; ///< WeaponType 順の武器ごとの倍率
+    std::array<WeaponFeel, kWeaponTypeCount> weaponFeels { }; ///< WeaponType順の武器ごとの倍率
 
     ComboFeelSettings();
 };
 
 /**
  * @brief 近接コンボの手応え演出の司令塔
- * @note シーンからは Update → OnMeleeHit → ApplyCameraZoom → DrawTrail の順で呼ぶ
- *       演出は全部ここで完結し、シーン側は当たった事実と位置を渡すだけにする
- *       F6 のデバッグパネルで各演出を個別にオン/オフでき、比較と調整がその場でできる
+ * @note シーンからはUpdate → OnMeleeHit → ApplyCameraZoom → DrawTrailの順で呼ぶ
+ *       演出は全部ここで完結してシーン側は当たった事実と位置を渡すだけにする
+ *       F6のデバッグパネルで各演出を個別にオン/オフでき、比較と調整がその場でできる
  */
 class ComboFeelDirector {
 public:
-    /** @brief 刃の軌跡・光る軌跡・ブラーを初期化し演出設定を JSON から読み込む */
+    /** @brief 刃の軌跡・光る軌跡・ブラーを初期化し演出設定をJSONから読み込む */
     void Initialize(engine::DirectXCommon* dxCommon, engine::graphics::SrvManager* srvManager);
 
     /** @brief 演出の状態を消す（シーン終了時に呼ぶ） */
@@ -148,9 +148,10 @@ public:
      * @param weaponColor 武器の属性色
      * @param facingX     プレイヤーの向き（+1/-1）
      * @param camera      斬撃線をスクリーンへ投影するカメラ
+     * @param allowImpact 締めのスローとブラーと敵停止を発動するか（背景デモではfalse）
      */
     void OnMeleeHit(const MeleeAttackDef* attack, bool finisher, const Vector3& hitPos,
-        const Vector4& weaponColor, float facingX, const engine::graphics::Camera* camera);
+        const Vector4& weaponColor, float facingX, const engine::graphics::Camera* camera, bool allowImpact = true);
 
     /** @brief 締め演出（ブラー・ズーム・スロー）を指定位置を中心に発動する */
     void TriggerFinisherImpact(const Vector3& worldPos);
@@ -179,15 +180,31 @@ public:
 
     /**
      * @brief 手に持っている武器の刃の根元と先端をワールド座標で返す
-     * @return 武器を手に持っていない（投げている・素手）なら false
+     * @return 武器を手に持っていない（投げている・素手）ならfalse
      */
     bool GetBladeWorld(const Player& player, Vector3& outBase, Vector3& outTip) const;
 
-    /** @brief F6でデバッグパネルを開閉し、開いていれば描く（Updateフェーズから呼ぶこと） */
+    /** @brief F6でデバッグパネルを開閉して開いていれば描く（Updateフェーズから呼ぶこと） */
     void UpdateDebugPanel(engine::Input* input);
 
 
 private:
+#ifdef USE_IMGUI
+    /** @brief 全演出をまとめて切り替えるボタンと締め演出を試すボタンを一行に並べる、BeginFieldsの後に呼び値を触れる状態に戻して終わる */
+    void DrawPanelQuickToggles();
+    /** @brief 刃の帯の見た目と選んだ武器の刃の範囲の項目を描く、weaponIndexは範囲内に丸めた武器の番号 */
+    void DrawTrailSection(size_t weaponIndex);
+    /** @brief 締めの段で出すブラー・ズーム・スローの項目を描く */
+    void DrawImpactSection();
+    /** @brief 命中点に出す斬撃線の大きさと表示時間の項目を描く */
+    void DrawSlashSection();
+    /** @brief 覚醒中だけ強める色・帯・斬撃線の項目を描く */
+    void DrawAwakenSection();
+    /** @brief 武器ごとの手応えの倍率の項目を描く（weaponIndexは範囲内に丸めた武器の番号） */
+    void DrawWeaponFeelSection(size_t weaponIndex);
+    /** @brief 保存と読み直しのボタン、保存の結果と保存先を出す */
+    void DrawPanelSaveRow();
+#endif
     /** @brief 刃の範囲を武器行列でワールドへ移して軌跡に積む */
     void SampleBlade(const Player& player);
     /** @brief 締め演出の経過時間を進め、ブラーの強さと中心を更新する */
@@ -199,7 +216,7 @@ private:
     /** @brief 刃先の動きから斬撃線の向きを決める（動きが取れなければ段の振り方から推定する） */
     Vector2 DecideSlashDirection(const MeleeAttackDef* attack, float facingX) const;
 
-    /** @brief combo_feel.json を読み込み、全項目を読めた場合だけ設定へ反映する */
+    /** @brief combo_feel.jsonを読み込み、全項目を読めた場合だけ設定へ反映する */
     void LoadSettings();
     /** @brief 編集した演出設定をJSONファイルへ保存する */
     bool SaveSettings() const;

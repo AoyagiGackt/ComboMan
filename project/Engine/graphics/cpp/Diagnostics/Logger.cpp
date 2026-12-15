@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <mutex>
 
 namespace {
 
@@ -23,7 +24,7 @@ namespace {
 
     /** @brief ログの重要度に対応する表示タグを返す */
     const char* LevelToTag(LogLevel level) {
-        // LogLevel の並び順
+        // LogLevelの並び順
         static constexpr const char* kTags[] = { "INFO", "WARN", "ERROR" };
         const size_t index = static_cast<size_t>(level);
         return index < std::size(kTags) ? kTags[index] : kTags[0];
@@ -53,6 +54,9 @@ void Logger::Log(const std::string& message, LogLevel level) {
         std::filesystem::create_directories(parent);
     }
 
+    // 読み込みの裏のスレッドからも書かれるので行が混ざらないよう順番に書く
+    static std::mutex sFileMutex;
+    const std::scoped_lock lock(sFileMutex);
     // このプロセスで最初の書き込み時だけファイルを空にする（前回起動分の肥大化を防ぐ）
     static bool sIsFirstWrite = true;
     std::ofstream file(kLogFilePath, sIsFirstWrite ? std::ios::trunc : std::ios::app);

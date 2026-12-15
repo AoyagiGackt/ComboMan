@@ -1,6 +1,6 @@
 /**
  * @file SoundAssignEditor.cpp
- * @brief 音声の割り当て画面と変更箇所だけの JSON 保存
+ * @brief 音声の割り当て画面と変更箇所だけのJSON保存
  */
 #include "SoundAssignEditor.h"
 #ifdef USE_IMGUI
@@ -8,6 +8,7 @@
 #include "EditorUI.h"
 #include "GameSounds.h"
 #include "JsonHelper.h"
+#include "StringUtility.h"
 #include <imgui.h>
 #include <algorithm>
 #include <cctype>
@@ -44,9 +45,7 @@ std::vector<std::string> FindFiles(const char* directory) {
         std::filesystem::directory_options::skip_permission_denied, error), end;
     while (!error && it != end) {
         if (it->is_regular_file(error)) {
-            std::string extension = it->path().extension().string();
-            std::transform(extension.begin(), extension.end(), extension.begin(),
-                [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+            const std::string extension = StringUtility::ToLower(it->path().extension().string());
             if (extension == ".mp3" || extension == ".wav") {
                 const auto utf8 = it->path().generic_u8string();
                 files.emplace_back(utf8.begin(), utf8.end());
@@ -79,13 +78,13 @@ void Collect(const Json& value, const Json::json_pointer& pointer,
 std::string SceneName(const std::string& key) {
     static const std::pair<const char*, const char*> kNames[] = {
         { "dodge", "回避" }, { "swing", "近接攻撃の各段を振った時" },
-        { "shot", "銃を撃った時" }, { "finisherBeat", "フィニッシャーの斬撃1本ごと" },
+        { "finisherBeat", "フィニッシャーの斬撃1本ごと" },
         { "finisherRelease", "フィニッシャーの溜めた斬撃を解き放った時" },
         { "glassShatter", "画面がガラスのように割れた時" },
         { "meleeHit", "近接が当たった時" }, { "meleeFinisher", "締めの一撃が当たった時" },
         { "title", "タイトル" }, { "stage_select", "ステージセレクト" },
         { "stage", "ステージ本編" }, { "training", "トレーニング" },
-        { "battle_test", "バトルテスト" }, { "game_over", "ゲームオーバー" },
+        { "battle_test", "実戦トレーニング" }, { "game_over", "ゲームオーバー" },
         { "game_clear", "ゲームクリア" }
     };
     for (const auto& name : kNames) {
@@ -162,7 +161,7 @@ void Preview(const std::string& path, float volume, bool bgm) {
     }
 }
 
-/** @brief 最新の JSON に編集差分だけを適用し、保存結果を確認する */
+/** @brief 最新のJSONに編集差分だけを適用して保存結果を確認する */
 bool SaveChanges(const char* path, const Json& original, const Json& edited) {
     Json current = JsonHelper::Load(path);
     if (!current.is_object() || current.empty()) {
@@ -185,6 +184,270 @@ bool SaveChanges(const char* path, const Json& original, const Json& edited) {
 }
 } // namespace
 
+/** @brief 音の設定ファイルと素材の一覧と武器の打撃の種類を読む */
+void SoundAssignEditor::LoadConfigs() {
+    for (const auto* path : kConfigPaths) {
+        original_.push_back(JsonHelper::Load(path));
+        std::vector<std::string> paths;
+        Collect(original_.back(), Json::json_pointer(), paths);
+        effectPaths_.push_back(std::move(paths));
+    }
+    const Json weapons = JsonHelper::Load("Resources/Config/weapons.json");
+    for (const auto& group : weapons) {
+        if (!group.is_array()) {
+            continue;
+        }
+        for (const auto& weapon : group) {
+            if (!weapon.is_object() || !weapon.contains("hitStyle") || !weapon["hitStyle"].is_string()) {
+                continue;
+            }
+            const auto style = weapon["hitStyle"].get<std::string>();
+            if (!style.empty()) {
+                auto& names = styles_[style];
+                const std::string name = weapon.value("nameJp", weapon.value("name", std::string()));
+                if (!name.empty()) {
+                    names += (names.empty() ? "" : "、") + name;
+                }
+            }
+        }
+    }
+    styleInput_.assign(kStyleCapacity, '\0');
+    edited_ = original_;
+    seFiles_ = FindFiles("Resources/SE");
+    bgmFiles_ = FindFiles("Resources/bgm");
+    initialized_ = true;
+}
+
+/** @brief 変更のあった設定ファイルを順に保存して、結果をファイルごとに残す（失敗したらそこで止める） */
+void SoundAssignEditor::SaveConfigs() {
+    saveResults_.resize(edited_.size(), "変更なし");
+    for (size_t i = 0; i < edited_.size(); ++i) {
+        if (original_[i] != edited_[i]) {
+            saveResults_[i] = "まだ保存していません";
+        } else if (saveResults_[i] != "保存しました") {
+            saveResults_[i] = "変更なし";
+        }
+    }
+    // 保存か読み直しの途中で失敗した時にその設定ファイルの結果と状態の行へ理由を出す
+    const auto reportSaveFailure = [this](size_t i, const char* reason) {
+        if (original_[i] != edited_[i]) {
+            saveResults_[i] = "保存に失敗しました";
+        }
+        status_ = std::string("処理に失敗しました: ") + kConfigPaths[i] + " / " + reason;
+    };
+    bool success = true;
+    for (size_t i = 0; i < edited_.size(); ++i) {
+        if (original_[i] == edited_[i]) {
+            continue;
+        }
+        try {
+            if (!SaveChanges(kConfigPaths[i], original_[i], edited_[i])) {
+                status_ = std::string("保存失敗（書き込み失敗または外部変更）: ") + kConfigPaths[i];
+                saveResults_[i] = "保存に失敗しました";
+                success = false;
+                break;
+            }
+            saveResults_[i] = "保存しました";
+            original_[i] = edited_[i];
+            if (i == kSoundsIndex) {
+                gameSounds::Reload();
+            } else if (i == kBgmIndex) {
+                Audio::ReloadBGMConfig();
+            }
+        } catch (const nlohmann::json::exception& error) {
+            reportSaveFailure(i, error.what());
+            success = false;
+            break;
+        } catch (const std::filesystem::filesystem_error& error) {
+            reportSaveFailure(i, error.what());
+            success = false;
+            break;
+        }
+    }
+    if (success) {
+        status_ = "保存しました";
+    }
+}
+
+/** @brief 効果音の場面ごとのファイルと音量の表を出す（削除が押されたらremoveKeyに項目名を入れる） */
+void SoundAssignEditor::DrawSoundTable(nlohmann::json& root, std::string& removeKey) {
+    ImGui::TableSetupColumn("場面");
+    ImGui::TableSetupColumn("ファイル");
+    ImGui::TableSetupColumn("音量");
+    ImGui::TableSetupColumn("試聴");
+    ImGui::TableSetupColumn("武器別");
+    ImGui::TableHeadersRow();
+    for (auto& item : root.items()) {
+        if (item.key() == "_comment") {
+            continue;
+        }
+        ImGui::PushID(item.key().c_str());
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        ImGui::TextWrapped("%s", SceneName(item.key()).c_str());
+        auto& entry = item.value();
+        if (!entry.is_object()) {
+            ImGui::TableNextColumn();
+            ImGui::TextUnformatted("未対応の形式（保持します）");
+            ImGui::PopID();
+            continue;
+        }
+        std::string path = entry.contains("path") && entry["path"].is_string()
+            ? entry["path"].get<std::string>() : std::string();
+        float volume = entry.contains("volume") && entry["volume"].is_number()
+            ? entry["volume"].get<float>() : kDefaultVolume;
+        ImGui::TableNextColumn();
+        if (FileCombo("##file", path, seFiles_)) {
+            entry["path"] = path;
+        }
+        ImGui::TableNextColumn();
+        ImGui::SetNextItemWidth(-FLT_MIN);
+        if (ImGui::SliderFloat("##volume", &volume, kMinVolume, kDefaultVolume)) {
+            entry["volume"] = volume;
+        }
+        ImGui::TableNextColumn();
+        if (ImGui::Button("▶")) {
+            Preview(path, std::clamp(volume, kMinVolume, kDefaultVolume), false);
+        }
+        ImGui::TableNextColumn();
+        if (IsWeaponKey(item.key()) && editorUI::ConfirmButton("削除", "この武器別の音を一覧から消しますか？\n保存するまでファイルは変わりません")) {
+            removeKey = item.key();
+        }
+        ImGui::PopID();
+    }
+    ImGui::EndTable();
+}
+
+/** @brief 打撃の種類を選んで、武器ごとの音の項目を足す欄を出す */
+void SoundAssignEditor::DrawWeaponSoundAdd(nlohmann::json& root) {
+    ImGui::TextWrapped("武器の打撃の種類の候補");
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (ImGui::BeginCombo("##styleCandidates", styleInput_.data())) {
+        for (const auto& [style, names] : styles_) {
+            const std::string caption = names.empty() ? style : style + "（" + names + "）";
+            if (ImGui::Selectable(caption.c_str())) {
+                const size_t length = (std::min)(style.size(), styleInput_.size() - 1);
+                std::copy_n(style.data(), length, styleInput_.data());
+                styleInput_[length] = '\0';
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::TextWrapped("武器の打撃の種類（手で入力もできる）");
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    ImGui::InputText("##styleInput", styleInput_.data(), styleInput_.size());
+    for (const auto* base : kWeaponBases) {
+        ImGui::PushID(base);
+        const std::string style(styleInput_.data());
+        const std::string key = std::string(base) + "_" + style;
+        const bool blank = style.find_first_not_of(" \t\r\n") == std::string::npos;
+        const bool exists = root.contains(key);
+        ImGui::BeginDisabled(blank || exists);
+        if (ImGui::Button((SceneName(base) + "を追加").c_str())) {
+            root[key] = { { "path", "" }, { "volume", kDefaultVolume } };
+        }
+        ImGui::EndDisabled();
+        if (blank || exists) {
+            editorUI::TextDisabledWrapped("%s", blank ? "打撃の種類を選ぶか入力してください" : "この場面にはすでに登録されています");
+        }
+        ImGui::PopID();
+    }
+}
+
+/** @brief 効果音のタブの中身を出す */
+void SoundAssignEditor::DrawSoundTab() {
+    auto& root = edited_[kSoundsIndex];
+    DrawComment(root);
+    std::string removeKey;
+    if (!root.is_object() || root.empty()) {
+        ImGui::TextUnformatted("sounds.json を読み込めませんでした");
+    } else if (ImGui::BeginTable("Sounds", kSoundColumns, ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable)) {
+        DrawSoundTable(root, removeKey);
+    }
+    if (!removeKey.empty()) {
+        root.erase(removeKey);
+    }
+    if (root.is_object() && !root.empty() && ImGui::CollapsingHeader("武器ごとの音を追加")) {
+        DrawWeaponSoundAdd(root);
+    }
+}
+
+/** @brief BGMのタブの中身を出す */
+void SoundAssignEditor::DrawBgmTab() {
+    auto& root = edited_[kBgmIndex];
+    DrawComment(root);
+    if (!root.is_object() || root.empty()) {
+        ImGui::TextUnformatted("bgm.json を読み込めませんでした");
+    } else if (ImGui::BeginTable("Bgm", kBgmColumns, ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable)) {
+        ImGui::TableSetupColumn("場面");
+        ImGui::TableSetupColumn("ファイル");
+        ImGui::TableSetupColumn("試聴");
+        ImGui::TableHeadersRow();
+        for (auto& item : root.items()) {
+            if (item.key() == "_comment" || !item.value().is_string()) {
+                continue;
+            }
+            ImGui::PushID(item.key().c_str());
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextWrapped("%s", SceneName(item.key()).c_str());
+            ImGui::TableNextColumn();
+            std::string path = item.value().get<std::string>();
+            if (FileCombo("##file", path, bgmFiles_)) {
+                item.value() = path;
+            }
+            ImGui::TableNextColumn();
+            engine::editor::FlowRow preview;
+            if (preview.Button("▶ 再生")) {
+                Preview(path, kDefaultVolume, true);
+            }
+            if (preview.Button("■ 停止")) {
+                AudioBridge::GetInstance()->StopBGM();
+            }
+            ImGui::PopID();
+        }
+        ImGui::EndTable();
+    }
+}
+
+/** @brief 演出ごとの音のタブの中身を出す */
+void SoundAssignEditor::DrawEffectTab() {
+    ImGui::TextWrapped("演出ごとの音は保存後次回起動時に反映されます");
+    for (size_t i = kEffectsBegin; i < edited_.size(); ++i) {
+        ImGui::PushID(kConfigPaths[i]);
+        if (ImGui::CollapsingHeader(kConfigPaths[i])) {
+            DrawComment(edited_[i]);
+            if (effectPaths_[i].empty()) {
+                ImGui::TextUnformatted("Resources/SE/ で始まる音声項目がありません（未読込の場合も含みます）");
+            } else if (ImGui::BeginTable("Effects", kEffectColumns, ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable)) {
+                ImGui::TableSetupColumn("JSON 内の場所");
+                ImGui::TableSetupColumn("ファイル");
+                ImGui::TableSetupColumn("試聴");
+                ImGui::TableHeadersRow();
+                for (const auto& pointer : effectPaths_[i]) {
+                    auto& value = edited_[i].at(Json::json_pointer(pointer));
+                    std::string path = value.get<std::string>();
+                    ImGui::PushID(pointer.c_str());
+                    ImGui::TableNextRow();
+                    ImGui::TableNextColumn();
+                    ImGui::TextWrapped("%s", pointer.c_str());
+                    ImGui::TableNextColumn();
+                    if (FileCombo("##file", path, seFiles_)) {
+                        value = path;
+                    }
+                    ImGui::TableNextColumn();
+                    if (ImGui::Button("▶")) {
+                        Preview(path, kDefaultVolume, false);
+                    }
+                    ImGui::PopID();
+                }
+                ImGui::EndTable();
+            }
+        }
+        ImGui::PopID();
+    }
+}
+
 /** @brief 開いている間だけ音の割り当て画面を描く */
 void SoundAssignEditor::Draw(bool* open) {
     if (!open || !*open) {
@@ -196,36 +459,7 @@ void SoundAssignEditor::Draw(bool* open) {
         return;
     }
     if (!initialized_) {
-        for (const auto* path : kConfigPaths) {
-            original_.push_back(JsonHelper::Load(path));
-            std::vector<std::string> paths;
-            Collect(original_.back(), Json::json_pointer(), paths);
-            effectPaths_.push_back(std::move(paths));
-        }
-        const Json weapons = JsonHelper::Load("Resources/Config/weapons.json");
-        for (const auto& group : weapons) {
-            if (!group.is_array()) {
-                continue;
-            }
-            for (const auto& weapon : group) {
-                if (!weapon.is_object() || !weapon.contains("hitStyle") || !weapon["hitStyle"].is_string()) {
-                    continue;
-                }
-                const auto style = weapon["hitStyle"].get<std::string>();
-                if (!style.empty()) {
-                    auto& names = styles_[style];
-                    const std::string name = weapon.value("nameJp", weapon.value("name", std::string()));
-                    if (!name.empty()) {
-                        names += (names.empty() ? "" : "、") + name;
-                    }
-                }
-            }
-        }
-        styleInput_.assign(kStyleCapacity, '\0');
-        edited_ = original_;
-        seFiles_ = FindFiles("Resources/SE");
-        bgmFiles_ = FindFiles("Resources/bgm");
-        initialized_ = true;
+        LoadConfigs();
     }
     const bool hasChanges = original_ != edited_;
     // 変更が無い間は保存を押せなくして、未保存かどうかを一目で分かるようにする
@@ -235,53 +469,7 @@ void SoundAssignEditor::Draw(bool* open) {
     ImGui::EndDisabled();
     saveRequested |= hasChanges && editorUI::CtrlShortcut(ImGuiKey_S, true);
     if (saveRequested) {
-        saveResults_.resize(edited_.size(), "変更なし");
-        for (size_t i = 0; i < edited_.size(); ++i) {
-            if (original_[i] != edited_[i]) {
-                saveResults_[i] = "まだ保存していません";
-            } else if (saveResults_[i] != "保存しました") {
-                saveResults_[i] = "変更なし";
-            }
-        }
-        // 保存か読み直しの途中で失敗した時にその設定ファイルの結果と状態の行へ理由を出す
-        const auto reportSaveFailure = [this](size_t i, const char* reason) {
-            if (original_[i] != edited_[i]) {
-                saveResults_[i] = "保存に失敗しました";
-            }
-            status_ = std::string("処理に失敗しました: ") + kConfigPaths[i] + " / " + reason;
-        };
-        bool success = true;
-        for (size_t i = 0; i < edited_.size(); ++i) {
-            if (original_[i] == edited_[i]) {
-                continue;
-            }
-            try {
-                if (!SaveChanges(kConfigPaths[i], original_[i], edited_[i])) {
-                    status_ = std::string("保存失敗（書き込み失敗または外部変更）: ") + kConfigPaths[i];
-                    saveResults_[i] = "保存に失敗しました";
-                    success = false;
-                    break;
-                }
-                saveResults_[i] = "保存しました";
-                original_[i] = edited_[i];
-                if (i == kSoundsIndex) {
-                    gameSounds::Reload();
-                } else if (i == kBgmIndex) {
-                    Audio::ReloadBGMConfig();
-                }
-            } catch (const nlohmann::json::exception& error) {
-                reportSaveFailure(i, error.what());
-                success = false;
-                break;
-            } catch (const std::filesystem::filesystem_error& error) {
-                reportSaveFailure(i, error.what());
-                success = false;
-                break;
-            }
-        }
-        if (success) {
-            status_ = "保存しました";
-        }
+        SaveConfigs();
     }
     if (hasChanges) {
         editorUI::DrawUnsavedMark();
@@ -308,169 +496,15 @@ void SoundAssignEditor::Draw(bool* open) {
     ImGui::TextWrapped("試聴は現在のシーンの Audio を使用します、BGM の試聴は再生中の曲を置き換えます");
     if (ImGui::BeginTabBar("SoundAssignTabs")) {
         if (ImGui::BeginTabItem("効果音")) {
-            auto& root = edited_[kSoundsIndex];
-            DrawComment(root);
-            std::string removeKey;
-            if (!root.is_object() || root.empty()) {
-                ImGui::TextUnformatted("sounds.json を読み込めませんでした");
-            } else if (ImGui::BeginTable("Sounds", kSoundColumns, ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable)) {
-                ImGui::TableSetupColumn("場面");
-                ImGui::TableSetupColumn("ファイル");
-                ImGui::TableSetupColumn("音量");
-                ImGui::TableSetupColumn("試聴");
-                ImGui::TableSetupColumn("武器別");
-                ImGui::TableHeadersRow();
-                for (auto& item : root.items()) {
-                    if (item.key() == "_comment") {
-                        continue;
-                    }
-                    ImGui::PushID(item.key().c_str());
-                    ImGui::TableNextRow();
-                    ImGui::TableNextColumn();
-                    ImGui::TextWrapped("%s", SceneName(item.key()).c_str());
-                    auto& entry = item.value();
-                    if (!entry.is_object()) {
-                        ImGui::TableNextColumn();
-                        ImGui::TextUnformatted("未対応の形式（保持します）");
-                        ImGui::PopID();
-                        continue;
-                    }
-                    std::string path = entry.contains("path") && entry["path"].is_string()
-                        ? entry["path"].get<std::string>() : std::string();
-                    float volume = entry.contains("volume") && entry["volume"].is_number()
-                        ? entry["volume"].get<float>() : kDefaultVolume;
-                    ImGui::TableNextColumn();
-                    if (FileCombo("##file", path, seFiles_)) {
-                        entry["path"] = path;
-                    }
-                    ImGui::TableNextColumn();
-                    ImGui::SetNextItemWidth(-FLT_MIN);
-                    if (ImGui::SliderFloat("##volume", &volume, kMinVolume, kDefaultVolume)) {
-                        entry["volume"] = volume;
-                    }
-                    ImGui::TableNextColumn();
-                    if (ImGui::Button("▶")) {
-                        Preview(path, std::clamp(volume, kMinVolume, kDefaultVolume), false);
-                    }
-                    ImGui::TableNextColumn();
-                    if (IsWeaponKey(item.key()) && editorUI::ConfirmButton("削除", "この武器別の音を一覧から消しますか？\n保存するまでファイルは変わりません")) {
-                        removeKey = item.key();
-                    }
-                    ImGui::PopID();
-                }
-                ImGui::EndTable();
-            }
-            if (!removeKey.empty()) {
-                root.erase(removeKey);
-            }
-            if (root.is_object() && !root.empty() && ImGui::CollapsingHeader("武器ごとの音を追加")) {
-                ImGui::TextWrapped("武器の打撃の種類の候補");
-                ImGui::SetNextItemWidth(-FLT_MIN);
-                if (ImGui::BeginCombo("##styleCandidates", styleInput_.data())) {
-                    for (const auto& [style, names] : styles_) {
-                        const std::string caption = names.empty() ? style : style + "（" + names + "）";
-                        if (ImGui::Selectable(caption.c_str())) {
-                            const size_t length = (std::min)(style.size(), styleInput_.size() - 1);
-                            std::copy_n(style.data(), length, styleInput_.data());
-                            styleInput_[length] = '\0';
-                        }
-                    }
-                    ImGui::EndCombo();
-                }
-                ImGui::TextWrapped("武器の打撃の種類（手で入力もできる）");
-                ImGui::SetNextItemWidth(-FLT_MIN);
-                ImGui::InputText("##styleInput", styleInput_.data(), styleInput_.size());
-                for (const auto* base : kWeaponBases) {
-                    ImGui::PushID(base);
-                    const std::string style(styleInput_.data());
-                    const std::string key = std::string(base) + "_" + style;
-                    const bool blank = style.find_first_not_of(" \t\r\n") == std::string::npos;
-                    const bool exists = root.contains(key);
-                    ImGui::BeginDisabled(blank || exists);
-                    if (ImGui::Button((SceneName(base) + "を追加").c_str())) {
-                        root[key] = { { "path", "" }, { "volume", kDefaultVolume } };
-                    }
-                    ImGui::EndDisabled();
-                    if (blank || exists) {
-                        editorUI::TextDisabledWrapped("%s", blank ? "打撃の種類を選ぶか入力してください" : "この場面にはすでに登録されています");
-                    }
-                    ImGui::PopID();
-                }
-            }
+            DrawSoundTab();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("BGM")) {
-            auto& root = edited_[kBgmIndex];
-            DrawComment(root);
-            if (!root.is_object() || root.empty()) {
-                ImGui::TextUnformatted("bgm.json を読み込めませんでした");
-            } else if (ImGui::BeginTable("Bgm", kBgmColumns, ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable)) {
-                ImGui::TableSetupColumn("場面");
-                ImGui::TableSetupColumn("ファイル");
-                ImGui::TableSetupColumn("試聴");
-                ImGui::TableHeadersRow();
-                for (auto& item : root.items()) {
-                    if (item.key() == "_comment" || !item.value().is_string()) {
-                        continue;
-                    }
-                    ImGui::PushID(item.key().c_str());
-                    ImGui::TableNextRow();
-                    ImGui::TableNextColumn();
-                    ImGui::TextWrapped("%s", SceneName(item.key()).c_str());
-                    ImGui::TableNextColumn();
-                    std::string path = item.value().get<std::string>();
-                    if (FileCombo("##file", path, bgmFiles_)) {
-                        item.value() = path;
-                    }
-                    ImGui::TableNextColumn();
-                    engine::editor::FlowRow preview;
-                    if (preview.Button("▶ 再生")) {
-                        Preview(path, kDefaultVolume, true);
-                    }
-                    if (preview.Button("■ 停止")) {
-                        AudioBridge::GetInstance()->StopBGM();
-                    }
-                    ImGui::PopID();
-                }
-                ImGui::EndTable();
-            }
+            DrawBgmTab();
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("演出ごとの音")) {
-            ImGui::TextWrapped("演出ごとの音は保存後次回起動時に反映されます");
-            for (size_t i = kEffectsBegin; i < edited_.size(); ++i) {
-                ImGui::PushID(kConfigPaths[i]);
-                if (ImGui::CollapsingHeader(kConfigPaths[i])) {
-                    DrawComment(edited_[i]);
-                    if (effectPaths_[i].empty()) {
-                        ImGui::TextUnformatted("Resources/SE/ で始まる音声項目がありません（未読込の場合も含みます）");
-                    } else if (ImGui::BeginTable("Effects", kEffectColumns, ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable)) {
-                        ImGui::TableSetupColumn("JSON 内の場所");
-                        ImGui::TableSetupColumn("ファイル");
-                        ImGui::TableSetupColumn("試聴");
-                        ImGui::TableHeadersRow();
-                        for (const auto& pointer : effectPaths_[i]) {
-                            auto& value = edited_[i].at(Json::json_pointer(pointer));
-                            std::string path = value.get<std::string>();
-                            ImGui::PushID(pointer.c_str());
-                            ImGui::TableNextRow();
-                            ImGui::TableNextColumn();
-                            ImGui::TextWrapped("%s", pointer.c_str());
-                            ImGui::TableNextColumn();
-                            if (FileCombo("##file", path, seFiles_)) {
-                                value = path;
-                            }
-                            ImGui::TableNextColumn();
-                            if (ImGui::Button("▶")) {
-                                Preview(path, kDefaultVolume, false);
-                            }
-                            ImGui::PopID();
-                        }
-                        ImGui::EndTable();
-                    }
-                }
-                ImGui::PopID();
-            }
+            DrawEffectTab();
             ImGui::EndTabItem();
         }
         ImGui::EndTabBar();
@@ -480,7 +514,7 @@ void SoundAssignEditor::Draw(bool* open) {
 } // namespace engine::game
 #else
 namespace engine::game {
-/** @brief ImGui を使わない構成では何もしない */
+/** @brief ImGuiを使わない構成では何もしない */
 void SoundAssignEditor::Draw(bool* open) {
     (void)open;
 }

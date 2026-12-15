@@ -1,7 +1,7 @@
 /**
  * @file ParticleManagerPipeline.cpp
  * @brief ParticleManagerのルートシグネチャ・パイプラインステート・ジオメトリ生成を実装するファイル
- * @note ParticleManager のパイプラインの作成だけを ParticleManager.cpp から分けて置いている（クラスは ParticleManager のまま）
+ * @note ParticleManagerのパイプラインの作成だけをParticleManager.cppから分けて置いている（クラスはParticleManagerのまま）
  */
 #include "ParticleManager.h"
 #include "EngineAssert.h"
@@ -16,7 +16,7 @@ using namespace Microsoft::WRL;
 namespace engine::graphics {
 namespace {
 
-/** @brief 全段から見えるルートの SRV（バッファを直接指す）を作る */
+/** @brief 全段から見えるルートのSRV（バッファを直接指す）を作る */
 D3D12_ROOT_PARAMETER MakeRootSrvParam(UINT shaderRegister) {
     D3D12_ROOT_PARAMETER parameter {};
     parameter.ParameterType = D3D12_ROOT_PARAMETER_TYPE_SRV;
@@ -34,7 +34,7 @@ ComPtr<ID3D12RootSignature> CreateComputeRootSignature(ID3D12Device* device, std
     return signature;
 }
 
-// シェーダーのレジスタ番号（ParticleCompute.hlsli を使う計算用シェーダーで共通）
+// シェーダーのレジスタ番号（ParticleCompute.hlsliを使う計算用シェーダーで共通）
 constexpr UINT kRegisterB0 = 0;
 constexpr UINT kRegisterB1 = 1;
 constexpr UINT kRegisterB2 = 2;
@@ -43,8 +43,8 @@ constexpr UINT kRegisterParticles = 0; // u0
 constexpr UINT kRegisterInstances = 1; // u1
 constexpr UINT kRegisterFreeList = 2; // u2
 constexpr UINT kRegisterCounter = 3; // u3
-constexpr UINT kRegisterDrawList = 4; // u4（ParticleUpdate.CS が生きている粒の番号を書く）
-constexpr UINT kRegisterDrawArgs = 5; // u5（ParticleBuildArgs.CS が間接描画の引数を書く）
+constexpr UINT kRegisterDrawList = 4; // u4（ParticleUpdate.CSが生きている粒の番号を書く）
+constexpr UINT kRegisterDrawArgs = 5; // u5（ParticleBuildArgs.CSが間接描画の引数を書く）
 constexpr UINT kRegisterDrawListSrv = 3; // t3（頂点シェーダーが生きている粒の番号を読む）
 
 } // namespace
@@ -75,11 +75,11 @@ void ParticleManager::CreateRootSignature() {
     rangeT2[0].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
     rangeT2[0].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
 
-    // slot 0: t0 (VS が読む instancing StructuredBuffer)
-    // slot 1: t1 (PS が読む Texture2D)
-    // slot 2: b0 (PS が読むソフトパーティクルの定数、Draw で必ず設定する)
-    // slot 3: t2 (PS が読む、写し取った深度)
-    // slot 4: t3 (VS が読む、生きている粒の番号の一覧、バッファを直接指す)
+    // slot 0: t0 (VSが読むinstancing StructuredBuffer)
+    // slot 1: t1 (PSが読むTexture2D)
+    // slot 2: b0 (PSが読むソフトパーティクルの定数、Drawで必ず設定する)
+    // slot 3: t2 (PSが読む、写し取った深度)
+    // slot 4: t3 (VSが読む、生きている粒の番号の一覧、バッファを直接指す)
     D3D12_ROOT_PARAMETER rootParameters[5] { };
     rootParameters[pipelineHelper::particleRootSlot::kInstances] = pipelineHelper::MakeSrvTableParam(rangeT0, D3D12_SHADER_VISIBILITY_VERTEX);
     rootParameters[pipelineHelper::particleRootSlot::kTexture] = pipelineHelper::MakeSrvTableParam(rangeT1, D3D12_SHADER_VISIBILITY_PIXEL);
@@ -98,7 +98,7 @@ void ParticleManager::CreateRootSignature() {
 
 /**
  * @brief 4つの計算用シェーダー（空にする・頼まれた粒を出す・エミッター・動かす）のルートシグネチャとパイプラインを作る
- * @note ルートパラメータの並びは PipelineHelper.h の particleComputeSlot と同じにする
+ * @note ルートパラメータの並びはPipelineHelper.hのparticleComputeSlotと同じにする
  */
 void ParticleManager::CreateComputePipelines() {
     ID3D12Device* device = dxCommon_->GetDevice();
@@ -106,28 +106,28 @@ void ParticleManager::CreateComputePipelines() {
     using pipelineHelper::MakeUavParam;
     constexpr D3D12_SHADER_VISIBILITY kAll = D3D12_SHADER_VISIBILITY_ALL;
 
-    // 空にする: b0 定数, u0 粒, u1 描画用, u2 空き一覧, u3 空きの数
+    // 空にする: b0定数, u0粒, u1描画用, u2空き一覧, u3空きの数
     initPass_.rootSignature = CreateComputeRootSignature(device, {
         MakeCbvParam(kRegisterB0, kAll), MakeUavParam(kRegisterParticles), MakeUavParam(kRegisterInstances),
         MakeUavParam(kRegisterFreeList), MakeUavParam(kRegisterCounter) });
     initPass_.pipeline = pipelineHelper::CreateComputePipeline(dxCommon_, initPass_.rootSignature.Get(),
         L"Resources/shaders/Particle/ParticleInit.CS.hlsl");
 
-    // 頼まれた粒を出す: b0 定数, t0 頼まれた粒, u0 粒, u2 空き一覧, u3 空きの数
+    // 頼まれた粒を出す: b0定数, t0頼まれた粒, u0粒, u2空き一覧, u3空きの数
     spawnPass_.rootSignature = CreateComputeRootSignature(device, {
         MakeCbvParam(kRegisterB0, kAll), MakeRootSrvParam(kRegisterT0), MakeUavParam(kRegisterParticles),
         MakeUavParam(kRegisterFreeList), MakeUavParam(kRegisterCounter) });
     spawnPass_.pipeline = pipelineHelper::CreateComputePipeline(dxCommon_, spawnPass_.rootSignature.Get(),
         L"Resources/shaders/Particle/ParticleSpawn.CS.hlsl");
 
-    // エミッター: b0 エミッター, u0 粒, u2 空き一覧, u3 空きの数
+    // エミッター: b0エミッター, u0粒, u2空き一覧, u3空きの数
     emitPass_.rootSignature = CreateComputeRootSignature(device, {
         MakeCbvParam(kRegisterB0, kAll), MakeUavParam(kRegisterParticles),
         MakeUavParam(kRegisterFreeList), MakeUavParam(kRegisterCounter) });
     emitPass_.pipeline = pipelineHelper::CreateComputePipeline(dxCommon_, emitPass_.rootSignature.Get(),
         L"Resources/shaders/Particle/EmitParticle.CS.hlsl");
 
-    // 動かす: b0 定数, b1 出し直し, u0 粒, u1 描画用, u2 空き一覧, u3 空きの数, b2 場, u4 生きている粒の一覧
+    // 動かす: b0定数, b1出し直し, u0粒, u1描画用, u2空き一覧, u3空きの数, b2場, u4生きている粒の一覧
     updatePass_.rootSignature = CreateComputeRootSignature(device, {
         MakeCbvParam(kRegisterB0, kAll), MakeCbvParam(kRegisterB1, kAll), MakeUavParam(kRegisterParticles),
         MakeUavParam(kRegisterInstances), MakeUavParam(kRegisterFreeList), MakeUavParam(kRegisterCounter),
@@ -135,7 +135,7 @@ void ParticleManager::CreateComputePipelines() {
     updatePass_.pipeline = pipelineHelper::CreateComputePipeline(dxCommon_, updatePass_.rootSignature.Get(),
         L"Resources/shaders/Particle/ParticleUpdate.CS.hlsl");
 
-    // 間接描画の引数を作る: b0 定数, u3 空きの数と生きている数, u5 間接描画の引数
+    // 間接描画の引数を作る: b0定数, u3空きの数と生きている数, u5間接描画の引数
     buildArgsPass_.rootSignature = CreateComputeRootSignature(device, {
         MakeCbvParam(kRegisterB0, kAll), MakeUavParam(kRegisterCounter), MakeUavParam(kRegisterDrawArgs) });
     buildArgsPass_.pipeline = pipelineHelper::CreateComputePipeline(dxCommon_, buildArgsPass_.rootSignature.Get(),
@@ -206,7 +206,7 @@ void ParticleManager::CreatePipelineState() {
     psoDesc.BlendState.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
     psoDesc.BlendState.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
     psoDesc.BlendState.RenderTarget[0].BlendOp = D3D12_BLEND_OP_ADD;
-    // RT のアルファをパーティクルのフェードアウトで上書きしない（黒くなる原因の修正）
+    // RTのアルファをパーティクルのフェードアウトで上書きしない（黒くなる原因の修正）
     psoDesc.BlendState.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ZERO;
     psoDesc.BlendState.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ONE;
     psoDesc.BlendState.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
@@ -224,7 +224,7 @@ void ParticleManager::CreatePipelineState() {
     psoDesc.PS = { ps->GetBufferPointer(), ps->GetBufferSize() };
     graphicsPipelineState_ = pipelineHelper::CreateGraphicsPipeline(device, psoDesc);
 
-    // Alpha blend variant: DestBlend を INV_SRC_ALPHA に変えるだけ
+    // Alpha blend variant: DestBlendをINV_SRC_ALPHAに変えるだけ
     psoDesc.BlendState.RenderTarget[0].DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
     graphicsPipelineStateAlpha_ = pipelineHelper::CreateGraphicsPipeline(device, psoDesc);
 }

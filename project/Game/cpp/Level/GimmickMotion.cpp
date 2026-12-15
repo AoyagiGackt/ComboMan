@@ -15,7 +15,7 @@ namespace engine::game {
 
 namespace {
 
-/** @brief 動かない（none や未知の名前） */
+/** @brief 動かない（noneや未知の名前） */
 class StillMotion : public GimmickMotion {
 };
 
@@ -86,6 +86,33 @@ public:
     }
 };
 
+/**
+ * @brief 原点の支点のまわりをZ軸で振り子のように揺れる、プレイヤーが空中でつかまれる
+ * @note motionAmountは片側の振れ幅（ラジアン）、motionSpeedは揺れの角速度、モデルは原点から下へ綱が下がる形にする
+ *       つかまる取っ手の位置は回転から場面が求めるので、足場としての当たり判定は出さない
+ */
+class SwingMotion : public GimmickMotion {
+public:
+    /** @brief 経過時間から振り子の角度を求める */
+    GimmickPose Evaluate(const ObjectDesc& desc, float timer) const override {
+        GimmickPose pose;
+        pose.rotation.z = std::sin(timer * desc.motionSpeed) * desc.motionAmount;
+        pose.solid = false;
+        return pose;
+    }
+    /** @brief つかまれる振り子として扱う */
+    bool IsGrabbableSwing() const override {
+        return true;
+    }
+    /** @brief 真横を越える振れ幅は綱が支点より上へ回ってしまうので知らせる */
+    void Validate(const ObjectDesc& desc, std::vector<std::string>& issues) const override {
+        constexpr float kMaxSwingAmount = 1.5f; // 真横の手前、これを越えると取っ手が支点より上へ回る
+        if (std::abs(desc.motionAmount) > kMaxSwingAmount) {
+            issues.push_back("ブランコの振れ幅が大きすぎます、1.5 以下にしてください: " + desc.name);
+        }
+    }
+};
+
 /** @brief 一定周期で見えたり消えたりする（当たり判定は残る） */
 class BlinkMotion : public GimmickMotion {
 public:
@@ -118,7 +145,7 @@ float OnceProgress(float phase) {
 
 /** @brief 往復方式から進行度の求め方を返す */
 float (*ProgressOf(MotionMode mode))(float) {
-    // MotionMode の並び順と一致させる
+    // MotionModeの並び順と一致させる
     static constexpr float (*kProgresses[])(float) = { &LoopProgress, &PingPongProgress, &OnceProgress };
     const size_t index = static_cast<size_t>(mode);
     return index < std::size(kProgresses) ? kProgresses[index] : &LoopProgress;
@@ -168,7 +195,7 @@ public:
     bool IsFreeform() const override {
         return true;
     }
-    /** @brief 設定を検査し、問題があれば説明文を issues へ追加する */
+    /** @brief 設定を検査して問題があれば説明文をissuesへ追加する */
     void Validate(const ObjectDesc& desc, std::vector<std::string>& issues) const override {
         if (desc.motionAxis.x == 0.0f && desc.motionAxis.y == 0.0f && desc.motionAxis.z == 0.0f
             && desc.motionRotation.x == 0.0f && desc.motionRotation.y == 0.0f && desc.motionRotation.z == 0.0f) {
@@ -189,6 +216,7 @@ const GimmickMotion& GimmickMotion::Of(const std::string& name) {
     static const SpinMotion rotateZ({ 0.0f, 0.0f, 1.0f }, true);
     static const FallMotion kFall;
     static const BlinkMotion kBlink;
+    static const SwingMotion kSwing;
     static const FreeformMotion kCustom;
     static const std::pair<const char*, const GimmickMotion*> kMotions[] = {
         { "none", &kStill },
@@ -198,6 +226,7 @@ const GimmickMotion& GimmickMotion::Of(const std::string& name) {
         { "rotate_z", &rotateZ },
         { "fall", &kFall },
         { "blink", &kBlink },
+        { "swing", &kSwing },
         { "custom", &kCustom },
     };
     for (const auto& [motionName, motion] : kMotions) {

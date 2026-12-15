@@ -1,6 +1,6 @@
 /**
  * @file SrvManager.cpp
- * @brief SRV のディスクリプタヒープの割り当て（SrvManager）の実装
+ * @brief SRVのディスクリプタヒープの割り当て（SrvManager）の実装
  */
 #include "SrvManager.h"
 #include "EngineAssert.h"
@@ -33,9 +33,9 @@ void SrvManager::Initialize(DirectXCommon* dxCommon) {
     useIndex_ = 0;
 }
 
-/** @brief GPU が使い終えた（付けたフェンスの値まで進んだ）解放済みインデックスを再利用できるようにする */
+/** @brief GPUが使い終えた（付けたフェンスの値まで進んだ）解放済みインデックスを再利用できるようにする */
 void SrvManager::BeginFrame() {
-    // フレーム数で決め打ちせず、GPU が実際にどこまで終えたかをフェンスで確かめる
+    // フレーム数で決め打ちせず、GPUが実際にどこまで終えたかをフェンスで確かめる
     const uint64_t completed = dxCommon_->GetFence()->GetCompletedValue();
     pendingFree_.erase(
         std::remove_if(pendingFree_.begin(), pendingFree_.end(),
@@ -49,7 +49,7 @@ void SrvManager::BeginFrame() {
         pendingFree_.end());
 }
 
-/** @brief このフレームに解放したインデックスへ、フレームの終わりに積んだフェンスの値を付ける（PostDraw の後に呼ぶ） */
+/** @brief このフレームに解放したインデックスへ、フレームの終わりに積んだフェンスの値を付ける（PostDrawの後に呼ぶ） */
 void SrvManager::EndFrame() {
     // このフレームの描画（解放前に記録した命令を含む）が終わったら、この値までフェンスが進む
     const uint64_t signaled = dxCommon_->GetFenceValue();
@@ -79,7 +79,7 @@ uint32_t SrvManager::Allocate() {
     return useIndex_++;
 }
 
-/** @brief 番号をフレームの解放待ちに加え GPU が使用を終えるまで再割り当てを保留する */
+/** @brief 番号をフレームの解放待ちに加えGPUが使用を終えるまで再割り当てを保留する */
 void SrvManager::Free(uint32_t srvIndex) {
     // 今のフレームの命令がまだこの番号を使っているかもしれないので、フレームの終わり（EndFrame）でフェンスの値を付けてから待たせる
     freedThisFrame_.push_back(srvIndex);

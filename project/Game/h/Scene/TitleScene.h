@@ -3,7 +3,12 @@
  * @brief ゲームのタイトル画面シーンを管理するファイル
  */
 #pragma once
+#include "WeaponCombatEffects.h"
 #include "FloatingTitle.h"
+#include "EnemyEntity.h"
+#include "HitEscalation.h"
+#include "ComboFeelDirector.h"
+#include "BladeFlashEffect.h"
 // 乱数の種を共通の窓口から取得する
 #include "RandomSeed.h"
 #include "Audio.h"
@@ -49,7 +54,7 @@ using engine::graphics::SpriteCommon;
 /**
  * @brief タイトル画面のシーンクラス
  * @note ゲーム起動時に最初に表示されるシーンです
- * ユーザーの入力（スペースキーなど）を検知すると finished_ フラグを立て、
+ * ユーザーの入力（スペースキーなど）を検知するとfinished_フラグを立て、
  * シーンマネージャーにシーン遷移を促します
  */
 class TitleScene : public BaseScene {
@@ -71,7 +76,7 @@ public:
 
     /**
      * @brief シーンの更新処理
-     * @note 入力待ちのロジックを記述します特定のキーが押されたら finished_ を true にします
+     * @note 入力待ちのロジックを記述します特定のキーが押されたらfinished_をtrueにします
      */
     void Update() override;
 
@@ -83,15 +88,15 @@ public:
 
     /**
      * @brief シーン終了フラグの取得
-     * @return bool シーンが終了したかどうか（true: 終了して次へ / false: 継続）
-     * @note 内部の finished_ フラグの状態を返します
+     * @return boolシーンが終了したかどうか（true: 終了して次へ / false: 継続）
+     * @note 内部のfinished_フラグの状態を返します
      */
     bool IsFinished() const {
         return finished_;
     }
 
 
-    // 背景デモの床とビルは Resources/Levels/title.json に置き、F2のステージエディタで編集する
+    // 背景デモの床とビルはResources/Levels/title.jsonに置き、F2のステージエディタで編集する
     std::string GetEditorLevelPath() const override {
         return "Resources/Levels/title.json";
     }
@@ -109,6 +114,10 @@ public:
     MenuTourState GetMenuTourState() const override;
 
 private:
+    /** @brief このシーンの描画先で武器の戦闘演出を組み立てる */
+    WeaponCombatEffects WeaponEffects();
+    /** @brief デモの敵が床の上に立つ高さ（床の上面＋敵の足元のオフセット）を返す */
+    float DemoEnemyGroundY() const;
     /** @brief タイトルのメニューの1ページ（メイン / 設定 / コマンド表） */
     class IMenuPage {
     public:
@@ -159,13 +168,13 @@ private:
 
     FontRenderer fontRenderer_;
 
-    /** @brief NEW GAME / CONTINUE / TRAINING / OPTIONS を選択するメニュー */
+    /** @brief NEW GAME / CONTINUE / TRAINING / OPTIONSを選択するメニュー */
     UIMenu menu_;
 
-    /** @brief OPTIONSを選んだときにメインメニューと入れ替えて出す BGM / SE / COMMAND LIST / BACK のメニュー */
+    /** @brief OPTIONSを選んだときにメインメニューと入れ替えて出すBGM / SE / COMMAND LIST / BACKのメニュー */
     UIMenu optionsMenu_;
 
-    /** @brief 設定メニューの COMMAND LIST から開くコマンド表 */
+    /** @brief 設定メニューのCOMMAND LISTから開くコマンド表 */
     CommandListView commandList_;
 
     /** @brief 表示中のメニューのページ */
@@ -189,9 +198,9 @@ private:
     /** @brief 背景の天球（GamePlaySceneと同じモデル、カメラに追従する） */
     std::unique_ptr<Skydome> skydome_;
 
-    /** @brief プレイヤーが殴りながら進んでいく的（BattleTestSceneのDummyと同じスライム）、1体ずつ順番に近づいて倒す */
+    /** @brief 台本が位置と攻撃間隔を決める敵 */
     struct DemoDummy {
-        std::unique_ptr<Object3d> object;
+        std::unique_ptr<EnemyEntity> enemy;
         float x = 0.0f;
         float baseY = 0.0f;
         float currentY = 0.0f;
@@ -204,15 +213,20 @@ private:
         float respawnTimer = 0.0f;
         bool airborne = false;
         bool defeated = false;
-        float hitFlashTimer = 0.0f;
+
     };
-    Model* dummyModel_ = nullptr;
+    HitEscalation demoEscalation_;
+    ComboFeelDirector demoFeel_;
+    engine::graphics::BladeFlashEffect demoBladeFlash_;
+    std::vector<WeaponType> demoEnemyWeapons_;
+    /** @brief 装備を抽選して用意済みの体を出現位置へ置く */
+    void SpawnDemoDummy(DemoDummy& dummy);
     std::vector<DemoDummy> demoDummies_;
 
     /** @brief デモ開始前の武器解放状況（デモではUnlockAll()するため、終了時に必ず復元する） */
     WeaponManager::Snapshot weaponManagerSnapshot_;
 
-    /** @brief 現在狙っている的（demoDummies_内）のインデックス、-1 なら狙っていない */
+    /** @brief 現在狙っている的（demoDummies_内）のインデックス、-1なら狙っていない */
     int demoTargetIndex_ = 0;
     /** @brief 狙っている的の間合いに入ってからの経過秒（攻撃パルスのタイミングに使う） */
     float demoAttackTimer_ = 0.0f;
@@ -235,7 +249,7 @@ private:
     /** @brief 背景デモを1フレーム進める（Inputのアクションオーバーライドでプレイヤーを自動操作する） */
     void UpdateDemo();
 
-    /** @brief デモ1フレームぶんの判断材料と、プレイヤーに押させるボタン（定義は TitleSceneDemo.cpp） */
+    /** @brief デモ1フレームぶんの判断材料と、プレイヤーに押させるボタン（定義はTitleSceneDemo.cpp） */
     struct DemoFrame;
     /**
      * @brief 倒された的のうち復帰時間を過ぎたものを、プレイヤーの左右どちらかに出し直す
@@ -251,25 +265,25 @@ private:
     /**
      * @brief 最も近い生きている的を狙いに決める
      * @param playerX プレイヤーのX座標
-     * @return 狙う的、生きている的がいなければ nullptr
+     * @return 狙う的、生きている的がいなければnullptr
      */
     DemoDummy* SelectNearestDummy(float playerX);
     /** @brief 敵の攻撃の回避・攻撃間の後退・道中のジャンプや回避を決める */
     void DecideDemoMovement(DemoFrame& frame);
-    /** @brief 間合いに入った的へコンボを振り、命中演出を出し、最後の段で撃破する */
+    /** @brief 間合いに入った的へコンボを振り、命中演出を出して最後の段で撃破する */
     void UpdateDemoAttack(DemoFrame& frame);
     /** @brief 攻撃1段ぶんの命中演出を出す */
     void EmitDemoHitEffects(const DemoFrame& frame);
     /** @brief 狙っていた的を撃破して退場させ、次の的と次の武器へ切り替える */
     void DefeatDemoTarget(DemoFrame& frame);
-    /** @brief 決めたボタンを Input のアクションオーバーライドへ書き込む */
+    /** @brief 決めたボタンをInputのアクションオーバーライドへ書き込む */
     void ApplyDemoInput(DemoFrame& frame);
     /** @brief 的を押し出して、的どうしとプレイヤーとの体の重なりをなくす（プレイヤーは動かさない） */
     void SeparateDummies();
-    /** @brief 的の上下の揺れ・被弾時の点滅・向き・位置をモデルへ反映する */
+    /** @brief 的の上下の揺れ・向き・位置・倒れ演出をEnemyEntityへ反映する */
     void UpdateDummyVisuals();
     /** @brief 装備中の武器が常に出している軌跡を出す */
-    void EmitDemoIdleTrail();
+    void UpdateDemoWeaponEffects();
     /** @brief 背景デモのシャドウパス描画 */
     void DrawDemoShadowPass();
     /** @brief 背景デモの本描画（3Dワールド） */

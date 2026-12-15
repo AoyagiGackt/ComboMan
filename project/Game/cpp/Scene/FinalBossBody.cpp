@@ -1,7 +1,7 @@
 /**
  * @file FinalBossBody.cpp
  * @brief ラスボスの体の補助（立てる範囲・向き・距離・攻撃の判定）と、撃ち出す剣の動き
- * @note 技の中身は FinalBossMoves.cpp に置く
+ * @note 技の中身はFinalBossMoves.cppに置く
  */
 #include "FinalBossBattle.h"
 #include "FinalBossTuning.h"
@@ -12,7 +12,7 @@
 
 namespace engine::game {
 namespace {
-constexpr float kStrikeHalfDepth = 0.5f; ///< 攻撃の判定の奥行きの半分（プレイヤーと同じ z=0 の線の上）
+constexpr float kStrikeHalfDepth = 0.5f; ///< 攻撃の判定の奥行きの半分（プレイヤーと同じ、z=0の線の上）
 constexpr float kPhantomBackOffset = 0.9f; ///< 剣を並べるボスの背後への距離
 constexpr float kArcEdgeScale = 2.0f; ///< 並びの端（u=±0.5）で持ち上げを0にする倍率
 constexpr float kPhantomArc = 0.6f; ///< 並べた剣の真ん中を持ち上げる高さ
@@ -28,7 +28,7 @@ const FinalBossTuning& Tune() {
 // ボスの体の補助
 // ══════════════════════════════════════════════════════
 
-/** @brief ボスの X を闘技場の端で止める */
+/** @brief ボスのXを闘技場の端で止める */
 float FinalBossBattle::ClampBossX(float x) const {
     float minX = 0.0f;
     float maxX = 0.0f;
@@ -41,7 +41,7 @@ float FinalBossBattle::DirectionToPlayer() const {
     return links_.player->GetPosition().x >= bossX_ ? 1.0f : -1.0f;
 }
 
-/** @brief プレイヤーとボスの距離（X 軸の上） */
+/** @brief プレイヤーとボスの距離（X軸の上） */
 float FinalBossBattle::DistanceToPlayer() const {
     return std::abs(links_.player->GetPosition().x - bossX_);
 }
@@ -51,7 +51,7 @@ float FinalBossBattle::SpeedMult() const {
     return rageStarted_ ? Tune().rageSpeedMult : 1.0f;
 }
 
-/** @brief ボスの攻撃を当てる（範囲の X は from〜to、高さは centerY の上下） */
+/** @brief ボスの攻撃を当てる（範囲のXはfrom〜to、高さはcenterYの上下） */
 bool FinalBossBattle::StrikeAlong(float fromX, float toX, float centerY, int damage) {
     const float halfHeight = Tune().hitHalfHeight;
     const AABB box = { { (std::min)(fromX, toX), centerY - halfHeight, -kStrikeHalfDepth },

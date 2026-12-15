@@ -8,10 +8,10 @@
 
 namespace engine::game {
 
-/** @brief 手応えの段（軽い順、feel_tiers.json の段の名前と同じ並び） */
+/** @brief 手応えの段（軽い順、feel_tiers.jsonの段の名前と同じ並び） */
 enum class FeelTier {
     kTick, ///< かすり: 固有技の細かい連撃の刻み
-    kLight, ///< 小: 短剣の普通の段・拳銃
+    kLight, ///< 小: 短剣の普通の段
     kMedium, ///< 中: 剣・鎌・槍の普通の段
     kStrong, ///< 強: 斧の普通の段・空中の締め
     kHeavy, ///< 重: ハンマー・大剣の普通の段・打ち上げ
@@ -30,7 +30,7 @@ struct FeelTierDef {
 /** @brief 手応えの段の読み出し */
 namespace feelTier {
 
-/** @brief 段の値（初めて呼んだ時に feel_tiers.json を読む） */
+/** @brief 段の値（初めて呼んだ時にfeel_tiers.jsonを読む） */
 const FeelTierDef& Get(FeelTier tier);
 
 /** @brief 段の止めのフレーム数 */
@@ -38,17 +38,17 @@ int HitStopFrames(FeelTier tier);
 
 /**
  * @brief 名前の段の止めのフレーム数
- * @return 空や知らない名前なら 0（止めない）
+ * @return 空や知らない名前なら0（止めない）
  */
 int HitStopFrames(const std::string& name);
 
 /**
  * @brief 名前から段を探す
- * @return 見つかれば true（tier に入れる）、空や知らない名前なら false で tier は変えない
+ * @return 見つかればtrue（tierに入れる）、空や知らない名前ならfalseでtierは変えない
  */
 bool Parse(const std::string& name, FeelTier& tier);
 
-/** @brief 段の名前（feel_tiers.json と JSON の feel に書く名前） */
+/** @brief 段の名前（feel_tiers.jsonとJSONのfeelに書く名前） */
 const char* Name(FeelTier tier);
 
 } // namespace feelTier

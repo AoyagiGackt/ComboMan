@@ -17,8 +17,8 @@ namespace engine {
 inline constexpr size_t kBoxCornerCount = 8;
 
 /**
- * @brief 点を行ベクトルとして行列に掛け、クリップ空間の座標にする（シェーダーの mul(position, WVP) と同じ）
- * @param point ローカル座標（w は 1 とみなす）
+ * @brief 点を行ベクトルとして行列に掛け、クリップ空間の座標にする（シェーダーのmul(position, WVP)と同じ）
+ * @param point ローカル座標（wは1とみなす）
  * @param matrix ワールド・ビュー・プロジェクション行列
  */
 inline Vector4 TransformToClip(const Vector3& point, const Matrix4x4& matrix) {
@@ -35,7 +35,7 @@ inline Vector4 TransformToClip(const Vector3& point, const Matrix4x4& matrix) {
  * @param worldViewProjection 描画に使うワールド・ビュー・プロジェクション行列
  * @param boxMin 箱の最小の角（ローカル空間）
  * @param boxMax 箱の最大の角（ローカル空間）
- * @return 8つの角がどれも同じ面の外側にあれば true（その時だけ確実に映らない）
+ * @return 8つの角がどれも同じ面の外側にあればtrue（その時だけ確実に映らない）
  * @note 角がすべて違う面の外にある大きな箱は外と判定しない（映るかもしれない物は描く側に倒す）
  */
 inline bool IsBoxOutsideClipSpace(const Matrix4x4& worldViewProjection, const Vector3& boxMin, const Vector3& boxMax) {
@@ -68,8 +68,8 @@ inline bool IsBoxOutsideClipSpace(const Matrix4x4& worldViewProjection, const Ve
 }
 
 /**
- * @brief 頂点の並びの position をすべて囲む箱を求める（頂点が無ければ原点の点にする）
- * @param vertices position（x・y・z を持つ）を持つ頂点の並び
+ * @brief 頂点の並びのpositionをすべて囲む箱を求める（頂点が無ければ原点の点にする）
+ * @param vertices position（x・y・zを持つ）を持つ頂点の並び
  * @param boxMin 求めた最小の角
  * @param boxMax 求めた最大の角
  */

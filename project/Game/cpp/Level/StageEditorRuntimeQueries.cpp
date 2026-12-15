@@ -42,7 +42,7 @@ using namespace engine::graphics;
 namespace engine::game {
 namespace {
 /**
- * @brief 点を X → Y → Z の順にオイラー角で回す（配置物の回転と同じ順）
+ * @brief 点をX → Y → Zの順にオイラー角で回す（配置物の回転と同じ順）
  * @param value 回す点
  * @param rotation 各軸の回転角（ラジアン）
  */
@@ -88,6 +88,35 @@ std::vector<engine::AABB> StageEditor::GetTerrainColliders() const {
     return CollectSolidColliders(false);
 }
 
+/** @brief 見えて動いているブランコの位置と角度と揺れの速さを集める */
+std::vector<StageEditor::SwingState> StageEditor::GetSwingStates() const {
+    // 角速度は式を知らなくても求まるよう、前後の時刻の角度の差から出す
+    constexpr float kSpeedSampleSeconds = 1.0f / 120.0f;
+    // 場面はこのフレームのruntimeTimerを進める前に聞くので、当たり判定と同じくこのフレーム分を足して見た目の綱とそろえる
+    const float motionDelta = ShouldPauseGame() || gameplayHeld_ ? 0.0f : engine::Services().time->GetDeltaTime();
+    std::vector<SwingState> result;
+    for (const auto& entry : objects_) {
+        if (!entry.runtimeActive || !entry.visibleOverride) {
+            continue;
+        }
+        const GimmickMotion* motion = ObjectKind::Of(entry.desc.kind).MotionOf(entry.desc);
+        if (motion == nullptr || !motion->IsGrabbableSwing()) {
+            continue;
+        }
+        const float timer = entry.runtimeTimer + motionDelta;
+        const float before = motion->Evaluate(entry.desc, timer - kSpeedSampleSeconds).rotation.z;
+        const float after = motion->Evaluate(entry.desc, timer + kSpeedSampleSeconds).rotation.z;
+        SwingState swing;
+        swing.name = entry.desc.name;
+        swing.pivot = WorldPositionOf(entry.desc);
+        swing.length = std::abs(entry.desc.scale.y);
+        swing.angle = entry.desc.rotation.z + motion->Evaluate(entry.desc, timer).rotation.z;
+        swing.angularSpeed = (after - before) / (2.0f * kSpeedSampleSeconds);
+        result.push_back(swing);
+    }
+    return result;
+}
+
 /** @brief カメラが動ける範囲を測るための当たり判定の一覧を返す（敵の体と、条件で開く扉を除いた地形だけ） */
 std::vector<engine::AABB> StageEditor::GetCameraBoundColliders() const {
     return CollectSolidColliders(false, false);
@@ -100,7 +129,7 @@ std::vector<engine::AABB> StageEditor::GetClosedGateColliders() const {
         if (!entry.runtimeActive || !entry.visibleOverride || !IsClosedGate(entry.desc)) {
             continue;
         }
-        // 列配置の各実体ごとに、回した箱を囲む軸平行の箱にする（CollectSolidColliders と同じ形）
+        // 列配置の各実体ごとに、回した箱を囲む軸平行の箱にする（CollectSolidCollidersと同じ形）
         const ObjectDesc& desc = entry.desc;
         const Vector3 basePos = WorldPositionOf(desc);
         const Vector3 half = { 0.5f * std::abs(desc.scale.x), 0.5f * std::abs(desc.scale.y), 0.5f * std::abs(desc.scale.z) };
@@ -111,6 +140,127 @@ std::vector<engine::AABB> StageEditor::GetClosedGateColliders() const {
     return result;
 }
 
+/** @brief 読み込み時の埋まりを調べるために有効な置物の名前と箱を返す */
+std::vector<StageEditor::PlacementItem> StageEditor::GetPlacementItems() const {
+    constexpr float kHalf = 0.5f; // 中心から各面までの距離に換算するための倍率
+    constexpr float kNoBlastRadius = 0.0f; // 爆風を持たない壊せる物を区別する境界
+    std::vector<PlacementItem> items;
+    for (const auto& entry : objects_) {
+        const ObjectDesc& desc = entry.desc;
+        const bool pickup = desc.kind == objectKindName::kPickup;
+        if ((!pickup && desc.kind != objectKindName::kBreakable) || desc.solid || !entry.runtimeActive
+            || !entry.visibleOverride || entry.breakableDestroyed || entry.pickupCollected) {
+            continue;
+        }
+        const Vector3 center = WorldPositionOf(desc);
+        const Vector3 half = { std::abs(desc.scale.x) * kHalf, std::abs(desc.scale.y) * kHalf, std::abs(desc.scale.z) * kHalf };
+        items.push_back({ desc.name, center, { Subtract(center, half), center + half }, pickup, !pickup && desc.breakableRadius > kNoBlastRadius });
+    }
+    return items;
+}
+
+/** @brief 配置時から動いた置物も調べられるよう現在の位置を渡す */
+void StageEditor::ForEachActivePlacement(const std::function<void(const std::string&, const Vector3&)>& visit) const {
+    for (const auto& entry : objects_) {
+        const auto& kind = entry.desc.kind;
+        // 床や壁などの地形と飾り（prop）は、そばにいるだけで数えると得点が当たり前に入るので除く
+        if (kind != objectKindName::kGimmick && kind != objectKindName::kBreakable && kind != objectKindName::kPickup) {
+            continue;
+        }
+        if (!IsEntryDrawable(entry)) {
+            continue;
+        }
+        for (const auto& instance : entry.instances) {
+            visit(entry.desc.name, instance->GetTransform().translate);
+        }
+    }
+}
+
+/** @brief 武器の有無にかかわらず爆弾で押し戻す対象の敵を配置名とともに渡す */
+void StageEditor::ForEachBombBlockingEnemy(const std::function<void(const std::string&, const EnemyEntity&)>& visit) const {
+    for (const auto& entry : objects_) {
+        if (entry.runtimeActive && entry.enemy && !entry.desc.isStageBoss && !entry.enemy->IsDefeated()) {
+            visit(entry.desc.name, *entry.enemy);
+        }
+    }
+}
+
+/** @brief 敵を手前で止める壊れていない爆弾の箱を集める */
+std::vector<engine::AABB> StageEditor::CollectBombBlockers() const {
+    // 2.5Dのステージの奥行きの半分、敵の体は奥行きの1点で見るので手前から奥まで全部を塞ぐ
+    constexpr float kStageHalfDepth = 0.5f;
+    // 拡縮1の箱の半分の大きさ
+    constexpr float kUnitHalfExtent = 0.5f;
+    std::vector<engine::AABB> result;
+    for (const auto& entry : objects_) {
+        const ObjectDesc& desc = entry.desc;
+        // 爆風を持つ物だけ（壊せる壁はもともとsolidで地形に入っている）
+        if (desc.kind != objectKindName::kBreakable || desc.breakableRadius <= 0.0f || desc.solid
+            || !entry.runtimeActive || !entry.visibleOverride || entry.breakableDestroyed) {
+            continue;
+        }
+        const Vector3 center = WorldPositionOf(desc);
+        const float halfX = kUnitHalfExtent * std::abs(desc.scale.x);
+        const float halfY = kUnitHalfExtent * std::abs(desc.scale.y);
+        result.push_back({ { center.x - halfX, center.y - halfY, -kStageHalfDepth }, { center.x + halfX, center.y + halfY, kStageHalfDepth } });
+    }
+    return result;
+}
+
+/** @brief 配置物を今の当たり判定の対象にするかを返す、ギミックの動きで一時的に消えているかは見ない */
+bool StageEditor::IsSolidColliderEntry(const ObjectEntry& entry, bool includeEnemyBodies, bool includeGates, const ObjectDesc* ignored) const {
+    if (&entry.desc == ignored || !entry.desc.solid || !entry.runtimeActive || !entry.visibleOverride
+        || entry.pickupCollected || entry.breakableDestroyed) {
+        return false;
+    }
+    // 地形だけが欲しい時は敵の体を除く
+    if (!includeEnemyBodies && (entry.enemy || entry.knight)) {
+        return false;
+    }
+    // 回り込み中は体の箱でもプレイヤーを押し戻さない
+    if (entry.enemy && entry.enemy->PassesThroughPlayer()) {
+        return false;
+    }
+    // solid指定のある敵でも、死体は床や壁としてプレイヤーを押し出さない
+    if ((entry.enemy && entry.enemy->IsDefeated()) || (entry.knight && !entry.knight->IsAlive())) {
+        return false;
+    }
+    // 開いていく途中で動く扉は、カメラの範囲を測る時には数えない
+    if (!includeGates && IsGate(entry.desc)) {
+        return false;
+    }
+    return true;
+}
+
+/** @brief 地形の描画モデルの三角形を1枚ずつ囲む箱をresultの後ろへ足す、モデルを読んでいなければ何もしない */
+void StageEditor::AppendMeshColliders(const ObjectDesc& desc, const Vector3& basePos, std::vector<engine::AABB>& result) const {
+    const std::string key = desc.model + '|' + desc.texture;
+    auto modelIt = modelCache_.find(key);
+    if (modelIt != modelCache_.end() && modelIt->second) {
+        const auto& vertices = modelIt->second->GetVertices();
+        const auto& indices = modelIt->second->GetIndices();
+        // 頂点を拡縮 → 回転 → 配置位置への移動の順でワールド座標にする
+        auto transformVertex = [&](const Vector4& vertex) {
+            const Vector3 scaled = { vertex.x * desc.scale.x, vertex.y * desc.scale.y, vertex.z * desc.scale.z };
+            return RotateEulerXYZ(scaled, desc.rotation) + basePos;
+        };
+        // インデックスは3つで1枚の三角形
+        constexpr size_t kTriangleVertexCount = 3;
+        for (size_t i = 0; i + kTriangleVertexCount <= indices.size(); i += kTriangleVertexCount) {
+            const Vector3 a = transformVertex(vertices[indices[i]].position);
+            const Vector3 b = transformVertex(vertices[indices[i + 1]].position);
+            const Vector3 c = transformVertex(vertices[indices[i + 2]].position);
+            constexpr float kColliderThickness = 0.03f;
+            result.push_back({ { (std::min)({ a.x, b.x, c.x }) - kColliderThickness,
+                                   (std::min)({ a.y, b.y, c.y }) - kColliderThickness,
+                                   (std::min)({ a.z, b.z, c.z }) - kColliderThickness },
+                { (std::max)({ a.x, b.x, c.x }) + kColliderThickness,
+                    (std::max)({ a.y, b.y, c.y }),
+                    (std::max)({ a.z, b.z, c.z }) + kColliderThickness } });
+        }
+    }
+}
+
 /** @brief solid=trueの配置物のワールドAABB一覧（includeEnemyBodies=falseなら敵の体を、includeGates=falseなら条件で開く扉を除く） */
 std::vector<engine::AABB> StageEditor::CollectSolidColliders(bool includeEnemyBodies, bool includeGates,
     const ObjectDesc* ignored, bool extendGates) const {
@@ -118,29 +268,16 @@ std::vector<engine::AABB> StageEditor::CollectSolidColliders(bool includeEnemyBo
     std::vector<engine::AABB> result;
     std::vector<size_t> gateIndices;
     for (const auto& entry : objects_) {
-        if (&entry.desc == ignored || !entry.desc.solid || !entry.runtimeActive || !entry.visibleOverride
-            || entry.pickupCollected || entry.breakableDestroyed) {
-            continue;
-        }
-        // 地形だけが欲しい時は敵の体を除く
-        if (!includeEnemyBodies && (entry.enemy || entry.knight)) {
-            continue;
-        }
-        // solid指定のある敵でも、死体は床や壁としてプレイヤーを押し出さない
-        if ((entry.enemy && entry.enemy->IsDefeated()) || (entry.knight && !entry.knight->IsAlive())) {
+        if (!IsSolidColliderEntry(entry, includeEnemyBodies, includeGates, ignored)) {
             continue;
         }
         const ObjectDesc& desc = entry.desc;
-        // 開いていく途中で動く扉は、カメラの範囲を測る時には数えない
-        if (!includeGates && IsGate(desc)) {
-            continue;
-        }
         Vector3 basePos = WorldPositionOf(desc);
         Vector3 colliderRotation = desc.rotation;
         if (const GimmickMotion* motion = ObjectKind::Of(desc.kind).MotionOf(desc)) {
             // GetSolidColliders()はUpdateObjects()より前（このフレームのruntimeTimer加算前）に呼ばれるため、
             // そのまま使うと当たり判定が見た目より1フレーム遅れ、動く床に乗った瞬間に浮いて見える
-            // このフレーム分をあらかじめ足した時刻で計算し、見た目（UpdateRuntimeEntry側）と揃える
+            // このフレーム分をあらかじめ足した時刻で計算して見た目（UpdateRuntimeEntry側）と揃える
             const float motionDelta = ShouldPauseGame()
                 ? gameConstants::kFrameDeltaTime
                 : (gameplayHeld_ ? 0.0f : engine::Services().time->GetDeltaTime());
@@ -151,33 +288,9 @@ std::vector<engine::AABB> StageEditor::CollectSolidColliders(bool includeEnemyBo
             basePos = basePos + pose.position;
             colliderRotation = colliderRotation + pose.rotation;
         }
-        // Terrainは描画メッシュの各三角形をAABBへ変換し、表示形状の変更と同期する
+        // Terrainは描画メッシュの各三角形をAABBへ変換して表示形状の変更と同期する
         if (desc.kind == objectKindName::kTerrain && desc.meshCollider) {
-            const std::string key = desc.model + '|' + desc.texture;
-            auto modelIt = modelCache_.find(key);
-            if (modelIt != modelCache_.end() && modelIt->second) {
-                const auto& vertices = modelIt->second->GetVertices();
-                const auto& indices = modelIt->second->GetIndices();
-                // 頂点を拡縮 → 回転 → 配置位置への移動の順でワールド座標にする
-                auto transformVertex = [&](const Vector4& vertex) {
-                    const Vector3 scaled = { vertex.x * desc.scale.x, vertex.y * desc.scale.y, vertex.z * desc.scale.z };
-                    return RotateEulerXYZ(scaled, desc.rotation) + basePos;
-                };
-                // インデックスは3つで1枚の三角形
-                constexpr size_t kTriangleVertexCount = 3;
-                for (size_t i = 0; i + kTriangleVertexCount <= indices.size(); i += kTriangleVertexCount) {
-                    const Vector3 a = transformVertex(vertices[indices[i]].position);
-                    const Vector3 b = transformVertex(vertices[indices[i + 1]].position);
-                    const Vector3 c = transformVertex(vertices[indices[i + 2]].position);
-                    constexpr float kColliderThickness = 0.03f;
-                    result.push_back({ { (std::min)({ a.x, b.x, c.x }) - kColliderThickness,
-                                           (std::min)({ a.y, b.y, c.y }) - kColliderThickness,
-                                           (std::min)({ a.z, b.z, c.z }) - kColliderThickness },
-                        { (std::max)({ a.x, b.x, c.x }) + kColliderThickness,
-                            (std::max)({ a.y, b.y, c.y }),
-                            (std::max)({ a.z, b.z, c.z }) + kColliderThickness } });
-                }
-            }
+            AppendMeshColliders(desc, basePos, result);
             continue;
         }
         // 回転後の表示形状を含むワールドAABBを組み立てる
@@ -354,7 +467,7 @@ bool StageEditor::IsEntryDrawable(const ObjectEntry& entry) const {
     return motion == nullptr || motion->Evaluate(entry.desc, entry.runtimeTimer).visible;
 }
 
-/** @brief ナイト型・汎用のどちらであっても敵の本体を返す（敵でなければ nullptr） */
+/** @brief ナイト型・汎用のどちらであっても敵の本体を返す（敵でなければnullptr） */
 IEnemyEntity* StageEditor::ObjectEntry::EnemyBody() const {
     if (knight) {
         return knight.get();
@@ -362,7 +475,7 @@ IEnemyEntity* StageEditor::ObjectEntry::EnemyBody() const {
     return enemy.get();
 }
 
-/** @brief 今フレーム描く配置物すべてに visit を呼ぶ */
+/** @brief 今フレーム描く配置物すべてにvisitを呼ぶ */
 void StageEditor::VisitDrawableEntries(const std::function<void(ObjectEntry&)>& visit) {
     for (auto& entry : objects_) {
         if (IsEntryDrawable(entry)) {
@@ -397,7 +510,7 @@ void StageEditor::DrawObjectNormals() {
 void StageEditor::DrawObjects() {
     // BaseScene::Render()がシーンのDraw()の直後に自動で呼ぶため自己完結させる
     // 呼び出し側が既にモデル用PSO/ルートシグネチャを設定済みである前提を置かず、ここで自分で設定する
-    // （その代わり配置物は毎フレーム最後に上乗せ描画される＝シャドウ/ポストエフェクトの対象外になる）
+    // （その代わり配置物は毎フレーム最後に上乗せ描画される＝ポストエフェクトの対象外になる）
     // Scene::Draw()内でHUDより前に自分で呼んだ場合は、その旨をフラグで記録する
     // （BaseScene::Render()側の自動呼び出しを止め、配置ブロックがHUDテキストの上に重なるのを防ぐ）
     objectsDrawnThisFrame_ = true;
@@ -506,7 +619,7 @@ void StageEditor::DrawUIText(FontRenderer& font) const {
         if (desc.textSpace == TextSpace::kWorld) {
             sceneShared::WorldToScreen(pos.x, pos.y, camX, camY, screenX, screenY);
         }
-        // {Steal} などの操作名は、最後に使った機器（キーボード/パッド）のボタン名へ置き換える
+        // {Steal}などの操作名は、最後に使った機器（キーボード/パッド）のボタン名へ置き換える
         const std::wstring rawText = StringUtility::ConvertString(desc.text);
         const Input* input = Input::GetCurrent();
         const std::wstring text = input ? input->ExpandPrompts(rawText) : rawText;
@@ -572,7 +685,7 @@ std::vector<EnemyGroupWatch> StageEditor::CollectEnemyGroupWatches() const {
         watch.conditionName = desc.name;
         watch.group = desc.enemyGroup;
         watch.met = GameFlags::GetInstance()->GetFlag(std::string(kConditionFlagPrefix) + desc.name);
-        // 同じグループの敵を、倒されたかと見えているかと一緒に集める（判定は ObjectKind::IsEnemyGroupDefeated と同じ見方）
+        // 同じグループの敵を、倒されたかと見えているかと一緒に集める（判定はObjectKind::IsEnemyGroupDefeatedと同じ見方）
         for (const auto& entry : objects_) {
             if (entry.desc.enemyGroup != desc.enemyGroup || &entry == &condition) {
                 continue;
@@ -581,7 +694,7 @@ std::vector<EnemyGroupWatch> StageEditor::CollectEnemyGroupWatches() const {
                 watch.enemies.push_back({ entry.desc.name, entry.knight->GetPosition(), entry.knight->GetHp(), !entry.knight->IsAlive(), true, entry.runtimeActive });
             } else if (entry.enemy) {
                 watch.enemies.push_back({ entry.desc.name, entry.enemy->GetPosition(), entry.enemy->GetHp(),
-                    entry.enemy->IsDefeated(), entry.enemy->IsVisible(), entry.runtimeActive });
+                    entry.enemy->IsDefeated(), entry.enemy->IsVisible(), entry.runtimeActive, entry.desc.isStageBoss });
             } else if (ObjectKind::Of(entry.desc.kind).SpawnsLater()) {
                 watch.waitingSpawn = true;
             }
@@ -608,23 +721,23 @@ void StageEditor::EnsureUniqueNames() {
     }
 }
 
-/** @brief ワールド位置 world を desc の親から見た位置へ直す（ドラッグや親の付け替えで使う） */
+/** @brief ワールド位置worldをdescの親から見た位置へ直す（ドラッグや親の付け替えで使う） */
 Vector3 StageEditor::LocalPositionOf(const ObjectDesc& desc, const Vector3& world) const {
     return ResolveLocalPosition(desc, world, [this](const std::string& name) {
         return FindDescByName(name);
     });
 }
 
-/** @brief 親チェーンを解決したワールド位置を返す（親のZ回転も反映し、循環は深さ上限で打ち切る） */
+/** @brief 親チェーンを解決したワールド位置を返す（親のZ回転も反映して循環は深さ上限で打ち切る） */
 Vector3 StageEditor::WorldPositionOf(const ObjectDesc& desc) const {
     return ResolveWorldPosition(desc, [this](const std::string& name) {
         return FindDescByName(name);
     });
 }
 
-/** @brief candidateName が selfName の子孫かどうか（親に設定すると循環になる相手の判定） */
+/** @brief candidateNameがselfNameの子孫かどうか（親に設定すると循環になる相手の判定） */
 bool StageEditor::IsDescendantOf(const std::string& candidateName, const std::string& selfName) const {
-    // candidate から親を辿って self に行き着くなら子孫（親に設定すると循環する）
+    // candidateから親を辿ってselfに行き着くなら子孫（親に設定すると循環する）
     const ObjectDesc* cur = FindDescByName(candidateName);
     for (int guard = 0; guard < kMaxParentDepth && cur; ++guard) {
         if (cur->parent.empty()) {
@@ -638,7 +751,7 @@ bool StageEditor::IsDescendantOf(const std::string& candidateName, const std::st
     return false;
 }
 
-/** @brief 配置物ごとに、配置の情報とワールドの位置を渡して fn を呼ぶ（画面に固定する文章などは除く） */
+/** @brief 配置物ごとに、配置の情報とワールドの位置を渡してfnを呼ぶ（画面に固定する文章などは除く） */
 void StageEditor::ForEachWorldObject(const std::function<void(const ObjectDesc&, const Vector3&)>& fn) const {
     for (const ObjectEntry& entry : objects_) {
         if (ObjectKind::Of(entry.desc.kind).IsScreenSpace(entry.desc)) {

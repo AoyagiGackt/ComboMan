@@ -1,6 +1,6 @@
 /**
  * @file ImGuiControlPanel.cpp
- * @brief 描画設定を調整する ImGui のパネル（ImGuiControlPanel）の実装
+ * @brief 描画設定を調整するImGuiのパネル（ImGuiControlPanel）の実装
  */
 #include "ImGuiControlPanel.h"
 #include "BloomEffect.h"
@@ -28,18 +28,18 @@ Object3dCommon* ImGuiControlPanel::sObj3dCommon = nullptr;
 std::vector<EditorPointLight> ImGuiControlPanel::sEditorLights;
 std::function<void()> ImGuiControlPanel::sGlassShatterTrigger;
 
-// 公開 API
+// 公開API
 
 // ══════════════════════════════════════════════════════
 // 登録とメインパネル
 // ══════════════════════════════════════════════════════
 
-/** @brief ライト設定の対象にする Object3dCommon を登録する（初期化時に一度だけ呼ぶ） */
+/** @brief ライト設定の対象にするObject3dCommonを登録する（初期化時に一度だけ呼ぶ） */
 void ImGuiControlPanel::RegisterObject3dCommon(Object3dCommon* common) {
     sObj3dCommon = common;
 }
 
-/** @brief ガラス割れエフェクトのテスト再生コールバックを登録する（シーン切替時は nullptr で解除する） */
+/** @brief ガラス割れエフェクトのテスト再生コールバックを登録する（シーン切替時はnullptrで解除する） */
 void ImGuiControlPanel::RegisterGlassShatterTrigger(std::function<void()> trigger) {
     sGlassShatterTrigger = std::move(trigger);
 }
@@ -74,7 +74,7 @@ constexpr int kMaxKernelRadius = 8; // ぼかしカーネルの半径の上限�
 constexpr float kGaussianRadiusPerSigma = 3.0f; // ガウスぼかしはシグマの3倍まで見る
 constexpr float kHsvNeutral = 1.0f; // 彩度・明度の無補正の値
 
-/** @brief float を取得→スライダー→設定する1行 */
+/** @brief floatを取得→スライダー→設定する1行 */
 template <class Target>
 struct FloatSlider {
     const char* label;
@@ -83,10 +83,10 @@ struct FloatSlider {
     float min;
     float max;
     const char* format = "%.3f";
-    const char* help = nullptr; ///< 横に (?) を出して説明するなら文
+    const char* help = nullptr; ///< 横に(?)を出して説明するなら文
 };
 
-/** @brief int を取得→スライダー→設定する1行 */
+/** @brief intを取得→スライダー→設定する1行 */
 template <class Target>
 struct IntSlider {
     const char* label;
@@ -96,7 +96,7 @@ struct IntSlider {
     int max;
 };
 
-/** @brief 直前の項目の横に (?) を出し、乗せたら説明を出す */
+/** @brief 直前の項目の横に(?)を出して乗せたら説明を出す */
 void HelpMarker(const char* help) {
     if (help == nullptr) {
         return;
@@ -108,7 +108,7 @@ void HelpMarker(const char* help) {
     }
 }
 
-/** @brief 表の各行の float スライダーを描き、変更を対象へ反映する */
+/** @brief 表の各行のfloatスライダーを描き、変更を対象へ反映する */
 template <class Target, size_t N>
 void DrawSliders(Target* target, const FloatSlider<Target> (&rows)[N]) {
     for (const FloatSlider<Target>& row : rows) {
@@ -120,7 +120,7 @@ void DrawSliders(Target* target, const FloatSlider<Target> (&rows)[N]) {
     }
 }
 
-/** @brief 表の各行の int スライダーを描き、変更を対象へ反映する */
+/** @brief 表の各行のintスライダーを描き、変更を対象へ反映する */
 template <class Target, size_t N>
 void DrawSliders(Target* target, const IntSlider<Target> (&rows)[N]) {
     for (const IntSlider<Target>& row : rows) {
@@ -131,7 +131,7 @@ void DrawSliders(Target* target, const IntSlider<Target> (&rows)[N]) {
     }
 }
 
-/** @brief 有効/無効のチェックボックスを描き、有効なら true を返す */
+/** @brief 有効/無効のチェックボックスを描き、有効ならtrueを返す */
 template <class Target>
 bool DrawToggle(Target* target, const char* label) {
     bool enabled = target->IsEnabled();
@@ -193,7 +193,7 @@ constexpr KernelControl kKernelControls[] = {
     { ImageFilter::Mode::kGaussian, DrawGaussianKernel },
 };
 
-// ImageFilter::Mode の並び順の表示名
+// ImageFilter::Modeの並び順の表示名
 constexpr const char* kFilterModeNames[] = { "Box", "Linear (Gaussian)", "Prewitt エッジ", "深度アウトライン", "ラジアルブラー", "ディゾルブ", "GPU ノイズ" };
 } // namespace
 
@@ -205,28 +205,9 @@ constexpr const char* kFilterModeNames[] = { "Box", "Linear (Gaussian)", "Prewit
 // ポストエフェクト設定
 // ══════════════════════════════════════════════════════
 
-/** @brief ポストプロセス（グレースケール等）の調整スライダーを表示する */
-void ImGuiControlPanel::ShowPostProcessSettings() {
-    if (!ImGui::CollapsingHeader("ポストプロセス", ImGuiTreeNodeFlags_DefaultOpen)) {
-        return;
-    }
-
-    // グレースケール
-    static constexpr FloatSlider<GrayscaleEffect> kGrayscale[] = {
-        {
-            "適用量##gs", [](GrayscaleEffect* e) {
-                return e->GetAmount();
-            }, [](GrayscaleEffect* e, float v) {
-                e->SetAmount(v);
-            }, 0.0f, 1.0f
-        },
-    };
-    auto* grayscale = GrayscaleEffect::GetInstance();
-    if (DrawToggle(grayscale, "グレースケール")) {
-        DrawSliders(grayscale, kGrayscale);
-    }
-    ImGui::Separator();
-
+namespace {
+/** @brief ブルームの設定を出す */
+void DrawBloomSettings() {
     // Bloom
     static constexpr FloatSlider<BloomEffect> kBloom[] = {
         { "しきい値##bloom", [](BloomEffect* e) {
@@ -247,23 +228,10 @@ void ImGuiControlPanel::ShowPostProcessSettings() {
     if (DrawToggle(bloom, "Bloom（発光）")) {
         DrawSliders(bloom, kBloom);
     }
-    ImGui::Separator();
+}
 
-    // イメージフィルター（ぼかし系はモードごとのカーネル設定を表から引く）
-    auto* imgFilter = ImageFilter::GetInstance();
-    if (DrawToggle(imgFilter, "イメージフィルター")) {
-        int currentMode = static_cast<int>(imgFilter->GetMode());
-        if (ImGui::Combo("フィルターモード", &currentMode, kFilterModeNames, IM_ARRAYSIZE(kFilterModeNames))) {
-            imgFilter->SetMode(static_cast<ImageFilter::Mode>(currentMode));
-        }
-        for (const KernelControl& control : kKernelControls) {
-            if (control.mode == imgFilter->GetMode()) {
-                control.draw(imgFilter);
-            }
-        }
-    }
-    ImGui::Separator();
-
+/** @brief ビネットの設定を出す */
+void DrawVignetteSettings() {
     // ビネット
     static constexpr FloatSlider<VignetteEffect> kVignette[] = {
         {
@@ -292,9 +260,11 @@ void ImGuiControlPanel::ShowPostProcessSettings() {
     if (DrawToggle(vignette, "ビネット")) {
         DrawSliders(vignette, kVignette);
     }
-    ImGui::Separator();
+}
 
-    // HSV フィルター
+/** @brief HSVフィルターの設定を出す */
+void DrawHsvSettings() {
+    // HSVフィルター
     static constexpr FloatSlider<HsvFilter> kHue[] = {
         {
             "色相シフト", [](HsvFilter* e) {
@@ -334,6 +304,54 @@ void ImGuiControlPanel::ShowPostProcessSettings() {
         }
         ImGui::TextDisabled("※ イメージフィルター・グレースケールと同時使用不可");
     }
+}
+
+} // namespace
+
+/** @brief ポストプロセス（グレースケール等）の調整スライダーを表示する */
+void ImGuiControlPanel::ShowPostProcessSettings() {
+    if (!ImGui::CollapsingHeader("ポストプロセス", ImGuiTreeNodeFlags_DefaultOpen)) {
+        return;
+    }
+
+    // グレースケール
+    static constexpr FloatSlider<GrayscaleEffect> kGrayscale[] = {
+        {
+            "適用量##gs", [](GrayscaleEffect* e) {
+                return e->GetAmount();
+            }, [](GrayscaleEffect* e, float v) {
+                e->SetAmount(v);
+            }, 0.0f, 1.0f
+        },
+    };
+    auto* grayscale = GrayscaleEffect::GetInstance();
+    if (DrawToggle(grayscale, "グレースケール")) {
+        DrawSliders(grayscale, kGrayscale);
+    }
+    ImGui::Separator();
+
+    DrawBloomSettings();
+    ImGui::Separator();
+
+    // イメージフィルター（ぼかし系はモードごとのカーネル設定を表から引く）
+    auto* imgFilter = ImageFilter::GetInstance();
+    if (DrawToggle(imgFilter, "イメージフィルター")) {
+        int currentMode = static_cast<int>(imgFilter->GetMode());
+        if (ImGui::Combo("フィルターモード", &currentMode, kFilterModeNames, IM_ARRAYSIZE(kFilterModeNames))) {
+            imgFilter->SetMode(static_cast<ImageFilter::Mode>(currentMode));
+        }
+        for (const KernelControl& control : kKernelControls) {
+            if (control.mode == imgFilter->GetMode()) {
+                control.draw(imgFilter);
+            }
+        }
+    }
+    ImGui::Separator();
+
+    DrawVignetteSettings();
+    ImGui::Separator();
+
+    DrawHsvSettings();
 }
 // ══════════════════════════════════════════════════════
 // エフェクト詳細設定
@@ -483,6 +501,40 @@ void ImGuiControlPanel::ShowDissolveSection(ImageFilter* imgFilter) {
         imgFilter->SetDissolveEdgeColor(edgeCol[0], edgeCol[1], edgeCol[2], edgeCol[3]);
     }
 }
+namespace {
+/** @brief ノイズを重ねる回数と重ね方のスライダーを出す */
+void DrawNoiseFractalSliders(ImageFilter* imgFilter) {
+    static constexpr IntSlider<ImageFilter> kOctaves[] = {
+        {
+            "オクターブ数", [](ImageFilter* f) {
+                return f->GetNoiseOctaves();
+            }, [](ImageFilter* f, int v) {
+                f->SetNoiseOctaves(v);
+            }, 1, 8
+        },
+    };
+    static constexpr FloatSlider<ImageFilter> kFractal[] = {
+        {
+            "パーシステンス", [](ImageFilter* f) {
+                return f->GetNoisePersistence();
+            }, [](ImageFilter* f, float v) {
+                f->SetNoisePersistence(v);
+            }, 0.1f, 1.0f, "%.2f"
+        },
+        {
+            "ラクナリティ", [](ImageFilter* f) {
+                return f->GetNoiseLacunarity();
+            }, [](ImageFilter* f, float v) {
+                f->SetNoiseLacunarity(v);
+            }, 1.0f, 4.0f, "%.2f"
+        },
+    };
+    DrawSliders(imgFilter, kOctaves);
+    DrawSliders(imgFilter, kFractal);
+}
+
+} // namespace
+
 /** @brief ノイズの設定欄を出す */
 void ImGuiControlPanel::ShowNoiseSection(ImageFilter* imgFilter) {
     if (!BeginFilterSection(imgFilter, "GPU ノイズ", "イメージフィルターで\n「GPU ノイズ」を選択してください",
@@ -537,33 +589,7 @@ void ImGuiControlPanel::ShowNoiseSection(ImageFilter* imgFilter) {
         imgFilter->SetNoiseSeed(seed);
     }
     ImGui::Separator();
-    static constexpr IntSlider<ImageFilter> kOctaves[] = {
-        {
-            "オクターブ数", [](ImageFilter* f) {
-                return f->GetNoiseOctaves();
-            }, [](ImageFilter* f, int v) {
-                f->SetNoiseOctaves(v);
-            }, 1, 8
-        },
-    };
-    static constexpr FloatSlider<ImageFilter> kFractal[] = {
-        {
-            "パーシステンス", [](ImageFilter* f) {
-                return f->GetNoisePersistence();
-            }, [](ImageFilter* f, float v) {
-                f->SetNoisePersistence(v);
-            }, 0.1f, 1.0f, "%.2f"
-        },
-        {
-            "ラクナリティ", [](ImageFilter* f) {
-                return f->GetNoiseLacunarity();
-            }, [](ImageFilter* f, float v) {
-                f->SetNoiseLacunarity(v);
-            }, 1.0f, 4.0f, "%.2f"
-        },
-    };
-    DrawSliders(imgFilter, kOctaves);
-    DrawSliders(imgFilter, kFractal);
+    DrawNoiseFractalSliders(imgFilter);
     ImGui::Separator();
     const char* colorItems[] = { "グレースケール", "カラー" };
     int colorMode = imgFilter->GetNoiseColorMode();

@@ -9,14 +9,14 @@
 
 namespace engine::playtestAgent {
 namespace {
-constexpr float kHeGainNumerator = 2.0f; // ReLU の層で出力の大きさが層を重ねても変わらないようにする初期値の係数
-constexpr float kAdamMomentDecay = 0.9f; // Adam の傾きの平均をどれだけ前の値に寄せるか
-constexpr float kAdamSquareDecay = 0.999f; // Adam の傾きの2乗の平均をどれだけ前の値に寄せるか
-constexpr float kAdamEpsilon = 1.0e-8f; // Adam で0で割らないための小さな数
+constexpr float kHeGainNumerator = 2.0f; // ReLUの層で出力の大きさが層を重ねても変わらないようにする初期値の係数
+constexpr float kAdamMomentDecay = 0.9f; // Adamの傾きの平均をどれだけ前の値に寄せるか
+constexpr float kAdamSquareDecay = 0.999f; // Adamの傾きの2乗の平均をどれだけ前の値に寄せるか
+constexpr float kAdamEpsilon = 1.0e-8f; // Adamで0で割らないための小さな数
 constexpr float kGradientClip = 5.0f; // 1つの傾きの上限（大きなずれ1つで重みが壊れないように）
 constexpr uint32_t kNetworkMagic = 0x4E4E5454u; // ネットの書き出しの始めの印
 
-/** @brief Adam で値の並び1つを直す */
+/** @brief Adamで値の並び1つを直す */
 void AdamUpdate(std::vector<float>& values, std::vector<float>& grads, std::vector<float>& moment, std::vector<float>& square,
     float learningRate, float scale, float momentCorrection, float squareCorrection) {
     for (size_t i = 0; i < values.size(); ++i) {
@@ -88,7 +88,7 @@ void TinyNetwork::Backward(const std::vector<float>& outputGradient) {
     for (size_t index = layers_.size(); index-- > 0;) {
         Layer& layer = layers_[index];
         gradient.resize(static_cast<size_t>(layer.outputs), 0.0f);
-        // ReLU で0になった出力には傾きが流れない
+        // ReLUで0になった出力には傾きが流れない
         if (layer.relu) {
             for (int o = 0; o < layer.outputs; ++o) {
                 if (layer.output[static_cast<size_t>(o)] <= 0.0f) {
@@ -148,7 +148,7 @@ size_t TinyNetwork::ParameterCount() const {
     return count;
 }
 
-/** @brief 重みと Adam の途中の値を書き出す */
+/** @brief 重みとAdamの途中の値を書き出す */
 void TinyNetwork::Save(std::ostream& out) const {
     WriteValue(out, kNetworkMagic);
     WriteValue(out, static_cast<uint32_t>(layerSizes_.size()));

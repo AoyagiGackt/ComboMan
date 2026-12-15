@@ -95,14 +95,14 @@ static constexpr float kTutorialPortalScale = 0.8f; // ステージの入口に�
 
 
 
-// 以下は既定の配置（F2のエディタで動かした値は Resources/Config/UI/map.json に保存される）
+// 以下は既定の配置（F2のエディタで動かした値はResources/Config/UI/map.jsonに保存される）
 
 // 画面下の操作説明
 static constexpr Vector2 kHelpTextPosition = { 20.0f, 610.0f };
 static constexpr Vector2 kBackHintPosition = { 20.0f, 570.0f };
-static constexpr float kHelpTextScale = 1.1f; // 色は UiTheme のふつうの文字
+static constexpr float kHelpTextScale = 1.1f; // 色はUiThemeのふつうの文字
 
-/** @brief マスの種類と、選択中かから表示色を決める（クリア済みの色は StageLiberation::ClearedColor） */
+/** @brief マスの種類と、選択中かから表示色を決める（クリア済みの色はStageLiberation::ClearedColor） */
 static Vector4 NodeColor(RunData::NodeType t, bool selected) {
     Vector4 c = GetNodeInfo(t).color;
     if (selected) {
@@ -117,7 +117,7 @@ static Vector4 NodeColor(RunData::NodeType t, bool selected) {
 void MapScene::Initialize(DirectXCommon* dxCommon, Input* input, Audio* audio) {
     spriteCommon_ = InitializeCommonResources(dxCommon, input, audio, dxCommon_, input_, audio_);
 
-    // Title の NEW GAME/CONTINUE を経由せずここへ来た場合（Tabショートカット・デバッグ直行等）に備え、
+    // TitleのNEW GAME/CONTINUEを経由せずここへ来た場合（Tabショートカット・デバッグ直行等）に備え、
     // ランが未開始ならここで開始しておく（未開始のままだとHP/スタイルUIがGamePlayScene側で出ない）
     // 武器もトレーニング等で装備したものがシングルトン経由で残ってしまうためあわせてリセットする
     if (!RunData::GetInstance()->IsRunActive()) {
@@ -188,7 +188,7 @@ void MapScene::InitializeStageObjects() {
     }
 }
 
-/** @brief Initialize()の下請け フロア構成を組み、現在のフロアに応じた開始位置へプレイヤーを置く(クリア済みならCLEARへ遷移) */
+/** @brief Initialize()の下請け フロア構成を組み、現在のフロアに応じた開始位置へプレイヤーを置く */
 void MapScene::InitializeFloorsAndStartPosition() {
     // ステージ数はgame_rules.jsonのlevelPathsに追従する（ローグライク時代のフロア構成は撤回済み）
     // 最初のステージは通常、途中は強敵、最後はボス扱いにして、先へ進むほどボスのHPを上げる
@@ -201,17 +201,15 @@ void MapScene::InitializeFloorsAndStartPosition() {
     selectedCol_ = -1;
 
     auto* rd = RunData::GetInstance();
-    if (rd->GetFloor() >= static_cast<int>(floors_.size())) {
-        // ラスボス戦が残っていればラスボス戦へ、倒していればエンディングへ
-        SceneFlow::GetInstance()->Transition("MAP", rd->IsFinalBossPending() ? "final_boss" : "all_cleared", rd->IsFinalBossPending() ? "GAMEPLAY" : "CLEAR");
-    } else {
+    // 全ステージを終えている時の行き先は、切り替え中の初期化では受け付けられないのでUpdateで決める
+    if (rd->GetFloor() < static_cast<int>(floors_.size())) {
         player_->SetPosition({ stageWorldX_[rd->GetFloor()], kPlayerGroundY, 0.0f });
     }
 }
 
 /** @brief Initialize()の下請け ステージをクリアして戻ってきた時だけ、クリアした入口の解放演出を始める */
 void MapScene::StartLiberationIfPending() {
-    // 解放の印は見せるかどうかに関わらずここで消費し、もう一度マップを開いた時に繰り返さない
+    // 解放の印は見せるかどうかに関わらずここで消費してもう一度マップを開いた時に繰り返さない
     const bool returning = RunData::GetInstance()->ConsumePortalReturnPending();
     const int floor = RunData::GetInstance()->GetFloor();
     const int stageCount = static_cast<int>(floors_.size());
@@ -228,7 +226,7 @@ void MapScene::StartLiberationIfPending() {
 /** @brief クリアした入口の番号を渡して解放演出を始める（次の入口が無ければ光るだけ） */
 void MapScene::StartLiberation(int clearedIndex) {
     CrashBreadcrumbs::Add("game", "解放演出を開始（クリアした入口 " + std::to_string(clearedIndex) + "）");
-    // 入口の中心の高さを画面の座標へ直し、光の玉をそこへ置く
+    // 入口の中心の高さを画面の座標へ直して光の玉をそこへ置く
     const int nextIndex = clearedIndex + 1 < static_cast<int>(floors_.size()) ? clearedIndex + 1 : -1;
     StageLiberation::Setup setup;
     setup.clearedIndex = clearedIndex;
@@ -245,49 +243,9 @@ void MapScene::StartLiberation(int clearedIndex) {
 void MapScene::Finalize() {
 }
 
-/** @brief 入力によるノード選択と遷移判定を更新する */
-void MapScene::Update() {
-    // 一時停止（解放演出と入口の出入りの間は開かない）、戻るボタンでも閉じるので、タイトルへ戻る判定より先に見る
-    pauseMenu_.SetPreviewActor(player_.get()); // コマンド表の技の見本はこのプレイヤーが演じる
-    const bool canPause = !liberation_.IsPlaying() && portalMotion_ == PortalMotion::kNone;
-    const bool paused = pauseMenu_.Update(input_, canPause);
-    // 配置物は BaseScene が Update の後に更新するので、ポーズ中はそちらも止める
-    GetStageEditor().SetGameplayHeld(paused);
-    if (paused) {
-        return;
-    }
-
-    // 戻る操作でタイトルへ
-    if (!liberation_.IsPlaying() && portalMotion_ == PortalMotion::kNone && input_->TriggerMenuCancel()) {
-        audio_->PlayMenuSelect();
-        SceneFlow::GetInstance()->Transition("MAP", "title", "TITLE");
-        return;
-    }
-
-    auto* rd = RunData::GetInstance();
-
-    // 全フロアを終えていれば何もしない
-    int curFloor = rd->GetFloor();
-    if (curFloor >= static_cast<int>(floors_.size())) {
-        return;
-    }
-
-    // 解放演出 → 入口から出る → 通常操作 → 入口へ入る、の順に進める
-    const bool liberating = liberation_.IsPlaying();
-    const bool movingThroughPortal = portalMotion_ != PortalMotion::kNone;
-    const Vector3 playerPos = liberating ? HoldPlayerForLiberation()
-        : movingThroughPortal ? UpdatePortalMotion() : MovePlayer();
-    const float cameraX = liberating ? liberation_.CameraX() : playerPos.x;
-    camera_->SetTranslate({ std::clamp(cameraX, kCameraMinX, kCameraMaxX), kCameraY, gameConstants::kCameraDistanceZ });
-    skydome_->Update(camera_.get());
-    player_->RefreshVisualTransforms();
-
-    // 影の行列を更新し、通常モデルとスキンモデルの両方へ渡す
-    shadowManager_->Update(objectCommon_->GetLightDirection());
-    Object3d::SetLightViewProjection(shadowManager_->GetLightViewProjection());
-    SkinnedObject3d::SetLightViewProjection(shadowManager_->GetLightViewProjection());
-
-    // 一番近い入口を選択中にし、選択が変わったら音を鳴らす
+/** @brief プレイヤーに一番近い入口を選択中にして選択が変わったら音を鳴らす */
+void MapScene::SelectNearestPortal(const Vector3& playerPos) {
+    // 一番近い入口を選択中にして選択が変わったら音を鳴らす
     const int previousSelectedCol = selectedCol_;
     selectedCol_ = -1;
     float nearestDistance = kPortalSelectDistance;
@@ -309,6 +267,72 @@ void MapScene::Update() {
     if ((selectedCol_ >= 0 && selectedCol_ != previousSelectedCol) || (tutorialSelected_ && !previousTutorialSelected)) {
         audio_->PlayMenuChoice();
     }
+}
+
+/** @brief 選択中の入口の前で決定したらそのマスへ進む（まだ届いていないマスなら何もしない） */
+void MapScene::EnterSelectedStage(int curFloor) {
+    auto* rd = RunData::GetInstance();
+    // 今のフロアか、クリア済みのフロアの入口の前で決定したら、そのマスへ進む（戦闘マスなら戦闘シーンへ）
+    // クリア済みのステージは遊び直せるが、クリアしても進行度は進まない
+    const bool canEnter = selectedCol_ >= 0 && selectedCol_ <= curFloor;
+    if (canEnter && (input_->TriggerKey(DIK_RETURN) || input_->TriggerButton(XINPUT_GAMEPAD_A))) {
+        audio_->PlayMenuSelect();
+        RunData::NodeType chosen = floors_[selectedCol_][0];
+        rd->SetCurrentNode(chosen);
+        rd->SetPlayFloor(selectedCol_);
+
+        if (GetNodeInfo(chosen).entersCombat) {
+            rd->MarkPortalReturnPending();
+            StartPortalMotion(selectedCol_, true);
+        }
+    }
+}
+
+/** @brief 入力によるノード選択と遷移判定を更新する */
+void MapScene::Update() {
+    // 一時停止（解放演出と入口の出入りの間は開かない）、戻るボタンでも閉じるので、タイトルへ戻る判定より先に見る
+    const bool canPause = !liberation_.IsPlaying() && portalMotion_ == PortalMotion::kNone;
+    const bool paused = pauseMenu_.Update(input_, canPause);
+    // 配置物はBaseSceneがUpdateの後に更新するので、ポーズ中はそちらも止める
+    GetStageEditor().SetGameplayHeld(paused);
+    if (paused) {
+        return;
+    }
+
+    // 戻る操作でタイトルへ
+    if (!liberation_.IsPlaying() && portalMotion_ == PortalMotion::kNone && input_->TriggerMenuCancel()) {
+        audio_->PlayMenuSelect();
+        SceneFlow::GetInstance()->Transition("MAP", "title", "TITLE");
+        return;
+    }
+
+    auto* rd = RunData::GetInstance();
+
+    // 全フロアを終えていれば、ラスボス戦が残っていればそこへ、倒していればエンディングへ進む
+    int curFloor = rd->GetFloor();
+    if (curFloor >= static_cast<int>(floors_.size())) {
+        if (!SceneManager::GetInstance()->IsChangingScene()) {
+            const bool finalBossPending = rd->IsFinalBossPending();
+            SceneFlow::GetInstance()->Transition("MAP", finalBossPending ? "final_boss" : "all_cleared", finalBossPending ? "GAMEPLAY" : "CLEAR");
+        }
+        return;
+    }
+
+    // 解放演出 → 入口から出る → 通常操作 → 入口へ入る、の順に進める
+    const bool liberating = liberation_.IsPlaying();
+    const bool movingThroughPortal = portalMotion_ != PortalMotion::kNone;
+    const Vector3 playerPos = liberating ? HoldPlayerForLiberation()
+        : movingThroughPortal ? UpdatePortalMotion() : MovePlayer();
+    const float cameraX = liberating ? liberation_.CameraX() : playerPos.x;
+    camera_->SetTranslate({ std::clamp(cameraX, kCameraMinX, kCameraMaxX), kCameraY, gameConstants::kCameraDistanceZ });
+    skydome_->Update(camera_.get());
+    player_->RefreshVisualTransforms();
+
+    // 影の行列を更新して全部のモデルへ渡す
+    shadowManager_->Update(objectCommon_->GetLightDirection());
+    Object3d::SetLightViewProjection(shadowManager_->GetLightViewProjection());
+
+    SelectNearestPortal(playerPos);
     UpdatePortals(curFloor);
     UpdateTutorialPortal();
     // 解放演出と出入りの間は操作を受け付けない
@@ -330,20 +354,7 @@ void MapScene::Update() {
         return;
     }
 
-    // 今のフロアか、クリア済みのフロアの入口の前で決定したら、そのマスへ進む（戦闘マスなら戦闘シーンへ）
-    // クリア済みのステージは遊び直せるが、クリアしても進行度は進まない
-    const bool canEnter = selectedCol_ >= 0 && selectedCol_ <= curFloor;
-    if (canEnter && (input_->TriggerKey(DIK_RETURN) || input_->TriggerButton(XINPUT_GAMEPAD_A))) {
-        audio_->PlayMenuSelect();
-        RunData::NodeType chosen = floors_[selectedCol_][0];
-        rd->SetCurrentNode(chosen);
-        rd->SetPlayFloor(selectedCol_);
-
-        if (GetNodeInfo(chosen).entersCombat) {
-            rd->MarkPortalReturnPending();
-            StartPortalMotion(selectedCol_, true);
-        }
-    }
+    EnterSelectedStage(curFloor);
 }
 
 /** @brief 入口の出入りを始める */
@@ -400,7 +411,7 @@ Vector3 MapScene::UpdatePortalMotion() {
     return pos;
 }
 
-/** @brief Update()の下請け 入力でプレイヤーを動かし、通路の端で止めた位置を返す */
+/** @brief Update()の下請け 入力でプレイヤーを動かして通路の端で止めた位置を返す */
 Vector3 MapScene::MovePlayer() {
     // 向きを決める注視点は今向いている方の少し先に置く
     const Vector3& currentPos = player_->GetPosition();
@@ -447,7 +458,7 @@ void MapScene::UpdatePortals(int curFloor) {
     }
 }
 
-/** @brief 入口の番号から位置を返す（kTutorialPortalIndex ならチュートリアルの入口） */
+/** @brief 入口の番号から位置を返す（kTutorialPortalIndexならチュートリアルの入口） */
 float MapScene::PortalX(int index) const {
     if (index == kTutorialPortalIndex) {
         return GameRules::GetInstance()->Get().tutorialPortalX;
@@ -467,7 +478,7 @@ void MapScene::InitializeTutorialPortal() {
     UpdateTutorialPortal();
 }
 
-/** @brief Initialize()の下請け チュートリアルから戻ってきた時に、持ち物と体力を入る前に戻し、入口から出る */
+/** @brief Initialize()の下請け チュートリアルから戻ってきた時に、持ち物と体力を入る前に戻して入口から出る */
 void MapScene::ReturnFromTutorialIfNeeded() {
     auto* rd = RunData::GetInstance();
     if (!rd->IsTutorialActive()) {
@@ -576,7 +587,7 @@ void MapScene::Draw() {
     DrawHintPanel(helpText, helpPosition, helpScale, layout.Color("help.color", Theme().text));
     DrawHintPanel(backText, backPosition, backScale, layout.Color("back_hint.color", Theme().textDim));
 
-    // ステージに置いた文章UIを足し、溜めた文字をまとめて描く
+    // ステージに置いた文章UIを足して溜めた文字をまとめて描く
     GetStageEditor().DrawUIText(fontRenderer_);
     fontRenderer_.Draw();
 }

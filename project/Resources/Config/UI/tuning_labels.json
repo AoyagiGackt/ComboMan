@@ -1,11 +1,14 @@
 {
-  "_comment": "調整値エディタに出す日本語の名前。_files=ファイルの表示名 _sections=グループ名 _keys=どのファイルでも使う名前 _hidden=一覧に出さないファイル。ファイル名ごとの表は \"グループ.キー\" で引く。type が int なら整数で編集する。unit を書くと数値の後ろに単位を出す（書かなければ ～Seconds は秒、～Mult・～Scale は倍、～Degrees は度）。min と max を両方書くとその範囲のスライダーになる（書かなければ ～Ratio・～Alpha・～Chance の 0〜1 の値は 0〜1 のスライダー）。名前を直したい時はここを書き換える",
+  "_comment": "調整値エディタに出す日本語の名前、_files=ファイルの表示名、_sections=グループ名、_keys=どのファイルでも使う名前、_hidden=一覧に出さないファイル、ファイル名ごとの表は \"グループ.キー\"で引く、typeがintなら整数で編集する、unitを書くと数値の後ろに単位を出す（書かなければ ～Secondsは秒、～Mult・～Scaleは倍、～Degreesは度）、minとmaxを両方書くとその範囲のスライダーになる（書かなければ ～Ratio・～Alpha・～Chanceの0〜1の値は0〜1のスライダー）、名前を直したい時はここを書き換える",
   "_files": {
     "player_params.json": "プレイヤー",
+    "animation_blend.json": "アニメのつなぎ",
     "combat_tuning.json": "戦闘",
     "enemy_looks.json": "敵の体色とボスの見た目",
     "enemy_params.json": "敵",
     "enemy_personalities.json": "敵の性格",
+    "enemy_fight_styles.json": "敵の武器ごとの戦い方",
+    "swing_gimmick.json": "ブランコ",
     "weapons.json": "武器",
     "game_rules.json": "ゲームのルール",
     "style_meter.json": "スタイルランク",
@@ -25,7 +28,7 @@
     "combo_trials.json": "コンボ練習",
     "combos.json": "コンボ表",
     "command_list.json": "コマンド表",
-    "battle_test.json": "バトルテスト",
+    "battle_test.json": "実戦トレーニング",
     "title_demo.json": "タイトルのデモ",
     "weapon_icons.json": "武器アイコン",
     "debug_startup.json": "デバッグ起動",
@@ -43,7 +46,6 @@
   },
   "_sections": {
     "movement": "移動",
-    "gun": "射撃",
     "water": "水中",
     "dodge": "回避",
     "warp": "テレポート斬り",
@@ -240,87 +242,6 @@
     "blade.sound": {
       "name": "振った瞬間に鳴らす音",
       "help": "振った瞬間に鳴らす音（空なら鳴らさない）"
-    },
-    "spray.count": {
-      "name": "弾の数",
-      "type": "int"
-    },
-    "spray.interval": {
-      "name": "次の弾までの間隔",
-      "type": "float"
-    },
-    "spray.intervalJitter": {
-      "name": "間隔のばらつき",
-      "help": "間隔のばらつき（±）",
-      "type": "float"
-    },
-    "spray.margin": {
-      "name": "弾痕を画面の端からどれだけ離すか",
-      "help": "弾痕を画面の端からどれだけ離すか（画面に対する割合）",
-      "type": "float"
-    },
-    "spray.holeScale": {
-      "name": "弾痕の大きさ",
-      "help": "弾痕の大きさ（決めの一発の何倍か）",
-      "type": "float"
-    },
-    "spray.flash": {
-      "name": "弾が入った瞬間の画面フラッシュ",
-      "help": "弾が入った瞬間の画面フラッシュ（空なら出さない）"
-    },
-    "spray.impact": {
-      "name": "弾が入った瞬間のカメラ揺れ"
-    },
-    "spray.sound": {
-      "name": "弾が入った瞬間に鳴らす音",
-      "help": "弾が入った瞬間に鳴らす音（空なら鳴らさない）"
-    },
-    "gun.silenceSeconds": {
-      "name": "弾を浴びせ終えてから決めの一発までの静止",
-      "type": "float"
-    },
-    "gun.interval": {
-      "name": "決めの一発が複数ある時の間隔",
-      "type": "float"
-    },
-    "gun.holeSize": {
-      "name": "弾痕の大きさ",
-      "help": "弾痕の大きさ（画面の座標、ひびの広がりも含めた画像の大きさ）",
-      "type": "float"
-    },
-    "gun.popScale": {
-      "name": "弾が入った瞬間の大きさ",
-      "help": "弾が入った瞬間の大きさ（元の何倍か）",
-      "type": "float"
-    },
-    "gun.popSeconds": {
-      "name": "元の大きさに縮むまでの長さ",
-      "type": "float"
-    },
-    "gun.sparkScale": {
-      "name": "着弾の火花の大きさ",
-      "help": "着弾の火花の大きさ（弾痕の何倍か）",
-      "type": "float"
-    },
-    "gun.sparkSeconds": {
-      "name": "着弾の火花が消えるまでの長さ",
-      "type": "float"
-    },
-    "gun.holdSeconds": {
-      "name": "決めの一発が入ってから割れ始めるまでの長さ",
-      "type": "float"
-    },
-    "gun.flash": {
-      "name": "弾が入った瞬間の画面フラッシュ",
-      "help": "弾が入った瞬間の画面フラッシュ（flashes）"
-    },
-    "gun.impact": {
-      "name": "弾が入った瞬間のカメラ揺れ",
-      "help": "弾が入った瞬間のカメラ揺れ（impacts）"
-    },
-    "gun.sound": {
-      "name": "弾が入った瞬間に鳴らす音",
-      "help": "弾が入った瞬間に鳴らす音（空なら鳴らさない）"
     },
     "shatter.seconds": {
       "name": "ひびが広がって破片が散り集まり直して結果画面になるまでの長さ",
@@ -534,22 +455,6 @@
       "type": "float",
       "name": "技のヒットで溜まる覚醒ゲージ"
     },
-    "gunBackRange": {
-      "type": "float",
-      "name": "銃が後ろに届く距離"
-    },
-    "gunBaseStyleGain": {
-      "type": "float",
-      "name": "射撃ヒットのスタイル加点"
-    },
-    "gunComboStepStyleGain": {
-      "type": "float",
-      "name": "射撃の段が進むごとのスタイル加点"
-    },
-    "gunAwakenGaugeGain": {
-      "type": "float",
-      "name": "射撃ヒットで溜まる覚醒ゲージ"
-    },
     "rampageRushRadiusX": {
       "type": "float",
       "name": "乱舞が当たる横の範囲"
@@ -626,11 +531,6 @@
     "weaponFatiguePerHit": {
       "name": "近接で当てるたびにその武器へたまる疲労",
       "help": "近接で当てるたびにその武器へたまる疲労（0〜1）",
-      "type": "float"
-    },
-    "gunFatiguePerHit": {
-      "name": "銃で当てるたびに銃へたまる疲労",
-      "help": "銃で当てるたびに銃へたまる疲労（連射が速いぶん近接より小さい）",
       "type": "float"
     },
     "weaponFatigueRecoverPerSecond": {
@@ -731,10 +631,6 @@
       "type": "float",
       "name": "技で敵が止まる秒数"
     },
-    "gunHitstunSeconds": {
-      "name": "銃は怯ませるだけで攻撃は潰さない",
-      "type": "float"
-    },
     "midStepShakePerFrame": {
       "name": "途中の段の揺れ",
       "help": "途中の段の揺れ（ヒットストップ1フレームあたり）",
@@ -773,10 +669,6 @@
       "name": "道中の敵への固有技",
       "type": "float"
     },
-    "gunHitStrength": {
-      "type": "float",
-      "name": "射撃ヒットの弾け方の強さ"
-    },
     "rampageHitStrength": {
       "type": "float",
       "name": "乱舞ヒットの弾け方の強さ"
@@ -784,10 +676,6 @@
     "skillElementScale": {
       "type": "float",
       "name": "技の属性演出の大きさ"
-    },
-    "gunElementScale": {
-      "name": "連射で画面が埋まらないよう近接より小さく",
-      "type": "float"
     },
     "monsterVanishDelay": {
       "name": "倒れた姿を見せてから弾けて消えるまで",
@@ -853,10 +741,6 @@
     "weaponEnemySlamBaseDamage": {
       "name": "道中の敵への叩きつけの固定ダメージ",
       "type": "int"
-    },
-    "gunBaseDamage": {
-      "type": "int",
-      "name": "銃の基礎ダメージ"
     },
     "rampageDamage": {
       "name": "乱舞スラッシュ1回のダメージ",
@@ -1448,10 +1332,6 @@
       "name": "trueなら道中の武器持ちの敵の武器をプレイヤーがまだ持っていない武器から抽選する",
       "help": "trueなら道中の武器持ちの敵の武器をプレイヤーがまだ持っていない武器から抽選する（ボスは配置どおり）"
     },
-    "gunSwitchEnabled": {
-      "name": "trueなら銃切替のボタンで持っている銃を切り替えられる",
-      "help": "trueなら銃切替のボタンで持っている銃を切り替えられる（falseなら最初の銃だけを使う）"
-    },
     "bossStealWeapon": {
       "name": "ボスから奪取する武器種別名"
     },
@@ -1790,50 +1670,6 @@
     },
     "burstRiseStep": {
       "name": "段ごとに足す上昇速度",
-      "type": "float"
-    },
-    "minBullets": {
-      "name": "発砲演出の最小粒子数",
-      "type": "int"
-    },
-    "fallbackBullets": {
-      "name": "射撃定義が無い場合の粒子数",
-      "type": "int"
-    },
-    "fallbackSpread": {
-      "name": "射撃定義が無い場合の拡散係数",
-      "type": "float"
-    },
-    "fanSpeedBase": {
-      "name": "扇状に出す弾煙の基準速度",
-      "type": "float"
-    },
-    "fanSpeedStep": {
-      "name": "粒子ごとに足す扇状速度",
-      "type": "float"
-    },
-    "halfRange": {
-      "name": "扇状分布の中心補正",
-      "type": "float"
-    },
-    "tracerCount": {
-      "name": "弾の光の尾の粒の数",
-      "type": "int"
-    },
-    "tracerSpeedStep": {
-      "name": "尾の粒ごとに遅らせる速さの割合",
-      "type": "float"
-    },
-    "tracerSizeStep": {
-      "name": "尾の粒ごとに縮める大きさの割合",
-      "type": "float"
-    },
-    "tracerAlphaStep": {
-      "name": "尾の粒ごとに薄める不透明度の割合",
-      "type": "float"
-    },
-    "muzzleForward": {
-      "name": "銃口を撃つ向きへずらす距離",
       "type": "float"
     },
     "sequenceSlashAngleStep": {
@@ -2265,18 +2101,6 @@
     }
   },
   "player_params.json": {
-    "gun.airGravityScale": {
-      "type": "float",
-      "name": "空中で撃った時の重力の倍率"
-    },
-    "gun.airFloatDuration": {
-      "type": "float",
-      "name": "空中で撃った時に落下が遅くなる秒数"
-    },
-    "gun.baseAnimSpeed": {
-      "type": "float",
-      "name": "撃っている間のアニメ速度"
-    },
     "skills.skillBlinkPlusDistanceMult": {
       "type": "float",
       "name": "強化: テレポート距離の倍率"
@@ -2953,7 +2777,7 @@
       "type": "float"
     },
     "damageMult": {
-      "name": "近接・固有技・銃ダメージの倍率",
+      "name": "近接・固有技のダメージの倍率",
       "type": "float"
     },
     "skillRadiusMult": {

@@ -1,7 +1,7 @@
 /**
  * @file StageEditorRoomShelf.cpp
- * @brief 部品の棚の部屋のひな形（選んだ物をまとめて保存し、ほかのステージでも押すだけで置ける）
- * @note 保存と置き方は StageEditorPrefabService.cpp の SaveSelectedPrefab / InstantiatePrefab を使う
+ * @brief 部品の棚の部屋のひな形（選んだ物をまとめて保存してほかのステージでも押すだけで置ける）
+ * @note 保存と置き方はStageEditorPrefabService.cppのSaveSelectedPrefab / InstantiatePrefabを使う
  */
 #include "StageEditor.h"
 #include "StageEditorGameModePanel.h"

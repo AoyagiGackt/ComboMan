@@ -15,9 +15,9 @@ InputBuffer* InputBuffer::GetInstance() {
 
 /** @brief 毎フレーム入力状態を記録する */
 void InputBuffer::Update(Input* input) {
-    // head_ を 1 つ進めてリングバッファの最新スロットへ移動
+    // head_を1つ進めてリングバッファの最新スロットへ移動
     head_ = (head_ + 1) % kHistorySize;
-    // 有効フレーム数をインクリメント（最大 kHistorySize でクランプ）
+    // 有効フレーム数をインクリメント（最大kHistorySizeでクランプ）
     count_ = (std::min)(count_ + 1, kHistorySize);
 
     FrameState& frame = history_[head_];
@@ -28,8 +28,8 @@ void InputBuffer::Update(Input* input) {
         frame.keys[i] = input->PushKey(static_cast<BYTE>(i)) ? 1 : 0;
     }
 
-    // コントローラー  よく使うボタンを OR で合成してビットフラグとして保存
-    // 注  Input::PushButton() はビットマスクを受け取り、そのビットが立っているか返す
+    // コントローラー  よく使うボタンをORで合成してビットフラグとして保存
+    // 注Input::PushButton()はビットマスクを受け取り、そのビットが立っているか返す
     frame.buttons = 0;
     static const WORD kAllButtons[] = {
         XINPUT_GAMEPAD_A, // ×（PS）/ A（Xbox）
@@ -54,23 +54,23 @@ void InputBuffer::Update(Input* input) {
     }
 }
 
-/** @brief 指定キーが直近 N フレーム以内に押されていたかを判定する */
+/** @brief 指定キーが直近Nフレーム以内に押されていたかを判定する */
 bool InputBuffer::WasKeyPressed(BYTE keyCode, int withinFrames) const {
     // 実際に保持しているフレーム数を超えて調べることはできない
     withinFrames = (std::min)(withinFrames, count_);
 
-    // head_ から過去に向かって withinFrames 個のスロットを調べる
+    // head_から過去に向かってwithinFrames個のスロットを調べる
     for (int i = 0; i < withinFrames; ++i) {
         // リングバッファのインデックス計算（負になっても正しくラップする）
         int idx = (head_ - i + kHistorySize) % kHistorySize;
         if (history_[idx].valid && history_[idx].keys[keyCode]) {
-            return true; // 1 フレームでも押されていたら true を返す
+            return true; // 1フレームでも押されていたらtrueを返す
         }
     }
     return false;
 }
 
-/** @brief 指定ボタンが直近 N フレーム以内に押されていたかを判定する */
+/** @brief 指定ボタンが直近Nフレーム以内に押されていたかを判定する */
 bool InputBuffer::WasButtonPressed(WORD button, int withinFrames) const {
     withinFrames = (std::min)(withinFrames, count_);
 

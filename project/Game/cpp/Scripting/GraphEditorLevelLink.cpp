@@ -1,7 +1,7 @@
 /**
  * @file GraphEditorLevelLink.cpp
  * @brief ノードエディタの、グラフと今のレベルのつなぎ方・保存して遊ぶまでの手順・グラフの流れを普通の文で読む欄
- * @note クラスは GraphEditor のまま、レベルの中身は StageEditor の公開の入口（DescribeGraphUse など）だけで触る
+ * @note クラスはGraphEditorのまま、レベルの中身はStageEditorの公開の入口（DescribeGraphUseなど）だけで触る
  */
 #ifdef USE_IMGUI
 #include "GraphEditor.h"
@@ -31,7 +31,7 @@ constexpr ImVec4 kCurrentStepColor = { 1.0f, 0.85f, 0.3f, 1.0f }; ///< 実行中
 constexpr const char* kDoneMark = "[済]"; ///< 終わった手順の印
 constexpr const char* kTodoMark = "[  ]"; ///< まだの手順の印
 
-/** @brief ノードの値を、流れの文に入れる文字にする（ON/OFF、余計な 0 を付けない数） */
+/** @brief ノードの値を、流れの文に入れる文字にする（ON/OFF、余計な0を付けない数） */
 std::string ValueText(const GraphValue& value) {
     return std::visit([](const auto& v) -> std::string {
         using T = std::decay_t<decltype(v)>;
@@ -47,21 +47,21 @@ std::string ValueText(const GraphValue& value) {
     }, value);
 }
 
-/** @brief 分かれた深さの分だけ行を下げる（深さ 0 では下げない、ImGui::Indent(0) は既定の幅だけ下げてしまうため） */
+/** @brief 分かれた深さの分だけ行を下げる（深さ0では下げない、ImGui::Indent(0)は既定の幅だけ下げてしまうため） */
 void IndentBy(int depth) {
     if (depth > 0) {
         ImGui::Indent(kSummaryIndent * static_cast<float>(depth));
     }
 }
 
-/** @brief IndentBy で下げた分を戻す */
+/** @brief IndentByで下げた分を戻す */
 void UnindentBy(int depth) {
     if (depth > 0) {
         ImGui::Unindent(kSummaryIndent * static_cast<float>(depth));
     }
 }
 
-/** @brief ノード1つを普通の文にする（node_labels.json の _summary の型、無ければ名前と値の並び） */
+/** @brief ノード1つを普通の文にする（node_labels.jsonの_summaryの型、無ければ名前と値の並び） */
 std::string Sentence(const GraphNode& node) {
     const std::string pattern = GraphNodeLabels::SummaryTemplate(node.type);
     // 値の書き方（線でつないだ値は、どこから来るかだけを言う）
@@ -80,7 +80,7 @@ std::string Sentence(const GraphNode& node) {
         }
         return list.empty() ? text : text + "（" + list + "）";
     }
-    // {名前} を値に置き換える
+    // {名前}を値に置き換える
     std::string text;
     size_t cursor = 0;
     while (cursor < pattern.size()) {
@@ -148,13 +148,13 @@ void GraphEditor::DrawLevelLink() {
     if (row.Button("保存して遊んで確かめる")) {
         Save();
         if (!dirty_) {
-            // つないでいなければ常駐のグラフにし、つないであれば保存した中身で動かし直す
+            // つないでいなければ常駐のグラフにしてつないであれば保存した中身で動かし直す
             if (linked) {
                 stage->RestartLevelGraphs();
             } else {
                 stage->UseAsResidentGraph(graphPath_);
             }
-            // エディタを閉じてゲームの時間を戻し、ステージエディタを開いていれば出る位置からテストを始める
+            // エディタを閉じてゲームの時間を戻してステージエディタを開いていれば出る位置からテストを始める
             visible_ = false;
             engine::Services().time->SetTimeScale(savedTimeScale_);
             stage->PlayTestFromSpawn();
@@ -178,6 +178,28 @@ void GraphEditor::DrawLevelLink() {
         }
     }
     graphics::editorUI::TextDisabledWrapped("レベルへのつなぎ方はレベルの保存（ステージエディタの Ctrl+S）で残ります");
+}
+
+/** @brief 流れの手順1つを文で出す（押すとそのノードへ移る、実行中の手順は色を変える） */
+void GraphEditor::DrawFlowStep(const std::string& id, int number, const GraphNode& node, bool isCurrent) {
+    const std::string line = std::to_string(number) + ". " + Sentence(node) + (isCurrent ? "  ← 今ここ" : "");
+    ImGui::PushID(id.c_str());
+    if (isCurrent) {
+        ImGui::PushStyleColor(ImGuiCol_Text, kCurrentStepColor);
+    }
+    // 長い文も折り返して出して押すとそのノードを選んで画面の真ん中へ移す
+    ImGui::TextWrapped("%s", line.c_str());
+    if (ImGui::IsItemHovered()) {
+        graphics::editorUI::TooltipWrapped("押すとこのノードを選んで画面の真ん中へ移します");
+    }
+    if (ImGui::IsItemClicked()) {
+        SelectOnlyNode(id);
+        FrameNodes(true);
+    }
+    if (isCurrent) {
+        ImGui::PopStyleColor();
+    }
+    ImGui::PopID();
 }
 
 /** @brief グラフの流れを、開始ノードから実行の順に普通の文で出す（押すとそのノードへ移る、実行中の所は色を変える） */
@@ -218,24 +240,7 @@ void GraphEditor::DrawFlowSummary() {
             }
             const int number = static_cast<int>(numbers.size()) + 1;
             numbers[id] = number;
-            const std::string line = std::to_string(number) + ". " + Sentence(*node) + (id == currentId ? "  ← 今ここ" : "");
-            ImGui::PushID(id.c_str());
-            if (id == currentId) {
-                ImGui::PushStyleColor(ImGuiCol_Text, kCurrentStepColor);
-            }
-            // 長い文も折り返して出し、押すとそのノードを選んで画面の真ん中へ移す
-            ImGui::TextWrapped("%s", line.c_str());
-            if (ImGui::IsItemHovered()) {
-                graphics::editorUI::TooltipWrapped("押すとこのノードを選んで画面の真ん中へ移します");
-            }
-            if (ImGui::IsItemClicked()) {
-                SelectOnlyNode(id);
-                FrameNodes(true);
-            }
-            if (id == currentId) {
-                ImGui::PopStyleColor();
-            }
-            ImGui::PopID();
+            DrawFlowStep(id, number, *node, id == currentId);
             UnindentBy(depth);
             ++lines;
             // 分かれるノードは真と偽の先を下げて続ける

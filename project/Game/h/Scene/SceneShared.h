@@ -1,6 +1,6 @@
 /**
  * @file SceneShared.h
- * @brief BattleTestScene / TrainingScene 間で共通の武器切替・カメラ追従・HUD描画処理
+ * @brief BattleTestScene / TrainingScene間で共通の武器切替・カメラ追従・HUD描画処理
  */
 #pragma once
 #include "CollisionConfig.h"
@@ -37,17 +37,19 @@ class ComboFeelDirector;
 class Player;
 class UILayout;
 class BulletPool;
-class HitEffectPlayer;
-struct GunShotDef;
 
 namespace sceneShared {
+    /** @brief 横の向き（+1/-1）を返す（0は +1にする） */
+    inline float SignOf(float value) {
+        return value >= 0.0f ? 1.0f : -1.0f;
+    }
     inline constexpr float kFootClearance = 0.05f; // プレイヤーの体の下端をこれだけ上げて調べる（立っている床に触れているだけでは壁と数えない）
     /** @brief 移動前後の体の高さで壁の列を横切ったか調べる */
     bool DidPlayerCrossWall(const Player& player, const Vector3& from, const Vector3& to, const std::vector<AABB>& solids);
     /** @brief 壁を横切った時は移動前の横位置へ戻す */
     void RestorePlayerAtWall(Player& player, const Vector3& from, const std::vector<AABB>& terrain);
 
-    /** @brief レベルに対応する空の画像を設定する（レベルの JSON の sky、書いていなければ既定の空） */
+    /** @brief レベルに対応する空の画像を設定する（レベルのJSONのsky、書いていなければ既定の空） */
     void ApplyStageSky(engine::graphics::Skydome* skydome, const std::string& levelPath);
 
     /** @brief ステージエディタで空を選び直した時に、すぐ画面の空へ映す（シーンの空を作った後に一度呼ぶ） */
@@ -56,30 +58,19 @@ namespace sceneShared {
     /**
      * @brief 画面を写し取る演出に、今の描画先（色の加工中はオフスクリーン、ふだんはバックバッファ）を教える
      * @param effect 写し取る演出
-     * @param effects ポストエフェクトの候補（GetActiveRTVHandle と同じ並び）
+     * @param effects ポストエフェクトの候補（GetActiveRTVHandleと同じ並び）
      */
     void BindCaptureTarget(engine::graphics::GlassShatterEffect& effect,
         const std::initializer_list<engine::graphics::IPostEffectSource*>& effects);
 
-    /**
-     * @brief 銃口から的へ飛ぶ見た目の弾を出す（弾数と拡散は段の定義に従い、粒の寿命のうちに的へ届く速さにする）
-     * @param fx     粒を出す窓口
-     * @param muzzle 弾の出る位置
-     * @param target 弾の届く位置
-     * @param shot   撃った段（nullptr なら既定の弾数と拡散）
-     * @param color  弾の色
-     */
-    void EmitGunShotParticles(const HitEffectPlayer& fx, const Vector3& muzzle, const Vector3& target, const GunShotDef* shot,
-        const Vector4& color);
-
-    /** @brief プレイヤーを生成してスクリプト連携先を登録し、弾丸プールを初期化する */
+    /** @brief プレイヤーを生成してスクリプト連携先を登録して弾丸プールを初期化する */
     void InitializePlayerAndBullets(std::unique_ptr<Player>& player, BulletPool& bullets,
         engine::graphics::ModelCommon* modelCommon, engine::graphics::Model* bulletModel, engine::Audio* audio);
 
-    /** @brief 頭上HPバーの寸法と中身の色（下地と縁は UiTheme のゲージの色） */
+    /** @brief 頭上HPバーの寸法と中身の色（下地と縁はUiThemeのゲージの色） */
     struct HpBarStyle {
-        Vector2 size; ///< バーの大きさ（画面 px）
-        float raise; ///< 足元からバーまでの高さ（画面 px）
+        Vector2 size; ///< バーの大きさ（画面px）
+        float raise; ///< 足元からバーまでの高さ（画面px）
         Vector4 fillColor; ///< 中身の色（敵は危険の色、味方は体力の色）
     };
 
@@ -90,26 +81,12 @@ namespace sceneShared {
     /**
      * @brief 白い画像からHPバーの下地と前景の2枚を作る
      * @param spriteCommon スプライトの描画共通設定
-     * @param background 作った下地の置き場所（backgroundColor の色を付ける）
+     * @param background 作った下地の置き場所（backgroundColorの色を付ける）
      * @param foreground 作った前景の置き場所（色はHPの割合に合わせて毎フレーム付け直す）
      * @param backgroundColor 下地の色
      */
     void CreateHpBarSprites(engine::graphics::SpriteCommon* spriteCommon, std::unique_ptr<engine::graphics::Sprite>& background,
         std::unique_ptr<engine::graphics::Sprite>& foreground, const Vector4& backgroundColor);
-
-    /**
-     * @brief 戻りポータルの目印になるブロックを、指定位置から上へ等間隔に積む
-     * @param modelCommon モデル描画の共通設定
-     * @param blockModel ブロックのモデル
-     * @param base 一番下のブロックの位置
-     * @param count 積む数
-     * @param spacing 上下の間隔
-     * @param color ブロックの色
-     * @param outBlocks 作ったブロックの追加先
-     */
-    void CreateWarpPortalBlocks(engine::graphics::ModelCommon* modelCommon, engine::graphics::Model* blockModel,
-        const Vector3& base, int count, float spacing, const Vector4& color,
-        std::vector<std::unique_ptr<engine::graphics::Object3d>>& outBlocks);
 
     /** @brief 影付きで描く文字の見た目（大きさ・色・影の色・影のずれ） */
     struct ShadowedTextStyle {
@@ -122,7 +99,7 @@ namespace sceneShared {
     /** @brief 少しずらした影を先に描いてから本体を重ね、明るい背景でも読める文字にする */
     void DrawShadowedTextW(FontRenderer& fontRenderer, const std::wstring& text, float x, float y, const ShadowedTextStyle& style);
 
-    /** @brief 武器一覧の下に出す操作ヒントの見た目を UI レイアウトから読む（書かれていない項目は defaults のまま） */
+    /** @brief 武器一覧の下に出す操作ヒントの見た目をUIレイアウトから読む（書かれていない項目はdefaultsのまま） */
     ShadowedTextStyle ReadWeaponHintStyle(UILayout& layout, const ShadowedTextStyle& defaults);
 
 
@@ -131,7 +108,7 @@ namespace sceneShared {
         WeaponType type;
         std::string modelPath;
         std::string texturePath;
-        float scale; ///< モデル実寸の高さ差を吸収し、見た目のアイコンサイズ(目標高さ約0.8)を揃えるための倍率
+        float scale; ///< モデル実寸の高さ差を吸収して見た目のアイコンサイズ(目標高さ約0.8)を揃えるための倍率
         float baseYaw; ///< モデルの正面がカメラを向くよう回す基準角度（ラジアン）、目視で調整した値
     };
 
@@ -179,17 +156,17 @@ namespace sceneShared {
     /** @brief スペースキーのスピン連射弾を発射する（逆さ時は下方向中心に5方向ばらまき、通常時は向いている方向へ1発）JustSpinShot()でなければ何もしない */
     void UpdateSpinShotFire(Player* player, BulletPool& bulletPool);
 
-    /** @brief 武器切替入力（Q/E、数字キー）を処理するweaponCycleTimer は呼び出し側が保持するクールダウン */
+    /** @brief 武器切替入力（Q/E、数字キー）を処理するweaponCycleTimerは呼び出し側が保持するクールダウン */
     void UpdateWeaponCycle(engine::Input* input, WeaponManager* weaponManager,
         float& weaponCycleTimer, bool cycleAllUnlocked = false);
 
     /**
-     * @brief 向いている方向に厚く、背後は控えめな攻撃判定AABBを作る（近接・射撃共通）
+     * @brief 向いている方向に厚く、背後は控えめな攻撃判定AABBを作る
      * @note 左右対称のAABBだと武器射程ぶん背後まで届いてしまい明らかに遠いのに当たる原因になる
      */
     engine::AABB MakeDirectionalRange(const Vector3& playerPos, float dirX, float frontRange, float backRange);
-    /** @brief 高さの異なる敵へ誤命中しない射撃用の横長判定を生成する */
-    engine::AABB MakeDirectionalShotRange(const Vector3& playerPos, float dirX, float frontRange, float backRange);
+    /** @brief 高さの異なる敵へ誤命中しない近接用の横長判定を生成する */
+    engine::AABB MakeDirectionalMeleeRange(const Vector3& playerPos, float dirX, float frontRange, float backRange);
 
     /** @brief ワールド座標をスクリーン座標に変換する（カメラ位置基準） */
     void WorldToScreen(float worldX, float worldY, float camX, float camY, float& outX, float& outY);
@@ -202,15 +179,15 @@ namespace sceneShared {
         const std::vector<engine::AABB>& stageSolids, const Vector3* lockTarget = nullptr);
 
     /**
-     * @brief 近接判定 + ENTER キーでのシーン遷移を行うポータル処理近接中なら true を返す
-     * @note 遷移先とフェード秒数はSceneFlow（scene_flow.json）の sceneName/outcome から解決する
+     * @brief 近接判定 + ENTERキーでのシーン遷移を行うポータル処理近接中ならtrueを返す
+     * @note 遷移先とフェード秒数はSceneFlow（scene_flow.json）のsceneName/outcomeから解決する
      */
     bool UpdatePortalTransition(engine::Input* input, const Vector3& playerPos,
         float portalX, float proximity, const char* sceneName, const char* outcome,
         const char* fallbackScene, engine::Audio* audio = nullptr);
 
     /**
-     * @brief BGMまたはSEの音量を0〜1の範囲で増減し、Audioへ反映して設定ファイルへ保存する
+     * @brief BGMまたはSEの音量を0〜1の範囲で増減してAudioへ反映して設定ファイルへ保存する
      * @param bgm trueならBGM、falseならSEの音量を変える
      * @param delta 音量の増減量
      * @note 値が変わったときだけ選択音を鳴らして保存する
@@ -220,7 +197,7 @@ namespace sceneShared {
     /** @brief オプション欄で左右キー1回ぶんに増減する音量 */
     inline constexpr float kVolumeStep = 0.1f;
 
-    /** @brief オプション欄に出す音量の表示（< 100% > の形） */
+    /** @brief オプション欄に出す音量の表示（< 100% >の形） */
     std::string VolumeLabel(float volume);
 
     /**
@@ -231,7 +208,7 @@ namespace sceneShared {
 
     /** @brief オプション欄に出すオートコンボの状態表示（< ON > / < OFF >） */
     const char* AutoComboLabel();
-    /** @brief 武器の合体の ON/OFF を切り替えて保存する（選択音も鳴らす） */
+    /** @brief 武器の合体のON/OFFを切り替えて保存する（選択音も鳴らす） */
     void ToggleWeaponFusion(engine::Audio* audio);
     /** @brief オプション欄に出す武器の合体の状態表示（< ON > / < OFF >） */
     const char* WeaponFusionLabel();
@@ -241,21 +218,21 @@ namespace sceneShared {
     const char* VibrationLabel();
 
     /**
-     * @brief 武器一覧HUDと同じ体裁でシーン名の見出しだけを描画し、次に描画すべきY座標を返す
+     * @brief 武器一覧HUDと同じ体裁でシーン名の見出しだけを描画して次に描画すべきY座標を返す
      * @param anchor 描画開始位置（スクリーンpx）
      */
     float DrawHudHeader(FontRenderer& fontRenderer, const wchar_t* headerText, const Vector2& anchor);
 
     /**
      * @brief 右側の操作説明パネルを描画する
-     * @param anchor 描画開始位置（スクリーンpx）各シーンのUILayoutの "controls.pos" で編集する
+     * @param anchor 描画開始位置（スクリーンpx）各シーンのUILayoutの"controls.pos"で編集する
      * @param header 一覧の上の見出し（空なら出さない、ページの見出しを別に出す時に使う）
      */
     void DrawControlsHud(FontRenderer& fontRenderer, const Vector2& anchor, const wchar_t* portalActionLabel,
-        const std::wstring& header = L"-- 操作説明 --");
+        const std::wstring& header = L"-- 操作説明 --", bool showHitboxAction = false);
 
     /**
-     * @brief 右側の操作説明パネルを、見出しと1行ずつの説明で描画する（DrawControlsHud と同じ体裁）
+     * @brief 右側の操作説明パネルを、見出しと1行ずつの説明で描画する（DrawControlsHudと同じ体裁）
      * @param anchor 描画開始位置（スクリーンpx）
      */
     void DrawControlsPanel(FontRenderer& fontRenderer, const Vector2& anchor, const std::wstring& header, const std::vector<std::wstring>& rows);
@@ -266,17 +243,17 @@ namespace sceneShared {
      */
     Vector2 MouseScreenPosition(const engine::Input* input, const engine::DirectXCommon* dxCommon);
 
-    /** @brief ゲーム画面のクリックを受けてよいか（デバッグUIがマウスを使っている間は false） */
+    /** @brief ゲーム画面のクリックを受けてよいか（デバッグUIがマウスを使っている間はfalse） */
     bool IsMouseFreeForGame();
 
-    /** @brief post_process.json の order に書く、ゲームが登録するエフェクトの名前 */
+    /** @brief post_process.jsonのorderに書く、ゲームが登録するエフェクトの名前 */
     inline constexpr const char* kSpaceWarpPostName = "spaceWarp";
     inline constexpr const char* kComboFeelPostName = "comboFeel";
 
     /**
-     * @brief 3D の後・UI の前に掛ける画面全体のエフェクトを、場面の列に登録する（順番は post_process.json）
+     * @brief 3Dの後・UIの前に掛ける画面全体のエフェクトを、場面の列に登録する（順番はpost_process.json）
      * @param stack 登録先の列
-     * @param stackName post_process.json の stacks の下の名前
+     * @param stackName post_process.jsonのstacksの下の名前
      * @param stackDisplayName エディタに出す場面の名前（本編・訓練場など）
      * @param srvManager ブルームが使うデスクリプタの管理
      * @param spaceWarp 空間のゆがみ

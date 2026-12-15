@@ -17,11 +17,11 @@ using engine::graphics::Sprite;
 using engine::graphics::SpriteCommon;
 
 // 画面全体を色でフラッシュさせるエフェクト
-// Game::Initialize() で Initialize()、Update()/Draw() を毎フレーム呼ぶ
-// 使い方  ScreenFlash::GetInstance()->Request({ 1,1,1,1 }, 0.12f);
+// MyGame::Initialize()でInitialize()、Update()/Draw()を毎フレーム呼ぶ
+// 使い方ScreenFlash::GetInstance()->Request({ 1,1,1,1 }, 0.12f);
 /**
  * @brief 画面全体を単色フェードでフラッシュさせるシングルトンエフェクト
- * @note どのシーンからでも Request だけで光らせられるよう、MyGame が初期化・毎フレームの更新・UI の後の描画をまとめて行う
+ * @note どのシーンからでもRequestだけで光らせられるよう、MyGameが初期化・毎フレームの更新・UIの後の描画をまとめて行う
  *       同時に頼まれた時は後の頼みで色と長さを上書きする
  */
 class ScreenFlash {
@@ -30,21 +30,21 @@ public:
     static ScreenFlash* GetInstance();
 
     /**
-     * @brief 画面全体を覆う不透明スプライトを生成する（Game::Initialize()で1回呼ぶ）
+     * @brief 画面全体を覆う不透明スプライトを生成する（MyGame::Initialize()で1回呼ぶ）
      * @param dxCommon DirectXの共通処理
      */
     void Initialize(DirectXCommon* dxCommon);
 
     /**
      * @brief フラッシュを開始する（既存のフラッシュ中に呼ぶと上書きされる）
-     * @param color フラッシュ色 RGBA（例 {1,1,1,1} で白）
+     * @param color フラッシュ色RGBA（例{1,1,1,1}で白）
      * @param duration 色の不透明度が0まで減衰する秒数
      */
     void Request(const Vector4& color, float duration);
 
     /**
-     * @brief 残り時間を減らし、経過に応じてスプライトの不透明度を線形フェードさせる
-     * @param dt 実時間の経過秒数（gameConstants::kFrameDeltaTime 推奨）
+     * @brief 残り時間を減らして経過に応じてスプライトの不透明度を線形フェードさせる
+     * @param dt 実時間の経過秒数（gameConstants::kFrameDeltaTime推奨）
      */
     void Update(float dt);
 

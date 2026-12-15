@@ -1,7 +1,7 @@
 /**
  * @file ObjectKind.h
- * @brief レベル配置物の種類（prop/gimmick/enemy_basic など）ごとの性質と振る舞いを表すクラス群
- * @note 種類名の文字列を見るのは ObjectKind::Of() だけにし、種類による違いは派生クラスの仮想関数で表す
+ * @brief レベル配置物の種類（prop/gimmick/enemy_basicなど）ごとの性質と振る舞いを表すクラス群
+ * @note 種類名の文字列を見るのはObjectKind::Of()だけにして種類による違いは派生クラスの仮想関数で表す
  */
 #pragma once
 #include "Vector3.h"
@@ -19,7 +19,7 @@ struct ObjectDesc;
 class StageEditor;
 class GimmickMotion;
 
-/** @brief レベルJSONの kind に書く種類名（保存形式の一部なので値を変えない） */
+/** @brief レベルJSONのkindに書く種類名（保存形式の一部なので値を変えない） */
 namespace objectKindName {
     inline constexpr const char* kProp = "prop";
     inline constexpr const char* kBackground = "background";
@@ -148,7 +148,7 @@ public:
     }
     /** @brief エディタで新しく置いた時の初期値を入れる @param serial 名前の連番 */
     virtual void InitializeNewDesc(ObjectDesc& desc, int serial) const;
-    /** @brief 種類固有の設定ミスを issues へ追加する */
+    /** @brief 種類固有の設定ミスをissuesへ追加する */
     virtual void Validate(const ObjectDesc&, std::vector<std::string>&) const { }
 #ifdef USE_IMGUI
     /** @brief デバッグ表示で判定範囲や可動域を描く */
@@ -170,11 +170,11 @@ protected:
     }
     /** @brief 名前を接頭辞+連番の形にする */
     static void NameWithSerial(ObjectDesc& desc, const char* prefix, int serial);
-    /** @brief 名前を接頭辞+連番の形にし、同名の有効化フラグ（名前_active）も付ける */
+    /** @brief 名前を接頭辞+連番の形にして同名の有効化フラグ（名前_active）も付ける */
     static void NameWithActivationFlag(ObjectDesc& desc, const char* prefix, int serial);
 
     // StageEditorの内部へ触る窓口（ObjectKindだけがStageEditorのfriend）
-    /** @brief 指定した配置物の設定を返す、index は StageEditor の配置物の並びの番号 */
+    /** @brief 指定した配置物の設定を返す、indexはStageEditorの配置物の並びの番号 */
     static const ObjectDesc& DescAt(const StageEditor& editor, int index);
     /** @brief 指定した配置物の動きの経過時間を返す */
     static float RuntimeTimer(const StageEditor& editor, int index);
@@ -218,10 +218,10 @@ protected:
     static void DrawEnemyMovementFields(ObjectDesc& desc, const UndoCapture& capture);
     /** @brief 敵の見た目（モデル・武器）の設定欄をインスペクターに出す */
     static void DrawEnemyLooksFields(StageEditor& editor, ObjectDesc& desc, bool& structuralDirty);
-    /** @brief 敵の種類・動き方・強さの倍率の欄を出す（エディタの「敵を作る」で作った種類を当てられる） */
+    /** @brief 敵の種類・動き方・強さの倍率の欄を出す（エディタの敵を作る画面で作った種類を当てられる） */
     static void DrawEnemyTypeFields(StageEditor& editor, ObjectDesc& desc, bool& structuralDirty, const UndoCapture& capture);
 
-    /** @brief 変更前のステージの状態を Undo 用に記録する */
+    /** @brief 変更前のステージの状態をUndo用に記録する */
     static void RecordUndo(StageEditor& editor);
     /** @brief 実行中の拾える物がもう拾われたかを返す */
     static bool PickupCollected(const StageEditor& editor, int index);
@@ -235,7 +235,7 @@ private:
     const char* name_;
 };
 
-/** @brief 3D投影せず画面座標のまま扱う配置物か（screen 座標の ui_text） */
+/** @brief 3D投影せず画面座標のまま扱う配置物か（screen座標のui_text） */
 bool IsScreenAnchorObject(const ObjectDesc& desc);
 
 } // namespace engine::game

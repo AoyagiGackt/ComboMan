@@ -57,20 +57,20 @@ bool& EditingEnabled() {
     return sEnabled;
 }
 
-/** @brief キーの "." より前（グループ名）、無ければ空文字 */
+/** @brief キーの"."より前（グループ名）、無ければ空文字 */
 std::string GroupOf(const std::string& key) {
     const size_t dot = key.find('.');
     return dot == std::string::npos ? std::string() : key.substr(0, dot);
 }
 
-/** @brief キーの "." より後（パネルに出す項目名） */
+/** @brief キーの"."より後（パネルに出す項目名） */
 std::string LabelOf(const std::string& key) {
     const size_t dot = key.find('.');
     return dot == std::string::npos ? key : key.substr(dot + 1);
 }
 } // namespace
 
-/** @brief 名前ごとの唯一のインスタンスを取得する（初回は Resources/Config/UI/<name>.json を読む） */
+/** @brief 名前ごとの唯一のインスタンスを取得する（初回はResources/Config/UI/<name>.jsonを読む） */
 UILayout& UILayout::Get(const std::string& name) {
     auto& layouts = Layouts();
     auto it = layouts.find(name);
@@ -106,7 +106,7 @@ UILayout::UILayout(const std::string& name)
 
 /** @brief 種類ごとの要素数（Floatは1、Vec2/Posは2、Colorは4） */
 int UILayout::ComponentsOf(Kind kind) {
-    // Kind の並び順
+    // Kindの並び順
     static constexpr int kComponents[] = {
         kScalarComponents, // Float
         kVectorComponents, // Vec2
@@ -117,7 +117,7 @@ int UILayout::ComponentsOf(Kind kind) {
     return index < std::size(kComponents) ? kComponents[index] : kVectorComponents;
 }
 
-/** @brief キーに対応する項目を探し、無ければ既定値とJSONの値で登録する */
+/** @brief キーに対応する項目を探して無ければ既定値とJSONの値で登録する */
 UILayout::Entry& UILayout::FindOrRegister(const std::string& key, Kind kind, const float* defaultValue) {
     const int count = ComponentsOf(kind);
     auto it = indexOf_.find(key);
@@ -329,7 +329,7 @@ void UILayout::DrawEditorPanel() {
     if (UsedOrder().empty() || !EditingEnabled()) {
         return;
     }
-    // 初めて開く時はビューの右下へ置く（動かした位置は以後 ImGui が覚える）
+    // 初めて開く時はビューの右下へ置く（動かした位置は以後ImGuiが覚える）
     const auto* display = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(ImVec2(display->Pos.x + display->Size.x - kEditorPanelMargin, display->Pos.y + display->Size.y),
         ImGuiCond_FirstUseEver, kEditorPanelPivot);
@@ -348,6 +348,69 @@ void UILayout::DrawEditorPanel() {
 #endif
 }
 
+#ifdef USE_IMGUI
+/** @brief 項目の値をコード側で決めた既定値へ戻す */
+void UILayout::ResetToDefault(Entry& entry) {
+    const int count = ComponentsOf(entry.kind);
+    std::copy(entry.defaultValue, entry.defaultValue + count, entry.value);
+}
+#endif
+
+#ifdef USE_IMGUI
+/** @brief 1項目の編集欄を出す（右クリックで既定値へ戻す） */
+void UILayout::DrawEntry(size_t index) {
+    Entry& entry = entries_[index];
+    const std::string label = LabelOf(entry.key);
+    const bool selected = IsSelectedHandle(this, index);
+    ImGui::PushID(entry.key.c_str());
+    if (selected) {
+        ImGui::PushStyleColor(ImGuiCol_Text, kSelectedLabelColor);
+    }
+    // Kindの並び順に値を編集するウィジェット
+    using ValueWidget = bool (*)(const char*, float*);
+    // 大きさと位置はどちらも2つの数値を動かす同じ欄で編集する
+    static constexpr ValueWidget kDragPair = [](const char* l, float* v) {
+        return ImGui::DragFloat2(l, v, kDragSpeed);
+    };
+    static constexpr ValueWidget kValueWidgets[] = {
+        [](const char* l, float* v) {
+            return ImGui::DragFloat(l, v, kDragSpeed);
+        }, // Float
+        kDragPair, // Vec2
+        kDragPair, // Pos
+        [](const char* l, float* v) {
+            return ImGui::ColorEdit4(l, v, ImGuiColorEditFlags_AlphaBar);
+        }, // Color
+    };
+    const size_t kindIndex = static_cast<size_t>(entry.kind);
+    bool changed = kindIndex < std::size(kValueWidgets)
+        && kValueWidgets[kindIndex](label.c_str(), entry.value);
+    if (selected) {
+        ImGui::PopStyleColor();
+    }
+    // パネルで位置の項目を触ったらその項目の印を選ぶ
+    if (entry.kind == Kind::kPos && ImGui::IsItemActivated()) {
+        SelectedHandle() = { this, index, false };
+    }
+    // 画面上で印を選んだ時は、その項目が見える位置までスクロールする
+    if (selected && SelectedHandle().scrollPending) {
+        ImGui::SetScrollHereY();
+        SelectedHandle().scrollPending = false;
+    }
+    if (ImGui::BeginPopupContextItem("reset")) {
+        if (ImGui::MenuItem("既定値に戻す")) {
+            ResetToDefault(entry);
+            changed = true;
+        }
+        ImGui::EndPopup();
+    }
+    if (changed) {
+        MarkChanged();
+    }
+    ImGui::PopID();
+}
+#endif
+
 /** @brief パネル内に自分の項目を並べる */
 void UILayout::DrawEntries() {
 #ifdef USE_IMGUI
@@ -356,11 +419,6 @@ void UILayout::DrawEntries() {
         return;
     }
     ImGui::PushID(name_.c_str());
-    // 項目の値をコード側で決めた既定値へ戻す
-    auto resetToDefault = [](Entry& entry) {
-        const int count = ComponentsOf(entry.kind);
-        std::copy(entry.defaultValue, entry.defaultValue + count, entry.value);
-    };
     // 保存・読み直し・全項目を既定値へ戻す
     if (ImGui::Button("保存")) {
         Save();
@@ -372,12 +430,12 @@ void UILayout::DrawEntries() {
     ImGui::SameLine();
     if (ImGui::Button("すべて既定値に戻す")) {
         for (Entry& entry : entries_) {
-            resetToDefault(entry);
+            ResetToDefault(entry);
         }
         MarkChanged();
     }
 
-    // キーの . より前をグループ名とし、登録順にグループを集める
+    // キーの . より前をグループ名として登録順にグループを集める
     std::vector<std::string> groups;
     for (const Entry& entry : entries_) {
         const std::string group = GroupOf(entry.key);
@@ -392,58 +450,10 @@ void UILayout::DrawEntries() {
             continue;
         }
         for (size_t i = 0; i < entries_.size(); ++i) {
-            Entry& entry = entries_[i];
-            if (GroupOf(entry.key) != group) {
+            if (GroupOf(entries_[i].key) != group) {
                 continue;
             }
-            const std::string label = LabelOf(entry.key);
-            const bool selected = IsSelectedHandle(this, i);
-            ImGui::PushID(entry.key.c_str());
-            if (selected) {
-                ImGui::PushStyleColor(ImGuiCol_Text, kSelectedLabelColor);
-            }
-            // Kind の並び順に値を編集するウィジェット
-            using ValueWidget = bool (*)(const char*, float*);
-            // 大きさと位置はどちらも2つの数値を動かす同じ欄で編集する
-            static constexpr ValueWidget kDragPair = [](const char* l, float* v) {
-                return ImGui::DragFloat2(l, v, kDragSpeed);
-            };
-            static constexpr ValueWidget kValueWidgets[] = {
-                [](const char* l, float* v) {
-                    return ImGui::DragFloat(l, v, kDragSpeed);
-                }, // Float
-                kDragPair, // Vec2
-                kDragPair, // Pos
-                [](const char* l, float* v) {
-                    return ImGui::ColorEdit4(l, v, ImGuiColorEditFlags_AlphaBar);
-                }, // Color
-            };
-            const size_t kindIndex = static_cast<size_t>(entry.kind);
-            bool changed = kindIndex < std::size(kValueWidgets)
-                && kValueWidgets[kindIndex](label.c_str(), entry.value);
-            if (selected) {
-                ImGui::PopStyleColor();
-            }
-            // パネルで位置の項目を触ったらその項目の印を選ぶ
-            if (entry.kind == Kind::kPos && ImGui::IsItemActivated()) {
-                SelectedHandle() = { this, i, false };
-            }
-            // 画面上で印を選んだ時は、その項目が見える位置までスクロールする
-            if (selected && SelectedHandle().scrollPending) {
-                ImGui::SetScrollHereY();
-                SelectedHandle().scrollPending = false;
-            }
-            if (ImGui::BeginPopupContextItem("reset")) {
-                if (ImGui::MenuItem("既定値に戻す")) {
-                    resetToDefault(entry);
-                    changed = true;
-                }
-                ImGui::EndPopup();
-            }
-            if (changed) {
-                MarkChanged();
-            }
-            ImGui::PopID();
+            DrawEntry(i);
         }
         if (!group.empty()) {
             ImGui::TreePop();

@@ -4,6 +4,7 @@
  * @note 見つけても止めずに記録だけする、一瞬だけの様子は数えず、続いた時だけ知らせる
  */
 #include "GamePlayBugWatcher.h"
+#include "GameConstants.h"
 #include "JsonHelper.h"
 #include "Player.h"
 #include "PrivateFont.h"
@@ -23,7 +24,7 @@ constexpr float kChoiceOpenStuckSeconds = 15.0f; // 武器を選ぶ画面がこ�
 constexpr const char* kSoundConfigPath = "Resources/Config/sounds.json"; // 効果音の割り当て
 constexpr const char* kEnemyBodyConfigPath = "Resources/Config/enemy_bodies.json"; // 人型の敵の体の表
 constexpr const char* kFontConfigPath = "Resources/Config/fonts.json"; // 文字の絵に使うフォントの指定
-constexpr const char* kFontKeys[] = { "ascii", "japanese" }; // fonts.json に書くフォントの項目
+constexpr const char* kFontKeys[] = { "ascii", "japanese" }; // fonts.jsonに書くフォントの項目
 constexpr const char* kKnightBodyId = "knight"; // 表に書かなくても使える騎士の模型の体の名前
 constexpr const char* kBodyAnimationKeys[] = { "idle", "run", "attack" }; // 体や武器の欄に書くアニメの項目
 constexpr char kAnimationNameSeparator = '|'; // モデルの中のアニメの名前の区切り（エンジンは最後の区切りより後ろで探す）
@@ -45,7 +46,7 @@ std::set<std::string> ReadAnimationNames(const std::string& modelPath) {
     }
     return names;
 }
-constexpr const char* kResourceFolder = "Resources/Config"; // 素材がばらのまま置かれているかを見る所（pak だけの配布版では調べない）
+constexpr const char* kResourceFolder = "Resources/Config"; // 素材がばらのまま置かれているかを見る所（pakだけの配布版では調べない）
 } // namespace
 
 /** @brief 新しく足した仕組みの残りもの（演出の姿勢・きりもみ・空中の攻撃の着地待ち・選ぶ画面・効果音の素材）を調べる */
@@ -53,7 +54,7 @@ void GamePlayBugWatcher::CheckRecentFeatures(const BugWatchContext& context, flo
     CheckAssetFilesOnce();
     CheckPlayerPoseLeftovers(context, elapsed);
     // とどめの前の主軸を選ぶ画面も含めて、選ぶ画面でゲームを止めたままになっていないか
-    if (Sustained("choice_open", context.weaponChoiceOpen, elapsed, kChoiceOpenStuckSeconds)) {
+    if (static_cast<float>(choiceFrames_) * gameConstants::kFrameDeltaTime >= kChoiceOpenStuckSeconds) {
         SmokeTestRunner::ReportIssue("武器", "選ぶ画面で止まったまま",
             "武器を選ぶ画面（とどめの前の主軸選びを含む）でゲームが " + std::to_string(static_cast<int>(kChoiceOpenStuckSeconds)) + " 秒以上止まっている");
     }
@@ -67,16 +68,18 @@ void GamePlayBugWatcher::CheckRecentFeatures(const BugWatchContext& context, flo
 void GamePlayBugWatcher::CheckPlayerPoseLeftovers(const BugWatchContext& context, float elapsed) {
     const Player* player = context.player;
     // とどめの演出が終わったのに、演出で取らせた攻撃の姿勢が残っている（宙で攻撃の格好のまま固まって見える）
-    const bool leftoverPose = !context.executionActive && player->IsPreviewPoseActive();
+    // 選択画面ととどめの演出では戦闘の更新が止まり、姿勢や着地待ちを解消できない
+    const bool combatUpdating = !context.executionActive && !context.weaponChoiceOpen;
+    const bool leftoverPose = combatUpdating && player->IsPreviewPoseActive();
     if (Sustained("pose_preview_left", leftoverPose, elapsed, kLeftoverPoseSeconds)) {
         SmokeTestRunner::ReportIssue("見た目", "演出の姿勢が残っている", "とどめの演出の外で演出用の攻撃の姿勢が残っている");
     }
     // きりもみの段が終わったのに体が回ったまま（斜めや逆さのまま歩いて見える）
-    if (Sustained("drill_roll_left", player->HasStaleDrillRoll(), elapsed, kStaleDrillSeconds)) {
+    if (Sustained("drill_roll_left", combatUpdating && player->HasStaleDrillRoll(), elapsed, kStaleDrillSeconds)) {
         SmokeTestRunner::ReportIssue("見た目", "きりもみが残っている", "きりもみの段でないのに体を回す行列が残っている");
     }
     // 空中の攻撃の着地待ちが、地面にいるのに終わらない（攻撃が出せなくなる）
-    const bool waiting = player->IsComboWaitingForLanding();
+    const bool waiting = combatUpdating && player->IsComboWaitingForLanding();
     if (Sustained("air_landing_ground", waiting && player->IsOnGround(), elapsed, kLandingWaitOnGroundSeconds)) {
         SmokeTestRunner::ReportIssue("攻撃", "着地待ちが終わらない", "地面に立っているのに空中の攻撃が着地を待ったまま");
     }
@@ -86,7 +89,7 @@ void GamePlayBugWatcher::CheckPlayerPoseLeftovers(const BugWatchContext& context
     }
 }
 
-/** @brief sounds.json の効果音・enemy_bodies.json の体の素材とアニメの名前・fonts.json のフォントがそろっているか、最初に1回だけ調べる */
+/** @brief sounds.jsonの効果音・enemy_bodies.jsonの体の素材とアニメの名前・fonts.jsonのフォントがそろっているか、最初に1回だけ調べる */
 void GamePlayBugWatcher::CheckAssetFilesOnce() {
     if (sAssetFilesChecked) {
         return;
@@ -102,7 +105,7 @@ void GamePlayBugWatcher::CheckAssetFilesOnce() {
     CheckFontFiles();
 }
 
-/** @brief fonts.json に書いたフォントのファイルがあり、アプリに登録できるか調べる（空の項目は Windows のフォントなので調べない） */
+/** @brief fonts.jsonに書いたフォントのファイルがあり、アプリに登録できるか調べる（空の項目はWindowsのフォントなので調べない） */
 void GamePlayBugWatcher::CheckFontFiles() {
     const nlohmann::json root = JsonHelper::Load(kFontConfigPath);
     if (!root.is_object()) {
@@ -124,7 +127,7 @@ void GamePlayBugWatcher::CheckFontFiles() {
     }
 }
 
-/** @brief sounds.json に書いた効果音の素材がそろっているか調べる */
+/** @brief sounds.jsonに書いた効果音の素材がそろっているか調べる */
 void GamePlayBugWatcher::CheckSoundFiles() {
     const nlohmann::json root = JsonHelper::Load(kSoundConfigPath);
     if (!root.is_object()) {
@@ -142,7 +145,7 @@ void GamePlayBugWatcher::CheckSoundFiles() {
     }
 }
 
-/** @brief enemy_bodies.json に書いたモデル・画像・形のファイルと、アニメの名前がそろっているか調べる */
+/** @brief enemy_bodies.jsonに書いたモデル・画像・形のファイルと、アニメの名前がそろっているか調べる */
 void GamePlayBugWatcher::CheckEnemyBodyFiles() {
     const nlohmann::json root = JsonHelper::Load(kEnemyBodyConfigPath);
     if (!root.is_object()) {
@@ -157,7 +160,8 @@ void GamePlayBugWatcher::CheckEnemyBodyFiles() {
         }
     };
     std::set<std::string> motionTargets;
-    for (const auto& [knightName, bodyName] : root.value("motionAnimations", nlohmann::json::object()).items()) {
+    const auto motionAnimations = root.value("motionAnimations", nlohmann::json::object());
+    for (const auto& [knightName, bodyName] : motionAnimations.items()) {
         if (bodyName.is_string()) {
             motionTargets.insert(bodyName.get<std::string>());
         }
@@ -201,7 +205,8 @@ void GamePlayBugWatcher::CheckEnemyBodyFiles() {
             checkAnimation(where, modelPath, names, use.value(key, std::string()));
         }
     };
-    for (const auto& [weapon, use] : root.value("weapons", nlohmann::json::object()).items()) {
+    const auto weaponUses = root.value("weapons", nlohmann::json::object());
+    for (const auto& [weapon, use] : weaponUses.items()) {
         checkUse("武器 " + weapon, use);
     }
     if (root.contains("boss")) {

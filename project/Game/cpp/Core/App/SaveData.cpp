@@ -19,7 +19,6 @@ constexpr JsonField<ContinueData> kContinueFields[] = {
     { "continue", "weapon_index", &ContinueData::weaponIndex },
     { "continue", "selected_weapon_slot", &ContinueData::selectedWeaponSlot },
     { "continue", "pending_weapon_index", &ContinueData::pendingWeaponIndex },
-    { "continue", "ranged_weapon_index", &ContinueData::rangedWeaponIndex },
     { "continue", "boss_weapon_index", &ContinueData::bossWeaponIndex },
     { "continue", "boss_partner_index", &ContinueData::bossPartnerIndex },
     { "continue", "valid", &ContinueData::valid },
@@ -142,7 +141,7 @@ SaveDataManager* SaveDataManager::GetInstance() {
     return &sInstance;
 }
 
-/** @brief save/save.json から読み込む（ファイルがなければデフォルト値のまま） */
+/** @brief save/save.jsonから読み込む（ファイルがなければデフォルト値のまま） */
 void SaveDataManager::Load() {
     continue_ = ContinueData {};
     records_ = SaveRecords {};
@@ -152,7 +151,7 @@ void SaveDataManager::Load() {
         return;
     }
 
-    // 節がオブジェクトでなければ読まずに既定値のままにし、理由をログに残す
+    // 節がオブジェクトでなければ読まずに既定値のままにして理由をログに残す
     for (const char* section : { "continue", "records" }) {
         if (j.contains(section) && !j[section].is_object()) {
             Logger::LogWarning(std::string("セーブの節が不正です: ") + section);
@@ -212,7 +211,7 @@ void SaveDataManager::Load() {
     }
 }
 
-/** @brief save/save.json へ書き込む */
+/** @brief save/save.jsonへ書き込む */
 void SaveDataManager::Save() {
     if (!writesEnabled_) {
         return;
@@ -261,7 +260,7 @@ void SaveDataManager::Migrate(nlohmann::json& data, int sourceVersion) const {
     }
 }
 
-/** @brief RunData の現在状態をコンティニューデータとして保存する */
+/** @brief RunDataの現在状態をコンティニューデータとして保存する */
 void SaveDataManager::SaveContinue(const RunData& rd) {
     continue_.valid = true;
     continue_.hp = rd.GetHp();
@@ -278,17 +277,16 @@ void SaveDataManager::SaveContinue(const RunData& rd) {
     continue_.weaponIndex = equipment.index;
     continue_.selectedWeaponSlot = equipment.selectedSlot;
     continue_.pendingWeaponIndex = equipment.pendingWeaponIndex;
-    continue_.rangedWeaponIndex = equipment.rangedIndex;
     continue_.bossWeaponIndex = equipment.bossWeapon;
     continue_.bossPartnerIndex = equipment.bossPartner;
     Save();
 }
 
-/** @brief 保存済みのコンティニューデータを RunData へ復元する */
+/** @brief 保存済みのコンティニューデータをRunDataへ復元する */
 void SaveDataManager::LoadContinue(RunData& rd) const {
     rd.RestoreFromSave(continue_.hp, continue_.maxHp, continue_.score, continue_.floor,
         continue_.currentNode, continue_.skills, continue_.stageRecords);
-    // 再起動後もセーブの装備を使用し、タイトルデモ中の装備を引き継がない
+    // 再起動後もセーブの装備を使用してタイトルデモ中の装備を引き継がない
     auto* manager = WeaponManager::GetInstance();
     // 装備を記録していない古い版のセーブは、新しいランと同じ初期武器で再開する
     if (continue_.unlockedWeapons.empty()) {
@@ -306,7 +304,6 @@ void SaveDataManager::LoadContinue(RunData& rd) const {
     equipment.index = continue_.weaponIndex;
     equipment.selectedSlot = continue_.selectedWeaponSlot;
     equipment.pendingWeaponIndex = continue_.pendingWeaponIndex;
-    equipment.rangedIndex = continue_.rangedWeaponIndex;
     equipment.bossWeapon = continue_.bossWeaponIndex;
     equipment.bossPartner = continue_.bossPartnerIndex;
     manager->RestoreSnapshot(equipment);

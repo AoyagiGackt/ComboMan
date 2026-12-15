@@ -99,7 +99,7 @@ EnemyTuning* EnemyTuning::GetInstance() {
     return &sInstance;
 }
 
-/** @brief enemy_params.json を読み込んで初期化する */
+/** @brief enemy_params.jsonを読み込んで初期化する */
 EnemyTuning::EnemyTuning() {
     Reload();
 }
@@ -135,6 +135,7 @@ void EnemyTuning::Reload() {
             { nullptr, "bodyHalfWidth", &EnemyVisualTuning::bodyHalfWidth },
             { nullptr, "bodyHeight", &EnemyVisualTuning::bodyHeight },
             { nullptr, "depthOffset", &EnemyVisualTuning::depthOffset },
+            { nullptr, "body", &EnemyVisualTuning::body },
         };
         for (const auto& [kind, value] : root["visuals"].items()) {
             if (!value.is_object()) {

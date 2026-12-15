@@ -129,19 +129,8 @@ aiColor4D Sample(const Surface& surface, const Triangle& triangle) {
 float Edge(const aiVector3D& a, const aiVector3D& b, float x, float y) {
     return (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x);
 }
-/** @brief 透明背景へモデルを描く */
-bool Bake(const std::string& model, const std::string& texture, std::vector<uint8_t>& pixels) {
-    Assimp::Importer importer;
-    const aiScene* scene = importer.ReadFile(model, aiProcess_Triangulate | aiProcess_FlipUVs
-        | aiProcess_GenSmoothNormals | aiProcess_MakeLeftHanded | aiProcess_FlipWindingOrder);
-    if (!scene || !scene->mRootNode) {
-        return false;
-    }
-    std::vector<Triangle> triangles;
-    Collect(*scene, *scene->mRootNode, aiMatrix4x4 {}, triangles);
-    if (triangles.empty()) {
-        return false;
-    }
+/** @brief マテリアルごとの色とテクスチャを読む */
+std::vector<Surface> LoadSurfaces(const aiScene* scene, const std::string& model, const std::string& texture) {
     std::vector<Surface> surfaces(scene->mNumMaterials);
     for (unsigned int i = 0; i < scene->mNumMaterials; ++i) {
         scene->mMaterials[i]->Get(AI_MATKEY_COLOR_DIFFUSE, surfaces[i].color);
@@ -163,6 +152,58 @@ bool Bake(const std::string& model, const std::string& texture, std::vector<uint
             }
         }
     }
+    return surfaces;
+}
+
+/** @brief 画面へ写した三角形を、手前にある所だけ塗る */
+void FillTriangle(const Triangle& triangle, float area, const aiColor4D& color, float shade,
+    std::vector<uint8_t>& pixels, std::vector<float>& depths) {
+    const float size = static_cast<float>(kSize);
+    const auto& a = triangle.vertices[0].position;
+    const auto& b = triangle.vertices[1].position;
+    const auto& c = triangle.vertices[2].position;
+    const int minX = static_cast<int>(std::floor((std::max)(0.0f, (std::min)({ a.x, b.x, c.x }))));
+    const int minY = static_cast<int>(std::floor((std::max)(0.0f, (std::min)({ a.y, b.y, c.y }))));
+    const int maxX = static_cast<int>((std::min)(size - 1.0f, std::ceil((std::max)({ a.x, b.x, c.x }))));
+    const int maxY = static_cast<int>((std::min)(size - 1.0f, std::ceil((std::max)({ a.y, b.y, c.y }))));
+    for (int y = minY; y <= maxY; ++y) {
+        for (int x = minX; x <= maxX; ++x) {
+            const float px = static_cast<float>(x) + kHalf;
+            const float py = static_cast<float>(y) + kHalf;
+            const float w0 = Edge(b, c, px, py) / area;
+            const float w1 = Edge(c, a, px, py) / area;
+            const float w2 = 1.0f - w0 - w1;
+            if (w0 < 0.0f || w1 < 0.0f || w2 < 0.0f) {
+                continue;
+            }
+            const float depth = w0 * a.z + w1 * b.z + w2 * c.z;
+            const size_t index = static_cast<size_t>(y) * kSize + static_cast<size_t>(x);
+            if (depth <= depths[index]) {
+                continue;
+            }
+            depths[index] = depth;
+            const std::array<float, kChannels> rgba = { color.r * shade, color.g * shade, color.b * shade, color.a };
+            for (size_t channel = 0; channel < kChannels; ++channel) {
+                pixels[index * kChannels + channel] = static_cast<uint8_t>(std::clamp(rgba[channel], 0.0f, 1.0f) * kByteMax);
+            }
+        }
+    }
+}
+
+/** @brief 透明背景へモデルを描く */
+bool Bake(const std::string& model, const std::string& texture, std::vector<uint8_t>& pixels) {
+    Assimp::Importer importer;
+    const aiScene* scene = importer.ReadFile(model, aiProcess_Triangulate | aiProcess_FlipUVs
+        | aiProcess_GenSmoothNormals | aiProcess_MakeLeftHanded | aiProcess_FlipWindingOrder);
+    if (!scene || !scene->mRootNode) {
+        return false;
+    }
+    std::vector<Triangle> triangles;
+    Collect(*scene, *scene->mRootNode, aiMatrix4x4 {}, triangles);
+    if (triangles.empty()) {
+        return false;
+    }
+    const std::vector<Surface> surfaces = LoadSurfaces(scene, model, texture);
     aiVector3D low((std::numeric_limits<float>::max)(), (std::numeric_limits<float>::max)(), 0.0f);
     aiVector3D high((std::numeric_limits<float>::lowest)(), (std::numeric_limits<float>::lowest)(), 0.0f);
     for (const auto& triangle : triangles) {
@@ -201,32 +242,7 @@ bool Bake(const std::string& model, const std::string& texture, std::vector<uint
         if (std::abs(area) < kEpsilon) {
             continue;
         }
-        const int minX = static_cast<int>(std::floor((std::max)(0.0f, (std::min)({ a.x, b.x, c.x }))));
-        const int minY = static_cast<int>(std::floor((std::max)(0.0f, (std::min)({ a.y, b.y, c.y }))));
-        const int maxX = static_cast<int>((std::min)(size - 1.0f, std::ceil((std::max)({ a.x, b.x, c.x }))));
-        const int maxY = static_cast<int>((std::min)(size - 1.0f, std::ceil((std::max)({ a.y, b.y, c.y }))));
-        for (int y = minY; y <= maxY; ++y) {
-            for (int x = minX; x <= maxX; ++x) {
-                const float px = static_cast<float>(x) + kHalf;
-                const float py = static_cast<float>(y) + kHalf;
-                const float w0 = Edge(b, c, px, py) / area;
-                const float w1 = Edge(c, a, px, py) / area;
-                const float w2 = 1.0f - w0 - w1;
-                if (w0 < 0.0f || w1 < 0.0f || w2 < 0.0f) {
-                    continue;
-                }
-                const float depth = w0 * a.z + w1 * b.z + w2 * c.z;
-                const size_t index = static_cast<size_t>(y) * kSize + static_cast<size_t>(x);
-                if (depth <= depths[index]) {
-                    continue;
-                }
-                depths[index] = depth;
-                const std::array<float, kChannels> rgba = { color.r * shade, color.g * shade, color.b * shade, color.a };
-                for (size_t channel = 0; channel < kChannels; ++channel) {
-                    pixels[index * kChannels + channel] = static_cast<uint8_t>(std::clamp(rgba[channel], 0.0f, 1.0f) * kByteMax);
-                }
-            }
-        }
+        FillTriangle(triangle, area, color, shade, pixels, depths);
     }
     return true;
 }
@@ -248,7 +264,7 @@ uint64_t ModelThumbnailBaker::RequestThumbnail(const std::string& model, const s
     return it->second;
 }
 
-/** @brief 失敗もキャッシュに残し、読み込みと描画は別スレッドで行ってGPUへの転送だけをここで行う */
+/** @brief 失敗もキャッシュに残して読み込みと描画は別スレッドで行ってGPUへの転送だけをここで行う */
 void ModelThumbnailBaker::Update() {
     // 作り終えた1件があればGPUへ送る（まだ作っている途中なら待たずに戻る）
     if (inFlight_.valid() && inFlight_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {

@@ -9,14 +9,14 @@ namespace engine::game {
  * @file AnimationStateMachine.h
  * @brief アニメーション状態マシン
  *
- * 複数のアニメーション（歩き・走り・攻撃など）を状態として登録し、
+ * 複数のアニメーション（歩き・走り・攻撃など）を状態として登録して
  * トリガーやアニメーション終了条件で自動的に遷移管理します
  *
  * ■ 基本的な使い方
  * @code
  *   AnimationStateMachine sm;
  *
- *   // 状態を登録（loop=true にするとアニメーション終了後に先頭に戻る）
+ *   // 状態を登録（loop=trueにするとアニメーション終了後に先頭に戻る）
  *   sm.AddState("Idle",   &idleAnim,   true);
  *   sm.AddState("Walk",   &walkAnim,   true);
  *   sm.AddState("Attack", &attackAnim, false); // 攻撃は1回のみ
@@ -38,7 +38,7 @@ namespace engine::game {
  *   if (input->PushKey(DIK_W)) { sm.Trigger("startWalk"); }
  *   if (!input->PushKey(DIK_W)) { sm.Trigger("stopWalk"); }
  *
- *   // アニメーション値の取得（SkinnedObject3d や Object3d に適用）
+ *   // アニメーション値の取得（SkinnedObject3dやObject3dに適用）
  *   const engine::graphics::Animation* anim = sm.GetCurrentAnimation();
  *   float t = sm.GetCurrentTime();
  *   NodeAnimation& nodeAnim = anim->nodeAnimations.at("Bone_001");
@@ -47,7 +47,7 @@ namespace engine::game {
  * @endcode
  */
 /**
- * @brief 複数のアニメーションを状態として登録し、トリガーや再生終了で自動的に遷移させるステートマシン
+ * @brief 複数のアニメーションを状態として登録してトリガーや再生終了で自動的に遷移させるステートマシン
  */
 class AnimationStateMachine {
 public:
@@ -61,7 +61,7 @@ public:
      * @param name  状態の名前（一意）
      * @param anim  アニメーションデータへのポインタ（寿命はユーザーが管理）
      * @param loop  true=ループ再生 / false=1回再生して停止
-     * @param speed 再生速度の倍率（デフォルト 1.0）
+     * @param speed 再生速度の倍率（デフォルト1.0）
      */
     void AddState(const std::string& name, engine::graphics::Animation* anim, bool loop = true, float speed = 1.0f);
 
@@ -71,13 +71,13 @@ public:
      * @brief トリガー名による遷移を追加する
      * @param from    遷移元の状態名
      * @param to      遷移先の状態名
-     * @param trigger Trigger() で指定するトリガー名
+     * @param trigger Trigger()で指定するトリガー名
      */
     void AddTransition(const std::string& from, const std::string& to, const std::string& trigger);
 
     /**
-     * @brief アニメーション終了時の自動遷移を追加する（loop=false の状態向け）
-     * @param from 遷移元（loop=false であること）
+     * @brief アニメーション終了時の自動遷移を追加する（loop=falseの状態向け）
+     * @param from 遷移元（loop=falseであること）
      * @param to   遷移先
      */
     void AddAutoTransition(const std::string& from, const std::string& to);
@@ -101,7 +101,7 @@ public:
      * @brief 毎フレームの更新処理
      * @param dt デルタタイム（秒）
      *
-     * アニメーション時刻を進め、loop=false の状態でアニメーションが
+     * アニメーション時刻を進め、loop=falseの状態でアニメーションが
      * 終了した場合に自動遷移を実行する
      */
     void Update(float dt);
@@ -119,8 +119,8 @@ public:
     }
 
     /**
-     * @brief 現在の engine::graphics::Animation データへのポインタを返す
-     * @return nullptr は状態が未セットの場合
+     * @brief 現在のengine::graphics::Animationデータへのポインタを返す
+     * @return nullptrは状態が未セットの場合
      */
     const engine::graphics::Animation* GetCurrentAnimation() const;
 
@@ -132,7 +132,7 @@ public:
     }
 
     /**
-     * @brief 現在の状態のアニメーションが終端まで達したか（loop=false の場合のみ有効）
+     * @brief 現在の状態のアニメーションが終端まで達したか（loop=falseの場合のみ有効）
      */
     bool IsCurrentAnimationFinished() const;
 
@@ -144,11 +144,11 @@ private:
         engine::graphics::Animation* anim = nullptr;
         bool loop = true;
         float speed = 1.0f;
-        std::string autoTransitionTo; ///< loop=false 終了後に遷移する先（空文字=自動遷移なし）
+        std::string autoTransitionTo; ///< loop=false終了後に遷移する先（空文字=自動遷移なし）
     };
 
     // 遷移ルール
-    /** @brief 1つの遷移ルール（トリガー名が一致したら to の状態へ遷移する） */
+    /** @brief 1つの遷移ルール（トリガー名が一致したらtoの状態へ遷移する） */
     struct Transition {
         std::string to;
         std::string trigger;

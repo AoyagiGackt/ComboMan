@@ -16,7 +16,7 @@
 namespace engine::game {
 
 namespace {
-// ShowMessage で出す文字（画面の下寄り中央、最後の時間で薄く消える）
+// ShowMessageで出す文字（画面の下寄り中央、最後の時間で薄く消える）
 constexpr float kMessageY = 560.0f;
 constexpr float kMessageScale = 1.6f;
 constexpr Vector4 kMessageColor = { 1.0f, 1.0f, 1.0f, 1.0f };
@@ -26,7 +26,7 @@ constexpr float kMessageFadeSeconds = 0.3f;
 constexpr float kCenterFactor = 0.5f; // 文字を左右の中央にそろえる時に幅へ掛ける割合
 } // namespace
 
-/** @brief SceneEffectBridge へ文字・カメラ・操作停止の受け口を登録する */
+/** @brief SceneEffectBridgeへ文字・カメラ・操作停止の受け口を登録する */
 void ScriptEffectReceiver::Register(Input* input) {
     input_ = input;
     auto* bridge = SceneEffectBridge::GetInstance();
@@ -73,7 +73,7 @@ void ScriptEffectReceiver::ApplyControlLock() {
     }
 }
 
-/** @brief カメラを向ける先があれば取り出し、残り時間を1フレームぶん減らす */
+/** @brief カメラを向ける先があれば取り出して残り時間を1フレームぶん減らす */
 bool ScriptEffectReceiver::TakeCameraFocus(Vector3& focus) {
     if (cameraFocusSeconds_ <= 0.0f) {
         return false;

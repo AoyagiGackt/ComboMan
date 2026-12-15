@@ -4,6 +4,7 @@
  */
 #include "BaseScene.h"
 #include "Camera.h"
+#include "FrameProfiler.h"
 #include "GameConstants.h"
 #include "JsonHelper.h"
 #include "ModelCommon.h"
@@ -24,8 +25,8 @@ namespace engine::game {
 namespace {
 constexpr int kNoEditorPlayerVisualPreset = -1; // プレイヤーがいないシーンで返す見た目の種類
 constexpr const char* kSceneCameraConfigPath = "Resources/Config/scene_cameras.json"; // シーンごとのカメラの初期位置
-constexpr size_t kCameraStartComponents = 2; // カメラの初期位置は [x, y] の2要素
-constexpr Vector3 kDefaultCameraStart = { 19.0f, 6.0f, 0.0f }; // scene_cameras.json に無い時のカメラの初期位置（z は使わない）
+constexpr size_t kCameraStartComponents = 2; // カメラの初期位置は[x, y]の2要素
+constexpr Vector3 kDefaultCameraStart = { 19.0f, 6.0f, 0.0f }; // scene_cameras.jsonに無い時のカメラの初期位置（zは使わない）
 } // namespace
 
 /** @brief ステージエディタを生成して初期化する */
@@ -33,7 +34,7 @@ BaseScene::BaseScene()
     : stageEditor_(std::make_unique<StageEditor>()) {
 }
 
-/** @brief unique_ptr で持つ不完全型のメンバを破棄するため、定義を cpp に置く */
+/** @brief unique_ptrで持つ不完全型のメンバを破棄するため、定義をcppに置く */
 BaseScene::~BaseScene() = default;
 
 /** @brief エディタのトリガー判定に使うプレイヤー位置（プレイヤーがいないシーンは原点） */
@@ -42,12 +43,12 @@ Vector3 BaseScene::GetEditorPlayerPos() const {
     return player ? player->GetPosition() : Vector3 { };
 }
 
-/** @brief Init()時にPlayerとしてRegisterExternalEntity()する対象の位置操作（プレイヤーがいないシーンは nullptr） */
+/** @brief Init()時にPlayerとしてRegisterExternalEntity()する対象の位置操作（プレイヤーがいないシーンはnullptr） */
 IPositionTarget* BaseScene::GetEditorPlayerPositionTarget() const {
     return GetEditorPlayer();
 }
 
-/** @brief エディタで選んだプレイヤーの見た目の種類を返す（プレイヤーがいないシーンは -1） */
+/** @brief エディタで選んだプレイヤーの見た目の種類を返す（プレイヤーがいないシーンは-1） */
 int BaseScene::GetEditorPlayerVisualPreset() const {
     const Player* player = GetEditorPlayer();
     return player ? player->GetVisualPreset() : kNoEditorPlayerVisualPreset;
@@ -136,7 +137,10 @@ void BaseScene::Tick() {
 
     Update();
     // 親子追従やenemy系のAI/重力は表示状態に関係なく毎フレーム進める
-    GetStageEditor().UpdateObjects(GetEditorParticleManager(), GetEditorPlayerPos());
+    {
+        const engine::graphics::ScopedCpuSection cpuSection("配置物と敵");
+        GetStageEditor().UpdateObjects(GetEditorParticleManager(), GetEditorPlayerPos());
+    }
     // 配置物の更新で実体が作り直された場合に備えて取り直す
     SynchronizeEditorReferences();
 }
@@ -159,7 +163,7 @@ void BaseScene::BuildRenderFoundation(DirectXCommon* dxCommon, engine::graphics:
     const char* cameraKey, const RenderFoundationTargets& targets) {
     BuildRenderFoundation(dxCommon, srvManager, targets);
 
-    // カメラを scene_cameras.json の初期位置（奥行きは共通のカメラ距離）に置く
+    // カメラをscene_cameras.jsonの初期位置（奥行きは共通のカメラ距離）に置く
     const nlohmann::json cameras = JsonHelper::Load(kSceneCameraConfigPath);
     const nlohmann::json& start = cameras.contains(cameraKey) ? cameras[cameraKey] : nlohmann::json::array();
     const float startX = start.is_array() && start.size() >= kCameraStartComponents ? start[0].get<float>() : kDefaultCameraStart.x;

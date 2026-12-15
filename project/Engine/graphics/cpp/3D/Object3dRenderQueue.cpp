@@ -1,6 +1,6 @@
 /**
  * @file Object3dRenderQueue.cpp
- * @brief 描く Object3d を集めてから並べ替えて描くクラスの実装
+ * @brief 描くObject3dを集めてから並べ替えて描くクラスの実装
  */
 #include "Object3dRenderQueue.h"
 #include "Object3d.h"
@@ -46,6 +46,8 @@ void Object3dRenderQueue::Add(Object3d* object) {
 void Object3dRenderQueue::Sort(const Vector3& cameraPosition) {
     // 範囲ごとの数は範囲の先頭の位置に書くので、集めた数だけ用意しておく
     rangeStats_.assign(entries_.size(), Stats {});
+    // この後は複数のスレッドで描かれることがあるので共通カメラの行列をここで決めておく
+    Object3d::PrepareParallelDraw();
     if (!sSortingEnabled) {
         return;
     }
@@ -88,7 +90,7 @@ void Object3dRenderQueue::DrawRange(size_t begin, size_t end) {
     if (begin >= end) {
         return;
     }
-    // Sort を呼ばずに描いた時も数を書けるようにする（範囲を分けずに描く時だけここで用意される）
+    // Sortを呼ばずに描いた時も数を書けるようにする（範囲を分けずに描く時だけここで用意される）
     if (rangeStats_.size() < entries_.size()) {
         rangeStats_.assign(entries_.size(), Stats {});
     }
@@ -130,7 +132,7 @@ void Object3dRenderQueue::DrawRange(size_t begin, size_t end) {
     sFrameInstanced += stats.instancedObjects;
 }
 
-/** @brief フレームごとの数を取り出して 0 に戻す */
+/** @brief フレームごとの数を取り出して0に戻す */
 Object3dRenderQueue::Stats Object3dRenderQueue::TakeFrameStats() {
     Stats stats;
     stats.drawn = sFrameDrawn.exchange(0);
@@ -139,7 +141,7 @@ Object3dRenderQueue::Stats Object3dRenderQueue::TakeFrameStats() {
     return stats;
 }
 
-/** @brief 並べ替えた後、同じモデル・同じ見分けの不透明な物が i から何個続くか（まとめ描きを切っている時は 1） */
+/** @brief 並べ替えた後、同じモデル・同じ見分けの不透明な物がiから何個続くか（まとめ描きを切っている時は1） */
 size_t Object3dRenderQueue::CountGroup(size_t i, size_t end) const {
     const Entry& head = entries_[i];
     // 並べ替えていない時は同じ物が並ぶとは限らず、半透明な物は1体ずつ奥から描くので、まとめない

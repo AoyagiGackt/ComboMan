@@ -3,21 +3,27 @@
  * @brief Frameworkを継承したゲーム固有の初期化・更新・描画・シーン遷移制御（MyGame）の実装
  */
 #include "MyGame.h"
+#include "GpuProfiler.h"
+#include "QuitConfirmDialog.h"
 #include "TextDrawLog.h"
 #include "EngineContext.h"
 #include "GameActions.h"
 #include "GameAudio.h"
+#include "AnimationBlendTuning.h"
 #include "AssetPack.h"
 #include "Audio.h"
 #include "BossBattleDirector.h"
 #include "BossMotion.h"
 #include "ClearScene.h"
+#include "ComboMotion.h"
 #include "CombatTuning.h"
 #include "EnemyTuning.h"
 #include "BitmapFontRenderer.h"
 #include "EnemyBodyTuning.h"
 #include "JsonHelper.h"
 #include "EnemyLookTuning.h"
+#include "EnemyFightStyle.h"
+#include "EnemyBehaviorPattern.h"
 #include "EnemyTypeLibrary.h"
 #include "FinalBossTuning.h"
 #include "GameRules.h"
@@ -76,7 +82,7 @@ namespace {
 constexpr double kFileTimeTicksPerMillisecond = 10000.0; // FILETIMEは100ナノ秒単位
 constexpr const char* kFontConfigPath = "Resources/Config/fonts.json"; // 文字の絵に使うフォントの指定
 
-/** @brief 文字の絵に使うフォントを fonts.json から決める（書いていなければ Windows のフォント） */
+/** @brief 文字の絵に使うフォントをfonts.jsonから決める（書いていなければWindowsのフォント） */
 void ConfigureGameFonts() {
     const nlohmann::json root = JsonHelper::Load(kFontConfigPath);
     if (!root.is_object()) {
@@ -160,7 +166,7 @@ void DrawSceneNavigation() {
     }
 }
 
-/** @brief 場面の名前を、F8 の一覧に出す日本語の名前にする（表に無ければそのまま） */
+/** @brief 場面の名前を、F8の一覧に出す日本語の名前にする（表に無ければそのまま） */
 std::string ScenePlaceLabel(const std::string& sceneName) {
     // 場面の名前と一覧に出す名前
     static constexpr std::pair<const char*, const char*> kPlaceLabels[] = {
@@ -182,7 +188,10 @@ void SetupConfigEditor() {
     // ここに無いファイルは保存しても次回起動時の反映になる（起動時に部品の数を決める演出などは、途中で読み直すと数が合わなくなるため登録しない）
     editor->SetReloadCallback("player_params.json", [] { game::PlayerTuning::Reload(); });
     editor->SetReloadCallback("combat_tuning.json", [] { game::CombatTuning::GetInstance()->Reload(); });
+    editor->SetReloadCallback("animation_blend.json", [] { game::AnimationBlendTuning::Reload(); });
     editor->SetReloadCallback("enemy_looks.json", [] { game::EnemyLookTuning::Reload(); });
+    editor->SetReloadCallback("enemy_behavior_patterns.json", [] { game::EnemyBehaviorPattern::Reload(); });
+    editor->SetReloadCallback("enemy_fight_styles.json", [] { game::EnemyFightStyle::Reload(); });
     editor->SetReloadCallback("enemy_bodies.json", [] { game::enemyBody::Reload(); });
     editor->SetReloadCallback("enemy_params.json", [] { game::EnemyTuning::GetInstance()->Reload(); });
     editor->SetReloadCallback("enemy_types.json", [] { game::EnemyTypeLibrary::GetInstance()->Reload(); });
@@ -213,10 +222,38 @@ void SetupConfigEditor() {
 } // namespace
 using namespace engine::game;
 
+/** @brief 確認画面の描画資源は基盤の初期化後に用意する */
+MyGame::MyGame() = default;
+
+/** @brief 所有する確認画面の型が確定した場所で破棄する */
+MyGame::~MyGame() = default;
+
+/** @brief 自動テストと確認中の再押下はそのまま終了判定へ渡す */
+bool MyGame::ShouldEndOnEscape() {
+    if (smokeTest_.IsRunning() || quitConfirmDialog_->IsOpen()) {
+        return true;
+    }
+    quitConfirmDialog_->Open();
+    return false;
+}
+
+/** @brief 重かったフレームの記録にはシーンの名前を添える */
+std::string MyGame::PlaceName() const {
+    return SceneManager::GetInstance()->GetCurrentSceneName();
+}
+
 /** @brief ゲーム固有の初期化処理 */
 void MyGame::Initialize() {
     // 自動テストで起動していれば、乱数を作る物より先に乱数の元の種を決める（同じ種なら同じ動きになる）
     SmokeTestRunner::ApplySeedFromCommandLine(gameSmokeTest_);
+
+    // 技の動きは設定の中で一番大きく最初のフレームで読むと画面が止まるので先に裏で読み始める
+    motionLoader_ = std::jthread([] {
+        const auto start = std::chrono::steady_clock::now();
+        game::ComboMotionLibrary::GetInstance();
+        const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start);
+        Logger::LogInfo("[LoadProfile] 技の動きの読み込み（裏）: " + std::to_string(elapsed.count()) + " ms");
+    });
 
     // 基盤の初期化
     Framework::Initialize();
@@ -252,17 +289,21 @@ void MyGame::Initialize() {
         GetImGuiManager());
     LogLoadProfile("タイトル準備完了");
 
+    // シーンを切り替えても同じ確認画面の描画資源を使う
+    quitConfirmDialog_ = std::make_unique<game::QuitConfirmDialog>();
+    quitConfirmDialog_->Initialize(GetDirectXCommon());
+
     // スコアランキングを読み込む（コンティニューデータと通算記録はシーン生成の前に読み込み済み）
     ScoreManager::GetInstance()->LoadScores();
 
     // スクリーンフラッシュ初期化
     ScreenFlash::GetInstance()->Initialize(GetDirectXCommon());
 
-    // --smoke-test で起動したら自動テストプレイを始める（画面の更新を待たずに速く回すため VSync は切る）
-    // --realtime も付けた時は、人が画面を見ながら確かめられるよう、ふだんの速さのまま進める
+    // --smoke-testで起動したら自動テストプレイを始める（画面の更新を待たずに速く回すためVSyncは切る）
+    // --realtimeも付けた時は、人が画面を見ながら確かめられるよう、ふだんの速さのまま進める
     if (smokeTest_.StartIfRequested(GetInput(), GetDirectXCommon(), gameSmokeTest_) && !smokeTest_.WantsRealtime()) {
         GetDirectXCommon()->SetVSyncEnabled(false);
-        // 1秒60フレームで待つのもやめ、手順の表の speed の回数だけ1回の描画の間にゲームを進める
+        // 1秒60フレームで待つのもやめ、手順の表のspeedの回数だけ1回の描画の間にゲームを進める
         GetDirectXCommon()->GetFrameLimiter().SetEnabled(false);
         fastSmokeTest_ = true;
     }
@@ -274,8 +315,22 @@ void MyGame::Initialize() {
 
 /** @brief ゲーム固有の更新処理（自動テストの速回しの時は、1回描くごとに何回か進める） */
 void MyGame::Update() {
+    // 確認中は入力だけを取り直し閉じる操作を背後のシーンへ渡さない
+    if (quitConfirmDialog_->IsOpen()) {
+        Framework::Update();
+        // 曲は再生しながら読み足しているので止めると途中で途切れる
+        GetAudio()->Update(gameConstants::kFrameDeltaTime);
+        if (!GetInput()->TriggerKey(DIK_ESCAPE) && quitConfirmDialog_->Update(*GetInput())) {
+            RequestEnd();
+        }
+        frameClock_.Reset();
+        GetImGuiManager()->End();
+        return;
+    }
+    quitConfirmDialog_->InvalidateBackground();
+
     // 自動テストの速さが等速と速回しの間で変わったら（再生で見つけた所が近づいた時・PageUp / PageDown）、
-    // VSync と1秒60フレームの待ちを合わせ直す
+    // VSyncと1秒60フレームの待ちを合わせ直す
     const bool wantsFast = smokeTest_.IsRunning() && !smokeTest_.WantsRealtime();
     if (wantsFast != fastSmokeTest_) {
         GetDirectXCommon()->SetVSyncEnabled(!wantsFast);
@@ -286,39 +341,166 @@ void MyGame::Update() {
     const int updates = fastSmokeTest_ ? smokeTest_.GetUpdatesPerDraw() : frameClock_.UpdatesThisFrame();
     const auto loopStart = std::chrono::steady_clock::now();
     for (int i = 0; i < updates; ++i) {
-        // 更新そのものが重い PC では、取り戻しの更新を重ねるほど次の描画が遅れてさらに遅れる
+        // 更新そのものが重いPCでは、取り戻しの更新を重ねるほど次の描画が遅れてさらに遅れる
         // 決めた時間を使い切ったら残りは取り戻さず、遅れは捨てる（速回しの自動テストは回数どおり回す）
         if (i > 0 && !fastSmokeTest_
             && std::chrono::duration<double>(std::chrono::steady_clock::now() - loopStart).count() >= kCatchUpBudgetSeconds) {
             break;
         }
-        // 描かなかった回の ImGui のフレームは、次を始める前に閉じておく
+        // 描かなかった回のImGuiのフレームは、次を始める前に閉じておく
         if (i > 0) {
             GetImGuiManager()->EndFrameWithoutRender();
         }
         UpdateOnce();
-        if (IsEndRequested()) {
+        // 追いつき更新で押下が消える前に基盤の終了判定へ渡す
+        if (IsEndRequested() || GetInput()->TriggerKey(DIK_ESCAPE)) {
             return;
         }
     }
 }
 
+#ifdef USE_IMGUI
+/** @brief エンジンの状態と描画の切り替えと音量を並べる */
+void MyGame::DrawEngineStatus() {
+    GpuProfiler::GetInstance()->DrawImGuiContents();
+    ImGui::Separator();
+    ImGui::Text("Gamepad %s", GetInput()->IsGamepadConnected() ? "Connected" : "Disconnected");
+    // 配置物の描画を複数のスレッドでバンドルへ記録するか（切って重さを比べられる）
+    bool parallelRecording = ParallelBundleRecorder::IsEnabled();
+    if (ImGui::Checkbox("配置物の描画を複数のスレッドで記録", &parallelRecording)) {
+        ParallelBundleRecorder::SetEnabled(parallelRecording);
+    }
+    bool hotReloadEnabled = engine::Services().textures->IsHotReloadEnabled();
+    if (ImGui::Checkbox("ゲーム中のテクスチャホットリロード", &hotReloadEnabled)) {
+        engine::Services().textures->SetHotReloadEnabled(hotReloadEnabled);
+    }
+
+    // 画面外の3Dの物を描かない判定（切ると全部描くので、数と重さを比べられる）
+    bool frustumCulling = Object3d::IsFrustumCullingEnabled();
+    if (ImGui::Checkbox("画面外の物を描かない", &frustumCulling)) {
+        Object3d::SetFrustumCullingEnabled(frustumCulling);
+    }
+    ImGui::Text("3D の物  描いた %u  画面外で省いた %u", lastDrawnObjects_, lastCulledObjects_);
+    // 配置物をモデルごと・手前からの順に並べて描くか（切ると置いた順のまま描くので、重さを比べられる）
+    bool sortObjects = Object3dRenderQueue::IsSortingEnabled();
+    if (ImGui::Checkbox("配置物を並べ替えて描く", &sortObjects)) {
+        Object3dRenderQueue::SetSortingEnabled(sortObjects);
+    }
+    // 同じモデル・同じ見た目の配置物を1回の命令でまとめて描くか（並べ替えを切ると使わない）
+    bool instancing = Object3dRenderQueue::IsInstancingEnabled();
+    if (ImGui::Checkbox("同じ配置物をまとめて1回で描く", &instancing)) {
+        Object3dRenderQueue::SetInstancingEnabled(instancing);
+    }
+    ImGui::Text("配置物  描いた %u  命令 %u  まとめ描き %u", lastQueueStats_.drawn, lastQueueStats_.drawCalls, lastQueueStats_.instancedObjects);
+    // 捨てられたGPUの資源のうち、GPUが使い終わるのを待っている数
+    ImGui::Text("解放待ちの GPU 資源 %zu", GetDirectXCommon()->GetDeferredReleaseQueue().GetPendingCount());
+    // GPUが数えて描いた粒の数（数フレーム前の値を読み戻したもの）
+    ImGui::Text("生きている粒 %u", engine::Services().particles->GetGpuAliveParticleCount());
+    // パイプラインの保存と再利用（2回目の起動から取り出せる数が増える）と、シェーダーのホットリロード
+    const PipelineCache::Stats pipelineStats = PipelineCache::GetInstance()->GetStats();
+    ImGui::Text("パイプライン  保存から %u  新しく %u  %.1f ms  読み直し %u", pipelineStats.hits, pipelineStats.misses,
+        pipelineStats.createMilliseconds, pipelineStats.reloaded);
+    bool shaderHotReload = PipelineCache::GetInstance()->IsHotReloadEnabled();
+    if (ImGui::Checkbox("ゲーム中のシェーダーホットリロード", &shaderHotReload)) {
+        PipelineCache::GetInstance()->SetHotReloadEnabled(shaderHotReload);
+    }
+
+    bool vsync = GetDirectXCommon()->IsVSyncEnabled();
+    if (ImGui::Checkbox("VSync", &vsync)) {
+        GetDirectXCommon()->SetVSyncEnabled(vsync);
+    }
+
+    GameSettings settings = GameSettingsManager::GetInstance()->Get();
+    bool settingsChanged = false;
+    settingsChanged |= ImGui::SliderFloat("BGM", &settings.bgmVolume, 0.0f, 1.0f);
+    settingsChanged |= ImGui::SliderFloat("SE", &settings.seVolume, 0.0f, 1.0f);
+    if (settingsChanged) {
+        GetAudio()->SetBGMVolume(settings.bgmVolume);
+        GetAudio()->SetSEVolume(settings.seVolume);
+        GameSettingsManager::GetInstance()->Apply(settings);
+        GameSettingsManager::GetInstance()->Save();
+    }
+}
+#endif
+
+#ifdef USE_IMGUI
+/** @brief F8で開くエディタとツールの窓を描く */
+void MyGame::DrawEditorHubWindow() {
+    auto* editorHub = editor::EditorHub::GetInstance();
+    const bool panelOpen = ImGui::Begin("エディタとツール (F8)", &showEngineDiagnostics_);
+    if (panelOpen) {
+        // 今のシーンで使えるエディタを、キーを覚えなくても開けるように並べる
+        ImGui::SeparatorText("シーンの移動");
+        DrawSceneNavigation();
+        ImGui::SeparatorText("エディタ");
+        editorHub->DrawList();
+        // 調整値のJSONをテキストエディタなどで直した時に、起動し直さずにまとめて反映する
+        if (ImGui::Button("実行中に反映できる設定を読み直す")) {
+            const JsonConfigEditor::ReloadAllResult reloaded = JsonConfigEditor::GetInstance()->ReloadAll();
+            configReloadStatus_ = std::format("ゲームへ {} 個読み直しました、ほかの設定ファイルは次の起動から反映されます", reloaded.gameReloaded);
+            if (reloaded.keptUnsaved > 0) {
+                configReloadStatus_ += std::format("（調整値エディタで保存していない {} 個は変更を残すため表示をそのままにしました）", reloaded.keptUnsaved);
+            }
+        }
+        if (ImGui::IsItemHovered()) {
+            graphics::editorUI::TooltipWrapped("途中で読み直しても安全な設定ファイルだけが対象です、敵の数や部品の数など起動の時に決まる物は次の起動から反映されます");
+        }
+        if (!configReloadStatus_.empty()) {
+            graphics::editorUI::TextDisabledWrapped("%s", configReloadStatus_.c_str());
+        }
+        ImGui::SeparatorText("エンジンの状態");
+        DrawEngineStatus();
+    }
+    ImGui::End();
+}
+#endif
+
+#ifdef USE_IMGUI
+/** @brief どの場面でも使えるエディタの開閉を受け付けて描く */
+void MyGame::UpdateEditors() {
+    // F8でエディタの一覧とエンジン共通の実行時診断を開閉する
+    if (GetInput()->TriggerKey(DIK_F8)) {
+        showEngineDiagnostics_ = !showEngineDiagnostics_;
+    }
+    // どのシーンでも使えるエディタも一覧に載せ、一覧で押されたら開閉する
+    auto* editorHub = editor::EditorHub::GetInstance();
+    if (editorHub->Offer("tuning", "調整値エディタ", "", "プレイヤーや敵の強さ、演出の長さなどの数値を日本語の名前と説明を見ながら直します",
+            JsonConfigEditor::GetInstance()->IsOpen())) {
+        JsonConfigEditor::GetInstance()->Toggle();
+    }
+    if (editorHub->Offer("sound", "音の割り当て", "", "効果音や曲をどの場面で鳴らすかを選びます", showSoundAssignEditor_)) {
+        showSoundAssignEditor_ = !showSoundAssignEditor_;
+    }
+    if (editorHub->Offer("postProcess", "画面の効果の順番", "", "ブルーム・トーンマップ・空間のゆがみなどを掛ける順番と掛けるかどうかを場面ごとに決めます", showPostProcessEditor_)) {
+        showPostProcessEditor_ = !showPostProcessEditor_;
+    }
+    if (showEngineDiagnostics_) {
+        DrawEditorHubWindow();
+    }
+    JsonConfigEditor::GetInstance()->Draw();
+    soundAssignEditor_.Draw(&showSoundAssignEditor_);
+    postProcessEditor_.Draw(&showPostProcessEditor_);
+    // このフレームの一覧を片付け、押された開閉の頼みを次のフレームへ渡す
+    editorHub->EndFrame();
+}
+#endif
+
 /** @brief ゲームを1回分進める */
 void MyGame::UpdateOnce() {
-    // 自動テストの間は 1回の更新の重さを測り始める
+    // 自動テストの間は1回の更新の重さを測り始める
     smokeTest_.BeginUpdate();
 
     // 基盤の更新
     Framework::Update();
 
 #ifdef USE_IMGUI
-    // F8 の一覧で、ほかの場面にあるエディタの使い道を出すため、今の場面の名前を渡す
+    // F8の一覧で、ほかの場面にあるエディタの使い道を出すため、今の場面の名前を渡す
     {
         editor::EditorHub::GetInstance()->SetPlaceLabel(ScenePlaceLabel(SceneManager::GetInstance()->GetCurrentSceneName()));
     }
 #endif
 
-    // 入力バッファ更新（Input::Update() の直後）
+    // 入力バッファ更新（Input::Update()の直後）
     InputBuffer::GetInstance()->Update(GetInput());
 
     // 時間管理・オーディオフェードを毎フレーム更新
@@ -342,112 +524,7 @@ void MyGame::UpdateOnce() {
     }
 
 #ifdef USE_IMGUI
-    // F8でエディタの一覧とエンジン共通の実行時診断を開閉する
-    if (GetInput()->TriggerKey(DIK_F8)) {
-        showEngineDiagnostics_ = !showEngineDiagnostics_;
-    }
-    // どのシーンでも使えるエディタも一覧に載せ、一覧で押されたら開閉する
-    auto* editorHub = editor::EditorHub::GetInstance();
-    if (editorHub->Offer("tuning", "調整値エディタ", "", "プレイヤーや敵の強さ、演出の長さなどの数値を日本語の名前と説明を見ながら直します",
-            JsonConfigEditor::GetInstance()->IsOpen())) {
-        JsonConfigEditor::GetInstance()->Toggle();
-    }
-    if (editorHub->Offer("sound", "音の割り当て", "", "効果音や曲をどの場面で鳴らすかを選びます", showSoundAssignEditor_)) {
-        showSoundAssignEditor_ = !showSoundAssignEditor_;
-    }
-    if (editorHub->Offer("postProcess", "画面の効果の順番", "", "ブルーム・トーンマップ・空間のゆがみなどを掛ける順番と掛けるかどうかを場面ごとに決めます", showPostProcessEditor_)) {
-        showPostProcessEditor_ = !showPostProcessEditor_;
-    }
-    if (showEngineDiagnostics_) {
-        const bool panelOpen = ImGui::Begin("エディタとツール (F8)", &showEngineDiagnostics_);
-        if (panelOpen) {
-            // 今のシーンで使えるエディタを、キーを覚えなくても開けるように並べる
-            ImGui::SeparatorText("シーンの移動");
-            DrawSceneNavigation();
-            ImGui::SeparatorText("エディタ");
-            editorHub->DrawList();
-            // 調整値の JSON をテキストエディタなどで直した時に、起動し直さずにまとめて反映する
-            if (ImGui::Button("実行中に反映できる設定を読み直す")) {
-                const JsonConfigEditor::ReloadAllResult reloaded = JsonConfigEditor::GetInstance()->ReloadAll();
-                configReloadStatus_ = std::format("ゲームへ {} 個読み直しました、ほかの設定ファイルは次の起動から反映されます", reloaded.gameReloaded);
-                if (reloaded.keptUnsaved > 0) {
-                    configReloadStatus_ += std::format("（調整値エディタで保存していない {} 個は変更を残すため表示をそのままにしました）", reloaded.keptUnsaved);
-                }
-            }
-            if (ImGui::IsItemHovered()) {
-                graphics::editorUI::TooltipWrapped("途中で読み直しても安全な設定ファイルだけが対象です、敵の数や部品の数など起動の時に決まる物は次の起動から反映されます");
-            }
-            if (!configReloadStatus_.empty()) {
-                graphics::editorUI::TextDisabledWrapped("%s", configReloadStatus_.c_str());
-            }
-            ImGui::SeparatorText("エンジンの状態");
-            auto* profiler = FrameProfiler::GetInstance();
-            ImGui::Text("CPU %.2f ms  %.1f FPS", profiler->GetMs(), profiler->GetFPS());
-            ImGui::Text("Gamepad %s", GetInput()->IsGamepadConnected() ? "Connected" : "Disconnected");
-            // 配置物の描画を複数のスレッドでバンドルへ記録するか（切って重さを比べられる）
-            bool parallelRecording = ParallelBundleRecorder::IsEnabled();
-            if (ImGui::Checkbox("配置物の描画を複数のスレッドで記録", &parallelRecording)) {
-                ParallelBundleRecorder::SetEnabled(parallelRecording);
-            }
-            bool hotReloadEnabled = engine::Services().textures->IsHotReloadEnabled();
-            if (ImGui::Checkbox("ゲーム中のテクスチャホットリロード", &hotReloadEnabled)) {
-                engine::Services().textures->SetHotReloadEnabled(hotReloadEnabled);
-            }
-
-            // 画面外の 3D の物を描かない判定（切ると全部描くので、数と重さを比べられる）
-            bool frustumCulling = Object3d::IsFrustumCullingEnabled();
-            if (ImGui::Checkbox("画面外の物を描かない", &frustumCulling)) {
-                Object3d::SetFrustumCullingEnabled(frustumCulling);
-            }
-            ImGui::Text("3D の物  描いた %u  画面外で省いた %u", lastDrawnObjects_, lastCulledObjects_);
-            // 配置物をモデルごと・手前からの順に並べて描くか（切ると置いた順のまま描くので、重さを比べられる）
-            bool sortObjects = Object3dRenderQueue::IsSortingEnabled();
-            if (ImGui::Checkbox("配置物を並べ替えて描く", &sortObjects)) {
-                Object3dRenderQueue::SetSortingEnabled(sortObjects);
-            }
-            // 同じモデル・同じ見た目の配置物を1回の命令でまとめて描くか（並べ替えを切ると使わない）
-            bool instancing = Object3dRenderQueue::IsInstancingEnabled();
-            if (ImGui::Checkbox("同じ配置物をまとめて1回で描く", &instancing)) {
-                Object3dRenderQueue::SetInstancingEnabled(instancing);
-            }
-            ImGui::Text("配置物  描いた %u  命令 %u  まとめ描き %u", lastQueueStats_.drawn, lastQueueStats_.drawCalls, lastQueueStats_.instancedObjects);
-            // 捨てられた GPU の資源のうち、GPU が使い終わるのを待っている数
-            ImGui::Text("解放待ちの GPU 資源 %zu", GetDirectXCommon()->GetDeferredReleaseQueue().GetPendingCount());
-            // GPU が数えて描いた粒の数（数フレーム前の値を読み戻したもの）
-            ImGui::Text("生きている粒 %u", engine::Services().particles->GetGpuAliveParticleCount());
-            // パイプラインの保存と再利用（2回目の起動から取り出せる数が増える）と、シェーダーのホットリロード
-            const PipelineCache::Stats pipelineStats = PipelineCache::GetInstance()->GetStats();
-            ImGui::Text("パイプライン  保存から %u  新しく %u  %.1f ms  読み直し %u", pipelineStats.hits, pipelineStats.misses,
-                pipelineStats.createMilliseconds, pipelineStats.reloaded);
-            bool shaderHotReload = PipelineCache::GetInstance()->IsHotReloadEnabled();
-            if (ImGui::Checkbox("ゲーム中のシェーダーホットリロード", &shaderHotReload)) {
-                PipelineCache::GetInstance()->SetHotReloadEnabled(shaderHotReload);
-            }
-
-            bool vsync = GetDirectXCommon()->IsVSyncEnabled();
-            if (ImGui::Checkbox("VSync", &vsync)) {
-                GetDirectXCommon()->SetVSyncEnabled(vsync);
-            }
-
-            GameSettings settings = GameSettingsManager::GetInstance()->Get();
-            bool settingsChanged = false;
-            settingsChanged |= ImGui::SliderFloat("BGM", &settings.bgmVolume, 0.0f, 1.0f);
-            settingsChanged |= ImGui::SliderFloat("SE", &settings.seVolume, 0.0f, 1.0f);
-            if (settingsChanged) {
-                GetAudio()->SetBGMVolume(settings.bgmVolume);
-                GetAudio()->SetSEVolume(settings.seVolume);
-                GameSettingsManager::GetInstance()->Apply(settings);
-                GameSettingsManager::GetInstance()->Save();
-            }
-
-        }
-        ImGui::End();
-    }
-    JsonConfigEditor::GetInstance()->Draw();
-    soundAssignEditor_.Draw(&showSoundAssignEditor_);
-    postProcessEditor_.Draw(&showPostProcessEditor_);
-    // このフレームの一覧を片付け、押された開閉の頼みを次のフレームへ渡す
-    editorHub->EndFrame();
+    UpdateEditors();
 #endif
 
     ImGuiControlPanel::ShowControls();
@@ -468,20 +545,22 @@ void MyGame::Draw() {
     lastDrawnObjects_ = cullingStats.drawn;
     lastCulledObjects_ = cullingStats.culled;
     lastQueueStats_ = Object3dRenderQueue::TakeFrameStats();
-    // 解放待ちの数え上げはここで1フレームに1回だけ進める（PreDraw は描画中に何度も呼ばれる）
+    // 解放待ちの数え上げはここで1フレームに1回だけ進める（PreDrawは描画中に何度も呼ばれる）
     engine::Services().srvManager->BeginFrame();
     engine::Services().srvManager->PreDraw();
 
-    // ポストエフェクトの候補（FindActivePostEffect に渡す優先順）
+    // ポストエフェクトの候補（FindActivePostEffectに渡す優先順）
     auto* gs = GrayscaleEffect::GetInstance();
     auto* imgFilter = ImageFilter::GetInstance();
     auto* hsv = HsvFilter::GetInstance();
 
     // オフスクリーンRTVへの描画に対応していないシーンでは
-    // BeginScene/EndScene/Apply を呼ばない、呼んでしまうと、シーン側が何も描き込まない
+    // BeginScene/EndScene/Applyを呼ばない、呼んでしまうと、シーン側が何も描き込まない
     // オフスクリーンテクスチャでバックバッファが上書きされ、画面から絵が消えてしまう
     const bool postEffectsSupported = SceneManager::GetInstance()->CurrentScenePostEffectsSupported();
 
+    // 確認中は保存した絵を使いシーンの文字や演出を再び積まない
+    const bool drawScene = !quitConfirmDialog_->PrepareBackground();
     RenderPassGraph graph(GetDirectXCommon());
 
     // 同じ優先順で選んだエフェクトに開始と合成を委譲する
@@ -490,44 +569,50 @@ void MyGame::Draw() {
     ID3D12Resource* sceneTexture = activeEffect != nullptr ? activeEffect->GetSceneTexture() : nullptr;
     graph.AddPass("Scene Capture Begin", { .writes = { WriteRenderTarget(sceneTexture) } }, [activeEffect] {
         activeEffect->BeginScene();
-    }, activeEffect != nullptr);
+    }, drawScene && activeEffect != nullptr);
 
     graph.AddPass("Scene", [] {
         SceneManager::GetInstance()->Draw();
-    });
+    }, drawScene);
 
     graph.AddPass("Post Effects", { .reads = { ReadTexture(sceneTexture) } }, [activeEffect] {
         activeEffect->EndScene();
         activeEffect->Apply(engine::Services().srvManager);
-    }, activeEffect != nullptr);
+    }, drawScene && activeEffect != nullptr);
 
     // ポストエフェクトの後に、画面全体へかける演出・遷移・エディタ用の取り込み・デバッグUIの順で重ねる
     graph.AddPass("Vignette", [] {
         VignetteEffect::GetInstance()->Apply();
-    });
+    }, drawScene);
     graph.AddPass("Screen Flash", [] {
         ScreenFlash::GetInstance()->Draw();
-    });
+    }, drawScene);
     graph.AddPass("Scene Transition", [] {
         SceneManager::GetInstance()->DrawTransition();
-    });
+    }, drawScene);
+    graph.AddPass("Quit Confirm", [this] {
+        quitConfirmDialog_->Draw(*GetInput());
+    }, quitConfirmDialog_->IsOpen() || !drawScene);
+    // 取り込みは画面を塗りつぶすので確認画面を出している間は行わない
     graph.AddPass("Editor Preview", [] {
         SceneManager::GetInstance()->CaptureEditorPreview();
-    });
+    }, !quitConfirmDialog_->IsOpen());
     graph.AddPass("Diagnostics UI", [this] {
         GetImGuiManager()->Draw(GetDirectXCommon());
-    });
+    }, !quitConfirmDialog_->IsOpen());
     graph.Execute();
     smokeTest_.OnDrawn();
 
     GetDirectXCommon()->PostDraw();
-    // このフレームに解放したデスクリプタは、今積んだフェンスの値まで GPU が進んでから再利用する
+    // このフレームに解放したデスクリプタは、今積んだフェンスの値までGPUが進んでから再利用する
     engine::Services().srvManager->EndFrame();
 }
 
 /** @brief ゲーム固有の終了処理 */
 void MyGame::Finalize() {
     SceneManager::GetInstance()->Finalize();
+    // シーン終了で最後の描画を待ってから確認画面の資源を解放する
+    quitConfirmDialog_.reset();
 
     Framework::Finalize();
 }

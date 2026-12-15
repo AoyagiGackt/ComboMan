@@ -1,5 +1,5 @@
 {
-  "_comment": "チュートリアル（マップの左端の入口から入る練習用のステージ。クリアしても進行度・スコア・セーブには数えず、戻ると持ち物と体力は入る前に戻る）。区画A(基本) → B(武器を奪う) → C(持ち替え) → D(合体) → E(ボス)。案内文は ui_text、区画の切り替えは triggers。生成は scratchpad の gen_tutorial.js",
+  "_comment": "チュートリアル（マップの左端の入口から入る練習用のステージ、クリアしても進行度・スコア・セーブには数えず、戻ると持ち物と体力は入る前に戻る）、区画A(基本) → B(武器を奪う) → C(持ち替え) → D(合体) → E(ボス)、案内文はui_text、区画の切り替えはtriggers、生成はscratchpadのgen_tutorial.js",
   "playerSpawn": [
     4,
     0.4,
@@ -792,7 +792,7 @@
       "texture": "Resources/block/gimmick/gimmick_palette.png",
       "position": [
         7.5,
-        -0.35,
+        -0.03,
         0
       ],
       "scale": [

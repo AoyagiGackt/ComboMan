@@ -11,8 +11,8 @@
 
 namespace engine::game {
 namespace {
-constexpr int kTmYearBase = 1900; // std::tm の年は1900年からの年数
-constexpr int kTmMonthBase = 1; // std::tm の月は0始まり
+constexpr int kTmYearBase = 1900; // std::tmの年は1900年からの年数
+constexpr int kTmMonthBase = 1; // std::tmの月は0始まり
 
 /** @brief ファイル名に使う今の日時の文字列を返す */
 std::string CurrentTimestamp() {
@@ -55,7 +55,7 @@ void PlaytestLog::RecordRunResult(bool cleared, int floor, float elapsedSeconds,
         headerWritten_ = true;
     }
 
-    // 1ランの結果を CSV の1行として追記する
+    // 1ランの結果をCSVの1行として追記する
     std::ofstream file(kLogFile, std::ios::app);
     // 開けなければ記録をあきらめる（ゲームの進行は止めない）
     if (!file.is_open()) {

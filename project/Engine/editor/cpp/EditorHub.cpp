@@ -50,7 +50,7 @@ void EditorHub::DrawList() {
     }
     for (const Entry& entry : entries_) {
         ImGui::PushID(entry.id.c_str());
-        // 開閉のボタンは次のフレームの Offer で受け取ってもらう
+        // 開閉のボタンは次のフレームのOfferで受け取ってもらう
         if (ImGui::Button(entry.open ? "閉じる" : "開く", ImVec2(kToggleButtonWidth, 0.0f))) {
             nextToggles_.insert(entry.id);
         }
@@ -86,7 +86,7 @@ void EditorHub::DrawUnavailableList() const {
             graphics::editorUI::TextDisabledWrapped("ほかの場面で使えるエディタ（この起動で入った場面の物だけ出ます）");
             headerShown = true;
         }
-        // 使える場面の名前を「、」でつなぐ
+        // 使える場面の名前を読点でつなぐ
         std::string places;
         for (const std::string& place : known.places) {
             places += (places.empty() ? "" : "、") + place;
@@ -95,7 +95,7 @@ void EditorHub::DrawUnavailableList() const {
     }
 }
 
-/** @brief 一覧を空にし、このフレームに押された頼みを次のフレームへ渡す（受け取られなかった古い頼みは捨てる） */
+/** @brief 一覧を空にしてこのフレームに押された頼みを次のフレームへ渡す（受け取られなかった古い頼みは捨てる） */
 void EditorHub::EndFrame() {
     entries_.clear();
     pendingToggles_ = std::move(nextToggles_);

@@ -5,6 +5,7 @@
 #include "TrainingScene.h"
 #include "FeelTier.h"
 #include "EngineContext.h"
+#include "ParticleManager.h"
 #include "GameAudio.h"
 // 乱数の種を共通の窓口から取得する
 #include "RandomSeed.h"
@@ -28,6 +29,7 @@
 #include "SlashMark.h"
 #include "StageEditor.h"
 #include "UILayout.h"
+#include "UiTheme.h"
 #include "TimeManager.h"
 #include <algorithm>
 #include <cmath>
@@ -45,15 +47,18 @@
 using namespace engine::graphics;
 
 namespace engine::game {
+namespace {
+constexpr const char* kGameplayParticlesPath = "Resources/particles/gameplay.json"; // 本編の粒の種類の一覧
+} // namespace
 
 // バトルテストへのワープポータル
-static constexpr Vector2 kWarpLabelOffset = { 110.0f, 36.0f };
+static constexpr float kWarpLabelRaise = 36.0f; // ポータルの上の点から文字の上端までを持ち上げる高さ
 static constexpr const char* kLayoutName = "training";
 
 // デバッグ表示
 static constexpr Vector2 kDebugTextPosition = { 1140.0f, 4.0f };
 
-/** @brief シーンの初期化プレイヤー・ステージ・UI を構築する */
+/** @brief シーンの初期化プレイヤー・ステージ・UIを構築する */
 void TrainingScene::Initialize(DirectXCommon* dxCommon, Input* input, Audio* audio) {
     spriteCommon_ = InitializeCommonResources(dxCommon, input, audio, dxCommon_, input_, audio_);
     audio_->PlaySceneBGM(bgmKey::kTraining);
@@ -89,6 +94,9 @@ void TrainingScene::InitializeCoreSystems() {
     skydome_->InitializeDefault(modelCommon_.get());
     sceneShared::ApplyStageSky(skydome_.get(), GetEditorLevelPath());
     sceneShared::ConnectStageSkyToEditor(GetStageEditor(), skydome_.get());
+    // 敵の見本で本編と同じ演出を出すので、本編の粒の種類をそのまま作る
+    pm_ = engine::Services().particles;
+    sceneShared::CreateParticleGroupsFromJson(pm_, kGameplayParticlesPath);
 }
 
 /** @brief Initialize()の下請け ワープポータルを初期化する */
@@ -97,9 +105,9 @@ void TrainingScene::InitializeStageModels() {
         "Resources/block/block.obj",
         "Resources/block/block.png");
 
-    sceneShared::CreateWarpPortalBlocks(modelCommon_.get(), modelBlock_,
-        { CombatTune().trainingWarpX, CombatTune().trainingGroundY, 0.0f }, SceneVisualTuning::Training().warpPortalBlockCount,
-        SceneVisualTuning::Training().warpPortalBlockSpacing, SceneVisualTuning::Training().warpPortalColor, warpPortalBlocks_);
+    warpPortals_.emplace_back().Initialize(modelCommon_.get(),
+        { CombatTune().trainingWarpX, CombatTune().trainingGroundY, 0.0f }, SceneVisualTuning::Training().warpPortalColor);
+    enemyGallery_.Initialize(modelCommon_.get(), warpPortals_);
 }
 
 /** @brief Initialize()の下請け プレイヤーと弾丸プールを初期化する */
@@ -127,8 +135,6 @@ void TrainingScene::InitializeHudAndEffects() {
     SlashMark::GetInstance()->Initialize(spriteCommon_.get());
 
     SSAOEffect::GetInstance()->Initialize(dxCommon_, srvManager_);
-
-    GpuProfiler::GetInstance()->Initialize(dxCommon_);
 }
 
 /** @brief 武器スロットのHUDを用意する */
@@ -158,9 +164,8 @@ void TrainingScene::Update() {
     fontRenderer_.Reset();
 
     // 一時停止中はゲームを止める（HUDは描画側で隠す）、Backspaceもポーズを閉じるのに使うため先に判定する
-    pauseMenu_.SetPreviewActor(player_.get()); // コマンド表の技の見本はこのプレイヤーが演じる
     const bool paused = pauseMenu_.Update(input_);
-    // 配置物と敵は BaseScene が Update の後に更新するので、ポーズ中はそちらも止める
+    // 配置物と敵はBaseSceneがUpdateの後に更新するので、ポーズ中はそちらも止める
     GetStageEditor().SetGameplayHeld(paused);
     if (paused) {
         return;
@@ -189,6 +194,8 @@ void TrainingScene::Update() {
     sceneShared::UpdateWeaponCycle(input_, weaponManager_, weaponCycleTimer_);
     UpdatePlayerAndBullets();
     UpdateWeaponPickups();
+    // 見本のボスの技はステージエディタが敵を動かす前に決める（エディタはUpdateの後に敵を動かす）
+    enemyGallery_.Update(*player_, input_, audio_, GetStageEditor(), pm_, gameConstants::kFrameDeltaTime);
     UpdateCameraAndEnvironment();
     UpdateWeaponSlotHud();
 
@@ -207,8 +214,8 @@ void TrainingScene::RefreshVisualTransformsForEditor() {
     // （BattleTestSceneと同じ規約、TimeManagerのタイムスケールだけでは
     // このシーンの各種Updateが固定dtで動いてしまい止まらないため、BaseScene::Tick()がUpdate()の代わりにこちらを呼ぶ）
     player_->RefreshVisualTransforms();
-    for (auto& portal : warpPortalBlocks_) {
-        portal->Update();
+    for (auto& portal : warpPortals_) {
+        portal.RefreshTransforms();
     }
     weaponPickups_.RefreshVisuals();
     UpdateWeaponSlotHud();
@@ -217,7 +224,7 @@ void TrainingScene::RefreshVisualTransformsForEditor() {
 
 /** @brief プレイヤーとスピン連射弾を更新する */
 void TrainingScene::UpdatePlayerAndBullets() {
-    // 乱舞用ダミーターゲット（正面 8 ユニット先）
+    // 乱舞用ダミーターゲット（正面8ユニット先）
     {
         const Vector3 pp = player_->GetPosition();
         const auto stageColliders = GetStageEditor().GetSolidColliders();
@@ -263,13 +270,11 @@ void TrainingScene::UpdatePlayerAndBullets() {
 
 /** @brief カメラ追従、影、ワープポータル演出を更新する */
 void TrainingScene::UpdateCameraAndEnvironment() {
-    sceneShared::UpdateCameraFollow(camera_.get(), player_->GetPosition(), GetStageEditor().GetSolidColliders());
+    // トレーニングと敵の見本のエリアは離れているので、カメラはプレイヤーのいる側の地形の中だけを映す
+    sceneShared::UpdateCameraFollow(camera_.get(), player_->GetPosition(),
+        enemyGallery_.AreaSolids(GetStageEditor().GetSolidColliders(), player_->GetPosition().x));
     skydome_->Update(camera_.get());
     player_->RefreshVisualTransforms();
-
-#ifdef _DEBUG
-    GpuProfiler::GetInstance()->ReadBack();
-#endif
 
     shadowManager_->Update(objectCommon_->GetLightDirection());
     Object3d::SetLightViewProjection(shadowManager_->GetLightViewProjection());
@@ -277,9 +282,10 @@ void TrainingScene::UpdateCameraAndEnvironment() {
 
     warpPulseTimer_ += gameConstants::kFrameDeltaTime;
     float pulse = SceneVisualTuning::Training().warpPulseBase + SceneVisualTuning::Training().warpPulseAmplitude * std::sin(warpPulseTimer_ * SceneVisualTuning::Training().warpPulseSpeed);
-    for (auto& p : warpPortalBlocks_) {
-        p->SetColor({ SceneVisualTuning::Training().warpPortalColor.x * pulse, SceneVisualTuning::Training().warpPortalColor.y * pulse, SceneVisualTuning::Training().warpPortalColor.z * pulse, SceneVisualTuning::Training().warpPulseAlpha });
-        p->Update();
+    const Vector4& portalColor = SceneVisualTuning::Training().warpPortalColor;
+    for (auto& portal : warpPortals_) {
+        portal.Update(gameConstants::kFrameDeltaTime,
+            { portalColor.x * pulse, portalColor.y * pulse, portalColor.z * pulse, SceneVisualTuning::Training().warpPulseAlpha });
     }
 }
 
@@ -295,6 +301,7 @@ void TrainingScene::UpdateWeaponPickups() {
 void TrainingScene::DrawHud(bool nearWarpPortal) {
     hud_.QueueText(fontRenderer_);
     DrawWeaponHud(nearWarpPortal);
+    enemyGallery_.QueueText(fontRenderer_, *camera_, *input_, GetStageEditor(), player_->GetPosition().x);
     DrawDebugHud();
 }
 
@@ -306,12 +313,14 @@ void TrainingScene::DrawWeaponHud(bool nearWarpPortal) {
         float sx, sy;
         sceneShared::WorldToScreen(CombatTune().trainingWarpX, SceneVisualTuning::Training().warpLabelWorldY, cam.x, cam.y, sx, sy);
         UILayout& layout = UILayout::Get(kLayoutName);
-        fontRenderer_.DrawStringW(input_->ExpandPrompts(L"[ {Interact} ] バトルテストへ"), sx - kWarpLabelOffset.x, sy - kWarpLabelOffset.y,
-            layout.Float("portal.label_scale", SceneVisualTuning::Training().warpLabelScale), layout.Color("portal.label_color", SceneVisualTuning::Training().warpLabelColor));
+        // 後ろに板を敷き、ポータルの真上に中央そろえで出す
+        uiDraw::Label(fontRenderer_, input_->ExpandPrompts(L"[ {Interact} ] 実戦トレーニングへ"), sx, sy - kWarpLabelRaise,
+            layout.Float("portal.label_scale", SceneVisualTuning::Training().warpLabelScale), layout.Color("portal.label_color", SceneVisualTuning::Training().warpLabelColor),
+            uiDraw::Align::kCenter);
     }
 }
 
-/** @brief デバッグ情報（FPS、PBRマテリアルエディタ、プロファイラ）を描画する */
+/** @brief デバッグ情報（FPS）を描画する */
 void TrainingScene::DrawDebugHud() {
     // ── デバッグ情報（右上隅） ──────────────────────────────────────
 #ifdef _DEBUG
@@ -323,38 +332,31 @@ void TrainingScene::DrawDebugHud() {
         fontRenderer_.DrawString(dbgBuf, kDebugTextPosition.x, kDebugTextPosition.y, SceneVisualTuning::Training().debugTextScale, SceneVisualTuning::Training().debugTextColor);
     }
 #endif
-
-#ifdef USE_IMGUI
-    // ── プロファイラ ───────────────────────────────────────────────────
-    GpuProfiler::GetInstance()->DrawImGui();
-#endif
 }
 
 /** @brief ステージとプレイヤーを描画する */
 void TrainingScene::Draw() {
     ID3D12GraphicsCommandList* cmd = dxCommon_->GetCommandList();
-    auto* gpuProfiler = GpuProfiler::GetInstance();
 
     // シャドウパス
-    gpuProfiler->BeginScope(GpuProfiler::Scope::kShadow, cmd);
-    shadowManager_->RunShadowPass(cmd, modelCommon_.get());
-    gpuProfiler->EndScope(GpuProfiler::Scope::kShadow, cmd);
+    {
+        const ScopedGpuSection gpuSection("影");
+        shadowManager_->RunShadowPass(cmd, modelCommon_.get());
+    }
 
-    // SSAO ノーマルキャプチャパス
+    // SSAOノーマルキャプチャパス
     auto* ssao = SSAOEffect::GetInstance();
-    gpuProfiler->BeginScope(GpuProfiler::Scope::kSSAO, cmd);
     if (ssao->IsEnabled()) {
+        const ScopedGpuSection gpuSection("SSAO の法線");
         ssao->BeginNormalCapture(dxCommon_, camera_.get());
         GetStageEditor().DrawObjectNormals();
-        for (auto& p : warpPortalBlocks_) {
-            p->DrawForNormalCapture();
+        for (auto& portal : warpPortals_) {
+            portal.DrawForNormalCapture();
         }
         ssao->EndNormalCapture(dxCommon_);
     }
-    gpuProfiler->EndScope(GpuProfiler::Scope::kSSAO, cmd);
 
     // メイン3D描画
-    gpuProfiler->BeginScope(GpuProfiler::Scope::kMain3D, cmd);
     dxCommon_->SetBackBufferRenderTarget();
 
     modelCommon_->CommonDrawSettings();
@@ -362,30 +364,28 @@ void TrainingScene::Draw() {
     shadowManager_->SetShadowMap(cmd, srvManager_);
     skydome_->Draw();
 
-    for (auto& p : warpPortalBlocks_) {
-        p->Draw();
+    for (auto& portal : warpPortals_) {
+        portal.Draw();
     }
     weaponPickups_.Draw();
     bulletPool_.Draw();
     player_->Draw();
+    pm_->Update(camera_.get());
+    pm_->Draw(camera_.get());
 
     // ステージエディタの配置ブロックはここで描く（HUDテキストより前＝ブロックがUIパネルに重ならないように）
     // BaseScene::Render()側の自動呼び出しはWasObjectsDrawnThisFrame()で自動的にスキップされる
     GetStageEditor().DrawObjects();
 
-    // SSAO 計算 → ブラー → 乗算合成
+    // SSAO計算 → ブラー → 乗算合成
     if (ssao->IsEnabled()) {
+        const ScopedGpuSection gpuSection("SSAO の合成");
         ssao->Compute(dxCommon_, camera_.get());
         ssao->Blur(dxCommon_);
         dxCommon_->SetBackBufferRenderTarget(); // バックバッファに戻す
         ssao->Apply(dxCommon_, srvManager_);
     }
-    gpuProfiler->EndScope(GpuProfiler::Scope::kMain3D, cmd);
-
-    // GPU タイムスタンプ解決（PostDraw 後の ReadBack で取得）
-    gpuProfiler->Resolve(cmd);
-
-    // 2D スプライト（テキスト UI）
+    // 2Dスプライト（テキストUI）
     spriteCommon_->CommonDrawSettings();
     if (pauseMenu_.IsPaused()) {
         // 一時停止中はHUDを隠してポーズメニューだけを見せる
@@ -405,9 +405,11 @@ void TrainingScene::Draw() {
 
 /** @brief リソースを解放する */
 void TrainingScene::Finalize() {
+    pm_->ClearAllGroups();
+    pm_->ClearFields();
     motionEditor_.Close(*player_);
+    PlayerBridge::GetInstance()->ReleasePlayer(player_.get());
     SlashMark::GetInstance()->Clear();
-    GpuProfiler::GetInstance()->Finalize();
 }
 
 } // namespace engine::game

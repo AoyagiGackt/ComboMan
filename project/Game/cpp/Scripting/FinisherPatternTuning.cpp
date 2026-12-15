@@ -1,17 +1,18 @@
 /**
  * @file FinisherPatternTuning.cpp
- * @brief F の技で武器ごとに斬撃線をどう刻むかの調整値（finisher_patterns.json）を読む
+ * @brief Fの技で武器ごとに斬撃線をどう刻むかの調整値（finisher_patterns.json）を読む
  */
 #include "FinisherPatternTuning.h"
 #include "JsonFieldTable.h"
 #include "JsonHelper.h"
 #include "Logger.h"
+#include <algorithm>
 
 namespace engine::game {
 namespace {
 constexpr const char* kConfigPath = "Resources/Config/finisher_patterns.json";
 
-/** @brief finisher_patterns.json の1武器ぶんの項目と調整値の対応 */
+/** @brief finisher_patterns.jsonの1武器ぶんの項目と調整値の対応 */
 constexpr JsonField<FinisherPatternData> kPatternFields[] = {
     { nullptr, "lengthScale", &FinisherPatternData::lengthScale },
     { nullptr, "thicknessScale", &FinisherPatternData::thicknessScale },
@@ -20,7 +21,7 @@ constexpr JsonField<FinisherPatternData> kPatternFields[] = {
     { nullptr, "jitterDegrees", &FinisherPatternData::jitterDegrees },
 };
 
-/** @brief JSON に書く刻み方の名前と種類の対応 */
+/** @brief JSONに書く刻み方の名前と種類の対応 */
 struct NamedFinisherPattern {
     const char* name;
     FinisherPattern pattern;
@@ -47,7 +48,7 @@ FinisherPattern ParsePattern(const std::string& name) {
     return FinisherPattern::kScatter;
 }
 
-/** @brief finisher_patterns.json から武器ごとの刻み方を読む（書いていない武器はばらばらに斬る） */
+/** @brief finisher_patterns.jsonから武器ごとの刻み方を読む（書いていない武器はばらばらに斬る） */
 std::array<FinisherPatternData, kWeaponTypeCount> LoadAll() {
     std::array<FinisherPatternData, kWeaponTypeCount> result {};
     const nlohmann::json root = JsonHelper::Load(kConfigPath);
@@ -67,7 +68,19 @@ std::array<FinisherPatternData, kWeaponTypeCount> LoadAll() {
     }
     return result;
 }
+/** @brief 狙った敵の位置を中心に刻む型の一覧（画面全体を斬る型は入れない） */
+constexpr std::array kEnemyCenteredPatterns = {
+    FinisherPattern::kPierce,
+    FinisherPattern::kQuake,
+    FinisherPattern::kFlurry,
+    FinisherPattern::kCrescent,
+};
 } // namespace
+
+/** @brief その刻み方が狙った敵の位置を中心にするか */
+bool IsEnemyCenteredPattern(FinisherPattern pattern) {
+    return std::find(kEnemyCenteredPatterns.begin(), kEnemyCenteredPatterns.end(), pattern) != kEnemyCenteredPatterns.end();
+}
 
 /** @brief 武器の種類の並び順に持つ刻み方（初回に読み込む） */
 std::array<FinisherPatternData, kWeaponTypeCount>& FinisherPatternTuning::Mutable() {
@@ -82,7 +95,7 @@ const FinisherPatternData& FinisherPatternTuning::Get(WeaponType type) {
     return all[index < all.size() ? index : 0];
 }
 
-/** @brief finisher_patterns.json を読み直す */
+/** @brief finisher_patterns.jsonを読み直す */
 void FinisherPatternTuning::Reload() {
     Mutable() = LoadAll();
 }

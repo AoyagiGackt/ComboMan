@@ -28,20 +28,20 @@ struct CommandPreviewRenderer;
  * @brief 合体図鑑の画面
  * @note 縦が土台、横が素材の武器の表、作った組み合わせのマスが開き、作っていないマスは ？ のまま
  *       上下左右でマスを選ぶと下の欄に詳しい中身が出る、決定でふつうの合体とボスの武器どうしの合体のページを切り替える
- *       記録は RunData（ランごと、NEW GAME で消える）
+ *       記録はRunData（ランごと、NEW GAMEで消える）
  *       作った組み合わせを選ぶと、右の欄に合体した武器のモデルを武器欄のアイコンと同じ付け方で回して見せる
  */
 class FusionBookView {
 public:
     /** @brief 見本を写すカメラを作る */
     FusionBookView();
-    /** @brief 見本のモデルとカメラを手放す（前方宣言した型の unique_ptr を消すので cpp で定義する） */
+    /** @brief 見本のモデルとカメラを手放す（前方宣言した型のunique_ptrを消すのでcppで定義する） */
     ~FusionBookView();
 
     /**
      * @brief 文字の描画先と効果音の再生先を受け取る
      * @param fontRenderer 文字とパネルを積む先（描画の実行は呼び出し側で行う）
-     * @param audio カーソル移動の効果音（nullptr なら鳴らさない）
+     * @param audio カーソル移動の効果音（nullptrなら鳴らさない）
      */
     void Initialize(FontRenderer* fontRenderer, engine::Audio* audio);
 
@@ -56,17 +56,17 @@ public:
 
     /**
      * @brief マスの選択とページの切り替えを受け付ける
-     * @return 戻る操作がされたら true
+     * @return 戻る操作がされたらtrue
      */
     bool Update(engine::Input* input);
 
     /** @brief 自動テストが見て回る時の今の様子（マスは土台の武器×素材の武器、ページはふつうの合体とボスの武器どうしの合体） */
     MenuTourState GetTourState() const;
 
-    /** @brief 文字とパネルを積む（毎フレーム、FontRenderer::Reset() の後に呼ぶ） */
+    /** @brief 文字とパネルを積む（毎フレーム、FontRenderer::Reset()の後に呼ぶ） */
     void Draw(const engine::Input* input);
 
-    /** @brief 作った組み合わせを選んでいれば、右の欄に合体した武器のモデルを描く（FontRenderer::Draw() の後に呼ぶ） */
+    /** @brief 作った組み合わせを選んでいれば、右の欄に合体した武器のモデルを描く（FontRenderer::Draw()の後に呼ぶ） */
     void DrawPreview(const CommandPreviewRenderer& renderer);
 
 private:
@@ -88,14 +88,14 @@ private:
     /** @brief 見本に出す武器のモデル1本と、武器欄のアイコンと同じ大きさと向きの補正 */
     struct PreviewModel {
         std::unique_ptr<engine::graphics::Object3d> object; ///< 描く物（武器のアイコンの素材が無い武器では空）
-        float scale = 0.0f; ///< 武器ごとの高さをそろえる倍率（weapon_icons.json の scale）
+        float scale = 0.0f; ///< 武器ごとの高さをそろえる倍率（weapon_icons.jsonのscale）
         float baseYaw = 0.0f; ///< 正面を手前へ向ける角度（ラジアン）
     };
     std::unique_ptr<engine::graphics::Camera> previewCamera_; ///< 見本の欄だけを写すカメラ
     std::vector<PreviewModel> previewBases_; ///< 土台として描く武器のモデル（武器の一覧の順）
     std::vector<PreviewModel> previewPartners_; ///< 素材として柄頭に逆向きに付ける武器のモデル（土台と同じ種類でも描けるよう別に持つ）
     float previewSpin_ = 0.0f; ///< 見本を縦の軸で回している角度（ラジアン）
-    engine::Vector2 previewPos_ { }; ///< 見本の欄の左上（Draw() で決め、DrawPreview() が同じ欄へ描く）
+    engine::Vector2 previewPos_ { }; ///< 見本の欄の左上（Draw()で決め、DrawPreview()が同じ欄へ描く）
     engine::Vector2 previewSize_ { }; ///< 見本の欄の大きさ
 };
 

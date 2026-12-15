@@ -39,7 +39,7 @@ using KeyframeQuaternion = Keyframe<Quaternion>;
 
 /**
  * @brief キーフレームの列を持つアニメーションカーブ
- * @tparam tValue Vector3 または Quaternion
+ * @tparam tValue Vector3またはQuaternion
  */
 template <typename tValue>
 struct AnimationCurve {
@@ -72,8 +72,8 @@ struct Animation {
  * @param directoryPath ファイルが置かれているフォルダのパス
  * @param filename       ファイル名（例: "AnimatedCube.gltf"）
  * @param animationName  読み込みたいアニメーション名（末尾一致、空文字なら先頭のアニメーションを使う）
- * @note 1つのファイルに複数のアニメーションが入っている場合（FBXの複数Take等）に animationName で選択する
- * @return Animation     読み込まれたアニメーションデータ
+ * @note 1つのファイルに複数のアニメーションが入っている場合（FBXの複数Take等）にanimationNameで選択する
+ * @return Animation読み込まれたアニメーションデータ
  */
 Animation LoadAnimationFile(const std::string& directoryPath, const std::string& filename, const std::string& animationName = "");
 
@@ -81,17 +81,17 @@ Animation LoadAnimationFile(const std::string& directoryPath, const std::string&
 
 /**
  * @brief Vector3アニメーションカーブから指定時刻の値を線形補間で取得する
- * @param keyframes 時刻順に並んだキーフレーム配列
+ * @param curve     キーフレームが時刻順に並んだカーブ
  * @param time      取得したい時刻（秒）
- * @return Vector3  補間された値
+ * @return Vector3補間された値
  */
 Vector3 CalculateValue(const AnimationCurve<Vector3>& curve, float time);
 
 /**
  * @brief Quaternionアニメーションカーブから指定時刻の値を球面線形補間で取得する
- * @param keyframes 時刻順に並んだキーフレーム配列
+ * @param curve     キーフレームが時刻順に並んだカーブ
  * @param time      取得したい時刻（秒）
- * @return Quaternion 補間された値
+ * @return Quaternion補間された値
  */
 Quaternion CalculateValue(const AnimationCurve<Quaternion>& curve, float time);
 

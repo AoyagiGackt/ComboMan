@@ -15,7 +15,7 @@ namespace engine::graphics {
 struct D3D12ResourceLeakChecker {
 
     /**
-     * @brief デストラクタdxgidebug.dll を動的に読み込み、出力ウィンドウにリーク情報をレポートする
+     * @brief デストラクタdxgidebug.dllを動的に読み込み、出力ウィンドウにリーク情報をレポートする
      */
     ~D3D12ResourceLeakChecker() {
         // リソースリークチェック
@@ -28,7 +28,7 @@ struct D3D12ResourceLeakChecker {
         HMODULE dxgidebug = LoadLibraryExW(L"dxgidebug.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
         if (dxgidebug) {
             // 関数ポインタを取得
-            // dxgidebug.dll から DXGIGetDebugInterface1 関数のアドレスを取得する
+            // dxgidebug.dllからDXGIGetDebugInterface1関数のアドレスを取得する
             auto dxgiGetDebugInterface1 = reinterpret_cast<PFN_DXGI_GET_DEBUG_INTERFACE1>(
                 GetProcAddress(dxgidebug, "DXGIGetDebugInterface1"));
 
@@ -40,7 +40,7 @@ struct D3D12ResourceLeakChecker {
                     debug->ReportLiveObjects(DXGI_DEBUG_D3D12, DXGI_DEBUG_RLO_ALL);
                 }
             }
-            // 読み込んだ dxgidebug.dll を解放する
+            // 読み込んだdxgidebug.dllを解放する
             FreeLibrary(dxgidebug);
         }
     }

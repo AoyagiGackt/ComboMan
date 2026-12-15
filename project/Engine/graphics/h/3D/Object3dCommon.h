@@ -2,9 +2,9 @@
  * @file Object3dCommon.h
  * @brief 3Dオブジェクト共通のライティング設定を管理するファイル
  *
- * - DirectionalLight の動的更新（時刻に応じたライト方向・色・アンビエント）
- * - PointLight の追加・管理（最大 kMaxPointLights 個）
- * - シャドウマップは ShadowManager クラスが担当
+ * - DirectionalLightの動的更新（時刻に応じたライト方向・色・アンビエント）
+ * - PointLightの追加・管理（最大kMaxPointLights個）
+ * - シャドウマップはShadowManagerクラスが担当
  */
 #pragma once
 #include "DirectXCommon.h"
@@ -20,21 +20,21 @@ class Object3dCommon {
 public:
     // ポイントライト定義
 
-    /// シェーダー側の PointLight[8] と合わせること
+    /// シェーダー側のPointLight[8]と合わせること
     static constexpr UINT kMaxPointLights = 8;
 
     /**
-     * @brief ポイントライト 1 個分のデータ
-     * HLSL の PointLight 構造体と完全一致させること（48 バイト）
+     * @brief ポイントライト1個分のデータ
+     * HLSLのPointLight構造体と完全一致させること（48バイト）
      */
     struct PointLight {
         Vector3 position; ///< ライトのワールド座標
-        float radius; ///< 減衰距離（radius を超えると完全に暗くなる）
-        Vector4 color; ///< ライトの色（RGB のみ使用、A は未使用）
+        float radius; ///< 減衰距離（radiusを超えると完全に暗くなる）
+        Vector4 color; ///< ライトの色（RGBのみ使用、Aは未使用）
         float intensity; ///< 明るさの倍率
-        float pad[3]; ///< HLSL 16 バイトアライン用パディング
+        float pad[3]; ///< HLSL 16バイトアライン用パディング
     };
-    // HLSL側の PointLight 構造体とレイアウトがずれていないかをコンパイル時に検査する
+    // HLSL側のPointLight構造体とレイアウトがずれていないかをコンパイル時に検査する
     static_assert(sizeof(PointLight) == 48, "PointLight must be 48 bytes for HLSL alignment");
 
     // 初期化・ライティング更新
@@ -43,8 +43,8 @@ public:
     void Initialize(engine::DirectXCommon* dxCommon);
 
     /**
-     * @brief 平行光源をスロット 3 に、ポイントライト群をスロット 6 にセットする
-     * @note CommonDrawSettings() の後、描画前に毎フレーム呼ぶ
+     * @brief 平行光源をスロット3に、ポイントライト群をスロット6にセットする
+     * @note CommonDrawSettings()の後、描画前に毎フレーム呼ぶ
      * @param commandList 描画コマンドリスト
      */
     void SetDefaultLight(ID3D12GraphicsCommandList* commandList);
@@ -53,25 +53,25 @@ public:
      * @brief ポイントライトを指定スロットにセットする
      * @param commandList 描画コマンドリスト
      * @param rootParamSlot ルートシグネチャのスロット番号
-     *        ModelCommon パイプライン → 6
-     *        SkinCommon  パイプライン → 7
+     *        ModelCommonパイプライン → 6
+     *        SkinCommonパイプライン → 7
      */
     void SetPointLights(ID3D12GraphicsCommandList* commandList, UINT rootParamSlot);
 
     /**
      * @brief 時刻に合わせてライト方向・色・アンビエントを更新する
-     * @param timeRatio ゲーム内時刻の進行率（0.0=18:00 〜 1.0=翌6:00）
+     * @param timeRatio ゲーム内時刻の進行率（0.0=18:00〜、1.0=翌6:00）
      */
     void UpdateLight(float timeRatio);
 
-    /** @brief 現在のライト方向を取得（ShadowManager に渡す用） */
+    /** @brief 現在のライト方向を取得（ShadowManagerに渡す用） */
     Vector3 GetLightDirection() const;
 
-    // 手動ライトオーバーライド（ImGui デバッグ用）
+    // 手動ライトオーバーライド（ImGuiデバッグ用）
 
     /**
      * @brief 手動オーバーライドを有効/無効にする
-     * @note true にすると UpdateLight() が内部処理をスキップするため、
+     * @note trueにするとUpdateLight()が内部処理をスキップするため、
      *       Set*** で設定した値が固定される
      */
     void SetManualLightOverride(bool enable) {
@@ -121,15 +121,15 @@ public:
     Vector3 GetLightDirectionRaw() const {
         return lightData_ ? lightData_->direction : Vector3 { 0, -1, 0 };
     }
-    /** @brief 平行光源の RGBA を返す、初期化前は白 */
+    /** @brief 平行光源のRGBAを返す、初期化前は白 */
     Vector4 GetLightColor() const {
         return lightData_ ? lightData_->color : Vector4 { 1, 1, 1, 1 };
     }
-    /** @brief ライトの強さを返す、初期化前は 1.0 を使う */
+    /** @brief ライトの強さを返す、初期化前は1.0を使う */
     float GetLightIntensity() const {
         return lightData_ ? lightData_->intensity : 1.0f;
     }
-    /** @brief 環境光の RGB を返す、初期化前は白 */
+    /** @brief 環境光のRGBを返す、初期化前は白 */
     Vector3 GetAmbientColor() const {
         return lightData_ ? lightData_->ambientColor : Vector3 { 1, 1, 1 };
     }
@@ -142,7 +142,7 @@ public:
 
     /**
      * @brief 全ポイントライトをクリアする
-     * @note フレーム先頭で呼び、その後 AddPointLight で必要分を追加するのが基本パターン
+     * @note フレーム先頭で呼び、その後AddPointLightで必要分を追加するのが基本パターン
      */
     void ClearPointLights() {
         pointLightCount_ = 0;
@@ -181,10 +181,10 @@ private:
         Vector3 ambientColor;
         float ambientIntensity;
     };
-    // ライトの値は CPU 側に持ち、束縛するたびにこのフレーム用のアップロード領域へ写す
-    // （Map したままの1本を書き換えると、GPU が前のフレームを読んでいる間に上書きする恐れがあるため）
+    // ライトの値はCPU側に持ち、束縛するたびにこのフレーム用のアップロード領域へ写す
+    // （Mapしたままの1本を書き換えると、GPUが前のフレームを読んでいる間に上書きする恐れがあるため）
     DirectionalLight light_ { }; ///< 平行光源の今の値
-    DirectionalLight* lightData_ = nullptr; ///< light_ を指す（初期化前は nullptr）
+    DirectionalLight* lightData_ = nullptr; ///< light_を指す（初期化前はnullptr）
 
     // ポイントライト群
     /**
@@ -199,10 +199,10 @@ private:
         "PointLightBuffer size mismatch with HLSL");
 
     PointLightBuffer pointLights_ { }; ///< ポイントライト群の今の値
-    PointLightBuffer* pointLightData_ = nullptr; ///< pointLights_ を指す（初期化前は nullptr）
+    PointLightBuffer* pointLightData_ = nullptr; ///< pointLights_を指す（初期化前はnullptr）
 
-    bool manualLightOverride_ = false; ///< true のとき UpdateLight() をスキップする
-    UINT pointLightCount_ = 0; ///< AddPointLight で増える現在のライト数
+    bool manualLightOverride_ = false; ///< trueのときUpdateLight()をスキップする
+    UINT pointLightCount_ = 0; ///< AddPointLightで増える現在のライト数
 };
 
 } // namespace engine::graphics

@@ -1,6 +1,6 @@
 /**
  * @file MapNodeInfo.h
- * @brief マップのマスの種類ごとの見た目（色・名前・説明）と、戦闘へ進むか（MapScene の更新と画面表示で共有する）
+ * @brief マップのマスの種類ごとの見た目（色・名前・説明）と、戦闘へ進むか（MapSceneの更新と画面表示で共有する）
  */
 #pragma once
 #include "RunData.h"
@@ -25,7 +25,7 @@ struct NodeInfo {
     bool entersCombat; ///< 決定時に戦闘シーンへ遷移するか
 };
 
-// RunData::NodeType の並び順と一致させる
+// RunData::NodeTypeの並び順と一致させる
 inline constexpr NodeInfo kNodeInfos[] = {
     { kNodeCombatColor, L"戦 闘", L"ステージを進みボスの武器を奪ってクリア　スタイルが高いほど評価UP", true },
     { kNodeEliteColor, L"強敵", L"手強い敵が待ち構えるステージ", true },

@@ -22,7 +22,7 @@ using engine::graphics::ParticleManager;
 namespace engine::game {
 namespace {
 
-/** @brief hit_effects.json の節を読み、名前ごとのレシピを表へ登録する */
+/** @brief hit_effects.jsonの節を読み、名前ごとのレシピを表へ登録する */
 template <class Def, size_t N>
 void ReadSection(const nlohmann::json& root, const char* section, const JsonField<Def> (&fields)[N],
     std::unordered_map<std::string, Def>& out) {
@@ -112,17 +112,6 @@ constexpr JsonField<SceneParticleDef> kSceneParticleFields[] = {
     { nullptr, "burstRiseBase", &SceneParticleDef::burstRiseBase },
     { nullptr, "burstRiseSteps", &SceneParticleDef::burstRiseSteps },
     { nullptr, "burstRiseStep", &SceneParticleDef::burstRiseStep },
-    { nullptr, "minBullets", &SceneParticleDef::minBullets },
-    { nullptr, "fallbackBullets", &SceneParticleDef::fallbackBullets },
-    { nullptr, "fallbackSpread", &SceneParticleDef::fallbackSpread },
-    { nullptr, "fanSpeedBase", &SceneParticleDef::fanSpeedBase },
-    { nullptr, "fanSpeedStep", &SceneParticleDef::fanSpeedStep },
-    { nullptr, "halfRange", &SceneParticleDef::halfRange },
-    { nullptr, "tracerCount", &SceneParticleDef::tracerCount },
-    { nullptr, "tracerSpeedStep", &SceneParticleDef::tracerSpeedStep },
-    { nullptr, "tracerSizeStep", &SceneParticleDef::tracerSizeStep },
-    { nullptr, "tracerAlphaStep", &SceneParticleDef::tracerAlphaStep },
-    { nullptr, "muzzleForward", &SceneParticleDef::muzzleForward },
     { nullptr, "sequenceSlashAngleStep", &SceneParticleDef::sequenceSlashAngleStep },
     { nullptr, "bladeCount", &SceneParticleDef::bladeCount },
     { nullptr, "bladeRadius", &SceneParticleDef::bladeRadius },
@@ -246,7 +235,7 @@ HitEffectLibrary* HitEffectLibrary::GetInstance() {
     return &sInstance;
 }
 
-/** @brief hit_effects.json を読み込んで演出の表を作る */
+/** @brief hit_effects.jsonを読み込んで演出の表を作る */
 HitEffectLibrary::HitEffectLibrary() {
     Reload();
 }
@@ -388,10 +377,10 @@ HitEffectPlayer::HitEffectPlayer(ParticleManager* particles, CameraShaker* shake
     , rng_(rng) {
 }
 
-/** @brief ヒットストップとカメラ揺れ（style.scale は揺れの強さに掛ける） */
+/** @brief ヒットストップとカメラ揺れ（style.scaleは揺れの強さに掛ける） */
 void HitEffectPlayer::Impact(const std::string& name, const EffectStyle& style) const {
     const ImpactDef& def = HitEffectLibrary::GetInstance()->Impact(name);
-    // 手応えの段が書いてあれば止めはその段の値、揺れはレシピに書いた値を優先し、無ければ段の値（演出でわざと大きく揺らす物を残すため）
+    // 手応えの段が書いてあれば止めはその段の値、揺れはレシピに書いた値を優先して無ければ段の値（演出でわざと大きく揺らす物を残すため）
     FeelTier tier = FeelTier::kTick;
     const bool tiered = feelTier::Parse(def.feel, tier);
     const bool ownShake = def.shakeAmount > 0.0f;
@@ -449,7 +438,7 @@ void HitEffectPlayer::Sparks(const std::string& name, const Vector3& position, c
     }
 }
 
-/** @brief 斬線を出す（facingX が正なら右向きの角度） */
+/** @brief 斬線を出す（facingXが正なら右向きの角度） */
 void HitEffectPlayer::Slash(const std::string& name, const Vector3& position, float facingX, const EffectStyle& style) const {
     const SlashDef& def = HitEffectLibrary::GetInstance()->Slash(name);
     if (!particles_ || def.particle.empty()) {

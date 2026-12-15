@@ -4,6 +4,7 @@
  */
 #include "GameSettings.h"
 #include "JsonHelper.h"
+#include "SmokeTestRunner.h"
 
 namespace engine {
 namespace {
@@ -31,6 +32,10 @@ void GameSettingsManager::Load() {
 
 /** @brief 現在の設定を設定ファイルへ保存する */
 void GameSettingsManager::Save() {
+    // 自動テストのランダムな操作でポーズの項目が切り替わっても、遊ぶ人の設定を書き換えない
+    if (SmokeTestRunner::IsActive()) {
+        return;
+    }
     nlohmann::json j;
     j["bgm_volume"] = settings_.bgmVolume;
     j["se_volume"] = settings_.seVolume;

@@ -1,5 +1,5 @@
 {
-  "_comment": "ヒット・破壊・被弾などの演出レシピ。impacts=ヒットストップとカメラ揺れ（feel=feel_tiers.json の手応えの段の名前。書けば止めは段の値、揺れは shakeAmount を書いた時だけその値で、無ければ段の値。武器ごとの weapon_hit_ と weapon_finisher_ は止めを技の段に任せ、揺れだけを持つ） rings=放射状のリング（speedは呼び出し側が半径を渡す時は倍率） sparks=左右へ飛び散る火花 slashes=斬線 flashes=画面フラッシュ stars=きらめき particles=1粒 trails=武器の残像 colors=色。色は[R,G,B,A]。コード側が色を差し替える演出では、レシピの色の不透明度が倍率になる 武器ごとの演出: weapons.json の hitStyle（sword/spear/hammer/dagger）ごとに、slashes.combo_step_<hitStyle>（無ければ combo_step）、近接が当たった時の weapon_hit_<hitStyle>、締めの weapon_finisher_<hitStyle>（rings/sparks/stars/impacts/flashes のうち書いてあるものだけ出す）。explosion=爆発の揺れと閃光 explosion_core=中心光 explosion_fire=炎の輪と火の粉 explosion_smoke=遅く残る煙の輪 explosion_debris=暗い破片 rubble=崩落の手応え rubble_debris=壁の破片 rubble_dust=崩落の足元の土煙 gate_dust=扉の足元の土煙 gate_open=扉の開き始めの揺れ bomb_kick=爆弾を吹き飛ばした瞬間の手応え bomb_kick_trail=飛んでいる爆弾の火の粉 boss_roar=ボスが第2段階へ入った咆哮 boss_charge_warning=突進の身構え boss_charge_trail=突進の土煙 boss_dash_warning=ダッシュの身構え boss_dash_trail=ダッシュの残り火。impacts の rumbleLow・rumbleHigh・rumbleSeconds はパッドの振動（0〜1 の強さと秒。書かなければ画面の揺れから決める。決め方は action_feel.json の rumble）",
+  "_comment": "ヒット・破壊・被弾などの演出レシピ、impacts=ヒットストップとカメラ揺れ（feel=feel_tiers.jsonの手応えの段の名前、書けば止めは段の値、揺れはshakeAmountを書いた時だけその値で、無ければ段の値、武器ごとのweapon_hit_とweapon_finisher_は止めを技の段に任せ、揺れだけを持つ）、rings=放射状のリング（speedは呼び出し側が半径を渡す時は倍率）、sparks=左右へ飛び散る火花、slashes=斬線、flashes=画面フラッシュ、stars=きらめき、particles=1粒、trails=武器の残像、colors=色、色は[R,G,B,A]、コード側が色を差し替える演出では、レシピの色の不透明度が倍率になる 武器ごとの演出: weapons.jsonのhitStyle（sword/spear/hammer/dagger）ごとに、slashes.combo_step_<hitStyle>（無ければcombo_step）、近接が当たった時のweapon_hit_<hitStyle>、締めのweapon_finisher_<hitStyle>（rings/sparks/stars/impacts/flashesのうち書いてあるものだけ出す）、explosion=爆発の揺れと閃光、explosion_core=中心光、explosion_fire=炎の輪と火の粉、explosion_smoke=遅く残る煙の輪、explosion_debris=暗い破片、rubble=崩落の手応え、rubble_debris=壁の破片、rubble_dust=崩落の足元の土煙、gate_dust=扉の足元の土煙、gate_open=扉の開き始めの揺れ、bomb_kick=爆弾を吹き飛ばした瞬間の手応え、bomb_kick_trail=飛んでいる爆弾の火の粉、boss_roar=ボスが第2段階へ入った咆哮、boss_charge_warning=突進の身構え、boss_charge_trail=突進の土煙、boss_dash_warning=ダッシュの身構え、boss_dash_trail=ダッシュの残り火、impactsのrumbleLow・rumbleHigh・rumbleSecondsはパッドの振動（0〜1の強さと秒、書かなければ画面の揺れから決める、決め方はaction_feel.jsonのrumble）",
   "impacts": {
     "weapon_hit_greatsword": { "shakeAmount": 0.22, "shakeSeconds": 0.16 },
     "weapon_finisher_greatsword": { "shakeAmount": 0.4, "shakeSeconds": 0.24 },
@@ -35,11 +35,6 @@
       "hitStopFrames": 0,
       "shakeAmount": 0.5,
       "shakeSeconds": 0.25
-    },
-    "clear_shot": {
-      "hitStopFrames": 0,
-      "shakeAmount": 0.45,
-      "shakeSeconds": 0.22
     },
     "clear_cut": {
       "hitStopFrames": 0,
@@ -97,6 +92,7 @@
     "contact": { "feel": "strong" },
     "bullet_hit": { "feel": "strong" },
     "enemy_swing": { "feel": "strong" },
+    "enemy_swing_heavy": { "feel": "heavy", "rumbleLow": 0.6, "rumbleHigh": 0.4, "rumbleSeconds": 0.2 },
     "boss_slam": { "feel": "heavy" },
     "weapon_switch": { "feel": "strong", "shakeAmount": 0.35, "shakeSeconds": 0.16 },
     "combo_step": { "feel": "medium" },
@@ -638,58 +634,6 @@
       "lifetime": 0.4,
       "size": 0.28
     },
-    "title_spear": {
-      "particle": "hit_ring",
-      "speed": 3.3,
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "count": 12,
-      "lifetime": 0.18,
-      "size": 0.1
-    },
-    "title_hammer": {
-      "particle": "hit_ring",
-      "speed": 3.8,
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "count": 16,
-      "lifetime": 0.34,
-      "size": 0.2
-    },
-    "title_hammer_skill": {
-      "particle": "hit_ring",
-      "speed": 5.2,
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "count": 24,
-      "lifetime": 0.34,
-      "size": 0.28
-    },
-    "title_shot": {
-      "particle": "hit_ring",
-      "speed": 4.5,
-      "color": [
-        1,
-        0.85,
-        0.35,
-        0.95
-      ],
-      "count": 10,
-      "lifetime": 0.12,
-      "size": 0.08
-    },
     "lastboss_forge": {
       "particle": "hit_ring",
       "speed": 2.6,
@@ -1188,80 +1132,6 @@
       ],
       "radius": 2.6
     },
-    "title_sword": {
-      "particle": "sword_slash",
-      "angleRight": 0.25,
-      "angleLeft": 2.89159265,
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "radius": 1.55
-    },
-    "title_sword_skill": {
-      "particle": "sword_slash",
-      "angleRight": 0.25,
-      "angleLeft": 2.89159265,
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "radius": 2.6
-    },
-    "title_sword_cross": {
-      "particle": "sword_slash",
-      "angleRight": -0.35,
-      "angleLeft": 3.49159265,
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "radius": 1.2,
-      "height": 0.25
-    },
-    "title_sword_cross_skill": {
-      "particle": "sword_slash",
-      "angleRight": -0.35,
-      "angleLeft": 3.49159265,
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "radius": 2.2,
-      "height": 0.25
-    },
-    "title_spear_thrust": {
-      "particle": "sword_slash",
-      "angleRight": 0,
-      "angleLeft": 3.14159265,
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "radius": 1
-    },
-    "title_dagger_cut": {
-      "particle": "sword_slash",
-      "angleRight": 0,
-      "angleLeft": 3.14159265,
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "radius": 0.85
-    },
     "lastboss_draw": {
       "particle": "sword_slash",
       "angleRight": -0.3,
@@ -1340,15 +1210,6 @@
         0.7
       ],
       "seconds": 0.15
-    },
-    "clear_shot": {
-      "color": [
-        1,
-        0.95,
-        0.8,
-        0.6
-      ],
-      "seconds": 0.12
     },
     "player_defeat_hit": {
       "color": [
@@ -1547,25 +1408,6 @@
         1,
         1
       ]
-    },
-    "title_hit": {
-      "particle": "hit_spark",
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ]
-    },
-    "title_hammer": {
-      "particle": "hit_spark",
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "height": 0.25
     }
   },
   "particles": {
@@ -1617,19 +1459,6 @@
       "size": 0.16,
       "gravity": true
     },
-    "gun_shot": {
-      "particle": "gun_shot",
-      "color": [
-        1,
-        1,
-        1,
-        1
-      ],
-      "lifetime": 0.12,
-      "size": 0.2
-    },
-    "gun_tracer": { "particle": "gun_shot", "color": [1, 1, 1, 0.85], "lifetime": 0.12, "size": 0.16 },
-    "gun_muzzle_flash": { "particle": "hit_spark", "color": [1, 0.95, 0.7, 1], "lifetime": 0.06, "size": 0.55 },
     "skill_impact_core": {
       "particle": "hit_spark",
       "color": [
@@ -1663,12 +1492,6 @@
       0.25,
       1
     ],
-    "gun_hit": [
-      1,
-      0.85,
-      0.4,
-      1
-    ],
     "rampage_hit": [
       0.8,
       0.35,
@@ -1698,41 +1521,6 @@
       "particle": "weapon_trail",
       "size": 0.42,
       "lifetime": 0.22
-    },
-    "title_hit": {
-      "particle": "weapon_trail",
-      "size": 0.5,
-      "lifetime": 0.2
-    },
-    "title_hit_hammer": {
-      "particle": "weapon_trail",
-      "size": 0.85,
-      "lifetime": 0.2
-    },
-    "title_spear_thrust": {
-      "particle": "weapon_trail",
-      "size": 0.32,
-      "lifetime": 0.28
-    },
-    "title_idle": {
-      "particle": "weapon_trail",
-      "size": 0.46,
-      "lifetime": 0.2
-    },
-    "title_idle_spear": {
-      "particle": "weapon_trail",
-      "size": 0.5,
-      "lifetime": 0.2
-    },
-    "title_idle_dagger": {
-      "particle": "weapon_trail",
-      "size": 0.34,
-      "lifetime": 0.2
-    },
-    "title_idle_hammer": {
-      "particle": "weapon_trail",
-      "size": 0.72,
-      "lifetime": 0.2
     }
   },
   "fallingFloor": {
@@ -1783,17 +1571,6 @@
     "burstRiseBase": 1.8,
     "burstRiseSteps": 4,
     "burstRiseStep": 0.65,
-    "minBullets": 2,
-    "fallbackBullets": 4,
-    "fallbackSpread": 0.15,
-    "fanSpeedBase": 7,
-    "fanSpeedStep": 1,
-    "halfRange": 0.5,
-    "tracerCount": 6,
-    "tracerSpeedStep": 0.07,
-    "tracerSizeStep": 0.12,
-    "tracerAlphaStep": 0.14,
-    "muzzleForward": 0.6,
     "sequenceSlashAngleStep": 1.1,
     "bladeCount": 12,
     "bladeRadius": 2.6,
@@ -2018,7 +1795,6 @@
     "awakenPulseBase": 0.7,
     "awakenRed": 0.15,
     "awakenGreen": 0.55,
-    "showGunModel": false,
     "fusionPartnerScale": 0.8,
     "fusionPartnerGap": 0.1
   },
@@ -2194,11 +1970,6 @@
       0.3
     ],
     "slamFlashDuration": 0.1,
-    "muzzleSpeedStep": 1,
-    "muzzleLifeTime": 0.35,
-    "muzzleScale": 0.14,
-    "minMuzzleBullets": 2,
-    "muzzleHalfRange": 0.5,
     "hitEffectHeight": 0.5,
     "knightHitEffectHeight": 0.7,
     "launcherFlashColor": [
@@ -2267,8 +2038,6 @@
     ]
   },
   "trainingVisuals": {
-    "warpPortalBlockCount": 5,
-    "warpPortalBlockSpacing": 1,
     "warpPortalColor": [
       0.1,
       0.9,
@@ -2280,7 +2049,7 @@
     "warpPulseSpeed": 4,
     "warpPulseAlpha": 0.85,
     "warpLabelWorldY": 5,
-    "warpLabelScale": 1.5,
+    "warpLabelScale": 1.0,
     "warpLabelColor": [
       0.2,
       1,
@@ -2322,8 +2091,6 @@
     "barUp": 70,
     "barH": 8,
     "barW": 60,
-    "warpPortalBlockCount": 5,
-    "warpPortalBlockSpacing": 1,
     "warpPortalColor": [
       1,
       0.5,

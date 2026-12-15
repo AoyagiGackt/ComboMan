@@ -10,37 +10,37 @@
 #include <algorithm>
 namespace engine::game {
 
-enum class WeaponType; // Weapon.h で定義
+enum class WeaponType; // Weapon.hで定義
 
 /**
  * @brief 近接攻撃1段ぶんの定義
- * @note damage は WeaponData.damage に damageMult を掛けて使う（武器の個性は基礎値、段の個性は倍率）
+ * @note damageはWeaponData.damageにdamageMultを掛けて使う（武器の個性は基礎値、段の個性は倍率）
  */
 struct MeleeAttackDef {
     const char* id; ///< スタイル評価用の技ID（同じ技の連発を検出するキー）
     float damageMult; ///< 基礎ダメージ倍率
     float duration; ///< モーション全体の長さ（秒）
     float hitTime; ///< 攻撃判定が発生するタイミング（秒）
-    float cancelTime; ///< 次段への先行入力を発動できる時刻（秒、hitTime 以上にする）
-    float lungeDist; ///< hitTime までに向いている方向へ前進する距離
-    float rangeMult; ///< WeaponData.range に掛けるリーチ倍率
+    float cancelTime; ///< 次段への先行入力を発動できる時刻（秒、hitTime以上にする）
+    float lungeDist; ///< hitTimeまでに向いている方向へ前進する距離
+    float rangeMult; ///< WeaponData.rangeに掛けるリーチ倍率
     float knockX; ///< 水平ノックバック初速
-    float knockY; ///< 垂直ノックバック初速（launcher 技はここが大きい）
+    float knockY; ///< 垂直ノックバック初速（launcher技はここが大きい）
     bool launcher; ///< 打ち上げ技か（ヒット時に敵を浮かせ、追撃ジャンプ猶予が付く）
-    FeelTier hitFeel; ///< 当たった時の手応えの段（止めのフレーム数は feel_tiers.json）
+    FeelTier hitFeel; ///< 当たった時の手応えの段（止めのフレーム数はfeel_tiers.json）
     float animSpeed; ///< プレイヤー攻撃アニメの再生速度倍率
     bool slashAnim; ///< true=斬撃アニメ / false=パンチアニメ
-    Vector3 swingFrom; ///< 振りの向きの目安の振りかぶり側（ラジアン、刃の向きは combo_motion.json の手の骨で付けるので、刃先の記録が無い時の斬撃線の向きの推定にだけ使う）
+    Vector3 swingFrom; ///< 振りの向きの目安の振りかぶり側（ラジアン、刃の向きはcombo_motion.jsonの手の骨で付けるので、刃先の記録が無い時の斬撃線の向きの推定にだけ使う）
     Vector3 swingTo; ///< 振りの向きの目安の振り抜き側（ラジアン）
     Vector3 bodyLeanFrom; ///< 体（rig_->object）の傾きオフセットの振りかぶり側（ラジアン、X=前後/Z=左右）
     Vector3 bodyLeanTo; ///< 体の傾きオフセットの振り抜き側（ラジアン）
     float bodyTurns = 0.0f; ///< 振り抜きまでに体をその場で何回転させるか（負で逆回り、回転斬り用）
     bool finisher = false; ///< コンボ表の位置に関係なく締めとして扱うか（固有技の連撃の最終段など）
     int flurryHits = 0; ///< 当たりの前に出す連続突きの回数（0で無し、追加ヒットとして軽く当て、最後の当たりで決める）
-    float flurryStart = 0.0f; ///< 連続突きを始める時刻（秒、ここから hitTime × kFlurryEndRatio までを等間隔に刻む）
-    float flurryDamageMult = 0.0f; ///< 連続突き1回の倍率（damageMult の代わりに使う）
+    float flurryStart = 0.0f; ///< 連続突きを始める時刻（秒、ここからhitTime × kFlurryEndRatioまでを等間隔に刻む）
+    float flurryDamageMult = 0.0f; ///< 連続突き1回の倍率（damageMultの代わりに使う）
     float drillTurns = 0.0f; ///< 最後の当たりへ飛び込む間に、槍を軸に体ごときりもみする回転数（整数にすると当たりで正面へ戻る）
-    // 空中で体を動かす段（combos.json の attacks で値を入れる、速さは毎秒）
+    // 空中で体を動かす段（combos.jsonのattacksで値を入れる、速さは毎秒）
     bool airControlled = false; ///< 段の間、空中での体の移動をこの段の値で決めるか
     float airRelease = 0.0f; ///< 溜めから打ち込みへ移る時刻（段の開始からの秒数）
     float airWindupX = 0.0f; ///< 溜めの間に向いている方へ進む速さ
@@ -48,8 +48,8 @@ struct MeleeAttackDef {
     float airStrikeX = 0.0f; ///< 打ち込みの間に向いている方へ進む速さ
     float airStrikeY = 0.0f; ///< 打ち込みの間の上下の速さ（下へ急降下するならマイナス）
     float airPitchTurns = 0.0f; ///< 当たりまでに体を縦に回す回転数
-    float airSweepRadius = 0.0f; ///< 前後どちらにも届く横の半径（0 で使わない、届いた敵は手元へ引き寄せる）
-    float landingRadius = 0.0f; ///< 着地まで当たりを待ち、着地で出す衝撃波の半径（0 で使わない）
+    float airSweepRadius = 0.0f; ///< 前後どちらにも届く横の半径（0で使わない、届いた敵は手元へ引き寄せる）
+    float landingRadius = 0.0f; ///< 着地まで当たりを待ち、着地で出す衝撃波の半径（0で使わない）
     float landingHalfHeight = 0.0f; ///< 着地の衝撃波が上下に届く半分の高さ
 };
 
@@ -67,7 +67,7 @@ inline float MeleeHitDamageMult(const MeleeAttackDef* attack, bool flurryHit) {
     return flurryHit ? attack->flurryDamageMult : attack->damageMult;
 }
 
-/** @brief 追加ヒットで敵を押す強さの倍率（連続突きはさらに弱く、それ以外の多段は awakenScale） */
+/** @brief 追加ヒットで敵を押す強さの倍率（連続突きはさらに弱く、それ以外の多段はawakenScale） */
 inline float MeleeExtraHitKnockScale(bool flurryHit, float awakenScale) {
     return flurryHit ? kFlurryKnockScale : awakenScale;
 }
@@ -79,22 +79,22 @@ struct MeleeComboSet {
     const MeleeAttackDef* launcher; ///< 打ち上げ技（S+攻撃、地上のみ）
 };
 
-/** @brief 段で敵を押し出す向き（knockX が負の段は手前へ引き寄せるので -1、それ以外は +1、段が無ければ +1） */
+/** @brief 段で敵を押し出す向き（knockXが負の段は手前へ引き寄せるので-1、それ以外は +1、段が無ければ +1） */
 inline float MeleeKnockDirSign(const MeleeAttackDef* attack) {
     return attack != nullptr && attack->knockX < 0.0f ? -1.0f : 1.0f;
 }
 
-/** @brief 武器タイプに対応するコンボ一式を返す（未定義タイプは Sword のセット） */
+/** @brief 武器タイプに対応するコンボ一式を返す（未定義タイプはSwordのセット） */
 const MeleeComboSet& GetMeleeComboSet(WeaponType type);
 
 /**
  * @brief 武器タイプに対応するコンボ一式を返す（ボスの武器を振っていて、その種類に専用のコンボがあればそちら）
  * @param type       武器タイプ
- * @param bossWeapon ボスの枠の武器を振っているか（MeleeBossCombo.cpp の表を使う）
+ * @param bossWeapon ボスの枠の武器を振っているか（MeleeBossCombo.cppの表を使う）
  */
 const MeleeComboSet& GetMeleeComboSet(WeaponType type, bool bossWeapon);
 
-/** @brief ボスの武器を自分で振る時のコンボを返す（その種類に専用のコンボが無ければ nullptr） */
+/** @brief ボスの武器を自分で振る時のコンボを返す（その種類に専用のコンボが無ければnullptr） */
 const MeleeComboSet* GetBossMeleeComboSet(WeaponType type);
 
 /**
@@ -123,7 +123,7 @@ const ComboArray<MeleeAttackDef>& GetSkillSequence(WeaponType type);
  * @brief 近接コンボの進行を管理するコントローラ
  * @note 攻撃ボタンの受理（段送り/先行入力バッファ）、ヒットタイミング発火、
  *       前進量、武器スイングの回転オフセット算出までを担当する
- *       当たり判定そのものはシーン側が JustHit() と GetActive() を見て行う
+ *       当たり判定そのものはシーン側がJustHit()とGetActive()を見て行う
  */
 class MeleeComboController {
 public:
@@ -132,13 +132,13 @@ public:
      * @param type          現在の武器タイプ（途中で変わったら新しいコンボを最初から）
      * @param launcherInput 下入力（S/↓）を押しながらか（地上なら打ち上げ技になる）
      * @param airborne      空中か（空中コンボ表に切り替わる）
-     * @return 攻撃開始・段送り・先行入力バッファのいずれかで受理されたら true
+     * @return 攻撃開始・段送り・先行入力バッファのいずれかで受理されたらtrue
      */
     bool TryAttack(WeaponType type, bool launcherInput, bool airborne);
 
     /**
      * @brief 合体している素材の武器を決める（合体中はコンボの最後に、素材の武器の締めが1段増える）
-     * @param partnerType 素材の武器の種類（WeaponType の番号、合体していなければ負の値）
+     * @param partnerType 素材の武器の種類（WeaponTypeの番号、合体していなければ負の値）
      * @param partnerIsBoss 素材がボスの武器か（ボスの武器の専用のコンボの締めを使う）
      */
     void SetFusionPartner(int partnerType, bool partnerIsBoss) {
@@ -183,7 +183,7 @@ public:
     bool JustHit() const {
         return justHit_;
     }
-    /** @brief きりもみの角度（ラジアン、連続突きを刻み終えてから当たりまでに drillTurns 回って当たりで止まる） */
+    /** @brief きりもみの角度（ラジアン、連続突きを刻み終えてから当たりまでにdrillTurns回って当たりで止まる） */
     float GetDrillRollAngle() const {
         if (active_ == nullptr || active_->drillTurns == 0.0f) {
             return 0.0f;
@@ -219,7 +219,7 @@ public:
     bool JustStartedStep() const {
         return justStarted_;
     }
-    /** @brief 今の段の技の定義を返す（攻撃していなければ nullptr） */
+    /** @brief 今の段の技の定義を返す（攻撃していなければnullptr） */
     const MeleeAttackDef* GetActive() const {
         return active_;
     }
@@ -245,7 +245,7 @@ public:
     int GetStep() const {
         return stepDisplay_;
     }
-    /** @brief このフレームに前へ踏み込む距離、段の踏み込みの区間の外では 0 */
+    /** @brief このフレームに前へ踏み込む距離、段の踏み込みの区間の外では0 */
     float GetLungeDelta() const {
         return lungeDelta_;
     }
@@ -258,7 +258,7 @@ private:
     Vector3 BlendPhase(const Vector3& from, const Vector3& to) const;
 
     /**
-     * @brief 指定した段を新しい攻撃としてセットアップし、進行タイマー・段番号・各種状態フラグをリセットする
+     * @brief 指定した段を新しい攻撃としてセットアップして進行タイマー・段番号・各種状態フラグをリセットする
      * @param def       これから出す段の定義（ダメージ・リーチ・打ち上げ等）
      * @param tableIdx  対応するコンボテーブル内のインデックス（表示段数や次段の算出に使う）
      * @param airMode   空中コンボとして進行するか（trueの間はlungeによる前進を行わない）
@@ -269,17 +269,17 @@ private:
     void AdvanceStep(float dt, bool grounded);
     /** @brief 現在の状態から次に出すべき段を返す（テーブル末尾は先頭へループ） */
     const MeleeAttackDef* NextStep(bool launcherInput, bool airborne, int& outIdx, bool& outLauncher) const;
-    /** @brief 次に出すべき段をすぐ始める（出せる段が無ければ false） */
+    /** @brief 次に出すべき段をすぐ始める（出せる段が無ければfalse） */
     bool StartNextStep(bool launcherInput, bool airborne);
     /**
-     * @brief 合体中にコンボの最後へ足す、素材の武器の締めの段を返す（合体していないか、素材に締めが無ければ nullptr）
+     * @brief 合体中にコンボの最後へ足す、素材の武器の締めの段を返す（合体していないか、素材に締めが無ければnullptr）
      * @param airborne 空中のコンボか（空中なら素材の空中の締め）
      */
     const MeleeAttackDef* FusionFinisherStep(bool airborne) const;
 
     const MeleeAttackDef* active_ = nullptr;
     WeaponType type_ { };
-    int fusionPartnerType_ = -1; ///< 合体している素材の武器の種類（WeaponType の番号、負なら合体していない）
+    int fusionPartnerType_ = -1; ///< 合体している素材の武器の種類（WeaponTypeの番号、負なら合体していない）
     bool fusionPartnerBoss_ = false; ///< 素材がボスの武器か
     bool bossWeapon_ = false; ///< ボスの枠の武器を振っているか（専用のコンボを使う）
     bool airMode_ = false; ///< 空中コンボ表を使用中か
@@ -310,7 +310,7 @@ private:
     bool justFlurryHit_ = false; ///< このフレームの当たりが連続突きの1回か
     bool justStarted_ = false;
     bool startPending_ = false; ///< StartStep()で段が始まり、次のUpdate()の終わりにjustStarted_として公開する
-    bool buffered_ = false; ///< cancelTime 前に押された次段入力を保持
+    bool buffered_ = false; ///< cancelTime前に押された次段入力を保持
     bool bufferedLauncher_ = false;
     bool bufferedAir_ = false;
     float chainGraceTimer_ = 0.0f; ///< モーション終了後もコンボを継続できる猶予

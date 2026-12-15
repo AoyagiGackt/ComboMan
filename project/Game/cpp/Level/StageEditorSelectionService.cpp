@@ -20,7 +20,7 @@ namespace {
 constexpr float kCopyOffsetX = 1.0f; // スナップしていない時に写しを元からずらす量
 } // namespace
 
-/** @brief 配置物の写しを新しい名前で末尾へ足し、少しずらして選択に加える（親子関係は外す） */
+/** @brief 配置物の写しを新しい名前で末尾へ足して少しずらして選択に加える（親子関係は外す） */
 void StageEditorSelectionService::AppendCopy(StageEditor& editor, const ObjectDesc& source) {
     StageEditor::ObjectEntry entry;
     entry.desc = source;
@@ -97,7 +97,7 @@ void StageEditor::CopySelected() {
     StageEditorSelectionService::CopySelected(*this);
 }
 
-/** @brief クリップボードの配置物を新しい名前で貼り付ける（Undo できるように記録する） */
+/** @brief クリップボードの配置物を新しい名前で貼り付ける（Undoできるように記録する） */
 void StageEditor::PasteClipboard() {
     StageEditorSelectionService::PasteClipboard(*this);
 }

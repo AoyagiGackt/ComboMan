@@ -14,10 +14,10 @@ namespace {
 constexpr const char* kConfigPath = "Resources/Config/feel_tiers.json";
 constexpr std::size_t kTierCount = static_cast<std::size_t>(FeelTier::kCount);
 
-/** @brief 段の名前（FeelTier の並びと同じ） */
+/** @brief 段の名前（FeelTierの並びと同じ） */
 constexpr std::array<const char*, kTierCount> kNames = { "tick", "light", "medium", "strong", "heavy", "finisher", "climax" };
 
-/** @brief JSON に無い時の段の値（FeelTier の並びと同じ） */
+/** @brief JSONに無い時の段の値（FeelTierの並びと同じ） */
 constexpr std::array<FeelTierDef, kTierCount> kDefaults = { {
     { 1, 0.05f, 0.06f },
     { 2, 0.10f, 0.08f },
@@ -28,14 +28,14 @@ constexpr std::array<FeelTierDef, kTierCount> kDefaults = { {
     { 16, 0.55f, 0.35f },
 } };
 
-/** @brief 1段ぶんの JSON のキーと FeelTierDef のメンバの対応 */
+/** @brief 1段ぶんのJSONのキーとFeelTierDefのメンバの対応 */
 constexpr JsonField<FeelTierDef> kTierFields[] = {
     { nullptr, "hitStop", &FeelTierDef::hitStop },
     { nullptr, "shake", &FeelTierDef::shake },
     { nullptr, "shakeSeconds", &FeelTierDef::shakeSeconds },
 };
 
-/** @brief feel_tiers.json の tiers を段の並びで読む（無い段は既定値） */
+/** @brief feel_tiers.jsonのtiersを段の並びで読む（無い段は既定値） */
 std::array<FeelTierDef, kTierCount> LoadTiers() {
     std::array<FeelTierDef, kTierCount> tiers = kDefaults;
     const nlohmann::json root = JsonHelper::Load(kConfigPath);
@@ -55,7 +55,7 @@ std::array<FeelTierDef, kTierCount> LoadTiers() {
 
 namespace feelTier {
 
-/** @brief 段の値（初めて呼んだ時に feel_tiers.json を読む） */
+/** @brief 段の値（初めて呼んだ時にfeel_tiers.jsonを読む） */
 const FeelTierDef& Get(FeelTier tier) {
     static const std::array<FeelTierDef, kTierCount> kTiers = LoadTiers();
     const std::size_t index = static_cast<std::size_t>(tier);
@@ -67,7 +67,7 @@ int HitStopFrames(FeelTier tier) {
     return Get(tier).hitStop;
 }
 
-/** @brief 名前の段の止めのフレーム数（空や知らない名前なら 0） */
+/** @brief 名前の段の止めのフレーム数（空や知らない名前なら0） */
 int HitStopFrames(const std::string& name) {
     FeelTier tier = FeelTier::kTick;
     return Parse(name, tier) ? HitStopFrames(tier) : 0;

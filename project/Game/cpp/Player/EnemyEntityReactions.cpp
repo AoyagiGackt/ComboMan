@@ -40,7 +40,7 @@ void EnemyEntity::DropCorpseTo(const std::optional<float>& floorY, bool allowFal
         }
         return;
     }
-    // 打ち上げと同じ重力の処理で落とし、着地目標だけ床の高さへ差し替える（落ちた武器もここへ落ちる）
+    // 打ち上げと同じ重力の処理で落として着地目標だけ床の高さへ差し替える（落ちた武器もここへ落ちる）
     launchOriginY_ = targetY;
     if (!isLaunched_) {
         isLaunched_ = true;
@@ -63,8 +63,9 @@ void EnemyEntity::Launch(float velY) {
     if (!isLaunched_) {
         launchOriginY_ = pos_.y; // 最初の打ち上げ時点の高さを着地目標として記録する（空中コンボ中は上書きしない）
     }
-    // 打ち上げは吹き飛びとして扱い、届かない所で止まったら ResolveBlownAway で倒す
+    // 打ち上げは吹き飛びとして扱い、届かない所で止まったらResolveBlownAwayで倒す
     BeginBlownAway();
+    InterruptPattern();
     isLaunched_ = true;
     velY_ = velY;
     airComboTimer_ = EnemyTuning::GetInstance()->Basic().airComboHold;
@@ -104,6 +105,7 @@ void EnemyEntity::Hop(float dirX, float speedX, float speedY) {
     if (!isLaunched_) {
         launchOriginY_ = pos_.y;
     }
+    InterruptPattern();
     isLaunched_ = true;
     velY_ = speedY;
     airComboTimer_ = EnemyTuning::GetInstance()->Basic().airComboHold;
@@ -146,12 +148,12 @@ void EnemyEntity::ApplyHitstun(float seconds, bool interruptAttack) {
         return;
     }
     hitstunTimer_ = (std::max)(hitstunTimer_, seconds);
-    if (interruptAttack) {
+    if (interruptAttack || (pattern_ && seconds > 0.0f)) {
         ResetAttackState();
         attackTimer_ = (std::max)(attackTimer_, kPostHitstunAttackDelay);
     }
 }
-/** @brief 大技の締めで斜め上へ大きく打ち飛ばし、回転させながら飛ばす（撃破済みでも飛ばす） */
+/** @brief 大技の締めで斜め上へ大きく打ち飛ばして回転させながら飛ばす（撃破済みでも飛ばす） */
 void EnemyEntity::ApplyHomeRun(float dirX) {
     // 撃破済みでも飛ばす（とどめの一撃で遠くまで打ち飛ばすのが見せ場なので、ApplyComboReactionの撃破ガードは通さない）
     knockVelX_ = dirX * kHomeRunSpeedX;
@@ -169,13 +171,15 @@ void EnemyEntity::DropWeapon() {
     }
     weaponDropped_ = true;
     droppedWeaponLanded_ = false;
+    // 手を離れた武器は、拾える武器として落ちている物と同じ大きさに戻す（体の模型に合わせて大きくしたのは手に持つ間だけ）
+    weaponObject_->SetScale(weaponScale_);
     droppedWeaponPos_ = weaponObject_->GetTransform().translate;
     droppedWeaponVelY_ = kDroppedWeaponPopY;
     droppedWeaponSpin_ = 0.0f;
     // 打ち上げ中なら打ち上げ前の足元、地上ならいまの足元を地面とみなす（手元より上にはしない、地形に合わせるまでの仮の高さ）
     droppedWeaponGroundY_ = (std::min)((isLaunched_ ? launchOriginY_ : pos_.y) + kDroppedWeaponRestHeight, droppedWeaponPos_.y);
 }
-/** @brief 落としている途中の武器を地形に合わせる（箱の中で手を離れたら体の上へ戻し、上の箱で止め、真下の床に置く） */
+/** @brief 落としている途中の武器を地形に合わせる（箱の中で手を離れたら体の上へ戻して上の箱で止め、真下の床に置く） */
 void EnemyEntity::ResolveDroppedWeaponTerrain(const std::vector<engine::AABB>& solids) {
     // 撃破後に浮かべる武器は、壁・天井・段差に刺さらない位置と高さの範囲に収める（生き返った時は前の位置を使わない）
     if (defeated_ && !weaponPulled_) {
@@ -215,7 +219,7 @@ void EnemyEntity::ResolveDroppedWeaponTerrain(const std::vector<engine::AABB>& s
         droppedWeaponGroundY_ = *floor + kDroppedWeaponRestHeight;
     }
 }
-/** @brief 高さ y で x が箱の中にあれば、近い方の箱の横の外へずらした x を返す */
+/** @brief 高さyでxが箱の中にあれば、近い方の箱の横の外へずらしたxを返す */
 float EnemyEntity::StepOutOfBlocksX(float x, float y, float z, const std::vector<engine::AABB>& solids) {
     // よけた先が隣の箱の中のこともあるので、箱の中でなくなるまで数回やり直す
     for (int pass = 0; pass < kOfferPlacementPasses; ++pass) {
@@ -414,7 +418,7 @@ bool EnemyEntity::StopAtWallsEnteredThisFrame(const std::vector<engine::AABB>& s
     return true;
 }
 
-/** @brief 持ち場（出てきた位置）へ戻し、吹き飛びの勢いを止める（ステージの外へ出てしまった時に使う） */
+/** @brief 持ち場（出てきた位置）へ戻して吹き飛びの勢いを止める（ステージの外へ出てしまった時に使う） */
 bool EnemyEntity::ReturnHome() {
     // 勢いを残すと、戻した所からまた同じ向きへ飛んで外へ出てしまう
     knockVelX_ = 0.0f;
@@ -431,7 +435,7 @@ void EnemyEntity::ApplyTimeSlow(float seconds, float scale) {
     timeSlowScale_ = std::clamp(scale, kMinTimeSlowScale, 1.0f);
 }
 
-/** @brief 時間が遅い間に、このフレームを進めないなら true（進めないフレームは止まった時と同じ見た目の更新だけにする） */
+/** @brief 時間が遅い間に、このフレームを進めないならtrue（進めないフレームは止まった時と同じ見た目の更新だけにする） */
 bool EnemyEntity::SkipFrameForTimeSlow() {
     if (timeSlowTimer_ <= 0.0f) {
         return false;
@@ -441,7 +445,7 @@ bool EnemyEntity::SkipFrameForTimeSlow() {
         timeSlowAccumulator_ = 0.0f;
         return false;
     }
-    // 割合を積み上げて、1を超えたフレームだけ進める（割合 0.35 なら3フレームに1回くらい）
+    // 割合を積み上げて、1を超えたフレームだけ進める（割合0.35なら3フレームに1回くらい）
     timeSlowAccumulator_ += timeSlowScale_;
     if (timeSlowAccumulator_ >= 1.0f) {
         timeSlowAccumulator_ -= 1.0f;
@@ -469,7 +473,7 @@ void EnemyEntity::TryWallBounce(float hitSpeed) {
         return;
     }
     --wallBouncesLeft_;
-    // 来た向きへ跳ね返し、少し浮かせて戻ってきた所をもう一度殴れるようにする
+    // 来た向きへ跳ね返して少し浮かせて戻ってきた所をもう一度殴れるようにする
     knockVelX_ = -hitSpeed * feel.wallBounceFactor;
     Launch(feel.wallBounceLift);
     TakeDamage(feel.wallBounceDamage);

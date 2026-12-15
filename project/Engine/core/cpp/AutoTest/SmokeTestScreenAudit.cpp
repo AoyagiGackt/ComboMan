@@ -12,10 +12,12 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <optional>
 #include <vector>
 
 namespace engine {
 namespace {
+constexpr int kNoSamples = 0; // 続いた回数の数え始め、場面が変わったら前の場面の続きとして数えない
 constexpr int kBytesPerPixel = 4; // 赤・緑・青・不透明度
 constexpr int kMaxChannel = 255; // 1色の一番明るい値
 constexpr uint8_t kBlownOutChannel = 245; // 赤・緑・青のどれもこれ以上なら、ほぼ真っ白
@@ -81,12 +83,12 @@ float Luminance(int r, int g, int b) {
     return kLumaRed * table[static_cast<size_t>(r)] + kLumaGreen * table[static_cast<size_t>(g)] + kLumaBlue * table[static_cast<size_t>(b)];
 }
 
-/** @brief 0〜1 の色の値を 0〜255 にする */
+/** @brief 0〜1の色の値を0〜255にする */
 int ToChannel(float value) {
     return static_cast<int>(std::clamp(value, 0.0f, 1.0f) * static_cast<float>(kMaxChannel) + kRoundHalf);
 }
 
-/** @brief 2つの明るさの比（明るい方÷暗い方、1 なら同じ明るさ） */
+/** @brief 2つの明るさの比（明るい方÷暗い方、1なら同じ明るさ） */
 float ContrastRatio(float a, float b) {
     return ((std::max)(a, b) + kContrastOffset) / ((std::min)(a, b) + kContrastOffset);
 }
@@ -119,14 +121,14 @@ PixelRect ToPixels(const ScreenCapture::FrameSample& sample, float x, float y, f
     return rect;
 }
 
-/** @brief 画素 (x, y) の先頭 */
+/** @brief 画素(x, y)の先頭 */
 const uint8_t* PixelAt(const ScreenCapture::FrameSample& sample, int x, int y) {
     return sample.pixels + static_cast<size_t>(y) * sample.rowPitch + static_cast<size_t>(x) * kBytesPerPixel;
 }
 
 /**
- * @brief この文字の前に、同じ文字を少しずつずらして暗い色で重ねた縁取りがあれば、その濃さを返す（無ければ 0）
- * @note ずらした写しが kHaloCopiesMin 個以上あれば縁取りとみなす（影1つだけの文字は縁取りとみなさない）
+ * @brief この文字の前に、同じ文字を少しずつずらして暗い色で重ねた縁取りがあれば、その濃さを返す（無ければ0）
+ * @note ずらした写しがkHaloCopiesMin個以上あれば縁取りとみなす（影1つだけの文字は縁取りとみなさない）
  */
 float HaloOpacityBefore(const std::vector<graphics::textDrawLog::Entry>& entries, size_t index) {
     const graphics::textDrawLog::Entry& entry = entries[index];
@@ -144,7 +146,7 @@ float HaloOpacityBefore(const std::vector<graphics::textDrawLog::Entry>& entries
     return copies >= kHaloCopiesMin ? opacity : 0.0f;
 }
 
-/** @brief entries[index] のすぐ近くに同じ文字が後から描かれているか（影を先に描いてから本物を重ねる描き方の影の方） */
+/** @brief entries[index]のすぐ近くに同じ文字が後から描かれているか（影を先に描いてから本物を重ねる描き方の影の方） */
 bool IsHiddenUnderLaterText(const std::vector<graphics::textDrawLog::Entry>& entries, size_t index) {
     const graphics::textDrawLog::Entry& entry = entries[index];
     for (size_t later = index + 1; later < entries.size(); ++later) {
@@ -159,6 +161,9 @@ bool IsHiddenUnderLaterText(const std::vector<graphics::textDrawLog::Entry>& ent
 
 /** @brief 監視を始める */
 void SmokeTestScreenAudit::Start(DirectXCommon* dxCommon, const Settings& settings, uint64_t intervalFrames) {
+    lastScene_.clear();
+    blownOutStreak_ = kNoSamples;
+    lowContrastStreaks_.clear();
     dxCommon_ = dxCommon;
     settings_ = settings;
     intervalFrames_ = intervalFrames;
@@ -185,9 +190,16 @@ void SmokeTestScreenAudit::Tick(bool settled, const std::string& scene) {
         return;
     }
     // 読み込みや切り替えの幕は白や黒で当然なので、続いた回数も数え直す
-    if (!settled) {
-        blownOutStreak_ = 0;
+    if (!settled || scene != lastScene_) {
+        lastScene_ = scene;
+        if (waiting_) {
+            dxCommon_->GetScreenCapture().RequestFrameSample(nullptr);
+            waiting_ = false;
+        }
+        blownOutStreak_ = kNoSamples;
         lowContrastStreaks_.clear();
+    }
+    if (!settled) {
         return;
     }
     ++framesSinceSample_;
@@ -204,7 +216,7 @@ void SmokeTestScreenAudit::Tick(bool settled, const std::string& scene) {
     });
 }
 
-/** @brief 指定した画面を描き終えて文字のはみ出しを調べるよう頼み、調べ終わっていたら true を返す */
+/** @brief 指定した画面を描き終えて文字のはみ出しを調べるよう頼み、調べ終わっていたらtrueを返す */
 bool SmokeTestScreenAudit::AuditLayout(const std::string& page) {
     if (pendingPage_ == page && pageChecked_) {
         CancelLayout();
@@ -225,7 +237,7 @@ void SmokeTestScreenAudit::OnDrawn() {
     pageChecked_ = true;
 }
 
-/** @brief 調べる頼みを取り消し、文字の記録を監視の状態に戻す */
+/** @brief 調べる頼みを取り消して文字の記録を監視の状態に戻す */
 void SmokeTestScreenAudit::CancelLayout() {
     if (!pendingPage_.empty()) {
         pendingPage_.clear();
@@ -342,6 +354,64 @@ void SmokeTestScreenAudit::CheckBlownOut(const ScreenCapture::FrameSample& sampl
     }
 }
 
+namespace {
+/** @brief 文字の色と後ろの明るさの比を測る（後ろの色が分からない時は何も返さない） */
+std::optional<float> MeasureTextContrast(const ScreenCapture::FrameSample& sample,
+    const std::vector<graphics::textDrawLog::Entry>& entries, size_t index, const PixelRect& rect) {
+    const graphics::textDrawLog::Entry& entry = entries[index];
+    const int width = rect.right - rect.left;
+    const int height = rect.bottom - rect.top;
+    // 文字の範囲を少し外へ広げた枠の画素を後ろとみなし、その明るさの真ん中の値を後ろの明るさにする
+    // 範囲の中を見ると、画数の多い小さな文字では文字のぼかしの中間の色ばかりを後ろと数えて、暗い板の上でも見づらいと出てしまう
+    const int textR = ToChannel(entry.color.x);
+    const int textG = ToChannel(entry.color.y);
+    const int textB = ToChannel(entry.color.z);
+    const int stepX = (std::max)(1, width / kTextSamplesAcross);
+    const int stepY = (std::max)(1, height / kTextSamplesDown);
+    const int ringLeft = rect.left - kBackgroundRingPixels;
+    const int ringRight = rect.right - 1 + kBackgroundRingPixels;
+    const int ringTop = rect.top - kBackgroundRingPixels;
+    const int ringBottom = rect.bottom - 1 + kBackgroundRingPixels;
+    std::vector<float> background;
+    int total = 0;
+    const auto sampleAt = [&](int x, int y) {
+        if (x < 0 || y < 0 || x >= static_cast<int>(sample.width) || y >= static_cast<int>(sample.height)) {
+            return;
+        }
+        const uint8_t* p = PixelAt(sample, x, y);
+        ++total;
+        const int diff = (std::max)({ std::abs(p[0] - textR), std::abs(p[1] - textG), std::abs(p[2] - textB) });
+        if (diff >= kTextColorTolerance) {
+            background.push_back(Luminance(p[0], p[1], p[2]));
+        }
+    };
+    for (int x = ringLeft; x <= ringRight; x += stepX) {
+        sampleAt(x, ringTop);
+        sampleAt(x, ringBottom);
+    }
+    for (int y = ringTop + stepY; y < ringBottom; y += stepY) {
+        sampleAt(ringLeft, y);
+        sampleAt(ringRight, y);
+    }
+    if (total == 0 || static_cast<float>(background.size()) < static_cast<float>(total) * kMinBackgroundShare) {
+        return std::nullopt;
+    }
+    const auto middle = background.begin() + static_cast<std::ptrdiff_t>(background.size() / 2);
+    std::nth_element(background.begin(), middle, background.end());
+    // 暗い縁取りのある文字は、後ろが明るくても縁取りとの差で読めるので、良い方を使う
+    // 縁取りは半透明の黒なので、明るさは後ろの明るさを濃さの分だけ暗くした値になる
+    const float textLuminance = Luminance(textR, textG, textB);
+    float contrast = ContrastRatio(textLuminance, *middle);
+    // 文字の絵に焼き込んだ縁取りと、ずらして重ねた太い縁取りの濃い方を使う
+    const float outlineOpacity = (std::max)(entry.outlineOpacity, HaloOpacityBefore(entries, index));
+    if (outlineOpacity > 0.0f) {
+        const float outlineLuminance = kOutlineLuminance * outlineOpacity + *middle * (1.0f - outlineOpacity);
+        contrast = (std::max)(contrast, ContrastRatio(textLuminance, outlineLuminance));
+    }
+    return contrast;
+}
+} // namespace
+
 /** @brief この画面で描いた文字ごとに、文字の色と後ろの明るさの差が小さすぎないか調べる */
 void SmokeTestScreenAudit::CheckTexts(const ScreenCapture::FrameSample& sample, const std::string& scene) {
     std::set<std::string> lowThisSample;
@@ -358,53 +428,11 @@ void SmokeTestScreenAudit::CheckTexts(const ScreenCapture::FrameSample& sample, 
         if (static_cast<float>(width) < kTextMinPixels || static_cast<float>(height) < kTextMinPixels) {
             continue;
         }
-        // 文字の範囲を少し外へ広げた枠の画素を後ろとみなし、その明るさの真ん中の値を後ろの明るさにする
-        // 範囲の中を見ると、画数の多い小さな文字では文字のぼかしの中間の色ばかりを後ろと数えて、暗い板の上でも見づらいと出てしまう
-        const int textR = ToChannel(entry.color.x);
-        const int textG = ToChannel(entry.color.y);
-        const int textB = ToChannel(entry.color.z);
-        const int stepX = (std::max)(1, width / kTextSamplesAcross);
-        const int stepY = (std::max)(1, height / kTextSamplesDown);
-        const int ringLeft = rect.left - kBackgroundRingPixels;
-        const int ringRight = rect.right - 1 + kBackgroundRingPixels;
-        const int ringTop = rect.top - kBackgroundRingPixels;
-        const int ringBottom = rect.bottom - 1 + kBackgroundRingPixels;
-        std::vector<float> background;
-        int total = 0;
-        const auto sampleAt = [&](int x, int y) {
-            if (x < 0 || y < 0 || x >= static_cast<int>(sample.width) || y >= static_cast<int>(sample.height)) {
-                return;
-            }
-            const uint8_t* p = PixelAt(sample, x, y);
-            ++total;
-            const int diff = (std::max)({ std::abs(p[0] - textR), std::abs(p[1] - textG), std::abs(p[2] - textB) });
-            if (diff >= kTextColorTolerance) {
-                background.push_back(Luminance(p[0], p[1], p[2]));
-            }
-        };
-        for (int x = ringLeft; x <= ringRight; x += stepX) {
-            sampleAt(x, ringTop);
-            sampleAt(x, ringBottom);
-        }
-        for (int y = ringTop + stepY; y < ringBottom; y += stepY) {
-            sampleAt(ringLeft, y);
-            sampleAt(ringRight, y);
-        }
-        if (total == 0 || static_cast<float>(background.size()) < static_cast<float>(total) * kMinBackgroundShare) {
+        const std::optional<float> measured = MeasureTextContrast(sample, entries, index, rect);
+        if (!measured) {
             continue;
         }
-        const auto middle = background.begin() + static_cast<std::ptrdiff_t>(background.size() / 2);
-        std::nth_element(background.begin(), middle, background.end());
-        // 暗い縁取りのある文字は、後ろが明るくても縁取りとの差で読めるので、良い方を使う
-        // 縁取りは半透明の黒なので、明るさは後ろの明るさを濃さの分だけ暗くした値になる
-        const float textLuminance = Luminance(textR, textG, textB);
-        float contrast = ContrastRatio(textLuminance, *middle);
-        // 文字の絵に焼き込んだ縁取りと、ずらして重ねた太い縁取りの濃い方を使う
-        const float outlineOpacity = (std::max)(entry.outlineOpacity, HaloOpacityBefore(entries, index));
-        if (outlineOpacity > 0.0f) {
-            const float outlineLuminance = kOutlineLuminance * outlineOpacity + *middle * (1.0f - outlineOpacity);
-            contrast = (std::max)(contrast, ContrastRatio(textLuminance, outlineLuminance));
-        }
+        const float contrast = *measured;
         const std::string text = StringUtility::ConvertString(entry.text);
         if (worstContrast_ == 0.0f || contrast < worstContrast_) {
             worstContrast_ = contrast;
@@ -413,7 +441,10 @@ void SmokeTestScreenAudit::CheckTexts(const ScreenCapture::FrameSample& sample, 
         if (contrast >= settings_.textContrastMin) {
             continue;
         }
-        lowThisSample.insert(text);
+        // 同じ画面の別の場所にもある文字は、一度の撮影で連続した証拠にはならない
+        if (!lowThisSample.insert(text).second) {
+            continue;
+        }
         const int streak = ++lowContrastStreaks_[text];
         const std::wstring subject = WithoutNumbers(entry.text);
         const std::string subjectKey = StringUtility::ConvertString(subject);

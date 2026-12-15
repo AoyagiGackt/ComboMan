@@ -1,7 +1,7 @@
 /**
  * @file EngineConstants.h
  * @brief エンジン全体で使う、ゲームに依らない定数（フレームレート・画面サイズ・数学定数）をまとめたファイル
- * @note ゲームだけで使う値（カメラの距離など）はゲーム側の GameConstants.h に置く
+ * @note ゲームだけで使う値（カメラの距離など）はゲーム側のGameConstants.hに置く
  */
 #pragma once
 

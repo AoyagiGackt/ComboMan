@@ -1,9 +1,9 @@
 /**
  * @file ResultBackdrop.h
  * @brief クリアの結果画面の背景（ランクの色で流れる斜めの帯・大きなランクの文字の透かし・漂うガラスの破片）を描くファイル
- * @note 色はランクの色をそのまま使わず、彩度を下げて暗くした色にする、帯と下地の明るさの差も小さくし、
+ * @note 色はランクの色をそのまま使わず、彩度を下げて暗くした色にする、帯と下地の明るさの差も小さくして
  *       鮮やかな色どうしがぶつかって目がちらつく（ハレーション）のを避け、手前の結果の文字を一番目立たせる
- *       数値は Resources/Config/result_backdrop.json で調整する
+ *       数値はResources/Config/result_backdrop.jsonで調整する
  */
 #pragma once
 #include "Sprite.h"
@@ -24,11 +24,11 @@ class FontRenderer;
 /** @brief クリアの結果画面の背景 */
 class ResultBackdrop {
 public:
-    /** @brief 帯と破片のスプライトを作る（シーンの Initialize で1回） */
+    /** @brief 帯と破片のスプライトを作る（シーンのInitializeで1回） */
     void Initialize(engine::graphics::SpriteCommon* spriteCommon);
 
     /**
-     * @brief 結果画面を出し始める時に呼ぶ（破片を散らし直し、色を決める）
+     * @brief 結果画面を出し始める時に呼ぶ（破片を散らし直して色を決める）
      * @param rankColor 取ったランクの色（ラン外のクリアなど、ランクが無い時は設定の既定の色を渡す）
      */
     void Start(const Vector4& rankColor);
@@ -36,7 +36,7 @@ public:
     /** @brief 帯と破片を動かす（毎フレーム） */
     void Update(float dt);
 
-    /** @brief 下地・帯・破片・文字の後ろの暗い板を描く（SpriteCommon の共通設定を済ませた後、文字より先に呼ぶ） */
+    /** @brief 下地・帯・破片・文字の後ろの暗い板を描く（SpriteCommonの共通設定を済ませた後、文字より先に呼ぶ） */
     void Draw();
 
     /** @brief 文字の後ろの暗い板を出すかを決める（自前の板を敷く画面では消す） */
@@ -65,7 +65,7 @@ private:
         float phase = 0.0f; ///< きらめきの位相（破片ごとにずらす）
     };
 
-    /** @brief 破片を1つ作り直す（atTop なら画面の上から、そうでなければ画面のどこか） */
+    /** @brief 破片を1つ作り直す（atTopなら画面の上から、そうでなければ画面のどこか） */
     void RespawnShard(Shard& shard, bool atTop);
 
     std::unique_ptr<engine::graphics::Sprite> base_; ///< 下地

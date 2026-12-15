@@ -5,7 +5,7 @@
 #pragma once
 #include "CollisionConfig.h"
 namespace engine {
-// Collider / AABB / Sphere / Capsule / ColliderShape は CollisionConfig.h で定義
+// Collider / AABB / Sphere / Capsule / ColliderShapeはCollisionConfig.hで定義
 
 /**
  * @brief すべてのゲーム内オブジェクトの抽象基底クラス

@@ -13,7 +13,6 @@
 #include "Matrix4x4.h"
 #include "GameConstants.h"
 #include "GameSounds.h"
-#include "GunCombo.h"
 #include "HitEffectLibrary.h"
 #include "MeleeCombo.h"
 #include "ParticleFieldLibrary.h"
@@ -31,18 +30,14 @@ constexpr float kHalf = 0.5f;
 constexpr float kSmoothStepA = 3.0f; ///< なめらかな寄せ方（3t^2 - 2t^3）の係数
 constexpr float kSmoothStepB = 2.0f;
 constexpr float kMinMoveSeconds = 0.0001f; ///< これ以下の秒数は一瞬で移るとみなす
-constexpr float kMinShotSeconds = 0.0001f; ///< 射撃の段の長さの下限（0 で割らないように）
-constexpr float kAimHoldMargin = 0.001f; ///< 構え切った所を、発砲の瞬間のわずか手前で止める幅（発砲の瞬間まで進めると反動の姿勢になる）
 constexpr char kGroundPrefix = 'g';
 constexpr char kAirPrefix = 'a';
-constexpr char kShotPrefix = 's';
-constexpr const char* kShotLast = "slast";
 constexpr const char* kFaceBoss = "boss";
 constexpr const char* kFaceAway = "away";
 constexpr const char* kGroundLast = "glast";
 constexpr const char* kAirLast = "alast";
 constexpr const char* kLauncher = "launch";
-constexpr float kPlayerBodyHalfWidth = 0.5f; ///< プレイヤーの当たり判定の幅の半分（Player の 1x1x1 と同じ）
+constexpr float kPlayerBodyHalfWidth = 0.5f; ///< プレイヤーの当たり判定の幅の半分（Playerの1x1x1と同じ）
 constexpr float kPlayerBodyHalfHeight = 0.5f; ///< プレイヤーの当たり判定の高さの半分
 constexpr float kWallRoomMargin = 0.05f; ///< 回り込んだプレイヤーと壁の間に空けるすき間
 constexpr float kFloorClearance = 0.1f; ///< 回り込む広さを調べる時に体の下端を上げる幅（立っている床を壁と数えない）
@@ -53,7 +48,7 @@ constexpr float kMinBladeLength = 0.01f; ///< これより握りに近い点は�
 constexpr float kStraightDownRatio = 0.1f; ///< 横のずれが長さのこの割合より小さければ真下を向いているとみなし、向いている方へ起こす
 constexpr float kTwoPi = gameConstants::kPi * 2.0f;
 
-/** @brief 角度を -π〜π に収める */
+/** @brief 角度を-π〜π に収める */
 float WrapAngle(float radians) {
     while (radians > gameConstants::kPi) {
         radians -= kTwoPi;
@@ -65,8 +60,8 @@ float WrapAngle(float radians) {
 }
 
 /**
- * @brief 握りを中心に Z 軸回りに回して、点を床の高さまで上げる角度を返す（床より上なら 0）
- * @param facing 向いている方（+1 で +X）、真下を向いている時はこちらへ起こす
+ * @brief 握りを中心にZ軸回りに回して、点を床の高さまで上げる角度を返す（床より上なら0）
+ * @param facing 向いている方（+1で +X）、真下を向いている時はこちらへ起こす
  */
 float LiftAngle(const Vector3& grip, const Vector3& point, float floorY, float facing) {
     if (point.y >= floorY) {
@@ -100,10 +95,9 @@ constexpr CueEntry kCues[] = {
     { "release", SoundCue::kFinisherRelease },
     { "glass", SoundCue::kGlassShatter },
     { "swing", SoundCue::kSwing },
-    { "shot", SoundCue::kShot },
 };
 
-/** @brief 0〜1 をなめらかに寄せる */
+/** @brief 0〜1をなめらかに寄せる */
 float SmoothStep(float t) {
     const float c = std::clamp(t, 0.0f, 1.0f);
     return c * c * (kSmoothStepA - kSmoothStepB * c);
@@ -117,7 +111,7 @@ float MoveDistance(const Vector3& a, const Vector3& b) {
     return std::sqrt(dx * dx + dy * dy + dz * dz);
 }
 
-/** @brief 段の並びから番号の段を返す（範囲外は nullptr） */
+/** @brief 段の並びから番号の段を返す（範囲外はnullptr） */
 const MeleeAttackDef* StepAt(const ComboArray<MeleeAttackDef>& steps, int index) {
     if (steps.data == nullptr || index < 0 || index >= steps.count) {
         return nullptr;
@@ -134,7 +128,7 @@ void BossExecution::ReloadTuning() {
 /** @brief 演出を最初から始める */
 void BossExecution::Start(const Setup& setup, const Services& services) {
     services_ = services;
-    // 共通の歩み寄り（銃で倒した時は銃の歩み寄り）の後に型の拍をつないで写しておく
+    // 共通の歩み寄りの後に型の拍をつないで写しておく
     const auto& tuning = BossExecutionTuningStore::Get();
     // 自動テストの網羅のまとめに数える
     if (testCoverage::IsEnabled()) {
@@ -144,16 +138,11 @@ void BossExecution::Start(const Setup& setup, const Services& services) {
             }
         }
     }
-    byGun_ = setup.byGun;
     byBomb_ = setup.byBomb;
-    gun_ = setup.gun;
-    gunColor_ = setup.gunColor;
-    byOwnWeapon_ = setup.byOwnWeapon && !byGun_ && !byBomb_;
+    byOwnWeapon_ = setup.byOwnWeapon && !byBomb_;
     ownWeapon_ = setup.ownWeapon;
     if (byBomb_) {
         beats_ = tuning.bombIntro;
-    } else if (byGun_) {
-        beats_ = tuning.gunIntro;
     } else if (byOwnWeapon_) {
         beats_ = tuning.weaponIntro;
     } else {
@@ -179,6 +168,8 @@ void BossExecution::Start(const Setup& setup, const Services& services) {
         bossPos_.x += shift;
         playerPos_.x += shift;
     }
+    // 同じ奥行きのままだと、前へ傾いた大きいボスの体がすぐ横に立つプレイヤーに重なって隠すので、ボスだけ奥へ下げて手前に描かせる
+    bossPos_.z += BossExecutionTuningStore::Get().bossDepthPush * visualScale_;
 
     active_ = true;
     finished_ = false;
@@ -193,12 +184,8 @@ void BossExecution::Start(const Setup& setup, const Services& services) {
     slicePending_ = false;
     bombPending_ = false;
     poseAttack_ = nullptr;
-    poseShot_ = nullptr;
-    gunPosed_ = false;
     poseTimer_ = 0.0f;
     poseSeconds_ = 0.0f;
-    poseFrom_ = 0.0f;
-    poseTo_ = 1.0f;
     zoom_ = 1.0f;
     targetZoom_ = 1.0f;
     cameraFocus_ = { (playerPos_.x + bossPos_.x) * kHalf, groundY_ + tuning.cameraHeight, bossPos_.z };
@@ -213,7 +200,7 @@ void BossExecution::Update(float dt) {
     UpdateMove(dt);
     poseTimer_ += dt;
 
-    // 待ちが明けた拍をまとめて行う（delay 0 の拍は同じフレームに続けて行う）
+    // 待ちが明けた拍をまとめて行う（delay 0の拍は同じフレームに続けて行う）
     if (!finished_) {
         beatTimer_ += dt;
         for (const ExecutionBeat* beat = NextBeat(); beat != nullptr; beat = NextBeat()) {
@@ -251,21 +238,21 @@ void BossExecution::End() {
     services_.player->EndMeleePreview();
 }
 
-/** @brief 武器を抜き取った最初の1回だけ true */
+/** @brief 武器を抜き取った最初の1回だけtrue */
 bool BossExecution::ConsumeGrab() {
     const bool pending = grabPending_;
     grabPending_ = false;
     return pending;
 }
 
-/** @brief ボスを切り分ける拍の最初の1回だけ true */
+/** @brief ボスを切り分ける拍の最初の1回だけtrue */
 bool BossExecution::ConsumeSlice() {
     const bool pending = slicePending_;
     slicePending_ = false;
     return pending;
 }
 
-/** @brief めり込んだ爆弾を爆発させる拍の最初の1回だけ true */
+/** @brief めり込んだ爆弾を爆発させる拍の最初の1回だけtrue */
 bool BossExecution::ConsumeBomb() {
     const bool pending = bombPending_;
     bombPending_ = false;
@@ -295,10 +282,6 @@ void BossExecution::Fire(const ExecutionBeat& beat) {
     if (beat.zoom > 0.0f) {
         targetZoom_ = beat.zoom;
     }
-    // 動いた先から撃つように移動を始めた後で弾を出す
-    if (beat.shot) {
-        FireShot();
-    }
     FireSlash(beat);
     FireEffects(beat);
     if (beat.slice) {
@@ -311,44 +294,18 @@ void BossExecution::Fire(const ExecutionBeat& beat) {
 
 /** @brief 拍に書いてある姿勢を取り始める */
 void BossExecution::StartPose(const ExecutionBeat& beat) {
-    if (!beat.pose.empty()) {
-        // 射撃の名前なら射撃の段、そうでなければ抜き取った武器の技の段
-        poseShot_ = ResolveShot(beat.pose);
-        poseAttack_ = poseShot_ == nullptr ? ResolvePose(beat.pose) : nullptr;
-    } else if (beat.shot && poseShot_ == nullptr) {
-        // 姿勢を決めずに撃つ拍は射撃の最初の段で撃つ
-        const GunComboSet& set = GetGunComboSet(gun_);
-        poseShot_ = set.count > 0 ? &set[0] : nullptr;
-    } else if (!beat.shot) {
+    if (beat.pose.empty()) {
         return;
     }
+    poseAttack_ = ResolvePose(beat.pose);
     poseTimer_ = 0.0f;
     poseSeconds_ = beat.poseSeconds;
-    poseFrom_ = 0.0f;
-    poseTo_ = 1.0f;
-    if (poseShot_ == nullptr) {
-        return;
-    }
-    // 射撃の段は発砲の瞬間で分け、撃つ拍は反動から構え直すまで、撃たない拍は構え切る所までを動かす
-    const float shotAt = std::clamp(poseShot_->shotTime / (std::max)(poseShot_->duration, kMinShotSeconds), 0.0f, 1.0f);
-    if (beat.shot) {
-        poseFrom_ = shotAt;
-    } else {
-        poseTo_ = (std::max)(shotAt - kAimHoldMargin, 0.0f);
-    }
-}
-
-/** @brief プレイヤーからボスの体の真ん中へ弾を飛ばす */
-void BossExecution::FireShot() {
-    const HitEffectPlayer fx(services_.particles, services_.shaker, services_.rng);
-    sceneShared::EmitGunShotParticles(fx, playerPos_, BossCenter(), poseShot_, gunColor_);
 }
 
 /** @brief 今の姿勢の経過割合 */
 float BossExecution::PoseProgress() const {
-    // 秒数が 0 の姿勢は動かさず、動かし始めの形のまま見せる
-    const float ratio = poseSeconds_ > 0.0f ? std::clamp(poseTimer_ / poseSeconds_, 0.0f, 1.0f) : 0.0f;
-    return poseFrom_ + (poseTo_ - poseFrom_) * ratio;
+    // 秒数が0の姿勢は動かさず、動かし始めの形のまま見せる
+    return poseSeconds_ > 0.0f ? std::clamp(poseTimer_ / poseSeconds_, 0.0f, 1.0f) : 0.0f;
 }
 
 /** @brief 拍の効果を出す */
@@ -367,7 +324,7 @@ void BossExecution::FireEffects(const ExecutionBeat& beat) {
     if (!beat.impact.empty() && library->Has("impacts", beat.impact)) {
         fx.Impact(beat.impact);
     }
-    // 動く拍の火花は動き始め（と一瞬で移った先）に BeginMove が出す
+    // 動く拍の火花は動き始め（と一瞬で移った先）にBeginMoveが出す
     if (!beat.move) {
         fx.SparksIfNamed(beat.playerSparks, playerPos_);
     }
@@ -380,7 +337,7 @@ void BossExecution::FireEffects(const ExecutionBeat& beat) {
             gameSounds::Play(entry.cue);
         }
     }
-    // 手応えの段が書いてあれば止めはその段の値、揺れは拍に書いた値を優先し、無ければ段の値（演出でわざと大きく揺らす拍を残すため）
+    // 手応えの段が書いてあれば止めはその段の値、揺れは拍に書いた値を優先して無ければ段の値（演出でわざと大きく揺らす拍を残すため）
     FeelTier tier = FeelTier::kTick;
     const bool tiered = feelTier::Parse(beat.feel, tier);
     const bool ownShake = beat.shake > 0.0f;
@@ -404,7 +361,7 @@ void BossExecution::FireSlash(const ExecutionBeat& beat) {
     if (beat.slashLength <= 0.0f) {
         return;
     }
-    // 角度はプレイヤーが +X 側にいる時の向きで書くので、-X 側なら左右を反転する
+    // 角度はプレイヤーが +X側にいる時の向きで書くので、-X側なら左右を反転する
     const float radians = beat.slashAngle * gameConstants::kDegToRad;
     const float angle = side_ > 0.0f ? radians : gameConstants::kPi - radians;
     const Vector3 center = BossCenter();
@@ -480,17 +437,6 @@ void BossExecution::PosePlayer(float facing) {
     Player* player = services_.player;
     player->SetPosition(playerPos_);
     player->FaceTarget({ playerPos_.x + facing, playerPos_.y, playerPos_.z });
-    // 射撃の段を取っている間は銃を構えた姿勢
-    if (poseShot_ != nullptr) {
-        player->PreviewGunPose(poseShot_, PoseProgress());
-        gunPosed_ = true;
-        return;
-    }
-    // 射撃の姿勢から離れる時は、構えを解いてから次の姿を取らせる
-    if (gunPosed_) {
-        player->EndMeleePreview();
-        gunPosed_ = false;
-    }
     // 武器を抜き取るまでは素の姿（歩く・立つ）、抜き取った後はその武器の技の姿勢
     // 倒した武器のままの流れでは、抜き取る前でも技の姿勢を取っている間はその武器を構える
     const bool armed = grabbed_ || (byOwnWeapon_ && poseAttack_ != nullptr);
@@ -525,7 +471,7 @@ void BossExecution::KeepWeaponAboveFloor(float facing) {
     if (!services_.comboFeel->GetBladeWorld(*player, base, tip) || !player->GetHeldWeaponTransform(type, weaponMatrix)) {
         return;
     }
-    // 画面の奥行きの向き（Z 軸）回りに握りを中心として回し、刃先（届かなければ刃の根元）を床の少し上まで上げる
+    // 画面の奥行きの向き（Z軸）回りに握りを中心として回して刃先（届かなければ刃の根元）を床の少し上まで上げる
     const Vector3 grip = TransformPoint({}, weaponMatrix);
     const float floorY = groundY_ - kPlayerBodyHalfHeight + kWeaponFloorMargin;
     float angle = LiftAngle(grip, tip, floorY, facing);
@@ -595,23 +541,6 @@ const MeleeAttackDef* BossExecution::ResolvePose(const std::string& name) const 
     return nullptr;
 }
 
-/** @brief 姿勢の名前から射撃の段を引く */
-const GunShotDef* BossExecution::ResolveShot(const std::string& name) const {
-    const GunComboSet& set = GetGunComboSet(gun_);
-    if (set.count <= 0) {
-        return nullptr;
-    }
-    if (name == kShotLast) {
-        return &set[set.count - 1];
-    }
-    if (name.size() >= 2 && name[0] == kShotPrefix) {
-        // 段の数より大きい番号は最後の段にする（銃ごとに段の数が違っても同じ書き方で使えるように）
-        const int index = std::atoi(name.c_str() + 1);
-        return &set[std::clamp(index, 0, set.count - 1)];
-    }
-    return nullptr;
-}
-
 /** @brief ボスの足元からの位置を世界の位置へ直す */
 Vector3 BossExecution::ToWorld(const Vector3& local) const {
     return { bossPos_.x + side_ * local.x, groundY_ + local.y, playerZ_ };
@@ -619,7 +548,7 @@ Vector3 BossExecution::ToWorld(const Vector3& local) const {
 
 /**
  * @brief 拍の動く先が壁に掛かるなら、ボスとプレイヤーをそろって動かす量を返す（正でプレイヤーが最初にいた側へ）
- * @note ボスの向こう側（X が負）へ回り込む先が壁なら手前へ、手前側（X が正）へ動く先が壁なら向こう側へずらす
+ * @note ボスの向こう側（Xが負）へ回り込む先が壁なら手前へ、手前側（Xが正）へ動く先が壁なら向こう側へずらす
  */
 float BossExecution::RoomAroundBossShift(const std::vector<engine::AABB>& terrain) const {
     // 拍の動く先のうち、一番ボスの向こう側へ行く所と、一番手前側へ行く所
@@ -634,7 +563,7 @@ float BossExecution::RoomAroundBossShift(const std::vector<engine::AABB>& terrai
     // 足元の床は壁として数えないよう、体の下端を少し上げて調べる
     const float bodyBottom = groundY_ - kPlayerBodyHalfHeight + kFloorClearance;
     const float bodyTop = groundY_ + kPlayerBodyHalfHeight;
-    // ボスから direction の向き（+1 で手前側、-1 で向こう側）へ reach まで動いたプレイヤーの体が、壁にどれだけ食い込むか
+    // ボスからdirectionの向き（+1で手前側、-1で向こう側）へreachまで動いたプレイヤーの体が、壁にどれだけ食い込むか
     const auto penetration = [&](float direction, float reach) {
         if (reach <= 0.0f) {
             return 0.0f;

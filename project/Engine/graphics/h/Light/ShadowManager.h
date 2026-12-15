@@ -2,8 +2,8 @@
  * @file ShadowManager.h
  * @brief シャドウマップの生成・管理を担当するクラス
  *
- * Object3dCommon からシャドウ関連処理を分離
- * ライト方向を受け取り LightVP 行列を計算し、
+ * Object3dCommonからシャドウ関連処理を分離
+ * ライト方向を受け取りLightVP行列を計算して
  * シャドウパスの開始/終了/SRVセットを提供します
  */
 #pragma once
@@ -18,9 +18,9 @@ class ModelCommon;
 
 /**
  * @brief シャドウマップの生成・管理を担当するクラス
- * @note ライト方向から平行投影の LightVP 行列を計算し、
- * シャドウパスの開始/終了および SRV のセットを提供する
- * Object3dCommon からシャドウ関連処理を分離した責務単一クラス
+ * @note ライト方向から平行投影のLightVP行列を計算して
+ * シャドウパスの開始/終了およびSRVのセットを提供する
+ * Object3dCommonからシャドウ関連処理を分離した責務単一クラス
  */
 class ShadowManager {
 public:
@@ -39,21 +39,21 @@ public:
     static Vector3 LightPosition(const Vector3& lightDirection);
 
     /**
-     * @brief 初期化（シャドウマップリソース・DSV・SRV を作成）
+     * @brief 初期化（シャドウマップリソース・DSV・SRVを作成）
      * @param dxCommon engine::DirectXCommon
-     * @param srvManager SRV 管理クラス
+     * @param srvManager SRV管理クラス
      */
     void Initialize(engine::DirectXCommon* dxCommon, SrvManager* srvManager);
 
     /**
      * @brief ライト方向からライト空間行列を更新
-     * @param lightDir 正規化済みライト方向ベクトル（Object3dCommon から取得）
+     * @param lightDir 正規化済みライト方向ベクトル（Object3dCommonから取得）
      */
     void Update(const Vector3& lightDir);
 
     /**
      * @brief 影を作る範囲の中心を決める（横に長いステージでも、映っている所に影が出るようカメラに合わせて動かす）
-     * @param focus 範囲の中心にするワールド座標（設定しなければ graphics_tuning.json の shadow.center～）
+     * @param focus 範囲の中心にするワールド座標（設定しなければgraphics_tuning.jsonのshadow.center～）
      */
     void SetFocus(const Vector3& focus) {
         focus_ = focus;
@@ -80,7 +80,7 @@ public:
         const std::function<void()>& drawCasters = { });
 
     /**
-     * @brief シャドウマップ SRV をスロット 4 にセット
+     * @brief シャドウマップSRVをスロット4にセット
      */
     void SetShadowMap(ID3D12GraphicsCommandList* commandList, SrvManager* srvManager);
 
@@ -98,9 +98,9 @@ private:
     SrvManager* srvManager_ = nullptr;
 
     Matrix4x4 lightVP_ = MakeIdentity4x4();
-    Vector3 focus_ { }; ///< 影を作る範囲の中心（hasFocus_ の時だけ使う）
-    bool hasFocus_ = false; ///< SetFocus で中心を決めたか
-    bool shadowMapInDepthWrite_ = true; ///< リソース初期状態は DEPTH_WRITE
+    Vector3 focus_ { }; ///< 影を作る範囲の中心（hasFocus_の時だけ使う）
+    bool hasFocus_ = false; ///< SetFocusで中心を決めたか
+    bool shadowMapInDepthWrite_ = true; ///< リソース初期状態はDEPTH_WRITE
 };
 
 } // namespace engine::graphics

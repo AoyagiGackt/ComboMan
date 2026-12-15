@@ -13,7 +13,7 @@ namespace engine {
 }
 namespace engine::game {
 class StageEditor;
-/** @brief ゲーム小窓用のコピー先とSRVを所有し、エディタへ表示だけを渡す */
+/** @brief ゲーム小窓用のコピー先とSRVを所有してエディタへ表示だけを渡す */
 class EditorGamePreview {
 public:
     /** @brief プレビュー用テクスチャをバックバッファと同じ大きさで用意し表示位置と一緒にエディタへ渡す */

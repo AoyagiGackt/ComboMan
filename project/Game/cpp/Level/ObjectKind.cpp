@@ -16,6 +16,7 @@
 #include "StageEditor.h"
 #include "Weapon.h"
 #include <algorithm>
+#include <deque>
 #include <iterator>
 #include <memory>
 #include <string>
@@ -108,7 +109,7 @@ public:
 #endif
 };
 
-/** @brief 実体を描画し、有効化フラグで出現・作動し、待機中も動作の時間を進める種類（仕掛け・拾える物・壊せる物）の共通部分 */
+/** @brief 実体を描画して有効化フラグで出現・作動して待機中も動作の時間を進める種類（仕掛け・拾える物・壊せる物）の共通部分 */
 class ActivatableVisualKind : public ObjectKind {
 public:
     /** @brief 種類名を指定して初期化する */
@@ -148,7 +149,7 @@ public:
     const GimmickMotion* MotionOf(const ObjectDesc& desc) const override {
         return &GimmickMotion::Of(desc.gimmickMotion);
     }
-    /** @brief 設定を検査し、問題があれば説明文を issues へ追加する */
+    /** @brief 設定を検査して問題があれば説明文をissuesへ追加する */
     void Validate(const ObjectDesc& desc, std::vector<std::string>& issues) const override {
         MotionOf(desc)->Validate(desc, issues);
     }
@@ -173,13 +174,13 @@ public:
     /** @brief 仕掛けのゲーム用の設定欄をインスペクターに出す */
     void DrawGameplayInspector(StageEditor& editor, int, ObjectDesc& desc, bool&, const UndoCapture& capture) const override {
         DrawActivationFlagField(desc, capture);
-        constexpr const char* kMotions[] = { "none", "move_x", "move_y", "rotate_y", "rotate_z", "fall", "blink", "custom" };
+        constexpr const char* kMotions[] = { "none", "move_x", "move_y", "rotate_y", "rotate_z", "fall", "blink", "swing", "custom" };
         std::string motion;
         if (ComboWithEmptyFirst("動作プリセット", desc.gimmickMotion, kMotions, motion)) {
             RecordUndo(editor);
             desc.gimmickMotion = motion.empty() ? kMotions[0] : motion;
         }
-        editorUI::HelpMarker("customは移動方向・回転量・往復方式を自由に組み合わせる汎用動作です、プリセットに無い動きはここで作れます");
+        editorUI::HelpMarker("customは移動方向・回転量・往復方式を自由に組み合わせる汎用動作です、プリセットに無い動きはここで作れます\nswingは原点を支点に揺れるブランコで、動作量が振れ幅（ラジアン）、大きさの Y が綱の長さです、空中で取っ手に触れるとつかまり、ジャンプで飛び出します");
         capture(ImGui::DragFloat("動作量", &desc.motionAmount, editorUi::kDragStepPosition));
         capture(ImGui::DragFloat("動作速度", &desc.motionSpeed, editorUi::kDragStepPosition, 0.0f, editorUi::kMaxSpeed));
         if (!MotionOf(desc)->IsFreeform()) {
@@ -223,7 +224,7 @@ public:
     bool CountsAsGround() const override {
         return true;
     }
-    /** @brief 設定を検査し、問題があれば説明文を issues へ追加する */
+    /** @brief 設定を検査して問題があれば説明文をissuesへ追加する */
     void Validate(const ObjectDesc& desc, std::vector<std::string>& issues) const override {
         if (!desc.solid) {
             issues.push_back("Terrainの当たり判定が無効です: " + desc.name);
@@ -319,7 +320,7 @@ public:
         RefreshUnbrokenInstances(editor, index);
         return true;
     }
-    /** @brief 設定を検査し、問題があれば説明文を issues へ追加する */
+    /** @brief 設定を検査して問題があれば説明文をissuesへ追加する */
     void Validate(const ObjectDesc& desc, std::vector<std::string>& issues) const override {
         if (desc.breakableHp <= 0) {
             issues.push_back("壊せる物のHPが0以下です: " + desc.name);
@@ -390,7 +391,7 @@ public:
     EnemyBasicKind()
         : CombatEnemyKind(objectKindName::kEnemyBasic) {
     }
-    /** @brief 設定を検査し、問題があれば説明文を issues へ追加する */
+    /** @brief 設定を検査して問題があれば説明文をissuesへ追加する */
     void Validate(const ObjectDesc& desc, std::vector<std::string>& issues) const override {
         // 空を飛ぶ敵は武器を持たせない（武器は地上の敵から奪う）
         if (!desc.weaponType.empty() && EnemyEntity::IsFlyingArchetype(desc.spawnType)) {
@@ -471,7 +472,7 @@ public:
         NameWithActivationFlag(desc, "spawn_", serial);
         desc.weaponType = kDefaultEnemyWeapon;
     }
-    /** @brief 設定を検査し、問題があれば説明文を issues へ追加する */
+    /** @brief 設定を検査して問題があれば説明文をissuesへ追加する */
     void Validate(const ObjectDesc& desc, std::vector<std::string>& issues) const override {
         if (FindSpawnTypeIndex(desc.spawnType) < 0) {
             issues.push_back("SpawnPointの敵種類が不正です: " + desc.name);
@@ -492,7 +493,7 @@ public:
             EnsureBasicEnemyInstance(editor, index);
         }
     }
-    /** @brief 有効になった瞬間に、まだ出していない敵を出す（出した時 true） */
+    /** @brief 有効になった瞬間に、まだ出していない敵を出す（出した時true） */
     bool UpdateBeforeEnemy(StageEditor& editor, int index, float) const override {
         // 有効になった瞬間にまだ出していない敵を出す
         if (HasEnemyInstance(editor, index)) {
@@ -503,7 +504,7 @@ public:
     }
 
 private:
-    /** @brief 出現する敵がナイトか（それ以外は一般敵、敵の性格名はEnemyEntityへそのまま渡す） */
+    /** @brief 出現する敵がナイトか（それ以外は一般敵、敵の動き方の名前はEnemyEntityへそのまま渡す） */
     static bool SpawnsKnight(const ObjectDesc& desc) {
         const int typeIndex = FindSpawnTypeIndex(desc.spawnType);
         return typeIndex >= 0 && kSpawnTypes[typeIndex].knight;
@@ -538,7 +539,7 @@ public:
 
 } // namespace
 
-/** @brief 3D投影せず画面座標のまま扱う配置物か（screen 座標の ui_text） */
+/** @brief 3D投影せず画面座標のまま扱う配置物か（screen座標のui_text） */
 bool IsScreenAnchorObject(const ObjectDesc& desc) {
     return ObjectKind::Of(desc.kind).IsScreenSpace(desc);
 }
@@ -572,7 +573,8 @@ const ObjectKind& ObjectKind::Of(const std::string& name) {
         }
     }
     // 未知の種類名は名前ごとに汎用の種類を作って使い回す（新規配置時の名前付けに種類名が要るため）
-    static std::vector<std::pair<std::string, std::unique_ptr<GenericKind>>> sUnknownKinds;
+    // 追加時に要素が引っ越してSSO文字列の指す先が壊れないようdequeを使う
+    static std::deque<std::pair<std::string, std::unique_ptr<GenericKind>>> sUnknownKinds;
     // 一度作った名前ならそれを返す
     for (const auto& [unknownName, kind] : sUnknownKinds) {
         if (unknownName == name) {

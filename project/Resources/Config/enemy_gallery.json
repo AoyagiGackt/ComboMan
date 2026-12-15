@@ -1,0 +1,39 @@
+{
+  "_comment": "トレーニングの奥にある敵の見本のエリア、敵はResources/Levels/training.jsonのgallery_で始まる配置物（ふつうの敵は近づくと本編と同じ動きで寄ってきて空振りする、ボスは技を順に演じる）、entryPortalXはトレーニング側の行きのポータル、returnPortalXは見本のエリア側の帰りのポータル、entryArrivalXとreturnArrivalXは通った先で立つ位置、splitXより右を見本のエリアとしてカメラが映す地形を分ける、portalProximityはポータルに近いとみなす距離、labelHeightとbossLabelHeightは名前を出す高さ、poseSecondsは構え・咆哮・ひるみの長さ、windupSeconds・actionSeconds・recoverSecondsは技の身構え・動いている間・隙の長さ、moveLabelsは技の名前を画面に出す名前へ直す表、enemyLabelsは配置物の名前ごとに頭の上へ出す名前（書いていない敵は持っている武器で呼ぶ）",
+  "entryPortalX": 3.0,
+  "entryArrivalX": 5.5,
+  "returnPortalX": 43.0,
+  "returnArrivalX": 46.0,
+  "splitX": 34.0,
+  "groundY": 0.4,
+  "portalProximity": 2.0,
+  "labelHeight": 2.2,
+  "bossLabelHeight": 4.2,
+  "portalLabelHeight": 3.0,
+  "labelScale": 1.0,
+  "poseSeconds": 2.0,
+  "windupSeconds": 0.9,
+  "actionSeconds": 1.0,
+  "recoverSeconds": 0.9,
+  "moveLabels": {
+    "stance": "構え",
+    "roar": "咆哮",
+    "stagger": "ひるみ",
+    "slam": "叩きつけ",
+    "wave": "衝撃波",
+    "charge": "突進",
+    "spears": "槍投げ",
+    "dash": "ダッシュ",
+    "leap": "跳びかかり",
+    "vortex": "渦",
+    "sickles": "鎌投げ",
+    "axes": "斧投げ"
+  },
+  "enemyLabels": {
+    "gallery_slime": "スライム",
+    "gallery_bat": "コウモリ",
+    "gallery_skeleton": "ガイコツ",
+    "gallery_dragon": "ドラゴン",
+    "gallery_healer": "回復役"
+  }
+}
